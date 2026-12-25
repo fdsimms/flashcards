@@ -10,12 +10,17 @@ import { deckOf, glossInfo, splitDecks, spokenLanguage } from '../../reader/lang
 import { DEFAULT_REGISTER, REGISTER_LEVELS, type RegisterLevel } from '../../reader/registerLevel';
 import { describeProgress } from '../../reader/progress';
 import { voicesSummary } from '../../reader/voiceSlots';
-import { ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow, Text } from '../kit';
+import { Form, Unread } from '../Ghost';
+import { ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { CommonWords } from './ReadCommonWords';
 import { LevelCard } from './ReadLevel';
 import { space, type, useTheme } from '../theme';
+
+/** What the page is drawn from while it loads: only its shape shows. */
+const SAMPLE_SETTINGS: Settings = { stretch_words: 'topic', lines: 8, form: 'story', language: 'es', decks: {} as Settings['decks'], voices: {} as Settings['voices'], common: { es: 1000 } };
+const SAMPLE_PROGRESS: Progress = { days: 30, finished: 24, median_coverage: 0.94, check: { texts: 20, right: 60, asked: 80 }, next: { floor: 0.92, stretch: 4, story_stretch: 5 } };
 
 /** The card a change was made in, where its failure is shown. */
 type FailureArea = 'words' | 'stretch' | 'difficulty' | 'register';
@@ -26,8 +31,10 @@ type FailureArea = 'words' | 'stretch' | 'difficulty' | 'register';
  * practice words, text difficulty, and how reading is going, under the card for Your level.
  * Opened from the shelf's gear button; the language is the one the shelf is showing.
  */
-export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, onGrammar, onVocabCheck, onLevel }: {
+export function ReadLanguage({ api, known, deckNames, setting, onSettings, onVoices, onGrammar, onVocabCheck, onLevel }: {
   api: Api;
+  /** The settings as the app last had them: which language it is and what it has are drawn from them until they're read. */
+  known: Settings | null;
   /** The setting Settings' search opened the screen for (a `SettingsEntry.id`): the screen scrolls to it. */
   setting?: string;
   /** Franki's decks, to choose the language's deck from. */
@@ -41,8 +48,9 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
   /** Your level, from the card at the top. */
   onLevel: () => void;
 }) {
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [read, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [noProgress, setNoProgress] = useState(false);
   const [grammar, setGrammar] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A change that failed, shown in the card it was made in rather than at the top, out of sight.
@@ -57,7 +65,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't load these settings.");
     }
-    api.progress().then(setProgress, () => undefined);
+    api.progress().then(setProgress, () => setNoProgress(true));
     api.grammar().then((g) => setGrammar(grammarSummary(g.points)), () => undefined);
   }, [api]); // eslint-disable-line react-hooks/exhaustive-deps -- onSettings is the app's setter
   // Not only on mount: the vocabulary check (and the voices and grammar screens) open on top of this
@@ -67,7 +75,8 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
   // Each change is numbered, so only the latest one's answer (or failure) is shown.
   const settingSeq = useRef(0);
   const change = async (update: SettingsChange, at: FailureArea) => {
-    if (!settings) return;
+    if (!read) return;
+    const settings = read;
     const before = settings;
     const mine = ++settingSeq.current;
     // A Toki Pona deck is kept apart from the spoken languages' (`glossOnlyDecks`), as the server's answer will have it.
@@ -115,11 +124,13 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
     }
   };
 
-  const language = settings?.language;
-  const name = language ? glossInfo(language).name : '';
+  const loading = !read;
+  const settings = read ?? known ?? SAMPLE_SETTINGS;
+  const language = settings.language;
+  const name = read || known ? glossInfo(language).name : '';
   // Toki Pona has no voices, so no voices or grammar rows and no common-words setting.
   const spoken = spokenLanguage(language);
-  const voices = spoken ? settings?.voices?.[spoken] : undefined;
+  const voices = spoken ? settings.voices?.[spoken] : undefined;
   const failure = (at: FailureArea) => (failed?.at === at ? <ErrorNote message={failed.message} /> : null);
 
   const focus = useSettingFocus(setting);
@@ -127,12 +138,12 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
     <Screen title={name ? `${name} settings` : 'Settings'}>
       <SheetScroll gap={SECTION_GAP} {...focus.scrollProps} keyboardShouldPersistTaps="handled">
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!settings && !error ? <Loading /> : null}
 
         <SettingFocus value={focus.found}>
-        {settings && language ? (
-          <>
-            <LevelCard api={api} language={language} onOpen={onLevel} />
+        {/* Outside the form: it reads its own figures, once. */}
+        {name && !(loading && error) ? <LevelCard api={api} language={language} onOpen={onLevel} /> : null}
+        {loading && error ? null : (
+          <Form loading={loading} gap={SECTION_GAP}>
             <Section
               title={spoken ? 'Words and voices' : 'Words'}
             >
@@ -175,11 +186,13 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
               />
               <View style={{ gap: space.s }}>
                 {failure('stretch')}
+                <Unread>
                 <Help>
                   {settings.stretch_words === 'topic'
                     ? 'From your newer cards and today\'s reviews, picked to fit each text. A card due today is used only after you review it.'
                     : "Any of your newer cards and today's reviews, even ones that don't fit the text. A card due today is used only after you review it."}
                 </Help>
+                </Unread>
               </View>
               {settings.leech_words ? (
                 <Group>
@@ -202,9 +215,11 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
               footer={(
                 <>
                   {failure('register')}
+                  <Unread>
                   <Help>
                     {`${REGISTER_LEVELS.find((l) => l.value === (settings.register ?? DEFAULT_REGISTER))!.help} For what Claude writes from now on. A cram or a scene can choose its own.`}
                   </Help>
+                  </Unread>
                 </>
               )}
             >
@@ -216,8 +231,8 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
             </Section>
             </SettingAnchor>
 
-            {progress ? (
-              <>
+            {progress || !noProgress ? (
+              <Form loading={!progress} gap={SECTION_GAP}>
                 <Section
                   title="Text difficulty"
                   footer={(
@@ -229,19 +244,19 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
                 >
                   <Segments<DifficultyLevel>
                     options={LEVEL_OPTIONS}
-                    value={picking ?? levelOf(progress.next.floor)}
+                    value={picking ?? levelOf((progress ?? SAMPLE_PROGRESS).next.floor)}
                     onChange={chooseDifficulty}
                   />
                 </Section>
                 <Section
                   title="Reading stats"
                 >
-                  <ProgressCard progress={progress} />
+                  <ProgressCard progress={progress ?? SAMPLE_PROGRESS} />
                 </Section>
-              </>
+              </Form>
             ) : null}
-          </>
-        ) : null}
+          </Form>
+        )}
         </SettingFocus>
       </SheetScroll>
     </Screen>
@@ -253,9 +268,11 @@ function ProgressCard({ progress }: { progress: Progress }) {
   const { headline, detail, next } = describeProgress(progress);
   return (
     <View style={{ gap: space.xs }}>
-      <Text style={{ ...type.headline, color: c.text }}>{headline}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{detail}</Text>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{next}</Text>
+      <Unread>
+        <Text style={{ ...type.headline, color: c.text }}>{headline}</Text>
+        <Text style={{ ...type.subhead, color: c.textSecondary }}>{detail}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{next}</Text>
+      </Unread>
     </View>
   );
 }

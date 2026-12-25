@@ -5,8 +5,10 @@ import type { Note } from '../core/types';
 import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
 import { setEarStart, useEarChoice } from './earChoice';
+import { Form } from './Ghost';
 import { CheckRow, Group, Help, Loading, Screen } from './kit';
 import { SheetScroll } from './SheetScroll';
+import { space } from './theme';
 
 /** Ear training's "Start at": a ladder's steps, to pick the first one to add. One already added can only start earlier than it does. */
 export function EarStart({ mode, onDone }: { mode: EarMode; onDone: () => void }) {
@@ -29,15 +31,16 @@ export function EarStart({ mode, onDone }: { mode: EarMode; onDone: () => void }
   return (
     <Screen title={`Start ${EAR_MODE_TITLES[mode].toLowerCase()} at`}>
       <SheetScroll>
-        {!notes ? <Loading error={loadError} onRetry={() => { setLoadError(null); setAttempt((n) => n + 1); }} /> : (
-          <>
+        {!notes && loadError ? <Loading error={loadError} onRetry={() => { setLoadError(null); setAttempt((n) => n + 1); }} /> : (
+          // The steps are always there. Which is picked, and whether the later ones are offered, waits for the cards.
+          <Form loading={!notes} gap={space.l}>
             <Help>Pick the first step you can't already do well. The steps here aren't numbered like Tinpan's.</Help>
             <Group accessibilityRole="radiogroup">
               {steps.map((s, i) => (
-                <CheckRow key={s.id} first={i === 0} number={i + 1} label={s.title} hint={s.detail} selected={at === i} onPress={() => { setEarStart(mode, i); onDone(); }} />
+                <CheckRow key={s.id} first={i === 0} number={i + 1} label={s.title} hint={s.detail} selected={!!notes && at === i} onPress={() => { setEarStart(mode, i); onDone(); }} />
               ))}
             </Group>
-          </>
+          </Form>
         )}
       </SheetScroll>
     </Screen>

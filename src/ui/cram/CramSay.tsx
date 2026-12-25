@@ -10,15 +10,16 @@ import type { NoteStore } from '../../anki/noteService';
 import type { Api, CramTheme } from '../../reader/api';
 import { loadParticle } from '../speakerPref';
 import { LANGUAGES } from '../../reader/languages';
+import { Form, Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, PageTitle, Screen, Segments, Tappable, Text, TextButton } from '../kit';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
-import { MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
+import { footerGap, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { SpeakButton } from '../SpeakButton';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { useSpokenAnswer } from '../useSpokenAnswer';
-import { PlanSteps } from './CramBits';
+import { CramSaid, PlanSteps } from './CramBits';
 import { TalkBody } from './CramTalk';
 import { setThemeState } from './themeStore';
 import { useTalkSize } from './talkSize';
@@ -50,6 +51,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
   onSkip: () => void;
 }) {
   const c = usePaper();
+  const table = useTheme();
   const { crams, loaded: cramsLoaded } = useCrams(repo);
   const collection = useCollection(repo);
   const cram = crams.find((x) => x.id === cramId);
@@ -85,6 +87,9 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
   }, [cram]);
 
   const ready = !!cram && !!language && cramsLoaded && collection.loaded && words.length > 0;
+  // The first step is the same whatever the cram's words are, so it's there while they're read.
+  const loading = !cram || !cramsLoaded || !collection.loaded;
+  const first = (ready || loading) && stage === 'write';
   // Talking points are built from words already studied, and the server needs at least one.
   const stuck = cram && collection.loaded && !language ? "Choose the cram's language first (Edit, on its page)."
     : language && collection.loaded && !words.length ? `Needs ${LANGUAGES[language].name} words you've studied at least once. Skip to pick words for now.` : undefined;
@@ -176,7 +181,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
   const factsOf = stage === 'ask' ? answersFromTurns(turns) : said;
   const writing = working === 'talk';
   const footer = ((): React.ReactNode => {
-    if (!ready) return undefined;
+    if (!ready && !loading) return undefined;
     if (stage === 'result') return <Button label="Keep these" busy={saving} onPress={() => { void keep(); }} />;
     if (stage === 'ask') {
       return hasAnswer(turns)
@@ -197,7 +202,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
     <Screen
       title="Plan"
       largeTitle={false}
-      {...sheetFooter(c, footer)}
+      {...sheetFooter(c, footer ? <Form loading={loading} gap={footerGap(table)} quiet>{footer}</Form> : undefined)}
       toolbar={(
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button accessibilityLabel="Skip to words" onPress={() => { haptic.tap(); spoken.stop(); onSkip(); }}>Skip</Stack.Toolbar.Button>
@@ -213,11 +218,11 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
           <View style={{ gap: space.m }}>
             <PlanSteps step={1} of={2} />
             {stuck ? <Help>{stuck}</Help> : null}
-            {ready && stage !== 'result' ? (
-              <>
+            {first || (ready && stage !== 'result') ? (
+              <Form loading={loading} gap={space.m} quiet>
                 <PageTitle>What do you want to talk about?</PageTitle>
-                <Help>{topic ? `Say it in English, about "${topic}". Your talking points are written from it, so they say what you'd really say.` : "Say it in English. Your talking points are written from it, so they say what you'd really say."}</Help>
-              </>
+                <CramSaid known={!!cram}><Help>{topic ? `Say it in English, about "${topic}". Your talking points are written from it, so they say what you'd really say.` : "Say it in English. Your talking points are written from it, so they say what you'd really say."}</Help></CramSaid>
+              </Form>
             ) : null}
             {ready && stage === 'result' && written && cram ? (
               <>
@@ -228,7 +233,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
           </View>
         )}
       >
-        {ready && stage === 'write' && cram?.lastLesson ? (
+        {first && cram?.lastLesson ? (
           // What was picked up last time, to build on: its words the deck has are in this cram, so the lines use them.
           <Card>
             <Text style={{ ...type.overline, color: c.textSecondary }}>From your last lesson</Text>
@@ -236,16 +241,16 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
             {cram.lastLesson.notes ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{cram.lastLesson.notes}</Text> : null}
           </Card>
         ) : null}
-        {ready && stage === 'write' ? (
-          <>
+        {first ? (
+          <Form loading={loading} gap={space.l}>
             <Card>
               <Field label="What happened, or what you'd want to say" value={draft} onChangeText={(t) => setDraft(t.slice(0, SAY_SAID_MAX))} placeholder="e.g. Went to Chiang Mai with my sister. Ate khao soi every day." multiline style={{ minHeight: 120 }} />
               <View style={{ alignItems: 'flex-end' }}><SpeakButton spoken={spoken} label="Dictate" size="small" /></View>
             </Card>
-            <Group>
+            <Real><Group>
               <NavRow first icon={{ name: 'bubble.left.and.bubble.right' }} label="Have Claude ask me instead" detail="A few questions, one at a time." onPress={startAsk} />
-            </Group>
-          </>
+            </Group></Real>
+          </Form>
         ) : null}
         {ready && stage === 'ask' ? (
           <>

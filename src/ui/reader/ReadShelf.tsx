@@ -20,7 +20,7 @@ import { haptic } from '../haptics';
 import { Chip, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
 import { AddCover, Cover, CoverRow, WritingCover, useCoverColor } from './Cover';
 import { ReadBooksRow } from './ReadBooksRow';
-import { SkeletonList } from '../Skeleton';
+import { ReadShelfSkeleton } from './ReadShelfSkeleton';
 import { SheetBody, TableSheet } from '../TableSheet';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
@@ -272,7 +272,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
             {actionError ? <ErrorNote message={actionError} /> : null}
           </View>
         ) : null}
-        {!shelf && !error ? <TableSheet><SheetBody><SkeletonList /></SheetBody></TableSheet> : null}
+        {!shelf && !error ? <ReadShelfSkeleton api={api} language={language} /> : null}
 
         {shelf ? (
           <>

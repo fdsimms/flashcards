@@ -9,9 +9,11 @@ import {
 } from '../anki/presetsService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import { deckCount, moveRescheduleQuestion, removeQuestion } from '../core/presetNames';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
+import { Form, Unread } from './Ghost';
 import { CheckRow, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { deckShortName } from './deckShortName';
 import { SheetScroll } from './SheetScroll';
@@ -162,17 +164,23 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
             {preset.id !== DEFAULT_PRESET_ID ? <Stack.Toolbar.MenuAction icon="trash" destructive onPress={remove}>{`Remove "${preset.name}"`}</Stack.Toolbar.MenuAction> : null}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
-      ) : undefined}
+      ) : loadError ? undefined : (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button icon="ellipsis.circle" accessibilityLabel="Preset actions" disabled onPress={nothing} />
+        </Stack.Toolbar>
+      )}
     >
-      {!view ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
+      {!view && loadError ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <SheetScroll gap={SECTION_GAP}>
+        <Form loading={!view} gap={SECTION_GAP}>
           <Section footer={<Help>{`${deckShortName(deck)} uses the checked one. Tap another to move it there.`}</Help>}>
             <Group accessibilityRole="radiogroup">
-              {view.presets.map((p, i) => (
+              {view ? view.presets.map((p, i) => (
                 <CheckRow key={p.id} first={i === 0} label={p.name} hint={deckCount(p.decks.length)} selected={p.id === view.current} onPress={() => choose(p.id, p.name)} />
-              ))}
+              )) : <Unread>{[8, 14, 11].map((n, i) => <CheckRow key={n} first={i === 0} label={ghostWords(n)} hint={deckCount(2)} selected={false} onPress={nothing} />)}</Unread>}
             </Group>
           </Section>
+        </Form>
         </SheetScroll>
       )}
     </Screen>

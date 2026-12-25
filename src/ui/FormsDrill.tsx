@@ -8,6 +8,8 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { pageOpens } from '../tools/grammarBook/book';
+import { ghostWords, nothing } from '../core/ghost';
+import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
 import { EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
 import { AnswerReading } from './AnswerReading';
@@ -25,6 +27,7 @@ import { AnswerChoice, useChoiceGap } from './AnswerChoice';
 import { useAnswerModeToolbar, type AnswerMode } from './AnswerModeMenu';
 import type { CardMotion } from './SwipeCard';
 import { MarkCorrect } from './MarkCorrect';
+import { CardSkeleton, PickSkeleton, SAMPLE_CHOICES } from './tools/CardSkeleton';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { RoundCard, RoundSection } from './tools/RoundResults';
 import { Status } from './tools/ToolScreen';
@@ -107,10 +110,36 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   // Applied in one frame, as WaniKani's: a button under an animated footer can miss its first tap.
   const keyboard = useReservedKeyboard(prompt && !picking && !current ? String(index) : '', prompt?.say?.lang, false);
   // Pick or Type, in the header's menu. A form that can only be picked (a gender) dims Type without changing the saved choice.
-  const toolbar = useAnswerModeToolbar(typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
+  const toolbar = useAnswerModeToolbar(!typeOnly && !prompts && !loadError ? 'loading' : typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
   const motion = useRef<CardMotion | null>(null);
 
-  if (!prompts) return <Screen title="Practice forms" largeTitle={false}><Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /></Screen>;
+  if (!prompts && loadError) return <Screen title="Practice forms" largeTitle={false}><Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /></Screen>;
+  if (!prompts) {
+    return (
+      <View style={{ flex: 1 }}>
+      <Screen
+        title="Practice forms"
+        largeTitle={false}
+        toolbar={toolbar}
+        footer={typeOnly ? (
+          <Ghost quiet>
+            <PickFooter answered={false} onNext={nothing} check={<FootButton label="Check" onPress={nothing} />}><Field label="Your answer" value="" onChangeText={nothing} /></PickFooter>
+          </Ghost>
+        ) : (
+          <PickSkeleton giveUp="I don't know">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: choiceGap }}>
+              {SAMPLE_CHOICES.map((choice, i) => <ChoiceButton key={i} label={choice} state="open" onPress={nothing} />)}
+            </View>
+          </PickSkeleton>
+        )}
+      >
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <CardSkeleton total={request.kind === 'words' ? request.noteIds.length * request.perWord : request.limit ?? USUAL_ROUND}><View style={{ width: '100%' }}><Question prompt={SAMPLE_PROMPT} /></View></CardSkeleton>
+        </View>
+      </Screen>
+      </View>
+    );
+  }
 
   // Under every form the prompt stands for (`promptKeys`), so each keeps its own history.
   const log = async (p: FormPrompt, correct: boolean, given: string) => {
@@ -275,6 +304,11 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   );
 }
 
+/** How many a round with no limit is drawn as having until it's worked out. */
+const USUAL_ROUND = 10;
+/** What a round's first question is drawn as until it's here. */
+const SAMPLE_PROMPT: FormPrompt = { noteId: '', key: '', headword: ghostWords(8), group: ghostWords(7), label: 'yo', answers: [], meaning: 'meaning', sentence: { before: ghostWords(12), after: ` ${ghostWords(10)}`, translation: ghostWords(26) } };
+
 /** The word (the focus), what's asked about it (small, as context), and the example sentence with a gap where the answer goes. */
 function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
   const c = useTheme();
@@ -300,9 +334,9 @@ function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>
         {asked.map((text) => (
-          <View key={text} style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.s, ...smooth, backgroundColor: c.fill }}>
+          <Block key={text} style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.s, ...smooth, backgroundColor: c.fill }}>
             <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{text}</Text>
-          </View>
+          </Block>
         ))}
       </View>
       {prompt.sentence ? (

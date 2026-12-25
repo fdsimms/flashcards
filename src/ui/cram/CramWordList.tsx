@@ -9,18 +9,20 @@ import { lineWordsReport } from '../../core/cramLines';
 import { phraseIsUsed, withoutPhrase } from '../../core/cramPhrases';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
+import { ghostWords } from '../../core/ghost';
 import { deleteNotesWarning } from '../../core/noteEditing';
 import { deleteNotesTitle } from '../../core/selection';
 import { USES_SERVER } from '../../core/serverCopy';
 import type { Card, Note } from '../../core/types';
-import type { Api, QueuedNote } from '../../reader/api';
+import type { Api, Language, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasDraft, isRetrying, queuedFor } from '../../reader/noteQueue';
 import type { AppRepo } from '../AppContext';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { HoldStrip } from '../HoldUndo';
 import { CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
-import { LoadingRows } from '../Skeleton';
+import { GhostRows } from '../Skeleton';
 import { SelectBar } from '../SelectBar';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { type Colors, space, usePaper } from '../theme';
@@ -29,7 +31,7 @@ import type { UndoState } from '../useUndo';
 import { useRecordedVoice } from '../useRecordedVoice';
 import { useSelection } from '../useSelection';
 import { Pill } from './CramBits';
-import { LineWordsSection } from './LineWords';
+import { LineWordsSection, LineWordsSkeleton } from './LineWords';
 import { useMissedLately } from './useMissedLately';
 
 /** How many words the list shows before Show all. */
@@ -88,14 +90,26 @@ export function CramWordList(props: {
     () => (cram && !cram.finishedAt && hasTalkLines(cram) && language ? lineWordsReport({ cram, lines: cramLines(cram), notes: collection.notes, cards: collection.cards, language }) : undefined),
     [cram, language, collection.notes, collection.cards],
   );
-  if (!cram || !collection.loaded) return <Screen title="Words and phrases" largeTitle={false}><LoadingRows /></Screen>;
+  const go = (pathname: string, params: Record<string, string> = {}) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id, ...params } }); };
+  if (!cram || !collection.loaded) {
+    const byLine = !!cram && !cram.finishedAt && hasTalkLines(cram);
+    return (
+      <Screen title="Words and phrases" largeTitle={false}>
+        <SheetScroll>
+          {cram?.finishedAt ? null : <AddRows server={!!props.readerApi} language={cram?.language} reading byLine={byLine} go={go} />}
+          <Ghost style={{ gap: space.l }}>
+            {byLine ? <LineWordsSkeleton /> : null}
+            <GhostRows names={[9, 6, 12, 8, 7]} language={cram?.language} row={(i) => ({ detail: ghostWords(14 + (i % 3) * 5), badge: i % 4 === 2 ? undefined : { text: 'Got it', color: c.goodInk, fill: c.goodFill } })} />
+          </Ghost>
+        </SheetScroll>
+      </Screen>
+    );
+  }
 
   const phrases = cram.phrases ?? [];
   const pending = pendingRequests(cram, notes);
   const listed = cram.finishedAt ? finishedNotes(cram, collection.notes) : notes;
   const shown = showAll ? listed : listed.slice(0, WORDS_SHOWN);
-  const readerOff = USES_SERVER;
-  const go = (pathname: string, params: Record<string, string> = {}) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id, ...params } }); };
   const keep = (next: Cram, what: string) => saveCram(repo, next).catch((e) => setProblem(failureText(e, { what, next: 'Try again.' })));
 
   const addMissed = () => {
@@ -250,25 +264,7 @@ export function CramWordList(props: {
             <Pill label={`Add ${missed.length} missed recently`} icon="plus" ink={c.danger} fill={c.dangerFill} onPress={addMissed} />
           </View>
         ) : null}
-        {open && !sel.selecting ? (
-          <Group>
-            {/* A cram practiced by its lines gets its words from them: a suggested word no line used would only be listed as Not in any line. */}
-            {report ? null : (
-              <NavRow
-                first
-                icon={{ name: 'sparkles' }}
-                label="Suggest words and phrases"
-                detail={!props.readerApi ? readerOff : !language ? "Choose the cram's language first (Edit)." : 'Claude picks some for this cram, from your deck and new ones.'}
-                disabled={!props.readerApi || !language}
-                onPress={() => go('/cram-suggest')}
-              />
-            )}
-            {hasFrames(language) ? (
-              <NavRow first={!!report} icon={{ name: 'list.bullet' }} label="Sentences from frames" detail="Your sentence frames, with this cram's words in the slot." onPress={() => go('/cram-plan-words', { frames: '1' })} />
-            ) : null}
-            <NavRow first={!!report && !hasFrames(language)} icon={{ name: 'plus' }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
-          </Group>
-        ) : null}
+        {open && !sel.selecting ? <AddRows server={!!props.readerApi} language={language} byLine={!!report} go={go} /> : null}
         {report && !sel.selecting ? (
           <LineWordsSection
             report={report}
@@ -342,6 +338,31 @@ export function CramWordList(props: {
         {problem ? <ErrorNote message={problem} /> : null}
       </SheetScroll>
     </Screen>
+  );
+}
+
+/** The ways to add to the cram, over its words. They work while its words are still being read (`reading`), when a cram may have no language yet. */
+function AddRows({ server, language, reading, byLine, go }: { server: boolean; language: Language | undefined; reading?: boolean; byLine: boolean; go: (pathname: string, params?: Record<string, string>) => void }) {
+  const noLanguage = !language && !reading;
+  const frames = hasFrames(language) || (!language && !!reading);
+  return (
+    <Group>
+      {/* A cram practiced by its lines gets its words from them: a suggested word no line used would only be listed as Not in any line. */}
+      {byLine ? null : (
+        <NavRow
+          first
+          icon={{ name: 'sparkles' }}
+          label="Suggest words and phrases"
+          detail={!server ? USES_SERVER : noLanguage ? "Choose the cram's language first (Edit)." : 'Claude picks some for this cram, from your deck and new ones.'}
+          disabled={!server || noLanguage}
+          onPress={() => go('/cram-suggest')}
+        />
+      )}
+      {frames ? (
+        <NavRow first={byLine} icon={{ name: 'list.bullet' }} label="Sentences from frames" detail="Your sentence frames, with this cram's words in the slot." onPress={() => go('/cram-plan-words', { frames: '1' })} />
+      ) : null}
+      <NavRow first={byLine && !frames} icon={{ name: 'plus' }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
+    </Group>
   );
 }
 

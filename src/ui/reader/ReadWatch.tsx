@@ -19,6 +19,7 @@ import type { MediaRate } from '../../reader/playbackRate';
 import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
+import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
 import { OnPaper } from '../look';
@@ -47,6 +48,8 @@ import { WatchControls } from './WatchControls';
 import { WatchHidden } from './WatchHidden';
 import { WatchLine } from './WatchLine';
 import { WatchPage } from './WatchPage';
+import { WatchButtonsSkeleton, WatchSkeleton } from './WatchSkeleton';
+import { isEpisodeText, textFor } from './episodeTextStore';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
@@ -93,6 +96,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
 }) {
   const c = useTheme();
   const paper = usePaper();
+  const { reader } = useApp();
   const [text, setText] = useState<ReaderText | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [line, setLine] = useState(-1);
@@ -348,11 +352,25 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     // Only when the phrase or the drag changes: the text sits still under the popup.
   }, [phraseKey, phraseDrag.dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!text) {
+  if (!text && error) {
     return (
       <Screen title="Watch" largeTitle={false}>
-        {/* Not in a ScrollView: its automatic header inset pushes the content down, so the spinner sat below the middle. */}
+        {/* Not in a ScrollView: its automatic header inset pushes the content down, so the note sat below the middle. */}
         <Loading error={error} onRetry={() => load()} />
+      </Screen>
+    );
+  }
+  if (!text) {
+    const on = queue.queue.now;
+    const opening = on?.kind === 'episode' && textFor(on) === textId ? on : null;
+    // A video's lines have its player over them, an episode's have its under them. One opened from a list is a video.
+    const isVideo = !!list || !(opening || isEpisodeText(textId));
+    const under = <WatchButtonsSkeleton listed={!!list} />;
+    return (
+      <Screen title={opening?.title ?? 'Watch'} largeTitle={false} {...(isVideo ? sheetFooter(paper, under) : { footer: <OnPaper>{under}</OnPaper> })}>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <WatchSkeleton video={isVideo} episode={opening} language={opening?.language ?? reader.settings?.language ?? 'th'} rate={isVideo ? rate : queue.podcastRate} />
+        </View>
       </Screen>
     );
   }

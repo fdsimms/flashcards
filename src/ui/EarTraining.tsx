@@ -7,11 +7,12 @@ import { DEFAULT_SKILL_SETTINGS, skillsPausedIn } from '../anki/skillSettings';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
 import type { Note } from '../core/types';
-import { EAR_DECK, EAR_MODE_TITLES, EAR_MODES, earSections, earStarted, earStarts, earStepOf, earToAdd } from '../tools/earTraining/cards';
+import { EAR_DECK, EAR_MODE_TITLES, EAR_MODES, EAR_STEPS, earSections, earStarted, earStarts, earStepOf, earToAdd } from '../tools/earTraining/cards';
 import { EAR_QUESTIONS, stepsOf, type EarMode } from '../tools/earTraining/questions';
 import type { SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { forgetEarChoice, setEarOn, useEarChoice } from './earChoice';
+import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { sheetFooter, SheetScroll } from './SheetScroll';
@@ -19,13 +20,18 @@ import { skillCardInfo } from './skillCardInfo';
 import { SkillRowView } from './SkillRowView';
 import { usePaper } from './theme';
 
+/** Both ladders' steps, for the lists while the cards are read. */
+const SAMPLE_SECTIONS: SkillSection[] = EAR_MODES.map((mode) => ({
+  title: EAR_MODE_TITLES[mode], rows: EAR_STEPS.filter((s) => s.mode === mode).map((s) => ({ title: s.title, detail: 'Next in 4 days', meter: 50, locked: false })),
+}));
+
 /**
  * Ear training's cards (src/tools/earTraining/cards.ts): what they'd ask and where each ladder starts, to add them; then
  * each step with when it's next due and how well it's known. Nothing is written until Add now.
  */
 export function EarTraining({ onStart }: { /** Opens the list of a ladder's steps, to pick where it starts. */ onStart: (mode: EarMode) => void }) {
   const c = usePaper();
-  const { repo, refresh, undo } = useApp();
+  const { repo, decks, refresh, undo } = useApp();
   const choice = useEarChoice();
   const [notes, setNotes] = useState<Note[]>();
   const [sections, setSections] = useState<SkillSection[]>([]);
@@ -56,12 +62,16 @@ export function EarTraining({ onStart }: { /** Opens the list of a ladder's step
 
   const started = useMemo(() => earStarted(notes ?? []), [notes]);
   const starts = earStarts(choice, started);
-  const missing = notes ? earToAdd(starts, notes).length : 0;
+  // Until the cards are read, the deck list says whether there are any: their steps are drawn then, or else what there is to choose.
+  const loading = !notes;
+  const added = loading && decks.some((d) => d.deck === EAR_DECK);
+  const listed = added ? SAMPLE_SECTIONS : sections;
+  const missing = added ? 0 : earToAdd(starts, notes ?? []).length;
   // A ladder that already starts at its first step has nothing left to choose.
-  const choosable = EAR_MODES.filter((m) => started[m] !== 0);
+  const choosable = added ? [] : EAR_MODES.filter((m) => started[m] !== 0);
 
   const add = async () => {
-    if (busy.current || !missing) return;
+    if (busy.current || loading || !missing) return;
     busy.current = true;
     setProgress({ done: 0, total: missing });
     try {
@@ -103,27 +113,28 @@ export function EarTraining({ onStart }: { /** Opens the list of a ladder's step
   return (
     <Screen
       title="Ear training"
-      {...sheetFooter(c, missing || progress ? (
-        <Button
+      {...sheetFooter(c, (missing && !(loading && loadError)) || progress ? (
+        <Form loading={loading} gap={0} quiet><Button
+          unread
           label={`Add ${missing} ${missing === 1 ? 'card' : 'cards'} now`}
           busy={!!progress}
           busyLabel={progress ? `Adding ${progress.done} of ${progress.total}` : undefined}
           onPress={() => void add()}
-        />
+        /></Form>
       ) : null)}
     >
       <SheetScroll gap={SECTION_GAP}>
-        {!notes ? <Loading error={loadError} onRetry={retry} /> : (
-          <>
+        {loading && loadError ? <Loading error={loadError} onRetry={retry} /> : (
+          <Form loading={loading} gap={SECTION_GAP}>
             {loadError ? <ErrorNote message={loadError} onRetry={retry} /> : null}
             <Section>
               <Help>{`Each card plays ${EAR_QUESTIONS} chords or notes in different keys and asks which one you heard. Then you rate it.`}</Help>
               <Help>{"It comes back when it's due, at least once a week. Each step starts once you know the one before."}</Help>
             </Section>
-            {sections.map((sec, i) => (
-              <Section key={sec.title} title={sec.title} footer={i === sections.length - 1 ? <Help>The bar shows how well you know each step.</Help> : undefined}>
+            {listed.map((sec, i) => (
+              <Section key={sec.title} title={sec.title} footer={i === listed.length - 1 ? <Help>The bar shows how well you know each step.</Help> : undefined}>
                 <View>
-                  {sec.rows.map((row, r) => <SkillRowView key={row.title} row={row} first={r === 0} changing={changing} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}
+                  <Unread>{sec.rows.map((row, r) => <SkillRowView key={row.title} row={row} first={r === 0} changing={changing} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}</Unread>
                 </View>
               </Section>
             ))}
@@ -146,7 +157,7 @@ export function EarTraining({ onStart }: { /** Opens the list of a ladder's step
                 </Section>
               );
             })}
-          </>
+          </Form>
         )}
       </SheetScroll>
     </Screen>

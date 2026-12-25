@@ -36,6 +36,7 @@ export function RoundButton({ icon, iconSize = 18, size = ROUND, label, value, o
       accessibilityValue={value}
       accessibilityState={on === undefined || value ? { disabled } : { disabled, selected: on }}
       scaleTo={0.92}
+      inGhost="waits"
       style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.fill }}
     >
       {icon ? <Icon name={icon} size={iconSize} color={on ? c.onAccent : c.text} weight="semibold" /> : children}

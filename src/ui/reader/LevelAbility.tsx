@@ -11,8 +11,9 @@ import type { CourseProgress } from '../../tools/courses';
 import { canDo } from '../../tools/unitCheck';
 import { useUnitChecks } from '../../tools/unitCheckStorage';
 import { useApp } from '../AppContext';
+import { Form, Unread, useUnread } from '../Ghost';
 import { haptic } from '../haptics';
-import { Help, Icon, Meter, Section, Text } from '../kit';
+import { Help, Icon, Meter, Section, SECTION_GAP, Text } from '../kit';
 import { Swatch } from '../StatsPieces';
 import { space, type, useTheme, radius } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
@@ -20,6 +21,12 @@ import { Headline } from './LevelHeadline';
 import { SpeakingSection } from './LevelSpeaking';
 
 interface Collection { notes: Note[]; cards: DeckCard[] }
+
+/** What the page is drawn from while it's asked for: only its shape shows. */
+const SAMPLE_ABILITY: Ability = {
+  speeds: [14, 18, 15, 22, 19, 24, 21, 26].map((words_a_minute, i) => ({ day: `2026-01-1${i}`, words_a_minute })),
+  by_ear: [3, 2, 1, 0].map((weeks_ago) => ({ weeks_ago, right: 4, asked: 5 })),
+};
 
 /**
  * The top of Your level: what the learner can do with the language, ahead of how many words they know. The
@@ -32,21 +39,22 @@ export function LevelAbility({ api, language, collection, course }: { api: Api; 
   const { repo } = useApp();
   const hour = useDayStartsAt(repo);
   const week = useMemo(() => studyWeekStart(new Date(), hour), [hour]);
-  const [ability, setAbility] = useState<Ability>();
+  const [ability, setAbility] = useState<Ability | 'none'>();
   useEffect(() => {
     let live = true;
     setAbility(undefined);
     // Without it (offline, or a server from before it) the page's other parts still stand.
-    api.ability(language, week).then((a) => { if (live) setAbility(a); }, () => undefined);
+    api.ability(language, week).then((a) => { if (live) setAbility(a); }, () => { if (live) setAbility('none'); });
     return () => { live = false; };
   }, [api, language, week]);
   const spoken = spokenLanguage(language);
+  const shown = ability ?? SAMPLE_ABILITY;
   return (
     <>
       <CanDoSection course={course} />
-      {ability ? <SpeedSection speeds={ability.speeds} /> : null}
+      {shown === 'none' ? null : <Form loading={!ability} gap={SECTION_GAP}><SpeedSection speeds={shown.speeds} /></Form>}
       {spoken ? <SpeakingSection language={spoken} /> : null}
-      {ability && spoken ? <EarSection weeks={ability.by_ear} mondayOf={(ago) => shiftWeek(week, -ago, hour)} /> : null}
+      {shown !== 'none' && spoken ? <Form loading={!ability} gap={SECTION_GAP}><EarSection weeks={shown.by_ear} mondayOf={(ago) => shiftWeek(week, -ago, hour)} /></Form> : null}
       {spoken ? <SettledSection language={spoken} collection={collection} /> : null}
     </>
   );
@@ -87,7 +95,7 @@ function SpeedSection({ speeds }: { speeds: readonly Speed[] }) {
         {summary ? (
           <>
             <Headline figure={String(summary.now)} of="words a minute" />
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{summary.text}</Text>
+            <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{summary.text}</Text></Unread>
             <SpeedChart speeds={speeds} now={summary.now} before={summary.before} latest={summary.latest} picked={picked} onPick={setPicked} />
             <Text style={{ ...type.footnote, color: c.text, fontWeight: '600' }}>{picked !== undefined && speeds[picked] ? speedText(speeds[picked]) : 'Tap a dot to see that text'}</Text>
           </>
@@ -105,6 +113,7 @@ function SpeedChart({ speeds, now, before, latest, picked, onPick }: {
   speeds: readonly Speed[]; now: number; before?: number; latest: number; picked?: number; onPick: (i: number) => void;
 }) {
   const c = useTheme();
+  const unread = useUnread();
   const [width, setWidth] = useState(0);
   const top = speedTop(speeds);
   const n = speeds.length;
@@ -115,6 +124,8 @@ function SpeedChart({ speeds, now, before, latest, picked, onPick }: {
   const middle = (v: number, from: number, to: number, opacity: number) => (
     <Line x1={x(from) - step * 0.4} x2={x(to) + step * 0.4} y1={y(v)} y2={y(v)} stroke={c.accent} strokeWidth={2} opacity={opacity} />
   );
+  // The lines are the chart's; which texts and how fast are still being read.
+  const ink = unread ? 'transparent' : c.textSecondary;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: HEIGHT }}>
       {width > 0 ? (
@@ -123,14 +134,14 @@ function SpeedChart({ speeds, now, before, latest, picked, onPick }: {
             {[0, top / 2, top].map((v) => (
               <React.Fragment key={v}>
                 <Line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} stroke={c.border} strokeWidth={1} />
-                <SvgText x={PAD.left - 6} y={y(v) + 4} textAnchor="end" fontSize={type.caption.fontSize} fill={c.textSecondary}>{String(v)}</SvgText>
+                <SvgText x={PAD.left - 6} y={y(v) + 4} textAnchor="end" fontSize={type.caption.fontSize} fill={ink}>{String(v)}</SvgText>
               </React.Fragment>
             ))}
-            {before !== undefined ? middle(before, 0, n - latest - 1, 0.55) : null}
-            {middle(now, n - latest, n - 1, 1)}
-            {speeds.map((s, i) => <Circle key={i} cx={x(i)} cy={y(s.words_a_minute)} r={i === picked ? 6 : 4.5} fill={c.accent} stroke={c.bg} strokeWidth={2} />)}
-            <SvgText x={PAD.left} y={HEIGHT - 4} fontSize={type.caption.fontSize} fill={c.textSecondary}>{dayText(speeds[0].day)}</SvgText>
-            <SvgText x={width - PAD.right} y={HEIGHT - 4} textAnchor="end" fontSize={type.caption.fontSize} fill={c.textSecondary}>{dayText(speeds[n - 1].day)}</SvgText>
+            {before !== undefined && !unread ? middle(before, 0, n - latest - 1, 0.55) : null}
+            {unread ? null : middle(now, n - latest, n - 1, 1)}
+            {speeds.map((s, i) => <Circle key={i} cx={x(i)} cy={y(s.words_a_minute)} r={i === picked ? 6 : 4.5} fill={unread ? c.ghost : c.accent} stroke={c.bg} strokeWidth={2} />)}
+            <SvgText x={PAD.left} y={HEIGHT - 4} fontSize={type.caption.fontSize} fill={ink}>{dayText(speeds[0].day)}</SvgText>
+            <SvgText x={width - PAD.right} y={HEIGHT - 4} textAnchor="end" fontSize={type.caption.fontSize} fill={ink}>{dayText(speeds[n - 1].day)}</SvgText>
           </Svg>
           <View style={{ position: 'absolute', left: PAD.left, right: PAD.right, top: 0, bottom: 0, flexDirection: 'row' }}>
             {speeds.map((s, i) => (
@@ -148,6 +159,7 @@ const MARKS_MAX = 15;
 
 function EarSection({ weeks, mondayOf }: { weeks: readonly EarWeek[]; mondayOf: (weeksAgo: number) => Date }) {
   const c = useTheme();
+  const unread = useUnread();
   const headline = earHeadline(weeks, mondayOf);
   return (
     <Section title="Understood by ear">
@@ -158,13 +170,13 @@ function EarSection({ weeks, mondayOf }: { weeks: readonly EarWeek[]; mondayOf: 
             <Text style={{ ...type.footnote, color: c.textSecondary }}>From texts you listened to before seeing their words.</Text>
             {earRows(weeks, mondayOf).map((w) => (
               <View key={w.key} accessible accessibilityLabel={`${w.label}: ${w.right} of ${w.asked}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-                <Text style={{ ...type.footnote, color: c.text, minWidth: 104 }}>{w.label}</Text>
+                <Unread><Text style={{ ...type.footnote, color: c.text, minWidth: 104 }}>{w.label}</Text></Unread>
                 {w.asked <= MARKS_MAX ? (
                   <View style={{ flex: 1, flexDirection: 'row', gap: w.asked > 8 ? 2 : 4 }}>
-                    {Array.from({ length: w.asked }, (_, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: radius.pill, backgroundColor: i < w.right ? c.countNew : c.fill }} />)}
+                    {Array.from({ length: w.asked }, (_, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: radius.pill, backgroundColor: i < w.right && !unread ? c.countNew : c.fill }} />)}
                   </View>
                 ) : <Meter value={w.right / w.asked} color={c.countNew} style={{ flex: 1, height: 10 }} />}
-                <Text style={{ ...type.footnote, color: c.textSecondary, minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{`${w.right} of ${w.asked}`}</Text>
+                <Unread><Text style={{ ...type.footnote, color: c.textSecondary, minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{`${w.right} of ${w.asked}`}</Text></Unread>
               </View>
             ))}
           </>

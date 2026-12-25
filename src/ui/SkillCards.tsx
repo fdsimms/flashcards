@@ -6,6 +6,7 @@ import { addSkillCards, canWriteWords, deleteSkillCards, missingDrafts, missingW
 import { DEFAULT_SKILL_SETTINGS, skillsPausedIn, type SkillSettings } from '../anki/skillSettings';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
+import { ghostWords } from '../core/ghost';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
 import { neededByCard, skillCardStates } from '../tools/skillRelease';
@@ -17,6 +18,7 @@ import { skillCardInfo } from './skillCardInfo';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { useMaintainedDecks } from './maintainingPref';
+import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { space, type, usePaper } from './theme';
@@ -34,7 +36,7 @@ import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
  */
 export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; onDone: () => void; /** Opens the Sentence frames screen for the deck. */ onFrames?: () => void; /** Opens the check of takes sentences (TakesCheck.tsx). */ onTakes: () => void }) {
   const c = usePaper();
-  const { repo, refresh, undo } = useApp();
+  const { repo, refresh, undo, decks } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   // The frames in use change when one is saved on the Sentence frames screen above this one: the groups follow.
   const [framesVersion, setFramesVersion] = useState(0);
@@ -87,6 +89,8 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
   const takesWaiting = useMemo(() => takesWordsWithoutCard(notes, deck), [notes, deck]);
   const sample = DRILL_STEPS.find((s) => !settings.off.includes(s.group));
   const subdeck = `${deck.split('::').pop()}::${SKILLS_SUBDECK}`;
+  // While the deck is read: whether it has skill cards to list is known from the decks there are.
+  const listed = ready ? sections : decks.some((d) => d.deck === `${deck}::${SKILLS_SUBDECK}`) ? SAMPLE_SECTIONS : [];
 
   // Saves the deck's settings in the collection first, then shows them; a failed save puts the old ones back.
   const save = async (next: SkillSettings) => {
@@ -243,13 +247,14 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
             {takesRow}
             <FormsFillRow language={found.language} />
           </>
-        ) : !ready ? <Loading error={loadError} onRetry={() => { setLoadError(null); setLoads((n) => n + 1); }} /> : (
+        ) : !ready && loadError ? <Loading error={loadError} onRetry={() => { setLoadError(null); setLoads((n) => n + 1); }} /> : (
           <>
             {loadError ? <ErrorNote message={loadError} onRetry={() => { setLoadError(null); setLoads((n) => n + 1); }} /> : null}
-            {sections.map((sec, si) => (
-              <Section key={sec.title} title={sec.title} footer={si === sections.length - 1 ? <Help>{"The bar shows how well you know each skill. A drill card comes back at least once a week. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
+            <Form loading={!ready} gap={SECTION_GAP}>
+            {listed.map((sec, si) => (
+              <Section key={sec.title} title={sec.title} unread={!ready} footer={si === listed.length - 1 ? <Help>{"The bar shows how well you know each skill. A drill card comes back at least once a week. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
                 <View>
-                  {sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} changing={changing} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}
+                  <Unread>{sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} changing={changing} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}</Unread>
                 </View>
               </Section>
             ))}
@@ -323,6 +328,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
                 />
               </Group>
             </Section>
+            </Form>
             <FormsFillRow language={found.language} />
             <Section footer={<Help>{`${subdeck} uses Anki's Default options preset, as any new deck does. To give it its own limits, change its preset in Anki on your computer.`}</Help>}>
               {sample ? (
@@ -340,6 +346,11 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
     </Screen>
   );
 }
+
+/** Two skills' worth of steps, for the lists while the deck is read. */
+const SAMPLE_SECTIONS: SkillSection[] = [[14, 18, 12, 16], [16, 11, 19]].map((rows, i) => ({
+  title: ghostWords(8 + i), rows: rows.map((n) => ({ title: ghostWords(n), detail: 'Next in 4 days', meter: 50, locked: false })),
+}));
 
 /** "3 cards and 19 words", for the button and the line under it. */
 function addNouns(cards: number, words: number): string {

@@ -14,6 +14,6 @@ export default function GrammarTopicNewRoute() {
   if (!reader.api || !known) return <Redirect href="/read-settings" />;
   return (
     // Replaces this screen, so Back from the page returns to the Grammar list.
-    <OnTable><GrammarTopicNew api={reader.api} language={known} onWriting={(topic) => router.replace({ pathname: '/grammar-topic', params: { id: String(topic.id) } })} /></OnTable>
+    <OnTable><GrammarTopicNew api={reader.api} language={known} onWriting={(topic) => router.replace({ pathname: '/grammar-topic', params: { id: String(topic.id), title: topic.title, language: topic.language } })} /></OnTable>
   );
 }

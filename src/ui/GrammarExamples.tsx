@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { Language } from '../reader/api';
 import { markedParts } from '../reader/grammar';
+import { Ghost } from './Ghost';
 import { haptic } from './haptics';
 import { Button, Card, Icon, Tappable, Text, TextButton } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 import { PlayPill } from './PlayButton';
 import { TranslationRow } from './TranslationRow';
 import { TapSentence } from './TapSentence';
+import { ghostWords } from '../core/ghost';
 import { atThaiSize } from '../core/script';
 import type { PlaySound } from './useSoundingButton';
 import { useThaiTextSize } from './useThaiTextSize';
@@ -44,6 +46,15 @@ export function GrammarExamples({ language, examples, generation, action }: {
       ))}
       {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} busy={action.busy} /> : null}
     </View>
+  );
+}
+
+/** The examples while they're read. `playable` is with a play button beside each. */
+export function GrammarExamplesSkeleton({ language, count = 3, playable }: { language: Language; count?: number; playable?: boolean }) {
+  return (
+    <Ghost>
+      <GrammarExamples language={language} generation={0} examples={[30, 44, 24, 36].slice(0, count).map((n) => ({ line: ghostWords(n, language), english: '', words: [], onPlay: playable ? async () => undefined : undefined }))} />
+    </Ghost>
   );
 }
 

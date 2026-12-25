@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CommonCount, Settings } from '../../reader/api';
 import { COMMON_COUNTS, commonLabel, commonNamed, glossInfo, spokenLanguage } from '../../reader/languages';
+import { Unread } from '../Ghost';
 import { Help, Select } from '../kit';
 
 /**
@@ -26,11 +27,13 @@ export function CommonWords({ settings, onChange }: { settings: Settings; onChan
           if (next !== undefined && next !== count) onChange(next);
         }}
       />
+      <Unread>
       <Help>
         {count === 0
           ? `Only words from "${deck}" count as known. Choose a number if texts feel too hard to write from the deck alone.`
           : `Texts can use the ${commonLabel(count)} most common ${name} words, in all their forms, as well as "${deck}". Choose fewer if texts feel too hard.`}
       </Help>
+      </Unread>
     </>
   );
 }

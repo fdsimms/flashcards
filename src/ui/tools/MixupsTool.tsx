@@ -7,14 +7,17 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { studiedNoteIds } from '../../core/progress';
 import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
+import { ghostWords, nothing } from '../../core/ghost';
+import { Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
-import { type AnswerState, EmptyState, ErrorNote, Help, Loading, Text } from '../kit';
+import { type AnswerState, EmptyState, ErrorNote, Help, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, usePaper } from '../theme';
+import { space, type, useTheme } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import { useWordAudio } from '../useWordAudio';
 import type { ToolScreenProps } from './index';
+import { CardSkeleton, PickSkeleton } from './CardSkeleton';
 import { ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
 import { PlayButton, Status, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
 import { SentenceMode } from './SentenceMode';
@@ -36,7 +39,6 @@ const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(', ')
  * menu for a language with no sets; a link to the old `contrast` tool opens it (tools.ts, `toolLink`). Nothing here grades a card.
  */
 export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
-  const c = usePaper();
   const [savedLanguage, setLanguage] = useToolLanguage(tool);
   const [savedMode, setMode] = useToolPref('mixupMode');
   // Opened with words to practice: their language and mode, until another is chosen here.
@@ -112,20 +114,15 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const answered = picked !== undefined;
   const missed = answered && !!question && picked !== question.target.noteId;
 
+  const loading = !error && (!set || (!question && noneIn !== scope));
   let front: React.ReactNode;
   let back: React.ReactNode;
   let footer: React.ReactNode;
-  if (question) {
-    const meaning = question.target.meaning ?? '';
+  if (question && !loading) {
     front = (
       <View style={{ gap: space.l }}>
         {mode !== 'ear' ? (
-          <View style={{ alignItems: 'center', gap: space.m }}>
-            <Text style={{ ...type.overline, color: c.textSecondary }}>Which one means</Text>
-            <Text selectable maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: meaning.length > 28 ? 28 : 40, fontWeight: '700', color: c.text, textAlign: 'center' }}>{meaning}</Text>
-            <View style={{ width: 36, height: 3, borderRadius: 2, backgroundColor: c.accent }} />
-            {question.target.partOfSpeech ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{question.target.partOfSpeech}</Text> : null}
-          </View>
+          <MeaningPrompt meaning={question.target.meaning ?? ''} partOfSpeech={question.target.partOfSpeech} />
         ) : (
           <ListenPrompt wave answered={answered} label="Play the word again" question="Which did you hear?" onPlay={() => void play(question.target.word, language)} />
         )}
@@ -155,7 +152,11 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
       </PickFooter>
     );
   } else {
-    footer = <View />;
+    footer = loading ? (
+      <PickSkeleton giveUp="I don't know">
+        {[5, 6, 4].map((n, i) => <Choice key={i} word={{ noteId: '', language, word: ghostWords(n, language), meaning: '' }} state="open" onPress={nothing} />)}
+      </PickSkeleton>
+    ) : <View />;
   }
 
   const onLanguage = (l: Language) => { setLanguage(l); setOverride((o) => ({ ...o, language: undefined })); };
@@ -184,7 +185,13 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
       footer={footer}
       menu={menu}
     >
-      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !set || (!question && noneIn !== scope) ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !question ? (
+      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : loading ? (
+        <CardSkeleton>
+          {mode === 'ear'
+            ? <ListenPrompt wave label="Play the word again" question="Which did you hear?" onPlay={nothing} />
+            : <MeaningPrompt meaning={ghostWords(12)} partOfSpeech="noun" />}
+        </CardSkeleton>
+      ) : !question ? (
         <View style={{ padding: space.l }}>
           {mode === 'ear' ? (
             <EmptyState icon="ear" title="No sound-alikes" body={`None of the ${LANGUAGES[language].name} words you're studying sound like another one in your deck.`} />
@@ -206,6 +213,19 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
         />
       )}
     </ToolScreen>
+  );
+}
+
+/** The meaning whose word is asked for. */
+function MeaningPrompt({ meaning, partOfSpeech }: { meaning: string; partOfSpeech?: string }) {
+  const c = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: space.m }}>
+      <Real><Text style={{ ...type.overline, color: c.textSecondary }}>Which one means</Text></Real>
+      <Text selectable maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: meaning.length > 28 ? 28 : 40, fontWeight: '700', color: c.text, textAlign: 'center' }}>{meaning}</Text>
+      <View style={{ width: 36, height: 3, borderRadius: 2, backgroundColor: c.accent }} />
+      {partOfSpeech ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{partOfSpeech}</Text> : null}
+    </View>
   );
 }
 

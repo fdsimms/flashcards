@@ -41,3 +41,6 @@ export const textFor = (episode: Pick<QueuedEpisode, 'feed' | 'guid'>): number |
     unreachable: connection.cantReachHome(),
     kept: (id) => downloads.get().texts.some((t) => t.id === id && t.complete),
   });
+
+/** Whether a text is an episode's, before the text itself is read: what the player has under it depends on it. */
+export const isEpisodeText = (textId: number): boolean => Object.values(map).includes(textId);

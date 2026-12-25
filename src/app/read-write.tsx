@@ -3,7 +3,6 @@ import React from 'react';
 import { isKnownLanguage } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { ReadWrite } from '../ui/reader/ReadWrite';
-import { Loading, Screen } from '../ui/kit';
 import { OnPaper } from '../ui/look';
 import { leaveScreen } from '../ui/leaveScreen';
 import { shareInbox } from '../ui/shareInbox';
@@ -17,8 +16,6 @@ export default function ReadWriteRoute() {
   // Text shared from another app, opened here by useShareInbox: kept until it's added or cancelled.
   const shared = shareInbox.get(sharedId);
   if (!reader.api) return <Redirect href="/read-settings" />;
-  // Your own text needs the reader's language, so a share opened at launch waits for its settings.
-  if ((kind === 'own' || kind === 'video' || kind === 'podcast') && !reader.settings) return <OnPaper><Screen title="Your own text" largeTitle={false}><Loading /></Screen></OnPaper>;
   return (
     <OnPaper><ReadWrite
       api={reader.api}

@@ -10,7 +10,9 @@ import { LANGUAGES } from '../../reader/languages';
 import { useHeldJournal, heldJournal } from '../held';
 import { homeCopy, journalDrafts, keepHomeCopy, useJournalDrafts } from '../journal/journalWork';
 import { CardStack } from '../CardPile';
-import { Button, ErrorNote, Group, Help, Loading, Meter, NavRow, Section, SectionTitle, Text, TextButton } from '../kit';
+import { sampleHome } from '../journal/JournalSkeletons';
+import { Form, Unread } from '../Ghost';
+import { Button, ErrorNote, Group, Help, Meter, NavRow, Section, SectionTitle, Text, TextButton } from '../kit';
 import { space, type, usePaper } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
 import type { ToolScreenProps } from './index';
@@ -59,16 +61,19 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   const words = shown?.idea.words.map((w) => w.word).join('\n') ?? '';
 
   // The day's idea, on a card on the table; everything already written is on the sheet under it.
-  const idea = shown && readerApi ? (
+  const view = shown ?? sampleHome(language);
+  const idea = readerApi && (shown || !error) ? (
     <CardStack>
+      <Form loading={!shown} gap={0}>
       <View style={{ gap: space.s }}>
         <Text style={{ ...type.overline, color: c.textSecondary }}>An idea, if you want one</Text>
-        <Text style={{ ...type.sheetTitle, color: c.text }}>{shown.idea.prompt}</Text>
-        {shown.idea.words.length ? (
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Words you're learning: ${shown.idea.words.map((w) => w.word).join(', ')}`}</Text>
+        <Unread><Text style={{ ...type.sheetTitle, color: c.text }}>{view.idea.prompt}</Text></Unread>
+        {view.idea.words.length ? (
+          <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{`Words you're learning: ${view.idea.words.map((w) => w.word).join(', ')}`}</Text></Unread>
         ) : null}
-        <Button label="Write about this" variant="secondary" style={{ marginTop: space.xs }} onPress={() => open({ prompt: shown.idea.prompt, words })} />
+        <Button label="Write about this" variant="secondary" style={{ marginTop: space.xs }} onPress={() => open({ prompt: view.idea.prompt, words })} />
       </View>
+      </Form>
     </CardStack>
   ) : undefined;
   let content: React.ReactNode;
@@ -76,25 +81,25 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     content = <NeedsReadAndListen name={tool.title} body={tool.summary} />;
   } else if (error && !shown) {
     content = <ErrorNote message={error} onRetry={() => load()} />;
-  } else if (!shown) {
-    content = <Loading />;
   } else {
-    const max = Math.max(1, ...shown.kinds.map((k) => k.count));
+    const max = Math.max(1, ...view.kinds.map((k) => k.count));
     content = (
-      <>
+      <Form loading={!shown} gap={space.l}>
         {home?.copy ? <Help>{"Your server can't be reached, so this is your journal as it was last opened. You can still write an entry: it's checked once your server can be reached."}</Help> : null}
-        {!shown.checks ? <Help>{noClaudeKey('check entries', 'open this again')}</Help> : null}
-        {shown.kinds.length ? (
+        {!view.checks ? <Help>{noClaudeKey('check entries', 'open this again')}</Help> : null}
+        {view.kinds.length ? (
           <View style={{ gap: space.m }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.m }}>
               <View style={{ flex: 1 }}><SectionTitle>What you keep getting wrong</SectionTitle></View>
               <TextButton label="All" accessibilityLabel="All your mistakes" onPress={() => router.push({ pathname: '/journal-mistakes', params: { language } })} />
             </View>
-            {shown.kinds.slice(0, 3).map((k) => (
+            {view.kinds.slice(0, 3).map((k) => (
               <View key={k.group} accessible accessibilityLabel={`${k.name}, ${k.count} times`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-                <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{k.name}</Text>
-                <Meter width={60} value={k.count / max} color={c.danger} />
-                <Text style={{ ...type.footnote, color: c.textSecondary, minWidth: 20, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{k.count}</Text>
+                <Unread>
+                  <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{k.name}</Text>
+                  <Meter width={60} value={k.count / max} color={c.danger} />
+                  <Text style={{ ...type.footnote, color: c.textSecondary, minWidth: 20, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{k.count}</Text>
+                </Unread>
               </View>
             ))}
           </View>
@@ -119,10 +124,11 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
             ))}
           </Group>
         ) : null}
-        {shown.entries.length ? (
+        {view.entries.length ? (
           <Section title="Entries">
+            <Unread>
             <Group>
-              {shown.entries.map((e, i) => (
+              {view.entries.map((e, i) => (
                 <NavRow
                   key={e.id}
                   first={i === 0}
@@ -134,11 +140,12 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
                 />
               ))}
             </Group>
+            </Unread>
           </Section>
         ) : (
           <Help>{`Write about anything in ${LANGUAGES[language].name}. Claude checks it sentence by sentence.`}</Help>
         )}
-      </>
+      </Form>
     );
   }
 

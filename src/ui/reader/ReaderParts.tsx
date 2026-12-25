@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
@@ -8,7 +9,7 @@ export function ChipRow({ label, children }: { label: string; children: React.Re
   const c = useTheme();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{label}</Text>
+      <Real><Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{label}</Text></Real>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>{children}</View>
     </View>
   );
@@ -53,6 +54,7 @@ export function LineLink({ label, accessibilityLabel, expanded, filled = false, 
       accessibilityLabel={accessibilityLabel}
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       scaleTo={0.96}
+      inGhost="waits"
       style={{ minHeight: MIN_TAP, justifyContent: 'center' }}
     >
       <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: expanded ? c.accentFill : filled ? c.surface : c.fill }}>

@@ -2,9 +2,10 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { failureText } from '../core/failure';
 import {
-  activeMode, chooseLength, chooseMode, VACATION_LENGTHS, VACATION_NEW_CHOICES, VACATION_REVIEW_CHOICES, type VacationMode, type VacationPrefs,
+  activeMode, chooseLength, chooseMode, DEFAULT_VACATION, VACATION_LENGTHS, VACATION_NEW_CHOICES, VACATION_REVIEW_CHOICES, type VacationMode, type VacationPrefs,
 } from '../core/vacation';
-import { Help, Loading, Screen, SECTION_GAP, Section, Segments } from './kit';
+import { Form } from './Ghost';
+import { Help, Screen, SECTION_GAP, Section, Segments } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { vacationDate } from './vacationNotice';
 import { saveVacation, useStudyToday, useVacationPrefs } from './vacationPrefs';
@@ -17,7 +18,8 @@ const lengthLabel = (days: number) => (days === 0 ? 'No end' : days === 7 ? '1 w
  * nothing here is sent to Anki.
  */
 export function Vacation() {
-  const prefs = useVacationPrefs();
+  const read = useVacationPrefs();
+  const prefs = read ?? DEFAULT_VACATION;
   const { today, dayStartsAtHour } = useStudyToday();
 
   const save = async (next: VacationPrefs) => {
@@ -28,17 +30,16 @@ export function Vacation() {
     }
   };
 
-  const mode: VacationMode = prefs ? activeMode(prefs, today) : 'off';
+  const mode: VacationMode = activeMode(prefs, today);
   const hourText = new Date(2000, 0, 1, dayStartsAtHour).toLocaleTimeString(undefined, { hour: 'numeric' });
-  const endText = !prefs || mode === 'off' ? '' : prefs.until
+  const endText = mode === 'off' ? '' : prefs.until
     ? `Back to normal on ${vacationDate(prefs.until)} at ${hourText}.`
     : "No end date. Turn it off when you're back.";
 
   return (
     <Screen title="Vacation mode" largeTitle={false}>
       <SheetScroll gap={SECTION_GAP}>
-        {!prefs ? <Loading /> : (
-          <>
+        <Form loading={!read} gap={SECTION_GAP}>
             <Section
               footer={(
                 <Help>
@@ -78,8 +79,7 @@ export function Vacation() {
                 </Section>
               </>
             ) : null}
-          </>
-        )}
+        </Form>
       </SheetScroll>
     </Screen>
   );

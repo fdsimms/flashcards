@@ -10,6 +10,7 @@ import {
 } from '../core/quickAdd';
 import { QUEUED_MODEL } from '../reader/noteQueue';
 import { deckShortName } from './deckShortName';
+import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, SectionTitle, Segments, Select, Tappable, Text, TextButton } from './kit';
 import { WorkingLine } from './WorkingMark';
@@ -47,7 +48,9 @@ type Mode = 'one' | 'list';
  * way a word the deck already has isn't added: its row says so before Add, by the same check the save
  * refuses it by, shows the meaning it has, and opens the note.
  */
-export function QuickAdd({ decks, initial, initialWords, note, collection, onQueue, onSave, onLookUp, onOpenNote, onDeckChosen, onDone }: {
+export function QuickAdd({ loading = false, decks, initial, initialWords, note, collection, onQueue, onSave, onLookUp, onOpenNote, onDeckChosen, onDone }: {
+  /** The decks are still being read: `decks` is a stand-in for them, and only what's always there is drawn for real. */
+  loading?: boolean;
   decks: QuickAddDeck[];
   initial: string;
   /** Words already on the list: shared from another app (src/core/shareInbox.ts). */
@@ -205,7 +208,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
       title="Quick add"
       largeTitle={false}
       toolbar={toolbar}
-      footer={<Button label={buttonLabel} onPress={add} busy={busy} disabled={!toAdd.length || tooMany} />}
+      footer={<Form loading={loading} gap={0} quiet><Button unread={!!toAdd.length} label={buttonLabel} onPress={add} busy={busy} disabled={!toAdd.length || tooMany} /></Form>}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -214,128 +217,132 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
         contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.l + bottomPadding, gap: space.m }}
         {...scrollProps}
       >
-        {note ? <Help>{note}</Help> : null}
-        {decks.length > 1 ? (
-          <Select first label="Deck" options={decks.map((d) => d.deck)} value={deck} onChange={(d) => { setDeck(d); setFound(null); setLookingUp(false); setRefused({}); }} />
-        ) : null}
-        <Segments<Mode>
-          options={[{ value: 'one', label: 'One at a time' }, { value: 'list', label: 'Paste a list' }]}
-          value={mode}
-          onChange={(m) => { setMode(m); setLookingUp(false); setFound(null); }}
-        />
+        <Form loading={loading} gap={space.m}>
+          {note ? <Help>{note}</Help> : null}
+          {decks.length > 1 || loading ? (
+            <Select first label="Deck" options={decks.map((d) => d.deck)} value={deck} onChange={(d) => { setDeck(d); setFound(null); setLookingUp(false); setRefused({}); }} />
+          ) : null}
+          <Segments<Mode>
+            options={[{ value: 'one', label: 'One at a time' }, { value: 'list', label: 'Paste a list' }]}
+            value={mode}
+            onChange={(m) => { setMode(m); setLookingUp(false); setFound(null); }}
+          />
 
-        {mode === 'one' ? (
-          <View style={{ gap: space.m }}>
-            {lookingUp ? (
+          {mode === 'one' ? (
+            <View style={{ gap: space.m }}>
+              {lookingUp ? (
+                <Field
+                  label="What you want to say, in English"
+                  placeholder="e.g. to bargain"
+                  value={text}
+                  onChangeText={setText}
+                  autoCorrect={false}
+                  autoFocus
+                  keyboardLanguage="en-US"
+                  returnKeyType="search"
+                  submitBehavior="submit"
+                  onSubmitEditing={lookUp}
+                />
+              ) : (
+                <Field
+                  ref={wordInput}
+                  unread
+                  label={filled ? (language ? `Word in ${language}` : 'Word') : (language && labels?.word === 'Entry' ? language : labels?.word ?? 'Front')}
+                  placeholder={filled ? 'Optional: add a meaning after a dash' : undefined}
+                  value={text}
+                  onChangeText={(t) => setText(filled ? t : asTyped(t, speechTag))}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  autoFocus
+                  keyboardLanguage={speechTag}
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => (filled ? addTyped() : meaningInput.current?.focus())}
+                  trailing={spoken.available ? <SpeakButton spoken={spoken} size="small" label={`Say it in ${language ?? "the deck's language"}`} /> : undefined}
+                />
+              )}
+              {!filled && !lookingUp ? (
+                <Field
+                  ref={meaningInput}
+                  unread
+                  label={labels?.meaning ?? 'Meaning'}
+                  value={meaningText}
+                  onChangeText={setMeaningText}
+                  autoCorrect={false}
+                  keyboardLanguage="en-US"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={addTyped}
+                />
+              ) : null}
+              {spoken.listening || spoken.problem ? <ListeningNote spoken={spoken} language={language ?? 'the word'} /> : null}
+              {!lookingUp ? (
+                <Button label={filled ? 'Add word' : 'Add to list'} variant="tinted" onPress={addTyped} disabled={!text.trim()} />
+              ) : null}
+              {canLookUp ? (
+                <TextButton label={lookingUp ? 'Type the word instead' : "Don't know the word?"} onPress={() => { setLookingUp((l) => !l); setFound(null); setText(''); }} style={{ alignSelf: 'flex-start' }} />
+              ) : null}
+            </View>
+          ) : (
+            <View style={{ gap: space.m }}>
               <Field
-                label="What you want to say, in English"
-                placeholder="e.g. to bargain"
-                value={text}
-                onChangeText={setText}
-                autoCorrect={false}
-                autoFocus
-                keyboardLanguage="en-US"
-                returnKeyType="search"
-                submitBehavior="submit"
-                onSubmitEditing={lookUp}
-              />
-            ) : (
-              <Field
-                ref={wordInput}
-                label={filled ? (language ? `Word in ${language}` : 'Word') : (language && labels?.word === 'Entry' ? language : labels?.word ?? 'Front')}
-                placeholder={filled ? 'Optional: add a meaning after a dash' : undefined}
-                value={text}
-                onChangeText={(t) => setText(filled ? t : asTyped(t, speechTag))}
+                label="Words"
+                value={listText}
+                onChangeText={(t) => { setListText(t); setProblem(null); }}
+                multiline
                 autoCorrect={false}
                 autoCapitalize="none"
-                autoFocus
                 keyboardLanguage={speechTag}
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => (filled ? addTyped() : meaningInput.current?.focus())}
-                trailing={spoken.available ? <SpeakButton spoken={spoken} size="small" label={`Say it in ${language ?? "the deck's language"}`} /> : undefined}
               />
-            )}
-            {!filled && !lookingUp ? (
-              <Field
-                ref={meaningInput}
-                label={labels?.meaning ?? 'Meaning'}
-                value={meaningText}
-                onChangeText={setMeaningText}
-                autoCorrect={false}
-                keyboardLanguage="en-US"
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={addTyped}
-              />
-            ) : null}
-            {spoken.listening || spoken.problem ? <ListeningNote spoken={spoken} language={language ?? 'the word'} /> : null}
-            {!lookingUp ? (
-              <Button label={filled ? 'Add word' : 'Add to list'} variant="tinted" onPress={addTyped} disabled={!text.trim()} />
-            ) : null}
-            {canLookUp ? (
-              <TextButton label={lookingUp ? 'Type the word instead' : "Don't know the word?"} onPress={() => { setLookingUp((l) => !l); setFound(null); setText(''); }} style={{ alignSelf: 'flex-start' }} />
-            ) : null}
-          </View>
-        ) : (
-          <View style={{ gap: space.m }}>
-            <Field
-              label="Words"
-              value={listText}
-              onChangeText={(t) => { setListText(t); setProblem(null); }}
-              multiline
-              autoCorrect={false}
-              autoCapitalize="none"
-              keyboardLanguage={speechTag}
-            />
-            <View style={{ flexDirection: 'row' }}>
-              <Chip label="Paste" selected={false} onPress={() => { void paste(); }} />
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Paste" selected={false} onPress={() => { void paste(); }} />
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {lookingUp && found ? (
-          <FoundWords
-            found={found}
-            language={language}
-            added={new Set(words.map((w) => w.entry))}
-            onAdd={(w) => { haptic.tap(); setWords((list) => addWord(list, { entry: w.entry, meaning: w.meaning })); }}
-          />
-        ) : null}
-        {lookingUp && lookupBusy ? <WorkingLine text="Looking it up" /> : null}
+          {lookingUp && found ? (
+            <FoundWords
+              found={found}
+              language={language}
+              added={new Set(words.map((w) => w.entry))}
+              onAdd={(w) => { haptic.tap(); setWords((list) => addWord(list, { entry: w.entry, meaning: w.meaning })); }}
+            />
+          ) : null}
+          {lookingUp && lookupBusy ? <WorkingLine text="Looking it up" /> : null}
 
-        {mode === 'one' && words.length ? (
-          <Group>
-            {words.map((w, i) => (
-              <WordRow
-                key={w.entry}
-                word={w}
-                first={i === 0}
-                state={states[i]}
-                filled={filled}
-                language={language}
-                existing={collection.inDeck(deck, model, w)}
-                refusal={refused[w.entry]}
-                onRemove={() => remove(w.entry)}
-                onOpen={onOpenNote}
-              />
-            ))}
-          </Group>
-        ) : null}
+          {mode === 'one' && words.length ? (
+            <Unread><Group>
+              {words.map((w, i) => (
+                <WordRow
+                  key={w.entry}
+                  word={w}
+                  first={i === 0}
+                  state={states[i]}
+                  filled={filled}
+                  language={language}
+                  existing={collection.inDeck(deck, model, w)}
+                  refusal={refused[w.entry]}
+                  onRemove={() => remove(w.entry)}
+                  onOpen={onOpenNote}
+                />
+              ))}
+            </Group></Unread>
+          ) : null}
 
-        {mode === 'list' ? <ListNotes words={shown} states={states} repeated={listed.repeated} language={language} inDeck={(e) => collection.inDeck(deck, model, { entry: e, meaning: '' })?.deck} /> : null}
-        {tooMany ? <ErrorNote message={`That's ${toAdd.length} words. Add up to ${MAX_QUEUED} at a time.`} /> : null}
-        {problem ? <ErrorNote message={problem} /> : null}
+          {mode === 'list' ? <ListNotes words={shown} states={states} repeated={listed.repeated} language={language} inDeck={(e) => collection.inDeck(deck, model, { entry: e, meaning: '' })?.deck} /> : null}
+          {tooMany ? <ErrorNote message={`That's ${toAdd.length} words. Add up to ${MAX_QUEUED} at a time.`} /> : null}
+          {problem ? <ErrorNote message={problem} /> : null}
 
-        <Help>
-          {filled
-            ? mode === 'one'
-              ? "Tap Add word, or Return, to put it on the list. Add your own meaning after a dash, e.g. kot - cat. Not sure of the spelling? Type it how it sounds. Claude fills in the rest, and you check each note before it's added."
-              : "One word or phrase per line. To use your own meaning, add it after a dash. Claude fills in everything else, and you check each note before it's added to the deck."
-            : mode === 'one'
-              ? `Return moves to the meaning, then adds the word, or tap Add to list. The notes are added to ${deckShortName(deck)} when you tap Add.`
-              : `One word per line, with its meaning after a dash, e.g. kot - cat. The notes are added to ${deckShortName(deck)} when you tap Add.`}
-        </Help>
+          <Unread><Help>
+            {filled
+              ? mode === 'one'
+                ? "Tap Add word, or Return, to put it on the list. Add your own meaning after a dash, e.g. kot - cat. Not sure of the spelling? Type it how it sounds. Claude fills in the rest, and you check each note before it's added."
+                : "One word or phrase per line. To use your own meaning, add it after a dash. Claude fills in everything else, and you check each note before it's added to the deck."
+              : mode === 'one'
+                ? `Return moves to the meaning, then adds the word, or tap Add to list. The notes are added to ${deckShortName(deck)} when you tap Add.`
+                : `One word per line, with its meaning after a dash, e.g. kot - cat. The notes are added to ${deckShortName(deck)} when you tap Add.`}
+          </Help></Unread>
+        </Form>
       </ScrollView>
     </Screen>
   );

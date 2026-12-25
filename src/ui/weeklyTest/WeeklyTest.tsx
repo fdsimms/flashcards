@@ -10,15 +10,15 @@ import {
 } from '../../tools/weeklyTest';
 import { recordTestResult, useWeeklyTests } from '../../tools/weeklyTestStorage';
 import { useApp } from '../AppContext';
-import { Help, Loading, Screen, Text } from '../kit';
+import { Help, Screen } from '../kit';
 import { useQuiet } from '../quietPrefs';
-import { readable, space, type, useTheme } from '../theme';
+import { readable, space } from '../theme';
 import { useCoursesIn } from '../useCourses';
 import { useCollection } from '../useCrams';
 import { useRecordedVoice } from '../useRecordedVoice';
 import { useStudyDay } from '../useStudyDay';
 import { useLanguageDecks, useWeeklyTestsDue } from '../useWeeklyTestsDue';
-import { TestQuestionScreen } from './TestQuestionView';
+import { TestQuestionScreen, TestQuestionSkeleton } from './TestQuestionView';
 import { useWeeklyTestQuestions } from './useWeeklyTestQuestions';
 import { WeeklyTestResults } from './WeeklyTestResults';
 
@@ -31,7 +31,6 @@ type Sitting = { n: number; practice: boolean; only?: TestQuestion[] };
  * practicing what was missed are not. Nothing here rates or schedules a card.
  */
 export function WeeklyTest({ language }: { language: Language }) {
-  const c = useTheme();
   const router = useRouter();
   const { repo, reader } = useApp();
   const name = LANGUAGES[language].name;
@@ -93,7 +92,7 @@ export function WeeklyTest({ language }: { language: Language }) {
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>{text}</Help></ScrollView>
     </Screen>
   );
-  if (!tests || !courses) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
+  if (!tests || !courses) return <TestQuestionSkeleton title={title} language={language} />;
   // Taken already this week: its results, and practice from there.
   const over = result ?? (kept && !sitting.practice ? { result: kept, practice: false, questions: undefined } : undefined);
   if (over) {
@@ -116,18 +115,9 @@ export function WeeklyTest({ language }: { language: Language }) {
   }
   if (!open && !due) return say(`There's no ${name} test this week. Turn it on in Settings, Weekly test.`);
   if (!open) return say(`${lockedText(name)}.`);
-  if (!questions) {
-    return (
-      <Screen title={title} largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-          <Loading />
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{drawn.waiting}</Text>
-        </ScrollView>
-      </Screen>
-    );
-  }
+  if (!questions) return <TestQuestionSkeleton title={title} language={language} total={count} waiting={drawn.waiting} />;
   if (!questions.length) return say(`Nothing to test yet. A test asks about your ${name} skill cards once you've studied some.`);
-  if (!q) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
+  if (!q) return <TestQuestionSkeleton title={title} language={language} total={count} />;
   return (
     <TestQuestionScreen
       title={title}

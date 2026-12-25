@@ -1,8 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
+import { ghostWords } from '../../core/ghost';
 import { continueListening, placeItem, placeKey, placeLabel, type EpisodePlace } from '../../reader/episodePlaces';
 import { inChip, type ListenChip } from '../../reader/listenLanguages';
 import { CardStack } from '../CardPile';
+import { Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Group, Icon, NavRow, Section, Text } from '../kit';
@@ -74,13 +76,18 @@ export function ContinueCard({ episode }: { episode: Started }) {
   );
 }
 
-function ContinueFace({ episode: { place, readAlong, mark }, onPlay }: { episode: Started; onPlay: () => void }) {
+/** That card while the phone's own list of started episodes is still being read, for a `Ghost`. */
+export function ContinueCardShape() {
+  return <CardStack wide><ContinueFace episode={{ place: { feed: '', guid: '', title: ghostWords(34), show: ghostWords(18), artwork: '' }, readAlong: false, mark: { text: ghostWords(10), spoken: '', icon: undefined } }} onPlay={() => undefined} /></CardStack>;
+}
+
+function ContinueFace({ episode: { place, readAlong, mark }, onPlay }: { episode: { place: Pick<EpisodePlace, 'feed' | 'guid' | 'title' | 'show' | 'artwork'> } & Pick<Started, 'readAlong' | 'mark'>; onPlay: () => void }) {
   const c = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
       <Artwork uri={place.artwork} of={showColor(place.feed)} size={72} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Continue listening</Text>
+        <Real><Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Continue listening</Text></Real>
         <Text numberOfLines={2} style={{ ...type.headline, color: c.text }}>{place.title}</Text>
         {place.show ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{place.show}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m }}>

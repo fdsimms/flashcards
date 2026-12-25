@@ -4,15 +4,23 @@ import { Alert, View } from 'react-native';
 import { saveNoteTypeLook } from '../anki/noteTypeService';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
+import { ghostWords } from '../core/ghost';
 import { drawnByFranki, templateProblems } from '../core/noteTypeEdits';
 import type { NoteType } from '../core/types';
-import { Button, ErrorNote, Field, Help, Loading, Screen, SectionTitle, Tag, Text } from './kit';
+import { Form, Unread } from './Ghost';
+import { Button, ErrorNote, Field, Help, Screen, SectionTitle, Tag, Text } from './kit';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { space, type as typeScale, usePaper } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
 type Draft = Pick<NoteType, 'templates' | 'css'>;
+
+/** A note type of one card, whose fields and templates stand in for this one's while it's read. */
+const SAMPLE_TYPE: NoteType = {
+  name: '', kind: 'normal', fields: [5, 7, 6, 9, 5].map((n) => ghostWords(n)), css: ghostWords(180),
+  templates: [{ ord: 0, name: ghostWords(6), front: ghostWords(110), back: ghostWords(150) }],
+};
 
 /**
  * One note type: each card type's front and back template, and the styling, edited and saved
@@ -44,6 +52,8 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
   }, [repo, name]);
 
   const edited: NoteType | undefined = saved && draft ? { ...saved, ...draft } : undefined;
+  const loading = saved === undefined && !loadError;
+  const shown = loading ? SAMPLE_TYPE : edited;
   const changed = !!saved && !!draft && (draft.css !== saved.css || draft.templates.some((t, i) => t.front !== saved.templates[i].front || t.back !== saved.templates[i].back));
   const problems = edited ? templateProblems(edited) : [];
   const problemAt = (ord: number, side: 'front' | 'back') => problems.find((p) => p.ord === ord && p.side === side)?.message;
@@ -84,26 +94,28 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
       title={name}
       largeTitle={false}
       lockGesture={changed}
-      {...sheetFooter(c, edited ? <Button label="Save" onPress={save} busy={busy} disabled={!changed || problems.length > 0} /> : null)}
+      {...sheetFooter(c, shown ? <Button label="Save" onPress={save} busy={busy} disabled={!changed || problems.length > 0} /> : null)}
     >
       <SheetScroll gap={space.m} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" {...scrollProps}>
-        {loadError ? <ErrorNote message={loadError} /> : saved === undefined ? <Loading /> : !edited ? (
+        {loadError ? <ErrorNote message={loadError} /> : !shown ? (
           <Help>Franki has no note type called {name} anymore. It may have been renamed or deleted in Anki.</Help>
         ) : (
-          <>
+          <Form loading={loading} gap={space.m}>
             {error ? <ErrorNote message={error} /> : null}
-            <Help>
-              {drawnByFranki(edited)
-                ? 'These templates only change how the cards look in Anki. Franki shows them its own way. Changes reach Anki at the next sync.'
-                : 'Changes show on these cards here at once, and reach Anki at the next sync.'}
-            </Help>
+            <Unread>
+              <Help>
+                {drawnByFranki(shown)
+                  ? 'These templates only change how the cards look in Anki. Franki shows them its own way. Changes reach Anki at the next sync.'
+                  : 'Changes show on these cards here at once, and reach Anki at the next sync.'}
+              </Help>
+            </Unread>
             <SectionTitle>Fields</SectionTitle>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }} accessibilityLabel={`Fields: ${edited.fields.join(', ')}`}>
-              {edited.fields.map((f) => <Tag key={f} text={f} color={c.textSecondary} fill={c.fill} />)}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }} accessibilityLabel={`Fields: ${shown.fields.join(', ')}`}>
+              <Unread>{shown.fields.map((f, i) => <Tag key={i} text={f} color={c.textSecondary} fill={c.fill} />)}</Unread>
             </View>
-            {edited.templates.map((t) => (
+            {shown.templates.map((t) => (
               <React.Fragment key={t.ord}>
-                <SectionTitle>{t.name}</SectionTitle>
+                <SectionTitle unread={loading}>{t.name}</SectionTitle>
                 <View style={{ gap: space.m }}>
                   {(['front', 'back'] as const).map((side) => {
                     const problem = problemAt(t.ord, side);
@@ -136,11 +148,11 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
                 autoCapitalize="none"
                 autoCorrect={false}
                 spellCheck={false}
-                value={draft!.css}
+                value={shown.css}
                 onChangeText={(css) => { setError(null); setDraft((d) => d && { ...d, css }); }}
               />
             </View>
-          </>
+          </Form>
         )}
       </SheetScroll>
     </Screen>

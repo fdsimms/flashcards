@@ -7,9 +7,9 @@ import type { Api, CastKind, CastVoice, Language, Settings } from '../../reader/
 import { LANGUAGES } from '../../reader/languages';
 import { auditionVoices, audioKey, castInfo, clampPitch, pitchLabel, PITCH_MAX, PITCH_MIN, PITCH_STEP, type AuditionFilter } from '../../reader/storyCast';
 import { searchVoices } from '../../reader/voiceSlots';
-import { AzureVoiceRows, AzureVoiceTerms, useAzureVoices } from '../AzureVoices';
+import { AzureVoiceRows, AzureVoicesSkeleton, AzureVoiceTerms, useAzureVoices } from '../AzureVoices';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { Button, Chip, ErrorNote, Group, Help, Screen, Section, SECTION_GAP, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { PitchButton } from './ReadCastKind';
 import { space, type, usePaper } from '../theme';
@@ -106,7 +106,7 @@ export function ReadCastAudition({ api, language, kind, current, onSettings, onS
             </Help>
           )}
         >
-          {!options && !azure.error ? <Loading /> : null}
+          {!options && !azure.error ? <AzureVoicesSkeleton /> : null}
           {options ? (
             <Group accessibilityRole="radiogroup">
               <AzureVoiceRows

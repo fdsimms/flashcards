@@ -9,6 +9,7 @@ import { parsePresetForm, presetForm, rescheduleQuestion, RETENTION_MAX, RETENTI
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
+import { Form, Unread } from './Ghost';
 import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { FsrsSection } from './FsrsSection';
 import { OptionField } from './OptionField';
@@ -17,7 +18,7 @@ import { NumberRow } from './SettingRows';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { space, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
-import { appliesTo, useConfirmDiscard, usePresetView } from './usePresetView';
+import { appliesTo, SAMPLE_PRESET, useConfirmDiscard, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
 
 /** Which of the preset's own options each of these pages edits. */
@@ -26,6 +27,8 @@ const KEYS: Record<'limits' | 'steps' | 'scheduling', (keyof PresetForm)[]> = {
   steps: ['learnSteps', 'relearnSteps'],
   scheduling: ['maxInterval', 'desiredRetention'],
 };
+
+const SAMPLE_FORM = presetForm(SAMPLE_PRESET.options);
 
 /**
  * Anki options' Daily limits, Steps and Scheduling pages: the preset's limits, learning steps, maximum
@@ -95,17 +98,20 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
 
   // A number is typed at the right of its own row; the steps are text, so they keep a field.
   const row = (key: keyof PresetForm, label: string, opts: { keyboard?: 'decimal-pad'; hint?: string; first?: boolean } = {}) => (
-    <NumberRow first={opts.first} label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard} editable={!busy} />
+    <NumberRow first={opts.first} label={label} value={(form ?? SAMPLE_FORM)[key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard} editable={!busy} />
   );
   const field = (key: keyof PresetForm, label: string, opts: { keyboard?: 'number-pad' | 'decimal-pad' | 'default'; hint?: string; placeholder?: string } = {}) => (
-    <OptionField label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard ?? 'number-pad'} placeholder={opts.placeholder} editable={!busy} />
+    <OptionField label={label} value={(form ?? SAMPLE_FORM)[key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard ?? 'number-pad'} placeholder={opts.placeholder} editable={!busy} />
   );
 
+  const loading = !preset || !form;
+  const shown = preset ?? SAMPLE_PRESET;
   return (
-    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : null)}>
-      {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, loading && loadError ? null : <Button label="Save" onPress={save} disabled={!changed} busy={busy} />)}>
+      {loading && loadError ? <Loading error={loadError} onRetry={retry} /> : (
         <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          <Section title={`Preset "${preset.presetName}"`} footer={<Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own keeps them.' : ''}</Help>}>
+        <Form loading={loading} gap={SECTION_GAP}>
+          <Section unread title={`Preset "${shown.presetName}"`} footer={<Unread><Help>{appliesTo(shown.decks)}{group === 'limits' ? ' A deck with limits of its own keeps them.' : ''}</Help></Unread>}>
           {group === 'limits' ? (
             <Group>
               {row('newPerDay', 'New cards per day', { first: true, ...(maintaining ? { hint: NEW_WHILE_MAINTAINING } : {}) })}
@@ -126,7 +132,8 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
             </Group>
           )}
           </Section>
-          {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} presetId={preset.presetId} presetName={preset.presetName} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
+          {preset && group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} presetId={preset.presetId} presetName={preset.presetName} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
+        </Form>
         </SheetScroll>
       )}
     </Screen>

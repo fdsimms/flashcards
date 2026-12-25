@@ -7,10 +7,11 @@ import { deckShortName } from './deckShortName';
 import { ownValuesNote } from '../core/presetOptions';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
+import { Form, Unread } from './Ghost';
 import { Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { space, type, usePaper } from './theme';
-import { usePresetView } from './usePresetView';
+import { SAMPLE_PRESET, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
 
 /**
@@ -29,7 +30,7 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
   onPresets: () => void;
 }) {
   const c = usePaper();
-  const { preset, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
+  const { preset: read, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
   // Back from Presets or a group's page, it's read again: the deck may use another preset now.
   const shown = useRef(false);
   useFocusEffect(useCallback(() => {
@@ -37,23 +38,26 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
     shown.current = true;
   }, [reload]));
 
+  const preset = read ?? SAMPLE_PRESET;
   return (
     <Screen title="Anki options">
-      {!preset ? <Loading error={loadError} onRetry={retry} /> : (
+      {!read && loadError ? <Loading error={loadError} onRetry={retry} /> : (
         <SheetScroll gap={SECTION_GAP}>
-          <Section title={deckShortName(deck)} footer={<Help>{presetShareLine(preset.decks.length)}</Help>}>
+        <Form loading={!read} gap={SECTION_GAP}>
+          <Section title={deckShortName(deck)} footer={<Unread><Help>{presetShareLine(preset.decks.length)}</Help></Unread>}>
             <Group>
               <NavRow first label="Preset" detail={preset.presetName} onPress={onPresets} />
             </Group>
           </Section>
-          <Section title="Options" footer={preset.decks.length > 1 ? <Help>{`"This deck only" changes ${deckShortName(deck)} alone.`}</Help> : undefined}>
+          <Section title="Options" footer={read && preset.decks.length > 1 ? <Help>{`"This deck only" changes ${deckShortName(deck)} alone.`}</Help> : undefined}>
             <Group>
               {PRESET_GROUPS.map((g, i) => (
                 <NavRow key={g.id} first={i === 0} label={g.title} detail={groupSummary(g.id, preset)} onPress={() => onOpen(g.id)} />
               ))}
             </Group>
           </Section>
-          <Section title={preset.decks.length === 1 ? 'Applies to 1 deck' : `Applies to ${preset.decks.length} decks`}>
+          <Section unread title={preset.decks.length === 1 ? 'Applies to 1 deck' : `Applies to ${preset.decks.length} decks`}>
+            <Unread>
             <View style={{ gap: space.m }}>
               {preset.decks.map((d) => {
                 const note = ownValuesNote(d.own);
@@ -65,7 +69,9 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
                 );
               })}
             </View>
+            </Unread>
           </Section>
+        </Form>
         </SheetScroll>
       )}
     </Screen>

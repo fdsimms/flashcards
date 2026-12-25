@@ -11,7 +11,8 @@ import { paramsForDeck } from '../core/scheduler';
 import { categoryTag, framesIn, MIN_FILLERS } from '../tools/frames';
 import { fillersIn, verbsIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
 import { useApp } from './AppContext';
-import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
+import { Form, Unread } from './Ghost';
+import { EmptyState, ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { SkillRowView } from './SkillRowView';
 import { space, usePaper } from './theme';
@@ -85,7 +86,9 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
   const mine = useMemo(() => (found ? framesIn(found.language).filter((f) => f.frame.user) : []), [found, shown, sections]);
   // Known without reading the deck, so the screen doesn't show "no frames" while its cards load.
   const hasFrames = useMemo(() => (found ? framesIn(found.language).length > 0 : false), [found, shown, sections]);
-  const themes = sections ?? [];
+  const loading = hasFrames && !sections && !error;
+  // The themes are the language's own; only how many of each are added is the deck's.
+  const themes = sections ?? (loading && found ? frameSections(found.language, []) : []);
   const total = themes.reduce((n, s) => n + s.rows.length, 0);
   const added = themes.reduce((n, s) => n + s.added, 0);
   const running = themes.reduce((n, s) => n + s.running, 0);
@@ -96,12 +99,16 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
           <Help>{"This deck's name doesn't say which language it's in. Sentence frames need a deck named after its language, e.g. Thai or Polski."}</Help>
         ) : (
           <>
-            {hasFrames ? sections && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                <Tag text={`${total} frames`} color={c.accentInk} fill={c.accentFill} />
-                <Tag text={`${added} added`} color={c.textSecondary} fill={c.fill} />
-                <Tag text={`${running} running`} color={c.goodInk} fill={c.goodFill} />
-              </View>
+            {hasFrames ? themes.length > 0 && (
+              <Form loading={loading} quiet gap={0}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                  <Unread>
+                    <Tag text={`${total} frames`} color={c.accentInk} fill={c.accentFill} />
+                    <Tag text={`${added} added`} color={c.textSecondary} fill={c.fill} />
+                    <Tag text={`${running} running`} color={c.goodInk} fill={c.goodFill} />
+                  </Unread>
+                </View>
+              </Form>
             ) : (
               <EmptyState icon="text.bubble" title={`No sentence frames for ${found.name} yet`} />
             )}
@@ -123,7 +130,8 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
                 </Group>
               </Section>
             ) : null}
-            {hasFrames && error ? <ErrorNote message={error} onRetry={() => { setError(null); setLoads((n) => n + 1); }} /> : hasFrames && !sections ? <Loading /> : null}
+            {hasFrames && error ? <ErrorNote message={error} onRetry={() => { setError(null); setLoads((n) => n + 1); }} /> : null}
+            <Form loading={loading} gap={SECTION_GAP}>
             {themes.map((sec, si) => {
               const on = !settings.off.includes(sec.group);
               const shown = !!open[sec.id];
@@ -141,6 +149,7 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
                 </Section>
               );
             })}
+            </Form>
           </>
         )}
       </SheetScroll>

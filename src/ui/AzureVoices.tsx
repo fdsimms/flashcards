@@ -2,10 +2,12 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import { recordingName } from '../core/recording';
 import type { Api, AzureVoice } from '../reader/api';
 import { isMultilingual, voiceNotes, voiceTag } from '../reader/storyCast';
-import { CheckRow, Help, Text } from './kit';
+import { Ghost, Real } from './Ghost';
+import { CheckRow, Group, Help, Text } from './kit';
 import { useTheme } from './theme';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
@@ -106,6 +108,18 @@ export function AzureVoiceRows({ voices, selected, busy = false, onChoose, none 
         />
       ))}
     </>
+  );
+}
+
+/** The list while it's asked for, in a `Group` of its own as the voices are. `none` is its first row, known already. */
+export function AzureVoicesSkeleton({ none }: { none?: { label: string; hint: string } }) {
+  return (
+    <Ghost>
+      <Group>
+        {none ? <Real><CheckRow first label={none.label} hint={none.hint} selected={false} onPress={nothing} /></Real> : null}
+        {[8, 10, 6, 9, 12, 7, 10, 8].map((n, i) => <CheckRow key={i} first={!none && i === 0} label={ghostWords(n)} hint={ghostWords(16)} selected={false} onPress={nothing} />)}
+      </Group>
+    </Ghost>
   );
 }
 

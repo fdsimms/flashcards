@@ -3,7 +3,9 @@ import { ScrollView, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { CONFUSION_MISSES, CONFUSION_WORDS, FORM_CLEARED_AFTER } from '../core/forms';
 import { practiceStats, type PracticeStats, type WeakFormStat } from '../core/formsStats';
+import { ghostWords } from '../core/ghost';
 import type { Repo } from '../db/repo';
+import { Form, Unread } from './Ghost';
 import { EmptyState, Help, Loading, Meter, Screen, Section, SECTION_GAP, Text } from './kit';
 import { CardStack } from './CardPile';
 import { SheetScroll } from './SheetScroll';
@@ -11,6 +13,16 @@ import { hairline, space, type, useTheme, readable } from './theme';
 
 /** How many forms "Still needs work" lists before "and N more". */
 const LISTED_FORMS = 10;
+
+/** Some practice, whose shape stands in for the deck's own while it's read. */
+const SAMPLE_STATS: PracticeStats = {
+  answers: 240,
+  right: 190,
+  days: 12,
+  weak: [18, 22, 15, 20].map((n) => ({ noteId: '', key: String(n), name: ghostWords(n), answer: ghostWords(8), attempts: 6, misses: 2, rightSince: 0, owed: 2 })),
+  mixedUp: [],
+  byGroup: [9, 13, 7, 11].map((n) => ({ group: ghostWords(n), answers: 60, right: 48 })),
+};
 
 /**
  * What a deck's forms practice has shown so far: totals, the forms still owed right answers, the
@@ -32,10 +44,14 @@ export function FormsHistory({ repo, deck }: { repo: Repo; deck: string }) {
     return () => { live = false; };
   }, [repo, deck, loads]);
 
+  const loading = !stats && !error;
+  const shown = loading ? SAMPLE_STATS : stats;
   return (
     <Screen title="Practice history">
-      {stats?.answers ? (
-        <SheetScroll gap={SECTION_GAP} top={<Totals stats={stats} />}><Content stats={stats} /></SheetScroll>
+      {shown?.answers ? (
+        <SheetScroll gap={SECTION_GAP} top={<Form loading={loading} gap={0}><Totals stats={shown} /></Form>}>
+          <Form loading={loading} gap={SECTION_GAP}><Content stats={shown} /></Form>
+        </SheetScroll>
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           {!stats ? <Loading error={error} onRetry={() => setLoads((n) => n + 1)} /> : <Empty />}
@@ -58,7 +74,7 @@ function Totals({ stats }: { stats: PracticeStats }) {
   return (
     <CardStack>
       <View style={{ flexDirection: 'row', gap: space.l }}>
-        <Total value={String(stats.answers)} label={`answers in ${stats.days === 1 ? '1 day' : `${stats.days} days`}`} />
+        <Unread><Total value={String(stats.answers)} label={`answers in ${stats.days === 1 ? '1 day' : `${stats.days} days`}`} /></Unread>
         <Total value={`${percent(stats.right, stats.answers)}%`} label="right" />
       </View>
     </CardStack>
@@ -73,7 +89,7 @@ function Content({ stats }: { stats: PracticeStats }) {
     <>
       <Section title="Still needs work" footer={<Help>{`Each miss takes ${FORM_CLEARED_AFTER} right answers to clear. The retry right after a miss, on the same day, doesn't count. These come first in practice.`}</Help>}>
         {shown.length
-          ? <View>{shown.map((w, i) => <WeakRow key={`${w.noteId}:${w.key}`} form={w} first={!i} />)}</View>
+          ? <View><Unread>{shown.map((w, i) => <WeakRow key={`${w.noteId}:${w.key}`} form={w} first={!i} />)}</Unread></View>
           : <Help>Nothing right now. You've cleared every form you missed.</Help>}
         {hidden > 0 ? <Help>{hidden === 1 ? 'And 1 more form.' : `And ${hidden} more forms.`}</Help> : null}
       </Section>
@@ -96,6 +112,7 @@ function Content({ stats }: { stats: PracticeStats }) {
 
       <Section title="By kind of form">
         <View>
+          <Unread>
           {stats.byGroup.map((g, i) => {
             const p = percent(g.right, g.answers);
             return (
@@ -113,6 +130,7 @@ function Content({ stats }: { stats: PracticeStats }) {
               </View>
             );
           })}
+          </Unread>
         </View>
       </Section>
     </>
@@ -123,7 +141,7 @@ function Total({ value, label }: { value: string; label: string }) {
   const c = useTheme();
   return (
     <View style={{ flex: 1 }}>
-      <Text style={{ ...type.hero, color: c.text, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Unread><Text style={{ ...type.hero, color: c.text, fontVariant: ['tabular-nums'] }}>{value}</Text></Unread>
       <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
     </View>
   );

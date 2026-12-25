@@ -6,6 +6,7 @@ import { unitRow } from '../tools/courseCard';
 import type { CourseProgress } from '../tools/courses';
 import type { UnitCheckRecord } from '../tools/unitCheck';
 import { FillCircle } from './CourseCard';
+import { Unread, useUnread } from './Ghost';
 import { Icon, Section, Tappable, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 
@@ -17,6 +18,7 @@ import { hairline, space, type, useTheme } from './theme';
 export function CourseUnits({ course, records, lessons }: { course: CourseProgress; records: readonly UnitCheckRecord[]; lessons: AudioLesson[] | null | undefined }) {
   const c = useTheme();
   const router = useRouter();
+  const unread = useUnread();
   return (
     <Section title="All units">
       <View>
@@ -37,7 +39,8 @@ export function CourseUnits({ course, records, lessons }: { course: CourseProgre
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
-                    {row.lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
+                    {unread ? <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>12 of 20 words studied</Text></Unread>
+                      : row.lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
                   </View>
                 </View>
                 <Icon name="chevron.right" size={13} color={c.textDim} />

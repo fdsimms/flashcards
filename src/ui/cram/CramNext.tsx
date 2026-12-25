@@ -4,16 +4,19 @@ import { View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramStepText, lessonPhrases, practiceOrder, preparedLines, talkScene, type Cram, type CramClock, type CramStep } from '../../core/cram';
 import { studyDayKey } from '../../core/day';
+import { ghostWords, nothing } from '../../core/ghost';
 import type { Note } from '../../core/types';
 import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { rehearsalParams } from '../../reader/situations';
+import { Real, Unread } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Group, Help, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { DECKS_PATH } from '../tabPaths';
 import { cramsNow, saveCram, useCramClock } from '../useCrams';
 import { CramListen } from './CramListen';
+import { CramReadinessMeter } from './CramReadiness';
 import { markDeckTap } from '../useAnswerTiming';
 
 /**
@@ -75,6 +78,29 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
       {step.kind === 'listen' ? <Group><CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} first /></Group> : null}
       {text.action ? <Button label={text.action} onPress={primary} /> : null}
       {text.secondary ? <Button variant="secondary" label={text.secondary} onPress={() => go('/cram-round')} /> : null}
+    </>
+  );
+}
+
+/** The Next card while the cram's words are read, which its step is worked out from. In a `Form` or a `Ghost`. */
+export function CramNextSkeleton({ onPage }: { onPage: boolean }) {
+  const c = useTheme();
+  const said = (
+    <Unread>
+      <Text style={{ ...(onPage ? type.title : type.headline), color: c.text }}>{ghostWords(onPage ? 22 : 28)}</Text>
+      <Help>{ghostWords(78)}</Help>
+    </Unread>
+  );
+  return (
+    <>
+      {onPage ? (
+        <View style={{ gap: space.xs }}>
+          <Real><Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>Next</Text></Real>
+          {said}
+        </View>
+      ) : said}
+      {onPage ? <Unread><CramReadinessMeter readiness={{ unit: 'word', total: 12, solid: 6, toPractice: 6, unseen: 0 }} /></Unread> : null}
+      <Button unread label="Practice" onPress={nothing} />
     </>
   );
 }

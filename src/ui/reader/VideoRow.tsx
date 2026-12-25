@@ -5,6 +5,7 @@ import { videoStatus } from '../../reader/watchPlaylist';
 import { usePaintSelectionRow } from '../PaintSelection';
 import { SelectionDot } from '../SelectionBar';
 import { videoThumbnailUrl } from '../../reader/video';
+import { Block, useGhost } from '../Ghost';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Icon, Meter, SwipeAction, SwipeToReveal, Tappable, Text } from '../kit';
@@ -19,9 +20,10 @@ const THUMB_HEIGHT = Math.round((THUMB_WIDTH * 9) / 16);
 export function VideoThumb({ id, length, children }: { id: string; length: string | null; children?: React.ReactNode }) {
   const c = useTheme();
   const share = useVideoShare(id);
+  const loading = useGhost();
   return (
-    <View style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: radius.s + 2, ...smooth, overflow: 'hidden', backgroundColor: c.fill }}>
-      <Image source={{ uri: videoThumbnailUrl(id) }} accessibilityIgnoresInvertColors style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }} />
+    <Block style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: radius.s + 2, ...smooth, overflow: 'hidden', backgroundColor: c.fill }}>
+      {loading ? null : <Image source={{ uri: videoThumbnailUrl(id) }} accessibilityIgnoresInvertColors style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }} />}
       {children}
       {length ? (
         <View style={{ position: 'absolute', right: space.xs + 2, bottom: space.xs + 2, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5, backgroundColor: c.videoScrim }}>
@@ -29,7 +31,7 @@ export function VideoThumb({ id, length, children }: { id: string; length: strin
         </View>
       ) : null}
       {share !== null ? <Meter value={share} color={c.videoAccent} track={c.videoTrack} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, borderRadius: 0 }} /> : null}
-    </View>
+    </Block>
   );
 }
 
@@ -51,7 +53,7 @@ export function WatchedMark() {
  * does, so it can be found without one. While selecting several, a tap picks it and the ⋮ makes way for
  * the selection dot, which a held drag down the column paints (PaintSelectionProvider).
  */
-function VideoRow({ video, byline, length, selecting, selected, onPress, onLongPress, onMenu }: {
+export function VideoRow({ video, byline, length, selecting, selected, onPress, onLongPress, onMenu }: {
   video: Pick<QueueItem, 'id' | 'title' | 'textId' | 'preparing' | 'watched'>;
   byline: string;
   /** "21:54", or null when YouTube gave no length (a live stream). */

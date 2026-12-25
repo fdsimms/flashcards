@@ -8,11 +8,13 @@ import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
 import { haptic } from '../haptics';
 import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
-import { type AnswerState, Button, EmptyState, Loading } from '../kit';
+import { type AnswerState, Button, EmptyState } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { footerGap, space, useTheme } from '../theme';
 import { useSoundWait } from '../useSoundingButton';
 import type { ToolScreenProps } from './index';
+import { nothing } from '../../core/ghost';
+import { CardSkeleton, PickSkeleton } from './CardSkeleton';
 import { FootButton, ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
 import { RoundResults } from './RoundResults';
 import { ToneContour, ToneContours } from './ToneContour';
@@ -25,6 +27,9 @@ import { RoundProgress } from '../RoundProgress';
 
 /** An answer: the word picked (its index in the set), the tone picked (Thai's name, Norwegian's 1 or 2), or null for I don't know. */
 type Picked = { choice: number | string | null };
+
+/** What the line under the play button is drawn as until the word has played. */
+const USUAL_LINE = voiceLine({ kind: 'voice', index: 0, of: 4 });
 
 /**
  * Hearing sounds (src/tools/hearing.ts), as Review's card (PracticeCard.tsx): a word is played and
@@ -178,7 +183,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   } else if (question && set && target) {
     const isTone = question.kind === 'tone';
     const front = (
-      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} loading={!answered && byItself.loading} onPlay={() => play(target)} />
+      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} awaiting={heard ? undefined : USUAL_LINE} loading={!answered && byItself.loading} onPlay={() => play(target)} />
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
@@ -251,8 +256,13 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     );
     footer = <View />;
   } else {
-    body = <View style={{ flex: 1, padding: space.l }}><Loading /></View>;
-    footer = <View />;
+    const likely = def.sets[targetsFor(def, focus)[0]?.[0] ?? 0];
+    body = (
+      <CardSkeleton total={ROUND_LENGTH}>
+        <ListenPrompt wave label="Play the word again" question="Which did you hear?" awaiting={USUAL_LINE} onPlay={nothing} />
+      </CardSkeleton>
+    );
+    footer = <PickSkeleton giveUp="I don't know">{likely.words.map((w, i) => <WordChoice key={i} word={w} state="open" onPress={nothing} />)}</PickSkeleton>;
   }
 
   return (

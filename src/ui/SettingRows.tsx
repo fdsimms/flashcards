@@ -2,6 +2,7 @@ import { DatePicker, Host, Picker, Stepper, Text as SwiftText } from '@expo/ui/s
 import { datePickerStyle, labelsHidden, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import React, { useRef, useState } from 'react';
 import { Pressable, useColorScheme, View, type TextInputInstance } from 'react-native';
+import { Unread, useUnread } from './Ghost';
 import { haptic } from './haptics';
 import { Divider, Text, TextInput } from './kit';
 import { MIN_TAP, space, type, useTheme } from './theme';
@@ -27,6 +28,13 @@ function RowLabel({ label, hint, error, dim }: { label: string; hint?: string; e
   );
 }
 
+/** What a row's native control says while its setting is still being read: gray, in about the room the control takes. */
+export function UnreadValue({ text }: { text: string }) {
+  return <Unread><View style={{ minHeight: CONTROL, justifyContent: 'center', maxWidth: '50%', paddingHorizontal: space.m }}><Text numberOfLines={1} style={type.body}>{text}</Text></View></Unread>;
+}
+/** How tall the system draws a menu's or a time's button. */
+const CONTROL = 34;
+
 /** A row choosing one of a list: the current choice at its right, which opens the native menu with a check on it. */
 export function PickerRow<T extends string | number>({ label, options, value, onChange, hint, first, disabled }: {
   label: string;
@@ -40,10 +48,12 @@ export function PickerRow<T extends string | number>({ label, options, value, on
 }) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
+  const unread = useUnread();
   return (
     <View style={ROW}>
       {first ? null : <Divider inset={space.l} />}
       <RowLabel label={label} hint={hint} dim={disabled} />
+      {unread ? <UnreadValue text={options.find((o) => o.value === value)?.label ?? ''} /> : (
       <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
         <Picker
           label={label}
@@ -54,6 +64,7 @@ export function PickerRow<T extends string | number>({ label, options, value, on
           {options.map((o) => <SwiftText key={String(o.value)} modifiers={[tag(o.value)]}>{o.label}</SwiftText>)}
         </Picker>
       </Host>
+      )}
     </View>
   );
 }
@@ -86,6 +97,7 @@ export function NumberRow({ label, value, onChangeText, onEndEditing, hint, erro
     <Pressable accessible={false} disabled={!editable} onPress={() => input.current?.focus()} style={ROW}>
       {first ? null : <Divider inset={space.l} />}
       <RowLabel label={label} hint={hint} error={error} dim={!editable} />
+      <Unread>
       <TextInput
         ref={input}
         accessibilityLabel={label}
@@ -109,6 +121,7 @@ export function NumberRow({ label, value, onChangeText, onEndEditing, hint, erro
           color: error ? c.danger : focused ? c.text : c.textSecondary,
         }}
       />
+      </Unread>
     </Pressable>
   );
 }
@@ -117,10 +130,12 @@ export function NumberRow({ label, value, onChangeText, onEndEditing, hint, erro
 export function TimeRow({ label, hour, minute, onChange, first }: { label: string; hour: number; minute: number; onChange: (hour: number, minute: number) => void; first?: boolean }) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
+  const unread = useUnread();
   return (
     <View style={ROW}>
       {first ? null : <Divider inset={space.l} />}
       <RowLabel label={label} />
+      {unread ? <UnreadValue text="10:00 AM" /> : (
       <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
         <DatePicker
           title={label}
@@ -134,6 +149,7 @@ export function TimeRow({ label, hour, minute, onChange, first }: { label: strin
           }}
         />
       </Host>
+      )}
     </View>
   );
 }
@@ -155,7 +171,7 @@ export function StepperRow({ label, value, min, max, onChange, spoken, first }: 
     <View style={ROW}>
       {first ? null : <Divider inset={space.l} />}
       <RowLabel label={label} />
-      <Text accessibilityLabel={spoken} style={{ ...type.body, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Unread><Text accessibilityLabel={spoken} style={{ ...type.body, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{value}</Text></Unread>
       <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
         <Stepper
           label={label}

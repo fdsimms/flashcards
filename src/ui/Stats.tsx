@@ -12,12 +12,12 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { WANIKANI_SCOPE } from '../wanikani/log';
-import { Chip, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, Text } from './kit';
+import { Chip, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Text } from './kit';
 import { SheetScroll } from './SheetScroll';
-import { LoadingRows } from './Skeleton';
 import { AnswerButtonsBox, HoursBox, RetentionTable } from './StatsAnswers';
 import { Bars } from './StatsBars';
 import { StatFigures, StatSection } from './StatsPieces';
+import { StatsSkeleton } from './StatsSkeleton';
 import { ForecastBox } from './StatsForecast';
 import { AnswerCalendar } from './StatsCalendar';
 import { hairline, space, type, useTheme } from './theme';
@@ -107,10 +107,8 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
 
   return (
     <Screen title="Stats">
-      {!stats ? (
-        <LoadingRows error={error} onRetry={() => setAttempt((n) => n + 1)} rows={4} />
-      ) : null}
-      {!stats ? null : (
+      {!stats ? error ? <Loading error={error} onRetry={() => setAttempt((n) => n + 1)} />
+        : <StatsSkeleton days={DAYS} today={<TodayFigures today={{ answered: 120, takenMs: 1_500_000, newCards: 20, again: 12 }} wanikani={false} />} /> : (
         <SheetScroll
           gap={SECTION_GAP}
           top={(

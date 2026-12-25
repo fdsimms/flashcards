@@ -2,6 +2,7 @@ import { usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { loadPreset, type PresetView } from '../anki/presetService';
+import { presetMoreOf } from '../anki/presetWrites';
 import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -30,6 +31,18 @@ export function usePresetView(repo: Repo & AnkiLink, deck: string, version: numb
 
   return { preset, loadError, retry: () => setAttempt((n) => n + 1), reload };
 }
+
+/** What a preset's pages are drawn from while it's read: Anki's defaults, the values themselves gray (`Form`). */
+export const SAMPLE_PRESET: PresetView = {
+  presetId: 0,
+  presetName: 'Default',
+  options: { newPerDay: 20, reviewsPerDay: 200, learnSteps: [1, 10], relearnSteps: [10], maxInterval: 36500, desiredRetention: 0.9 },
+  more: presetMoreOf(new Uint8Array()),
+  weights: [],
+  reviews: 0,
+  decks: ['Polski', 'Polski::Verbs', 'Deutsch'].map((name) => ({ name, own: {} })),
+  own: {},
+};
 
 /** Asks before leaving a page with changes that aren't saved (the app's discard alert). */
 export function useConfirmDiscard(active: boolean) {

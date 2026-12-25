@@ -4,7 +4,8 @@ import { ApiError, type Api, type Language } from '../../reader/api';
 import { View } from 'react-native';
 import { CardFigures } from '../CardFigures';
 import { CardStack } from '../CardPile';
-import { Button, CheckRow, ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { Form, Unread } from '../Ghost';
+import { Button, CheckRow, ErrorNote, Group, Help, Screen, Section, SECTION_GAP, Text } from '../kit';
 import { sheetFooter, SheetScroll } from '../SheetScroll';
 import { space, type, usePaper } from '../theme';
 import { useListenWords } from '../useListenWords';
@@ -32,13 +33,12 @@ export function YourWordsPage({ title, api, language, deck, narrator, particle, 
   const { words, reload } = useListenWords(deck, count);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!words) return <Screen title={title}><Loading /></Screen>;
-  if (words.length < LISTEN_MIN) {
+  if (words && words.length < LISTEN_MIN) {
     return <Screen title={title}><SheetScroll><Help>{`Fewer than ${LISTEN_MIN} words are due today or started in the last two weeks.`}</Help></SheetScroll></Screen>;
   }
 
   const make = async () => {
-    if (busy) return;
+    if (busy || !words) return;
     setBusy(true);
     setError(null);
     try {
@@ -52,23 +52,25 @@ export function YourWordsPage({ title, api, language, deck, narrator, particle, 
     }
   };
 
-  const due = words.filter((w) => w.why === 'due').length;
-  const started = words.length - due;
-  const minutes = listenMinutes(words);
-  const length = `${words.length} words, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  const due = words ? words.filter((w) => w.why === 'due').length : 12;
+  const started = words ? words.length - due : 8;
+  const minutes = words ? listenMinutes(words) : 10;
+  const length = `${due + started} words, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
   return (
-    <Screen title={title} {...sheetFooter(c, <Button label="Make lesson from my due words" onPress={make} busy={busy} />)}>
+    <Screen title={title} {...sheetFooter(c, <Button label="Make lesson from my due words" onPress={make} busy={busy} disabled={!words} />)}>
       <SheetScroll
         gap={SECTION_GAP}
         top={(
           <CardStack>
+            <Form loading={!words} gap={0}>
             <View style={{ gap: space.m }}>
               <CardFigures
                 spoken={`${due} due today, ${started} started in the last two weeks`}
                 figures={[{ value: due, label: 'due today', color: c.countDue }, { value: started, label: 'started in the last two weeks', color: c.countNew }]}
               />
-              <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, textAlign: 'center' }}>{length}</Text>
+              <Unread><Text style={{ ...type.subhead, fontWeight: '600', color: c.text, textAlign: 'center' }}>{length}</Text></Unread>
             </View>
+            </Form>
           </CardStack>
         )}
       >

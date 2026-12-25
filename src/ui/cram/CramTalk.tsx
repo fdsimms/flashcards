@@ -5,6 +5,7 @@ import type { Repo } from '../../db/repo';
 import type { Language } from '../../reader/api';
 import type { TextSize } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
+import { Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { Card, Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
@@ -61,9 +62,9 @@ export function TalkBody({ repo, talk, language, size }: { repo: Repo; talk: Tal
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };
   return (
     <>
-      {talk.says?.length ? <Text style={overline}>WHAT YOU'LL SAY</Text> : null}
+      {talk.says?.length ? <Real><Text style={overline}>WHAT YOU'LL SAY</Text></Real> : null}
       {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(l.text, l.english)} />)}
-      {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
+      {talk.expects?.length ? <Real><Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text></Real> : null}
       {talk.expects?.map((e) => (
         <View key={e.question.text}>
           <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.question.text, e.question.english)} />
@@ -72,7 +73,7 @@ export function TalkBody({ repo, talk, language, size }: { repo: Repo; talk: Tal
           </View>
         </View>
       ))}
-      {talk.questions.length ? <Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text> : null}
+      {talk.questions.length ? <Real><Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text></Real> : null}
       {talk.questions.map((q) => <TalkLine key={q.text} text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(q.text, q.english)} />)}
     </>
   );

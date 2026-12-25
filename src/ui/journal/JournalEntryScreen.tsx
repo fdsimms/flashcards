@@ -6,8 +6,9 @@ import type { Api, JournalEntry, Language } from '../../reader/api';
 import { asksAnotherTry, JOURNAL_MAX, kindPractice, withDraft, type Draft } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
 import { CASE_LANGUAGES } from '../../tools/cases';
+import { JournalEntrySkeleton } from './JournalSkeletons';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Text } from '../kit';
+import { Button, Chip, ErrorNote, Field, Help, Icon, Screen, Text } from '../kit';
 import { hairline, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { useNoteQueue } from '../useNoteQueue';
@@ -160,7 +161,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
   const title = stage.kind === 'write' || stage.kind === 'held' ? (draft.entryId ? 'Try again' : 'New entry') : 'Entry';
   let body: React.ReactNode;
   if (stage.kind === 'loading') {
-    body = error ? <ErrorNote message={error} /> : <Loading />;
+    body = error ? <ErrorNote message={error} /> : <JournalEntrySkeleton language={language} />;
   } else if (stage.kind === 'held') {
     body = (
       <View style={{ gap: space.m }}>
@@ -240,7 +241,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
   }
 
   return (
-    <Screen title={title} largeTitle={false} toolbar={toolbar} footer={stage.kind === 'corrections' ? <Button label="Done" onPress={() => router.back()} /> : undefined}>
+    <Screen title={title} largeTitle={false} toolbar={toolbar} footer={stage.kind === 'corrections' || (stage.kind === 'loading' && !error) ? <Button label="Done" onPress={() => router.back()} /> : undefined}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

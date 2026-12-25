@@ -2,24 +2,27 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
+import { ghostWords, nothing } from '../../core/ghost';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { chipLanguages, chipWaits, inChip, shelfLanguagesToRead, shownChip, watchedLanguages, type ListenChip } from '../../reader/listenLanguages';
 import { saveFollowsCopy } from '../../reader/podcastStorage';
 import { makingByTab, ownByTab, readAlongKeys } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { useConnectionProblem } from '../connection';
-import { Group, Help, Loading, NavRow } from '../kit';
+import { Group, Help, NavRow } from '../kit';
 import { SheetBody, TableSheet } from '../TableSheet';
 import { space } from '../theme';
-import { FindField, MakingTile, SectionHeader, TileGrid, type LanguageMark } from './ArtworkGrid';
+import { ArtworkTile, EpisodeRow, FindField, MakingTile, SectionHeader, TileGrid, VideoTile, type LanguageMark } from './ArtworkGrid';
 import { AddedEpisode, AddedVideo, FollowTile, ShowTile } from './ListenItems';
 import { ListenLanguageChips } from './ListenLanguageChips';
+import { useEpisodePlacesRead } from './useEpisodePlaces';
 import { useFollowedShows } from './useFollowedShows';
 import { useFollowedVideos } from './useFollowedVideos';
 import { followKey } from '../../reader/videoFollows';
-import { AlsoStarted, ContinueCard, useStartedEpisodes } from './ContinueListening';
+import { AlsoStarted, ContinueCard, ContinueCardShape, useStartedEpisodes } from './ContinueListening';
 import { unfollowShow } from './unfollowShow';
 import { toggleFollow } from './VideoList';
 
@@ -131,7 +134,9 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     videos: chipWaits(chip, language, { follows: !on.videos || videoFollowing.loaded, toRead: otherLanguages, read }),
     podcasts: chipWaits(chip, language, { follows: !on.podcasts || showsLoaded, toRead: otherLanguages, read }),
   };
-  return { api, on, waits, followed, moveShow, unfollow, counts, newestEpisodes, videoFollows, unfollowVideos, videoCounts, newestVideos, removeText, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };
+  // What is followed is known before any shelf is read.
+  const followsRead = { videos: videoFollowing.loaded, podcasts: showsLoaded };
+  return { api, on, waits, followsRead, followed, moveShow, unfollow, counts, newestEpisodes, videoFollows, unfollowVideos, videoCounts, newestVideos, removeText, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
@@ -161,16 +166,21 @@ export function ListenWatch({ media, only, note }: { media: ListenMediaState; on
   const waiting = media.waits[only] && !added.length && !making.length;
   const row = !waiting && (added.length > 0 || making.length > 0 || canAdd);
   const chips = media.languages.length > 1;
+  // What this phone keeps itself shows at once, and a gray one stands in for the rest until it's read.
+  const placesRead = useEpisodePlacesRead();
+  const nextShape = waiting && !videos && !placesRead;
+  const showsShape = waiting && !media.followsRead[only];
+  const canFind = canAdd || (waiting && !problem);
   const what = videos ? 'videos' : 'podcasts';
   return (
     <>
-      {chips || canAdd || next ? (
+      {chips || canFind || next || nextShape ? (
         <View style={{ gap: space.m, paddingBottom: space.l }}>
           {chips ? <ListenLanguageChips languages={media.languages} chip={chip} onPick={media.pickChip} /> : null}
-          {canAdd || next ? (
+          {canFind || next || nextShape ? (
             <View style={{ paddingHorizontal: space.l, gap: space.m }}>
-              {canAdd ? <FindField label={`${videos ? 'Find a channel or playlist' : 'Find a podcast'}${chip === 'all' ? '' : ` in ${glossInfo(chip).name}`}`} onPress={add} /> : null}
-              {next ? <ContinueCard episode={next} /> : null}
+              {canFind ? <FindField label={`${videos ? 'Find a channel or playlist' : 'Find a podcast'}${chip === 'all' ? '' : ` in ${glossInfo(chip).name}`}`} onPress={add} /> : null}
+              {next ? <ContinueCard episode={next} /> : nextShape ? <Ghost quiet><ContinueCardShape /></Ghost> : null}
             </View>
           ) : null}
         </View>
@@ -222,7 +232,7 @@ export function ListenWatch({ media, only, note }: { media: ListenMediaState; on
               ) : null}
             </View>
           ) : null}
-          {waiting ? <SheetBody><Loading /></SheetBody> : null}
+          {waiting ? <ListenShape videos={videos} follows={showsShape} title={videos ? 'Videos' : shows || showsShape ? 'Episodes' : 'Podcasts'} /> : null}
           {/* Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page. */}
           {!shows && !row && !waiting ? (
             <SheetBody>
@@ -233,5 +243,29 @@ export function ListenWatch({ media, only, note }: { media: ListenMediaState; on
         </View>
       </TableSheet>
     </>
+  );
+}
+
+/** What the page lists while it's being read: the shows or channels followed, unless those are known, and what was added under them. */
+function ListenShape({ videos, follows, title }: { videos: boolean; follows: boolean; title: string }) {
+  return (
+    <Ghost style={{ gap: space.xl }}>
+      {follows ? (
+        <View style={{ gap: space.m }}>
+          <SectionHeader title={videos ? 'Following' : 'Shows you follow'} />
+          <TileGrid>
+            {[18, 13, 20, 12, 19, 14].map((n, i) => <ArtworkTile key={i} uri="" icon="mic.fill" title={ghostWords(n)} of="" fresh={false} accessibilityLabel="" onPress={nothing} />)}
+          </TileGrid>
+        </View>
+      ) : null}
+      <View style={{ gap: videos ? space.m : space.xs }}>
+        <SectionHeader title={title} action={{ label: 'Add', onPress: nothing }} />
+        {videos ? (
+          <TileGrid>{[34, 18, 30, 22].map((n, i) => <VideoTile key={i} uri="" title={ghostWords(n)} subtitle={ghostWords(14)} of={i} onPress={nothing} />)}</TileGrid>
+        ) : (
+          <View>{[44, 22, 38, 26].map((n, i) => <EpisodeRow key={i} first={i === 0} uri="" title={ghostWords(n)} show={ghostWords(18)} length="24 min" of={i} onPress={nothing} />)}</View>
+        )}
+      </View>
+    </Ghost>
   );
 }

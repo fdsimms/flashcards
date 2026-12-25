@@ -10,12 +10,15 @@ import { speakerForms } from '../../tools/frames';
 import { tenseVerbOf } from '../../tools/tenseCards';
 import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
+import { nothing } from '../../core/ghost';
+import { Ghost, Real } from '../Ghost';
 import { haptic } from '../haptics';
-import { Chip, EmptyState, ErrorNote, Loading, Text } from '../kit';
+import { Chip, EmptyState, ErrorNote, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './ContrastParts';
+import { CardSkeleton, PickSkeleton } from './CardSkeleton';
 import { PickFooter, PracticeCard } from './PracticeCard';
 import { ToolScreen, useAnswer, useAnswerReady } from './ToolScreen';
 import { useRetries } from './useRetries';
@@ -135,10 +138,16 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
     return [{ id: undefined as string | undefined, label: 'All sets' }, ...written.map((s) => ({ id: s.id as string | undefined, label: contrastTitle(s) })), ...own];
   }, [sets, language]);
 
+  // Until the sets studied are known, the language's own first one stands in for them.
+  const likely = contrastSetsFor(language)[0];
+  const sample = likely && showSentence(likely, 0, language);
+  const loading = !error && !sets;
   const footer = set && question ? (
     <PickFooter answered={answered} onNext={() => { haptic.select(); next(); }}>
       <ContrastChoices key={contrastKey(question)} set={set} language={language} answer={answer} picked={picked} onPick={pick} />
     </PickFooter>
+  ) : loading && likely ? (
+    <PickSkeleton><ContrastChoices set={likely} language={language} answer={0} picked={undefined} onPick={nothing} /></PickSkeleton>
   ) : <View />;
 
   return (
@@ -158,7 +167,15 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
         <View style={{ padding: space.l }}>
           <EmptyState icon="text.bubble" title={`No ${LANGUAGES[language].name} sentences yet`} body="Choose By meaning, By ear or Your pairs in the menu." />
         </View>
-      ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
+      ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? (
+        <View style={{ flex: 1 }}>
+          <Ghost quiet style={{ flexDirection: 'row', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s }}>
+            <Real><Chip label="All sets" selected onPress={nothing} /></Real>
+            {contrastSetsFor(language).slice(0, 3).map((s) => <Chip key={s.id} label={contrastTitle(s)} selected={false} onPress={nothing} />)}
+          </Ghost>
+          <CardSkeleton>{sample ? <ContrastSentenceView shown={sample} language={language} answered={false} /> : null}</CardSkeleton>
+        </View>
+      ) : !sets.length ? (
         <View style={{ padding: space.l }}>
           <EmptyState icon="text.bubble" title="No sets ready yet" body={`A set comes up here once you've studied all of its words: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`} />
         </View>
