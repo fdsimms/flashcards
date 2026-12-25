@@ -85,7 +85,7 @@ export function ReadStoryTop({ api, shelf, saved, onPlayWord, onOpen, onStory, o
               <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{season}</Text>
               <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{name}</Text>
               {next.stretch.length > 0 ? (
-                <PracticeWordRow words={next.stretch} practice={next.practice} onTap={(word, x, y) => setTapped({ word, x, y })} />
+                <PracticeWordRow words={next.stretch} practice={next.practice} tapped={tapped?.word ?? null} onTap={(word, x, y) => setTapped({ word, x, y })} />
               ) : null}
             </>
           ) : story.writing ? (

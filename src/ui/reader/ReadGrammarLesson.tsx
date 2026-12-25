@@ -1,11 +1,12 @@
 import { useAudioPlayer } from 'expo-audio';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { grammarPoint } from '../../core/grammar';
 import type { Api, GrammarLesson, GrammarLessonExample, Language } from '../../reader/api';
 import { GrammarExamples } from '../GrammarExamples';
 import { Button, ErrorNote, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { LanguageLine } from '../LanguageLine';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
@@ -107,7 +108,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
       title={point.name}
       {...sheetFooter(paper, ready ? <Button label="Practice 5 questions" onPress={() => onPractice(id)} /> : null)}
     >
-      <SheetScroll gap={SECTION_GAP} top={<Help>{point.note}</Help>}>
+      <SheetScroll gap={SECTION_GAP} top={<View style={{ gap: space.s }}><LanguageLine language={point.language} /><Help>{point.note}</Help></View>}>
         {point.written ? <WrittenByClaude /> : null}
 
         <Section title="About it">

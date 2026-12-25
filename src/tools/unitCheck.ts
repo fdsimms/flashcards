@@ -125,7 +125,7 @@ export function missedPart(courses: readonly CourseProgress[], records: readonly
 
 /** What helps before a part is taken again, as the results screen and the plan say it. */
 export function partHelp(part: CheckPart, u: UnitProgress): string {
-  if (part === 'say') return `A Situations scene: ${u.unit.scene}. Then this part again.`;
+  if (part === 'say') return `Act out a scene in Situations: ${u.unit.scene}. Then this part again.`;
   if (part === 'listen') return "This unit's audio lesson, then this part again.";
   return "A text with this unit's words, then this part again.";
 }

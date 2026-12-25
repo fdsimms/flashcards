@@ -3,6 +3,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { isOffline } from '../../core/held';
+import { noClaudeKey } from '../../core/serverCopy';
 import type { JournalHome, Language } from '../../reader/api';
 import { preview, writtenWhen } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
@@ -81,8 +82,8 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     const max = Math.max(1, ...shown.kinds.map((k) => k.count));
     content = (
       <>
-        {home?.copy ? <Help>{"Read & Listen can't be reached, so this is your journal as it was last opened. You can still write an entry: it's checked once it can be reached."}</Help> : null}
-        {!shown.checks ? <Help>{"Your Read & Listen server has no Claude key, so it can't check entries. Add the key to the server's settings, then open this again."}</Help> : null}
+        {home?.copy ? <Help>{"Your server can't be reached, so this is your journal as it was last opened. You can still write an entry: it's checked once your server can be reached."}</Help> : null}
+        {!shown.checks ? <Help>{noClaudeKey('check entries', 'open this again')}</Help> : null}
         {shown.kinds.length ? (
           <View style={{ gap: space.m }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.m }}>
@@ -105,7 +106,7 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
                 key={h.key}
                 first={i === 0}
                 label={preview(h.text)}
-                detail={h.problem ?? 'Checked when Read & Listen can be reached.'}
+                detail={h.problem ?? 'Checked when your server can be reached.'}
                 onPress={async () => {
                   if (!h.problem) return;
                   // A refused one goes back to being written, to check again; opened once it's the draft.

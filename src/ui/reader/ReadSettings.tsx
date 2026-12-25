@@ -9,7 +9,7 @@ import { space, type, usePaper } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 
 /**
- * Turning Read & Listen on or off (Settings, Read & Listen, Server). It's the one part of Franki
+ * Turning Read & Listen on or off (Settings, Reading and listening, Server). It's the one part of Franki
  * besides sync that uses the network, so it's off until you sign in here with its passphrase
  * (CLAUDE.md, Read & Listen). Its server runs beside the Anki sync server, so its address comes from
  * the sync settings. The rest of its settings are `ReadListening`, `ReadDailyTasks` and `ReadLanguage`.
@@ -35,8 +35,8 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
   const address = syncServer ? readerAddress(syncServer) : null;
 
   const turnOff = () => Alert.alert(
-    'Turn off Read & Listen?',
-    "Franki forgets the passphrase on this iPhone and stops reaching Read & Listen's server, so recording cards with Azure's voices stops too. Your topics, texts and reading log stay on the server, ready when you turn it back on.",
+    'Turn off your server in Franki?',
+    "Franki forgets the passphrase on this iPhone. Syncing carries on, but everything else that uses your server stops, texts, audio lessons and recording cards with Azure's voices included. Your topics, texts and reading log stay on the server, ready when you turn it back on.",
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Turn off', style: 'destructive', onPress: onSignOut },
@@ -77,7 +77,7 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
         {!address ? (
           <View style={{ gap: space.m }}>
             <Text style={{ ...type.headline, color: c.text }}>Set up sync first</Text>
-            <Help>Read & Listen runs on your Anki sync server, so Franki needs to sync with it before this can be turned on.</Help>
+            <Help>Texts and audio lessons come from your Anki sync server, so Franki needs to sync with it before this can be turned on.</Help>
             <Button label="Set up sync" onPress={onSyncSetup} />
           </View>
         ) : signedIn ? (
@@ -98,7 +98,7 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
               returnKeyType="go"
               onSubmitEditing={signIn}
             />
-            <Help>{`It's the passphrase you set on your Read & Listen server. Franki checks it with ${address} and keeps it in the Keychain.`}</Help>
+            <Help>{`It's the passphrase you set for reading and listening on your server, not your sync password. Franki checks it with ${address} and keeps it in the Keychain.`}</Help>
             {error ? <ErrorNote message={error} /> : null}
             <Button label="Turn on" onPress={signIn} busy={busy} disabled={!value.trim()} />
           </View>

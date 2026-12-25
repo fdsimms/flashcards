@@ -13,9 +13,9 @@ const KIND_LABELS: Record<ChoiceKind, string> = {
   read: 'A text to read',
   watch: 'A video or podcast from your shelf',
   ear: 'An easy text to listen to',
-  listen: 'A Your words lesson',
+  listen: 'An audio lesson on your words',
   drill: 'A drill from what you missed',
-  speak: 'A Situations scene, Just talk or a one-minute talk',
+  speak: 'A conversation or a one-minute talk',
   write: 'A journal entry',
 };
 
@@ -50,7 +50,7 @@ export function TodayPlanSettings() {
             onChange={(minutes) => void plan.savePrefs({ ...prefs, minutes })}
           />
         </Section>
-        <Section title="Language" footer={<Help>{`The plan is in one language a day, from the decks Read & Listen knows the language of.${maintaining?.size ? " Languages you're maintaining aren't picked (Settings, Languages)." : ''}`}</Help>}>
+        <Section title="Language" footer={<Help>{`Each day's plan is in one language.${maintaining?.size ? " Languages you're maintaining aren't picked (Settings, Decks and cards, Languages)." : ''}`}</Help>}>
           <View style={{ gap: space.m }}>
             <Select
               first

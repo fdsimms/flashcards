@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { ApiError, type Api, type DailyTaskMode, type GlossLanguage, type Settings, type SettingsChange } from '../../reader/api';
 import { NONE_MAINTAINED } from '../../core/maintaining';
+import { serverOutdated } from '../../core/serverCopy';
 import { clampRotateCount, DAILY_MODES, dailyModeOf, NO_TASKS_WHILE_MAINTAINING, noTasksIn, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
@@ -16,7 +17,7 @@ const MIXED = 'mixed';
 const MODE_OPTIONS = DAILY_MODES.map((m) => ({ value: m.value as DailyTaskMode | typeof MIXED, label: m.label }));
 
 /**
- * The daily reading tasks: which languages dundundun adds a Read & Listen task for each day. Each
+ * The daily reading tasks: which languages dundundun adds a reading task for each day. Each
  * language is Every day, Rotate or Off, and a number of the rotating ones get a task a day. The
  * server picks them (docs/read-and-listen/architecture.md, Status); this only sets the rules.
  */
@@ -84,7 +85,7 @@ export function ReadDailyTasks({ api, onSettings }: {
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {!settings && !error ? <Loading /> : null}
         {settings && !supported ? (
-          <Help>Your Read & Listen server hasn't been updated for this yet. It updates itself within about 15 minutes of a new version, so open this again then.</Help>
+          <Help>{serverOutdated('open this again then')}</Help>
         ) : null}
 
         {settings && supported ? (
@@ -121,7 +122,7 @@ export function ReadDailyTasks({ api, onSettings }: {
             <Section
               title="Rotation"
               footer={(
-                <Help>Each day, dundundun adds a Read & Listen task for each language chosen that day.</Help>
+                <Help>Each day, dundundun adds a reading task for each language chosen that day.</Help>
               )}
             >
               <Group>

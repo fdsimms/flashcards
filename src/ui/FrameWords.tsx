@@ -78,7 +78,7 @@ export function FrameWords({ deck }: { deck: string }) {
                 })}
               </View>
             </Section>
-            <Section footer={<Help>{`Words marked ${CATEGORY_TAG_PREFIX}${NO_CATEGORY} are left out on purpose. A noun or verb with no cat:: tag has not been looked at yet. New words from Read & Listen get a suggested kind when you add them.`}</Help>}>
+            <Section footer={<Help>{`Words marked ${CATEGORY_TAG_PREFIX}${NO_CATEGORY} are left out on purpose. A noun or verb with no cat:: tag has not been looked at yet. New words you add from a text get a suggested kind.`}</Help>}>
               <Group>
                 <NavRow
                   first

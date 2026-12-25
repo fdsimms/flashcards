@@ -90,7 +90,7 @@ export function LessonWordAdd({ language, findWords }: { language: Language; fin
       </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.xl + bottomPadding, gap: space.m }}>
         <View style={{ gap: space.m }}>
-          <Field label="Word" value={text} onChangeText={edit} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => { if (text.trim() && !finding) void find(); }} />
+          <Field label="Word" value={text} onChangeText={edit} autoFocus autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => { if (text.trim() && !finding) void find(); }} />
           <Help>{lessonWordHint(language, name)}</Help>
           {candidates?.length ? (
             <View style={{ gap: space.s }}>

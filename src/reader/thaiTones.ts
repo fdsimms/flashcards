@@ -1,6 +1,6 @@
 // Thai IPA from Wiktionary writes each syllable's tone as tone letters after it (/hen˩˩˦/). This
 // rewrites them as the accent marks learners know (/hěn/), which the reader can show instead
-// (Settings, Read & Listen, Thai pronunciation). Display only: the stored IPA and the note's
+// (Settings, Reading and listening, Thai pronunciation). Display only: the stored IPA and the note's
 // Pronunciation field keep the tone letters. Pure, so it's tested.
 
 const MARKS: Record<string, string> = {

@@ -24,9 +24,9 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
     return (
       <>
         <Group>
-          <NavRow first label="Read & Listen" value="Off" onPress={() => onOpen('/read-settings')} />
+          <NavRow first label="Server" value="Off" onPress={() => onOpen('/read-settings')} />
         </Group>
-        <Help>Turn on Read & Listen to make audio lessons and choose how they sound.</Help>
+        <Help>Turn on your server to make audio lessons and choose how they sound.</Help>
       </>
     );
   }

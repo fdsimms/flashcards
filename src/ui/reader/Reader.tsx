@@ -818,7 +818,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
               <View style={{ gap: space.m }}>
                 {text.stretch.length > 0 ? (
                   <ChipRow label="Practice words">
-                    {text.stretch.map((w) => <PracticeWordPill key={w} word={w} onPress={(x, y) => openPracticeWord(w, x, y)} />)}
+                    {text.stretch.map((w) => <PracticeWordPill key={w} word={w} selected={tapped?.word.text === w} onPress={(x, y) => openPracticeWord(w, x, y)} />)}
                   </ChipRow>
                 ) : null}
                 {practicedGrammar(text).length > 0 ? (

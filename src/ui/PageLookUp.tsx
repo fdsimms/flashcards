@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import type { Card, Note } from '../core/types';
 import type { GlossLanguage } from '../reader/api';
 import { cardLanguage } from '../reader/cardGlosses';
-import { canAdd, contextAround, wordIn } from '../reader/lookUp';
+import { canAdd, contextAround, markSpan, wordIn } from '../reader/lookUp';
 import { saidAs } from '../reader/wordAudio';
 import type { PageWord } from './CardWebView';
 import { glossText } from './lookUpCache';
@@ -12,13 +12,13 @@ import type { CardGlossing } from './useCardGlosses';
 /**
  * Look it up on an Anki-template card (src/reader/lookUp.ts): a word held on the question side, or
  * tapped on the answer side (CardWebView's `onLookUp`), shown in the popover a card's sentence uses
- * (GlossPopover), with its meaning in the sense of the text around it. Only a card in a deck whose
+ * (GlossPopover), with its meaning in the sense of the text around it, and filled on the page while that's open. Only a card in a deck whose
  * language Read & Listen has, while it's on (`glossing`); `onLookUp` is undefined otherwise, so the
  * page doesn't listen for words at all. Nothing here grades a card.
  */
 export function usePageLookUp(glossing: CardGlossing | undefined, card: Card | null | undefined, note: Note | undefined) {
   const language: GlossLanguage | null = glossing && card && note ? cardLanguage(card, note, glossing.glossDecks) : null;
-  const [tapped, setTapped] = useState<(Tapped & { language: GlossLanguage; context: string }) | null>(null);
+  const [tapped, setTapped] = useState<(Tapped & { language: GlossLanguage; context: string; mark: PageWord['mark'] }) | null>(null);
   // The latest tap only: one answered after another was made is dropped.
   const seq = useRef(0);
   const looked = useRef(new Map<string, string>());
@@ -32,10 +32,17 @@ export function usePageLookUp(glossing: CardGlossing | undefined, card: Card | n
         .catch(() => null)
         .then((words) => {
           if (mine !== seq.current) return;
-          setTapped({ word: wordIn(words ?? [], found.word), x: found.x, y: found.y, language, context });
+          const word = wordIn(words ?? [], found.word);
+          found.mark(markSpan(found.text, found.from, found.to, word.text));
+          setTapped({ word, x: found.x, y: found.y, language, context, mark: found.mark });
         });
     };
   }, [glossing, language]);
+
+  const close = () => {
+    tapped?.mark(null);
+    setTapped(null);
+  };
 
   const popover = glossing ? (
     <GlossPopover
@@ -55,10 +62,10 @@ export function usePageLookUp(glossing: CardGlossing | undefined, card: Card | n
       onAddToDeck={tapped && canAdd(tapped.word) ? () => {
         // The popover is a modal, so it closes before the note editor opens over the card.
         const { word, language: lang } = tapped;
-        setTapped(null);
+        close();
         void glossing.onAddWord(word.text, word.gloss ?? looked.current.get(word.text) ?? '', lang, { ipa: word.ipa, ipa_source: word.ipa_source, translit: word.translit });
       } : null}
-      onClose={() => setTapped(null)}
+      onClose={close}
     />
   ) : null;
 

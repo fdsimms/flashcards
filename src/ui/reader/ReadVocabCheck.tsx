@@ -16,6 +16,7 @@ import type { CardMotion } from '../SwipeCard';
 import { PickFooter, PracticeCard } from '../tools/PracticeCard';
 import { MIN_TAP, radius, readable, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useHeaderInset } from '../useHeaderInset';
+import { noClaudeKey } from '../../core/serverCopy';
 
 const POLL_MS = 3000;
 
@@ -171,7 +172,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
         {scroll(
           bank.state === 'failed'
             ? <ErrorNote message={`Couldn't write the ${name} questions. Try again in a few minutes.`} onRetry={() => setAttempt((n) => n + 1)} />
-            : <Help>Your Read & Listen server has no Claude key, so it can't write the questions. Add the key to the server's settings, then open this again.</Help>,
+            : <Help>{noClaudeKey('write the questions', 'open this again')}</Help>,
         )}
       </Screen>
     );

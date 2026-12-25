@@ -13,6 +13,7 @@ import { haptic } from '../haptics';
 import { NavRow } from '../kit';
 import { cramsNow, saveCram, useCramClock } from '../useCrams';
 import { studyDayKey } from '../../core/day';
+import { NEEDS_LANGUAGE, USES_SERVER } from '../../core/serverCopy';
 
 /**
  * Listen, on a cram's page: an audio lesson from Read & Listen made from the cram's talking points
@@ -80,9 +81,9 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
   };
 
   const icon = { name: 'headphones' as const };
-  if (!api) return <NavRow first={first} icon={icon} label="Listen" detail="Uses Read & Listen. Turn it on in Settings, Read & Listen." disabled onPress={() => undefined} />;
+  if (!api) return <NavRow first={first} icon={icon} label="Listen" detail={USES_SERVER} disabled onPress={() => undefined} />;
   if (!language || !lessonsOffered(language)) {
-    return <NavRow first={first} icon={icon} label="Listen" detail={language ? `Audio lessons aren't made in ${LANGUAGES[language].name} yet.` : 'Needs words in a language Read & Listen supports.'} disabled onPress={() => undefined} />;
+    return <NavRow first={first} icon={icon} label="Listen" detail={language ? `Audio lessons aren't made in ${LANGUAGES[language].name} yet.` : NEEDS_LANGUAGE} disabled onPress={() => undefined} />;
   }
   if (!phrases.length) return <NavRow first={first} icon={icon} label="Listen" detail="Add words with their meanings first." disabled onPress={() => undefined} />;
   const more = planned.lines.length + notes.length > LESSON_MAX_WORDS ? ` It teaches ${planned.lines.length ? `${planned.lines.length} of your lines and ` : ''}the ${planned.noteIds.length} words you need most.` : '';
