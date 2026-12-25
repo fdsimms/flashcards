@@ -40,6 +40,8 @@ franki-speech = { path = "../speech" }
 [dependency-groups]
 dev = [
     "pytest>=8",
+    # A worker per core (`pytest -n auto`), in CI too.
+    "pytest-xdist>=3.6",
     "ruff>=0.6",
     "mypy>=1.11",
     "httpx>=0.27",

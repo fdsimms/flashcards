@@ -233,7 +233,7 @@ def router(ctx: AppContext) -> APIRouter:
             checked, used = await check_entry(request)
         except production.ProductionFailed as e:
             keep_failed_cost("journal", language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         now = engine.clock()
         store.save_call_cost(engine.conn, "journal", language, now, used.cost_usd())

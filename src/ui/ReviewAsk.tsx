@@ -13,29 +13,29 @@ type Spoken = ReturnType<typeof useSpokenAnswer>;
 
 /**
  * "Answer before you see it" (Settings, Decks and cards; on unless turned off): on a card that shows the
- * English, saying or typing the word is the main button and Show answer is a quieter one under it, since
+ * English, saying or typing the word is the main button and Show answer is a quieter one beside it, since
  * recalling a word teaches more than reading it again. When what was said is in, the answer shows by itself
  * with the comparison and a rating outlined; the learner still taps the rating. In a file of its own so Review only places it.
  */
 
 /**
- * The front's buttons: Type it and Say it (Stop while it listens), then Show answer. Where nothing can be said
- * (`canSay`: Quiet mode, Answer by speaking off, a language this iPhone can't hear), Type it is the main one,
- * beside the record-only microphone on a card that has one.
+ * The front's buttons, in one row as the answer's are (ReviewFooter.tsx): Type it as a keyboard, Show answer, then Say it
+ * (Stop while it listens) where Good comes up. Where nothing can be said (`canSay`: Quiet mode, Answer by speaking off,
+ * a language this iPhone can't hear), Type it is the main one, with the record-only microphone first on a card that has one.
  */
 export function AskButtons({ spoken, canSay, recordMic, onType, onShow }: { spoken: Spoken; canSay: boolean; recordMic: React.ReactNode; onType: () => void; onShow: () => void }) {
   const c = useTheme();
-  const main = { flex: 1, minHeight: FOOTER_BUTTON_HEIGHT };
+  // As wide as its words, and the main button takes the rest. Both give way on a narrow phone or with larger text, where the words wrap.
+  const quiet = { flexShrink: 1, minHeight: FOOTER_BUTTON_HEIGHT, paddingHorizontal: space.m, paddingVertical: space.xs };
+  const main = { ...quiet, flexGrow: 1 };
   return (
-    <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {canSay ? <TypeItButton onPress={onType} /> : recordMic}
-        {!canSay ? <Button label="Type it" icon="keyboard" onPress={onType} style={main} />
-          : spoken.listening ? <Button label="Stop" icon="stop.fill" variant="destructive" accessibilityLabel="Stop listening" onPress={spoken.stop} style={{ ...main, backgroundColor: c.dangerFill, borderColor: 'transparent' }} />
-            : <Button label="Say it" icon="mic.fill" onPress={() => void spoken.start()} style={main} />}
-      </View>
-      <Button label="Show answer" variant="secondary" size="small" onPress={onShow} />
-    </>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+      {canSay ? <TypeItButton small onPress={onType} /> : recordMic}
+      <Button label="Show answer" variant="secondary" onPress={onShow} style={quiet} />
+      {!canSay ? <Button label="Type it" icon="keyboard" onPress={onType} style={main} />
+        : spoken.listening ? <Button label="Stop" icon="stop.fill" variant="destructive" accessibilityLabel="Stop listening" onPress={spoken.stop} style={{ ...main, backgroundColor: c.dangerFill, borderColor: 'transparent' }} />
+          : <Button label="Say it" icon="mic.fill" onPress={() => void spoken.start()} style={main} />}
+    </View>
   );
 }
 

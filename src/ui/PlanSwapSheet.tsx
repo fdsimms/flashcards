@@ -48,7 +48,7 @@ export function PlanSwapSheet({ slot }: { slot: SwapSlot }) {
           {groups?.map((group) => <Choices key={group.name} group={group} onPick={pick} />)}
           <View style={{ paddingHorizontal: SHEET_PAD, paddingTop: space.m, gap: space.s }}>
             {!current ? <Help>This part of the plan has changed. Close this to see today's plan.</Help> : null}
-            {missing.shelf ? <Help>Couldn't reach Read & Listen, so its texts and videos aren't listed.</Help> : null}
+            {missing.shelf ? <Help>Couldn't reach your server, so its texts and videos aren't listed.</Help> : null}
             {missing.playlists ? <Help>Couldn't list the videos of a playlist you follow. Try again later.</Help> : null}
             {current?.kind === 'read' || current?.kind === 'watch' ? <Help>{`Finishing any other ${name} text or video today checks this off too.`}</Help> : null}
           </View>

@@ -8,7 +8,7 @@ import { NEWEST_IN_MENU } from '../../reader/youtubeChannel';
  * The podcasts followed, and how many new episodes with a transcript each has (by feed), once its
  * feed has been read. The list is the server's, with the phone's copy standing in when it can't be
  * reached. Read again whenever `refresh` changes (Listen bumps it each time it comes into view), and
- * not at all while `on` is false (Settings, Reading and listening, Podcasts). Listen's Shows you
+ * not at all while `on` is false (Settings, Reading and listening, Texts, videos and podcasts, Podcasts). Listen's Shows you
  * follow and A podcast's Following both count through here, so the two never disagree.
  */
 export function useFollowedShows(api: Api, on: boolean, refresh = 0) {

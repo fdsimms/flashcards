@@ -34,7 +34,7 @@ private struct Titles: View {
     }
     private var subtitle: String {
         let detail = context.state.detail
-        return detail.isEmpty ? "Read & Listen" : "Read & Listen · \(detail)"
+        return detail.isEmpty ? "Franki" : detail
     }
 }
 

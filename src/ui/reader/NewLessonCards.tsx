@@ -4,7 +4,8 @@ import { useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { OnPaper } from '../look';
-import { pileEdges, radius, smooth, space, type, useTheme } from '../theme';
+import { backed, Backing, pileEdges } from '../shapes';
+import { radius, space, type, useTheme } from '../theme';
 import type { NewLessonKind } from './LessonNew';
 
 /** A kind of lesson that can be made now: what goes in it, and about how long it runs when that's known. */
@@ -35,8 +36,9 @@ function LessonCard({ lesson, wide, onPress }: { lesson: NewLesson; wide: boolea
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={[lesson.title, lesson.detail, length].filter(Boolean).join('. ')}
-      style={{ flex: wide ? undefined : 1, borderRadius: radius.xl, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.cards?.face, ...(c.cards ? pileEdges(c.cards, UNDER.layers, 0, UNDER.step) : null) }}
+      style={{ flex: wide ? undefined : 1, ...backed(radius.xl, 1) }}
     >
+      <Backing round={radius.xl} color={c.cards?.face} border={1} borderColor={c.cards?.edge} edges={pileEdges(c.cards, UNDER.layers, 0, UNDER.step)} />
       <OnPaper><LessonFace lesson={lesson} wide={wide} length={length} /></OnPaper>
     </Tappable>
   );

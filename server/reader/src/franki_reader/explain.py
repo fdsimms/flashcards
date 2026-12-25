@@ -43,7 +43,7 @@ ENGLISH = (
     "examples in the language, stay in it."
 )
 
-# For a learner who asked to read the notes in the language itself (Settings, Read & Listen): the
+# For a learner who asked to read the notes in the language itself (Settings, Reading and listening): the
 # notes are in it, in simple words, while the English renderings stay English.
 IN_LANGUAGE = (
     " Write each `note` in the language of the line, in simple words and short sentences a "

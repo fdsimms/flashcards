@@ -30,7 +30,7 @@ export type FollowDetails = { kind: VideoFollowKind; source: string; language: G
  * and playlists"), and how many new videos each has (by `followKey`), once YouTube has listed it. The
  * list is the server's, with the phone's copy standing in when it can't be reached. Read again whenever
  * `refresh` changes (Listen bumps it each time it comes into view), and not at all while `on` is false
- * (Settings, Reading and listening, Videos). Listen's Following and A video's both count through here.
+ * (Settings, Reading and listening, Texts, videos and podcasts, Videos). Listen's Following and A video's both count through here.
  */
 export function useFollowedVideos(api: Api, on: boolean, refresh = 0) {
   const [follows, setFollows] = useState<VideoFollow[]>([]);

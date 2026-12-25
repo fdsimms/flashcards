@@ -3,12 +3,24 @@ import { slotOf } from './planSwap';
 
 /**
  * The card on top of the pile on Today (src/ui/TodayTopCard.tsx): the plan's next item, or one picked from
- * the row under it. With the plan off, finished or empty, it's what is waiting across every deck.
+ * the row under it. Once the plan is finished, or has nothing in it, the next deck to study. Otherwise (the
+ * plan off, or no deck waiting) it's what is waiting across every deck. That the plan is finished is said
+ * over its own items (`planLine`), never on this card: over a deck's counts it read as if they were the plan's.
  */
 export type TodayCard =
   | { kind: 'item'; item: PlanItem }
-  /** `plan` says why there's no item: everything in the plan is done, or it has nothing in it today. */
-  | { kind: 'counts'; plan?: 'done' | 'empty' };
+  | { kind: 'deck'; deck: WaitingDeck }
+  | { kind: 'counts' };
+
+/** A deck on Today's list, with what its row counts. */
+export interface WaitingDeck {
+  deck: string;
+  name: string;
+  due: number;
+  fresh: number;
+  /** WaniKani's own row, which opens its own review. */
+  wanikani?: boolean;
+}
 
 /** An item picked from the row, and whether it was done or skipped then: once it's newly either, the pick has been acted on and the next item comes up. */
 export interface PickedItem { key: string; done: boolean; skipped: boolean }
@@ -16,20 +28,33 @@ export interface PickedItem { key: string; done: boolean; skipped: boolean }
 /** One plan never has two items of a kind in a language, nor two in a slot (planSwap.ts): by the slot, one swapped for another keeps its place on the card and in the row. */
 export const itemKey = (item: PlanItem): string => `${slotOf(item.kind) ?? item.kind}|${item.language ?? ''}`;
 
-export const pickOf = (item: PlanItem): PickedItem => ({ key: itemKey(item), done: !!item.done, skipped: !!item.skipped });
-
 /** The first item left to do, past any skipped. A weekly test still waiting for the day's reviews can't be started, so it's passed over. */
 export const nextToDo = (items: readonly PlanItem[], testLocked: boolean): PlanItem | undefined =>
   items.find((i) => !i.done && !i.skipped && !(i.kind === 'test' && testLocked));
 
-export function todayCard(plan: { on: boolean; items: readonly PlanItem[]; testLocked: boolean }, picked?: PickedItem): TodayCard {
+/** What a tap on an item in the row picks. On the one already on the card (`shown`) it's nothing, which brings back what's next. */
+export const pickOf = (item: PlanItem, shown: string | undefined): PickedItem | undefined =>
+  (itemKey(item) === shown ? undefined : { key: itemKey(item), done: !!item.done, skipped: !!item.skipped });
+
+/** `decks` are Today's rows, in the order they're listed. */
+export function todayCard(plan: { on: boolean; items: readonly PlanItem[]; testLocked: boolean }, picked: PickedItem | undefined, decks: readonly WaitingDeck[]): TodayCard {
   if (!plan.on) return { kind: 'counts' };
   const chosen = picked && plan.items.find((i) => itemKey(i) === picked.key && !!i.done === picked.done && (!i.skipped || picked.skipped));
   const item = chosen ?? nextToDo(plan.items, plan.testLocked);
   if (item) return { kind: 'item', item };
-  if (!plan.items.length) return { kind: 'counts', plan: 'empty' };
-  // With some of it skipped, doing the rest is doing the plan; skipping all of it isn't.
-  return outcomeOf(plan.items) === 'all' ? { kind: 'counts', plan: 'done' } : { kind: 'counts' };
+  // What was skipped isn't waiting either, so with that and the rest done the card moves on.
+  const over = plan.items.every((i) => i.done || i.skipped);
+  const deck = over ? decks.find((d) => d.due + d.fresh > 0) : undefined;
+  return deck ? { kind: 'deck', deck } : { kind: 'counts' };
+}
+
+/** The line over the row of items: that the plan is finished, with its minutes on a line of their own, that it has nothing in it today or all of it was skipped, or how many of its minutes are done. */
+export function planLine(plan: { items: readonly PlanItem[]; doneMinutes: number; planned: number; languageName: string }): { text: string; detail?: string; done: boolean } {
+  const { languageName: language, planned } = plan;
+  if (!plan.items.length) return { text: language ? `Nothing to do in ${language} today` : 'Nothing to do today', done: false };
+  if (outcomeOf(plan.items) === 'all') return { text: language ? `${language} plan done` : 'Plan done', detail: `${planned} min`, done: true };
+  if (plan.items.every((i) => i.skipped)) return { text: 'Skipped for today', done: false };
+  return { text: `${plan.doneMinutes} of ${planned} min`, done: false };
 }
 
 const NAMES: Record<PlanItem['kind'], string> = {

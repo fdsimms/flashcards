@@ -1,6 +1,6 @@
 import { GRAMMAR_STEP_PREFIX } from '../../core/skillTag';
-import type { CourseCardState, CourseProgress } from '../courses';
-import { courseUnitOf } from '../courses';
+import type { CourseProgress } from '../courses';
+import { courseUnitOf, unitTitle } from '../courses';
 import type { Language } from '../../reader/api';
 
 /**
@@ -36,17 +36,15 @@ export const PLACE_LINES: Readonly<Record<PointPlace['state'], string>> = {
   next: 'Your next grammar lesson',
 };
 
-const pointState = (course: CourseProgress | undefined, point: string): CourseCardState | undefined => (course ? pointStates(course).find((p) => p.point === point)?.state : undefined);
-
-/** Where a point is in the course and what its card is doing, as a line under a page's name. Undefined for one the course doesn't teach. */
-export function unitLine(language: Language, point: string, course: CourseProgress | undefined): string | undefined {
+/**
+ * The unit that teaches a point, as lines under a page's name. How well it's known isn't said here: the page's tag says
+ * that from the card's FSRS memory (`GrammarCardState`), and a second answer from the course, which goes by the next
+ * review's date, disagreed with it. Only a card the learner stopped gets a line. None for a point the course doesn't teach.
+ */
+export function unitLines(language: Language, point: string, course: CourseProgress | undefined): string[] {
   const at = courseUnitOf(language, `${GRAMMAR_STEP_PREFIX}${point}`);
-  const unit = at === undefined ? undefined : course?.units[at]?.unit;
-  if (at === undefined || !unit) return undefined;
-  const where = `Unit ${at + 1}, ${unit.title}`;
-  const state = pointState(course, point);
-  if (state === 'settled') return `You learned it in ${where}.`;
-  if (state === 'learning') return `You're learning it now, in ${where}.`;
-  if (state === 'stopped') return `It's in ${where}. You stopped its card.`;
-  return `You'll learn it in ${where}.`;
+  const unit = at === undefined ? undefined : course?.units[at];
+  if (!course || at === undefined || !unit) return [];
+  const stopped = unit.points.some((p) => p.point === point && p.state === 'stopped');
+  return [unitTitle(course, at), ...(stopped ? ['You stopped its card.'] : [])];
 }

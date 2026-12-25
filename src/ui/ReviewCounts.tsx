@@ -1,7 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { ProgressBar, Text } from './kit';
-import { radius, smooth, space, type, useTheme } from './theme';
+import { Backing } from './shapes';
+import { radius, space, type, useTheme } from './theme';
 
 /** One count: its number on a small card, its name beside it, underlined when the card on screen is one of them (as in Anki). */
 export function CountCard({ value, label, color, current = false }: { value: number; label: string; color: string; current?: boolean }) {
@@ -10,10 +11,10 @@ export function CountCard({ value, label, color, current = false }: { value: num
     <View accessible accessibilityLabel={`${value} ${label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
       <View
         style={{
-          minWidth: 26, minHeight: 26, paddingHorizontal: space.xs + 1, borderRadius: radius.s - 1, ...smooth, alignItems: 'center', justifyContent: 'center',
-          backgroundColor: c.surface, boxShadow: c.cards ? [{ offsetX: 2, offsetY: 3, blurRadius: 0, color: c.cards.back }] : undefined,
+          minWidth: 26, minHeight: 26, paddingHorizontal: space.xs + 1, alignItems: 'center', justifyContent: 'center',
         }}
       >
+        <Backing round={radius.s - 1} color={c.surface} edges={c.cards ? [{ x: 2, y: 3, color: c.cards.back }] : []} />
         <Text style={{ ...type.subhead, fontWeight: '700', color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }}>{value}</Text>
       </View>
       <Text style={{ ...type.subhead, fontWeight: '600', color: value ? c.text : c.textDim, textDecorationLine: current ? 'underline' : 'none' }}>{label}</Text>

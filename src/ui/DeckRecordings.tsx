@@ -5,6 +5,7 @@ import { isOmnilanguage } from '../core/cards';
 import { failureText } from '../core/failure';
 import { isInDeck } from '../core/deckTree';
 import { isStandIn, planRecordings, type RecordingPlan } from '../core/recording';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 import type { Note } from '../core/types';
 import { languageName } from '../core/voices';
 import type { Repo } from '../db/repo';
@@ -60,7 +61,7 @@ export function DeckRecordings({ repo, deck, recorder }: { repo: Repo & VoiceSou
       ) : null}
       {plan.ready.length ? (
         !recorder ? (
-          <Help>{`${notes(plan.ready.length)} here could be recorded with an Azure voice. Recording uses Read & Listen. Turn it on in Settings, Read & Listen.`}</Help>
+          <Help>{`${notes(plan.ready.length)} here could be recorded with an Azure voice. Recording uses your server. ${TURN_ON_SERVER}`}</Help>
         ) : (
           <>
             <Help>{`${notes(plan.ready.length)} here ${plan.ready.length === 1 ? 'has' : 'have'} no recording. Each is read from its Entry in its language's voice and reaches Anki at the next sync.`}</Help>

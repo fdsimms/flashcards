@@ -5,6 +5,7 @@ import type { Api, InputTime } from '../../reader/api';
 import { inputRowLabel, inputRows } from '../../reader/inputTime';
 import { SectionTitle, Text } from '../kit';
 import { Reveal } from '../motion';
+import { HalfRound } from '../shapes';
 import { hairline, space, type, useTheme } from '../theme';
 
 /**
@@ -43,8 +44,8 @@ export function ReadInputTime({ api }: { api: Api }) {
             {row.reading || row.listening ? (
               // The two parts are set apart by a gap as well as by color, for anyone who can't tell the colors apart.
               <View style={{ flexDirection: 'row', gap: 2, height: 10 }}>
-                {row.reading ? <View style={{ width: `${row.reading * 100}%`, backgroundColor: c.chart, ...(row.listening ? null : END) }} /> : null}
-                {row.listening ? <View style={{ width: `${row.listening * 100}%`, flexShrink: 1, backgroundColor: c.chartSecond, ...END }} /> : null}
+                {row.reading ? <HalfRound side="right" round={row.listening ? 0 : END} color={c.chart} style={{ width: `${row.reading * 100}%` }} /> : null}
+                {row.listening ? <HalfRound side="right" round={END} color={c.chartSecond} style={{ width: `${row.listening * 100}%`, flexShrink: 1 }} /> : null}
               </View>
             ) : null}
             {row.note ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.note}</Text> : null}
@@ -63,5 +64,5 @@ export function ReadInputTime({ api }: { api: Api }) {
   );
 }
 
-/** The rounded end of a bar. */
-const END = { borderTopRightRadius: 4, borderBottomRightRadius: 4 } as const;
+/** How round the end of a bar is. */
+const END = 4;

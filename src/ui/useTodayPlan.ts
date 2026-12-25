@@ -327,7 +327,7 @@ export function useTodayPlan() {
     if (Date.now() - openedAt.current < OPEN_GAP_MS) return undefined;
     // An easy text opens in its own language, which for a maintained one isn't the plan's.
     if (item.kind === 'ear') {
-      if (!api) return 'Turn on Read & Listen in Settings to listen to a text.';
+      if (!api) return 'Turn on your server in Settings to listen to a text.';
       openedAt.current = Date.now();
       router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId: Number(item.ref), order: [] } satisfies ReaderSource) } });
       return undefined;
@@ -335,22 +335,22 @@ export function useTodayPlan() {
     if (!language || !deck) return undefined;
     openedAt.current = Date.now();
     if (item.video) {
-      if (!api) return 'Turn on Read & Listen in Settings to watch a video.';
+      if (!api) return 'Turn on your server in Settings to watch a video.';
       await openPlanVideo(item.video, language, (params) => { if (here.current) router.push({ pathname: '/watch', params }); });
       return undefined;
     }
     // An item from a course unit opens the unit's own text, lesson or scene, with its words being studied.
     const fromUnit = unit && parseUnitRef(item.ref) === unit.unit.id ? unit : undefined;
     if (fromUnit && item.kind === 'read') {
-      if (!api) return 'Turn on Read & Listen in Settings to read a text.';
+      if (!api) return 'Turn on your server in Settings to read a text.';
       void readWithWords(language, unitWords.map((w) => w.word), () => here.current, { name: fromUnit.unit.scene });
       return undefined;
     }
     if (fromUnit && item.kind === 'listen') {
-      if (!api) return 'Turn on Read & Listen in Settings to make a lesson.';
+      if (!api) return 'Turn on your server in Settings to make a lesson.';
       if (!unitLessons.lessons) {
         openedAt.current = 0;
-        return "Couldn't reach Read & Listen. Try again.";
+        return "Couldn't reach your server. Try again.";
       }
       if (lesson?.state === 'ready') router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } });
       // Not made yet, or it failed: ask for it, and the item says when it's ready. Nothing to do while it's being made.
@@ -358,7 +358,7 @@ export function useTodayPlan() {
       return undefined;
     }
     if (fromUnit && item.kind === 'speak') {
-      if (!api) return 'Turn on Read & Listen in Settings to practice speaking.';
+      if (!api) return 'Turn on your server in Settings to practice speaking.';
       saveToolPrefs({ language });
       router.push({ pathname: '/tool', params: { ...rehearsalParams(language, fromUnit.unit.scene, unitWords.map((w) => ({ text: w.word, english: w.meaning }))), partner: 'scene' } });
       return undefined;
@@ -370,13 +370,13 @@ export function useTodayPlan() {
         router.push({ pathname: '/review', params: { deck: deck.deck } });
         return undefined;
       case 'read':
-        if (!api) return 'Turn on Read & Listen in Settings to read a text.';
+        if (!api) return 'Turn on your server in Settings to read a text.';
         // Read goes to the plan's language, so the text's Next is from its shelf too.
         try {
           reader.setSettings(await api.updateSettings({ language }));
         } catch (e) {
           openedAt.current = 0; // nothing opened: Try again is taken at once
-          return e instanceof ApiError ? e.message : "Couldn't open Read & Listen. Try again.";
+          return e instanceof ApiError ? e.message : "Couldn't open your texts. Try again.";
         }
         // An item kept from before it said which text it was opens the shelf the text is on.
         if (item.ref && !parseUnitRef(item.ref)) router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId: Number(item.ref), order: [Number(item.ref)] } satisfies ReaderSource) } });
@@ -415,7 +415,7 @@ export function useTodayPlan() {
         router.push({ pathname: '/weekly-test', params: { language } });
         return undefined;
       case 'listen':
-        if (!api) return 'Turn on Read & Listen in Settings to make a lesson.';
+        if (!api) return 'Turn on your server in Settings to make a lesson.';
         try {
           reader.setSettings(await api.updateSettings({ language }));
         } catch (e) {

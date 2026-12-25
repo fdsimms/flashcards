@@ -11,6 +11,7 @@ import { newEpisodeGuids, newestWithTranscript, readableTextId, rememberShow, sh
 import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { prefs } from '../../reader/storage';
 import { failureText } from '../../core/failure';
+import { LISTENING_PAGE, LISTENING_SETTING } from '../../core/serverCopy';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Help, Loading, Screen, Section } from '../kit';
 import { PaintSelectionProvider } from '../PaintSelection';
@@ -79,8 +80,8 @@ export function ShowPage({ api, language, feed, guid, at }: { api: Api; language
     return (
       <Screen title="Podcast" largeTitle={false}>
         <SheetScroll>
-          <Help>Listening to podcasts with their transcripts is off. Turn it on in Settings, Reading and listening, Podcasts. Your server then asks Apple's podcast directory and a show's feed when you look for an episode.</Help>
-          <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
+          <Help>{`Listening to podcasts with their transcripts is off. Turn it on in ${LISTENING_SETTING}. Your server then asks Apple's podcast directory and a show's feed when you look for an episode.`}</Help>
+          <Button label={`Open ${LISTENING_PAGE}`} variant="secondary" onPress={() => router.push('/read-listening')} />
         </SheetScroll>
       </Screen>
     );

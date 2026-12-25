@@ -12,7 +12,7 @@ let kick: () => void = () => {};
 export const downloadNow = () => kick();
 
 /**
- * Keeps the shelf's texts on the phone (src/reader/downloads.ts) under Settings, Read & Listen,
+ * Keeps the shelf's texts on the phone (src/reader/downloads.ts) under Settings, Reading and listening,
  * Download for offline: on Wi-Fi only by default. It reads the shelves at launch, on coming back to
  * the app and when the connection comes back (the reader's language, then every language with texts
  * ready, so a language can be switched to offline), and plans again whenever any screen reads one;

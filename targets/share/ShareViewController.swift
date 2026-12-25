@@ -306,7 +306,7 @@ class ShareViewController: UIViewController {
     // A few words are offered to look up first (Look up in the app), then to add, then to read; a
     // passage to read first, then as words. Looking up every word of a passage isn't what Look up is for.
     let words = Self.looksLikeWords(shared.text)
-    let read = button("Read it in Read & Listen", primary: !words) { [weak self] in self?.save(shared, kind: "read") }
+    let read = button("Read it", primary: !words) { [weak self] in self?.save(shared, kind: "read") }
     let add = button("Add as words", primary: false) { [weak self] in self?.save(shared, kind: "words") }
     if words {
       let look = button("Look it up", primary: true) { [weak self] in self?.save(shared, kind: "lookup") }

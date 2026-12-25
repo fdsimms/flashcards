@@ -9,7 +9,7 @@ MAX_CEILING (98%) known words: above that it has about one new word in 50, too f
 least, about 7 in 100: the evidence is that coverage helps gradually, not as a cliff, and the reader
 has a gloss on every word, but expect more lookups.
 
-The learner chooses (Settings, Read & Listen: Text difficulty), and the check after reading, which
+The learner chooses (Settings, Reading and listening: Text difficulty), and the check after reading, which
 measures understanding, moves it a level by itself (`after_reading`): a poor score steps easier
 (Harder to Standard, Standard to Easier) and a high one steps harder (Easier to Standard, Standard
 to Harder; the owner's choice, 21 November 2026, so a step easier doesn't stay for good and texts

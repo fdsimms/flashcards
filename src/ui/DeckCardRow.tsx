@@ -8,7 +8,8 @@ import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { HoverPressable } from './hover';
 import { RollingNumber } from './motion';
-import { hairline, MIN_TAP, pileEdges, radius, smooth, space, type, useTheme } from './theme';
+import { backed, Backing, pileEdges } from './shapes';
+import { hairline, MIN_TAP, radius, space, type, useTheme } from './theme';
 import { SHEET_PAD } from './TableSheet';
 
 /** The least each count's column is wide, so due and new line up under one another. */
@@ -37,7 +38,8 @@ export function DeckPile({ emoji, name, waiting, small }: { emoji: string | null
   const size = small ? SMALL_PILE : PILE;
   return (
     <View style={{ paddingRight: EDGES * OUT.right, paddingBottom: EDGES * OUT.below }}>
-      <View style={{ ...size, borderRadius: radius.s, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', ...(c.cards ? pileEdges(c.cards, pileLayers(waiting), OUT.right, OUT.below) : null) }}>
+      <View style={{ ...size, ...backed(radius.s, 1), alignItems: 'center', justifyContent: 'center' }}>
+        <Backing round={radius.s} color={c.surface} border={1} borderColor={c.cards?.edge} edges={pileEdges(c.cards, pileLayers(waiting), OUT.right, OUT.below)} />
         {/* Not scaled with the text size: it's the deck's mark, and a fixed card has to hold it. */}
         <Text allowFontScaling={false} style={{ fontSize: small ? 17 : 22, ...(emoji ? null : { fontWeight: '700', color: c.textSecondary }) }}>{emoji ?? [...name][0]?.toUpperCase() ?? ''}</Text>
       </View>

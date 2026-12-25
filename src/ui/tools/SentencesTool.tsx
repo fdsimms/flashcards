@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, useColorScheme } from 'react-native';
 import { failureText } from '../../core/failure';
+import { noClaudeKey } from '../../core/serverCopy';
 import { compareTyped } from '../../core/typedCompare';
 import { asksAnotherTry, checksBeforeShowing } from '../../reader/production';
 import type { Language, SentencePrompt, SentenceWait, WritingCheck } from '../../reader/api';
@@ -38,7 +39,7 @@ const WRITING_RETRIES = 10;
 function emptyNote(wait: SentenceWait | null, name: string, waiting: boolean): { icon: SFSymbol; title: string; body: string } {
   switch (wait) {
     case 'no_key':
-      return { icon: 'key', title: 'No Claude key', body: "Your Read & Listen server has no Claude key, so it can't write sentences. Add the key to the server's settings, then open this again." };
+      return { icon: 'key', title: 'No Claude key', body: noClaudeKey('write sentences', 'open this again') };
     case 'capped':
       return { icon: 'clock', title: "That's all for today", body: 'Claude has written all the sentences it will for today. Try again tomorrow.' };
     case 'no_words':
