@@ -79,8 +79,8 @@ export function TextInput({ ref, keyboardLanguage, onFocus, onBlur, ...props }: 
     <RNTextInput
       ref={ref}
       {...props}
-      onFocus={keyboardLanguage ? (e) => { keyboard.onFocus(); onFocus?.(e); } : onFocus}
-      onBlur={keyboardLanguage ? (e) => { keyboard.onBlur(); onBlur?.(e); } : onBlur}
+      onFocus={(e) => { keyboard.onFocus(); onFocus?.(e); }}
+      onBlur={(e) => { keyboard.onBlur(); onBlur?.(e); }}
       style={room ? [props.style, room] : props.style}
     />
   );
