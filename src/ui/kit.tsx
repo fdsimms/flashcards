@@ -588,6 +588,8 @@ type TagProps = {
   iconColor?: string;
   /** Drawn before the text in place of a symbol (a learning card's step dots). */
   leading?: React.ReactNode;
+  /** Drawn after the text, e.g. a chevron on a tag that opens something. */
+  trailingIcon?: React.ComponentProps<typeof Icon>['name'];
 };
 
 /**
@@ -595,11 +597,12 @@ type TagProps = {
  * on a faint fill of the same color, which the theme pairs to pass 4.5:1 (`violetInk` on
  * `violetFill`, `goodInk` on `goodFill`).
  */
-export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, leading }: TagProps) {
+export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, leading, trailingIcon }: TagProps) {
   return (
     <Block accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.pill, ...smooth, backgroundColor: fill, paddingHorizontal: space.s, paddingVertical: 2 }}>
       {leading ?? (icon ? <Icon name={icon} size={12} color={iconColor ?? color} weight="semibold" /> : null)}
-      <Text style={{ ...type.footnote, fontWeight: '600', color, fontVariant: ['tabular-nums'] }}>{text}</Text>
+      <Text style={{ ...type.footnote, fontWeight: '600', color, fontVariant: ['tabular-nums'], flexShrink: 1 }}>{text}</Text>
+      {trailingIcon ? <Icon name={trailingIcon} size={10} color={color} weight="semibold" /> : null}
     </Block>
   );
 }
