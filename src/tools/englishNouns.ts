@@ -33,14 +33,14 @@ const FOR_CALLING = /^(?:sir|madam|ma'am|miss|mister|mr|mrs|ms|you)\.?$/i;
 /** The article before the slot that a noun's own words replace. */
 const DETERMINER = /(\b(?:a|the|any) )?\{\}/i;
 
-/** Countries whose names take "the": "I'm from the United States." */
-const WITH_THE = /^(?:United (?:States|Kingdom|Arab Emirates)|Netherlands|Philippines|Czech Republic|U\.?S\.?A?\.?|U\.?K\.?)$/i;
+/** Countries whose names take "the" ("I'm from the United States."), and the future, which nobody says without it. */
+const WITH_THE = /^(?:United (?:States|Kingdom|Arab Emirates)|Netherlands|Philippines|Czech Republic|U\.?S\.?A?\.?|U\.?K\.?|future)$/i;
 const named = (noun: string): string => (WITH_THE.test(noun) ? `the ${noun}` : noun);
 
 const article = (phrase: string): string => (/^(?:hour|honest|honou?r)|^(?!uni|use|usu|eu|one\b)[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
 
-/** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy"), which a plural can't follow. */
-const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?:is|makes)\b|\bis that \{\}|\bthis \{\}/i;
+/** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy", "the {} that's on the table"), which a plural can't follow. */
+const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?:is|makes|that's)\b|\bis that \{\}|\bthis \{\}/i;
 
 /** A sentence that makes no sense about a country or a city: it doesn't open or close, and nobody has lost it. */
 const NOT_A_NAME = /^What time does the \{\} |^I'm looking for |^The \{\} I like\b/;
@@ -79,8 +79,9 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   const counted = kind === 'count' || kind === 'group';
   if (determiner === 'any') return kind === 'name' ? undefined : number === 'one' && counted ? article(noun) : `any ${several()}`;
   if (determiner === 'the') return kind === 'name' ? named(noun) : `the ${noun}`;
-  // "I have a new phone."
+  // "I have a new phone.", "Do you want the new phone?"
   if (/\ba new $/.test(before)) return counted ? noun : undefined;
+  if (/\bthe new $/.test(before)) return kind === 'name' ? undefined : noun;
   // "Is this a mango?", "This is not a mango." Before the next line, which leaves the article off ("Whose mango is it?", "I'll take this mango").
   if (/\b(?:Is this|This is(?: not)?) $/.test(before) && counted) return article(noun);
   // Nor does "my": "This is my sister.", "I'm calling my brother."
@@ -96,8 +97,7 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   if (/\b(?:I'm|Are you) from $/.test(before)) return kind === 'name' ? named(noun) : undefined;
   // Calling someone: "Thank you, doctor!"
   if (/, $/.test(before)) return noun;
-  if (kind === 'name') return named(noun);
-  if (kind === 'mass') return noun;
+  if (kind === 'name' || kind === 'mass') return named(noun);
   // "There's no phone.": "is" takes one of them, whatever the language says.
   if (/\bThere's no $/i.test(before)) return noun;
   // "I miss my mother", not "the mother", and "He's proud of his wife".

@@ -1,5 +1,6 @@
 """Grammar points for German, French, Russian, Greek, Polish and Norwegian
 (docs/read-and-listen/architecture.md, Grammar). Added on 12 November 2026, with the languages.
+The small words French's course teaches are in grammar_french.py.
 
 Each finder takes a line's words, lowercased (grammar.words), and returns the spans that use the
 point, as Spanish's do: auxiliaries and particles are matched as words, and verb forms by their
@@ -148,6 +149,17 @@ def _de_participle(word: str) -> bool:
     if _DE_GE_PARTICIPLE.match(word):
         return word not in (lem[:-2] + "t", lem[:-2] + "et", lem[:-1] + "t")
     return word.endswith("iert") or word.startswith(_DE_PREFIXES)
+
+
+# Participles spelled as their infinitive: a participle after haben (ich habe es vergessen), and an
+# infinitive after werden (ich werde es vergessen).
+_DE_PARTICIPLE_AS_INFINITIVE = _words(
+    "vergessen bekommen verlassen behalten erhalten enthalten entlassen betreten erfahren"
+)
+
+
+def _de_participle_after_haben(word: str) -> bool:
+    return _de_participle(word) or word in _DE_PARTICIPLE_AS_INFINITIVE
 
 
 def _de_infinitive(word: str) -> bool:
@@ -302,19 +314,20 @@ def _de_case(markers: frozenset[str], *, en: bool = False, es: bool = False) -> 
 
 _GERMAN: dict[str, Finder] = {
     "de.perfect": _either(
-        _aux_then(_DE_HABEN, _de_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
+        _aux_then(_DE_HABEN, _de_participle_after_haben, 8, mark="target", stop=_DE_NEW_CLAUSE),
         _aux_then(_DE_SEIN, _de_sein_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
     ),
     "de.past": _each(_de_past),
     "de.pluperfect": _either(
-        _aux_then(_DE_HATTE, _de_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
+        _aux_then(_DE_HATTE, _de_participle_after_haben, 8, mark="target", stop=_DE_NEW_CLAUSE),
         _aux_then(_DE_WAR, _de_sein_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
     ),
     "de.future": _aux_then(_DE_WERDEN, _de_infinitive, 8, mark="aux", stop=_DE_NEW_CLAUSE),
     "de.subjunctive": _marker(_DE_SUBJUNCTIVE),
     "de.passive": _aux_then(_DE_PASSIVE, _de_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
     "de.modals": _each(lambda ws, i: _lemma(ws[i], "de") in _DE_MODALS),
-    "de.subordinate": _marker(_DE_CONJUNCTIONS),
+    # Dass has points of its own (grammar_german.py).
+    "de.subordinate": _marker(_DE_CONJUNCTIONS - {"dass"}),
     "de.accusative": _de_case(_DE_ACCUSATIVE, en=True),
     "de.dative": _de_case(_DE_DATIVE),
     "de.genitive": _de_case(_DE_GENITIVE, es=True),
@@ -338,9 +351,10 @@ _FR_PARTICIPLE = re.compile(r"(é|ée|és|ées|i|ie|is|ies|u|ue|us|ues)$")
 
 
 def _fr_participle(word: str) -> bool:
-    """A past participle: listed, or a regular ending on a verb simplemma knows (parlé from parler,
-    fini from finir, vendu from vendre). Not vrai or jolie, which only end like one."""
-    if word in _FR_PARTICIPLE_IRREGULAR:
+    """A past participle: listed, alone or agreeing (je les ai vus), or a regular ending on a verb
+    simplemma knows (parlé from parler, fini from finir, vendu from vendre). Not vrai or jolie,
+    which only end like one."""
+    if any(word.removesuffix(a) in _FR_PARTICIPLE_IRREGULAR for a in ("", "e", "s", "es")):
         return True
     match = _FR_PARTICIPLE.search(word)
     if match is None or len(word) < 4:
@@ -420,6 +434,9 @@ def _fr_imperfect(ws: list[str], i: int) -> bool:
     lem = _fr_verb(w)
     if lem is None:
         return False
+    # Nous étudions and vous étudiez are the present: the imperfect of a verb in -ier has two i's.
+    if ending in ("ions", "iez") and (lem.endswith("ier") or lem in ("rire", "sourire")):
+        return w[: -len(ending)].endswith("i")
     # connais, plais and apparaît are present tenses of -aître and -aire verbs; their imperfects
     # have the s of connaissais, faisais.
     if lem.endswith(("aître", "aitre", "oître", "aire")) and ending in ("ais", "ait"):
@@ -478,10 +495,9 @@ def _fr_subjunctive(ws: list[str]) -> list[Span]:
 
 
 _FRENCH: dict[str, Finder] = {
-    "fr.passe_compose": _either(
-        _aux_then(_FR_AVOIR, _fr_participle, 3, _FR_ADVERBS, stop=_FR_DETERMINERS),
-        _fr_etre_perfect,
-    ),
+    "fr.passe_compose": _aux_then(_FR_AVOIR, _fr_participle, 3, _FR_ADVERBS, stop=_FR_DETERMINERS),
+    # Its own point, as in the course (grammar_french.py).
+    "fr.passe_etre": _fr_etre_perfect,
     "fr.imperfect": _each(_fr_imperfect),
     "fr.future": _each(_fr_future),
     # Only pronouns and adverbs come between: va à la mer, va chez sa mère are a place, not a verb.
@@ -716,7 +732,20 @@ _RUSSIAN: dict[str, Finder] = {
 
 def _el_verb(word: str) -> str | None:
     lem = _lemma(word, "el")
-    return lem if lem != word and lem.endswith(("ω", "ώ", "μαι")) else None
+    # Simplemma's εγώ, for εμείς and μένα, only ends like one.
+    return lem if lem not in (word, "εγώ") and lem.endswith(("ω", "ώ", "μαι")) else None
+
+
+# Small words that end as a verb's "I" does.
+_EL_NOT_I = _words("πάνω επάνω κάτω έξω πίσω γύρω μέσω λόγω εδώ εγώ ευρώ οκτώ οχτώ και")
+
+
+def _el_verb_word(word: str) -> bool:
+    """Any form of a verb, "I" of the present included, which is the verb itself (βλέπω)."""
+    if _el_verb(word) is not None:
+        return True
+    own = word.endswith(("ω", "ώ", "μαι")) and _lemma(word, "el") == word
+    return (own and word not in _EL_NOT_I and _known(word, "el")) or word == "πρέπει"
 
 
 _EL_PAST = re.compile(r"(α|ες|ε|αμε|ατε|αν|ανε|ηκα|ηκες|ηκε|ήκαμε|ήκατε|ηκαν)$")
@@ -794,6 +823,7 @@ _EL_FUNCTION = (
     | _words(
         "ο η οι το τα ένας μια μία ένα σε στα",
         "θα να δεν μην και αλλά ή ότι που αν όταν επειδή πολύ πάντα ποτέ εδώ εκεί τώρα μετά πριν",
+        "κάθε με για από ως χωρίς εγώ εσύ εμείς εσείς",
         "ήδη μόλις ακόμα πια είναι",
     )
 )
@@ -804,7 +834,7 @@ _EL_ACCUSATIVE_PLURAL = ("ους", "ούς", "ες", "ές", "εις", "είς")
 def _el_nominal(word: str, endings: tuple[str, ...] | None) -> bool:
     """A word that can be the noun or adjective after an article: not a verb or a function word,
     and, when `endings` are given, ending in one of them."""
-    if word in _EL_FUNCTION or not word.isalpha() or _el_verb(word) is not None:
+    if word in _EL_FUNCTION or not word.isalpha() or _el_verb_word(word):
         return False
     return endings is None or word.endswith(endings)
 
@@ -985,21 +1015,27 @@ _NB_PAST_IRREGULAR = _words(
     "skrev fant ga gav sov løp fløy dro holdt lo slo sang traff vant solgte fortalte spurte la",
 )
 _NB_SUBJECTS = _words("jeg du han hun vi dere de den det man")
+# Neuter nouns that end in -e, whose "the" is built as a verb's past is (hodet, bildet).
+_NB_NEUTER_E = _words("bilde eple øye øre hode møte belte stykke hjerte teppe skjørte rike")
 
 
 def _nb_past(ws: list[str], i: int) -> bool:
-    w = ws[i]
+    w, after = ws[i], ws[i + 1] if i + 1 < len(ws) else ""
+    if w == "kom" and i == 0 and after not in _NB_SUBJECTS:
+        return False  # kom hit!
     if w in _NB_PAST_IRREGULAR:
         return True
     lem = _nb_verb(w)
     # A verb's infinitive ends in a vowel; huset and barnet are nouns with their article.
-    if lem is None or lem[-1] not in "aeiouyæøå":
+    if lem is None or lem[-1] not in "aeiouyæøå" or lem in _NB_NEUTER_E:
         return False
     stem = lem.removesuffix("e")
     if w in (stem + "te", stem + "de", lem + "dde"):
         return True
-    # -et is also a neuter noun's ending (eplet), so only straight after a subject: jeg snakket.
-    return w == stem + "et" and i > 0 and ws[i - 1] in _NB_SUBJECTS
+    # -et is also a neuter noun's ending (ekteskapet), so only beside a subject: jeg snakket, i går
+    # snakket vi.
+    beside = {ws[i - 1] if i else "", after}
+    return w == stem + "et" and bool(beside & _NB_SUBJECTS)
 
 
 _NB_PARTICIPLE_IRREGULAR = _words(
@@ -1015,7 +1051,7 @@ def _nb_participle(word: str) -> bool:
     if word in _NB_PARTICIPLE_IRREGULAR:
         return True
     lem = _nb_verb(word)
-    if lem is None or lem[-1] not in "aeiouyæøå":
+    if lem is None or lem[-1] not in "aeiouyæøå" or lem in _NB_NEUTER_E:
         return False
     stem = lem.removesuffix("e")
     # gått, stått and sett are the verb's own +tt; nytt and fritt are adjectives.
@@ -1031,8 +1067,11 @@ _NB_TT = _words("gå stå slå få se le flå")
 def _nb_future(ws: list[str]) -> list[Span]:
     out: list[Span] = []
     for i, w in enumerate(ws):
-        if ws[i : i + 3] == ["kommer", "til", "å"]:
-            out.append((i, i + 3))
+        if w == "kommer":
+            # Kommer til å, with who it is or ikke between: jeg kommer ikke til å jobbe.
+            for j in range(i + 1, min(i + 4, len(ws) - 1)):
+                if ws[j : j + 2] == ["til", "å"]:
+                    out.append((i, j + 2))
         elif w == "skal" and any(_lemma(x, "nb") == x for x in ws[i + 1 : i + 3]):
             out.append((i, i + 1))
     return out

@@ -37,7 +37,7 @@ import { waitsForWords } from './oddPairs';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { englishNounOf } from './englishNouns';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, PLURAL_FORM, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, PLURAL_FORM, withDerivedForms, linesFor, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { isTalkStep, TALK_CARDS, talkKey, type TalkQuestion } from './unitTalk';
 import { TAKES_CARD_TAG, takesKey, takesSegments, type TakesQuestion } from './takesCards';
@@ -1615,9 +1615,15 @@ export function countNounsKnown(language: Language, notes: readonly Note[], card
   return counting && knownCountNouns(counting, languageHeadwords(language, notes, cards));
 }
 
+const KANJI = /\p{Script=Han}/u;
+const KANA_ONLY = /^[\p{Script=Hiragana}\p{Script=Katakana}ー、]+$/u;
+
 /**
- * The forms in an Omnilanguage verb note's Forms field, one per line ("te-form · plain: 食べて / たべて"), for the labels
- * asked for: the word as written and its reading. None when the note has none of them.
+ * The forms in an Omnilanguage note's Forms field, one per line ("te-form · plain: 食べて / たべて"), for the labels asked
+ * for: the word as first written and, for a Japanese one, its reading. A line can have more than one way to write the form
+ * ("静かじゃない / 静かではない / しずかじゃない / しずかではない"), so the reading is the first with no kanji, and a form written in
+ * kana is its own. In any other language what follows a slash is another way to say it (esperara / esperase), never how it
+ * sounds. None when the note has none of them.
  */
 export function formsOf(text: string, labels: ReadonlySet<string>): FrameFiller['forms'] {
   if (!labels.size) return undefined;
@@ -1627,7 +1633,9 @@ export function formsOf(text: string, labels: ReadonlySet<string>): FrameFiller[
     if (at < 0) continue;
     const label = line.slice(0, at).trim();
     if (!labels.has(label)) continue;
-    const [written, reading] = line.slice(at + 2).split(' / ').map((x) => x.trim());
+    const ways = line.slice(at + 2).split(' / ').map((x) => x.trim());
+    const [written] = ways;
+    const reading = KANJI.test(written) ? ways.find((w) => KANA_ONLY.test(w)) : KANA_ONLY.test(written) ? written : undefined;
     if (written) out[label] = { text: written, ...(reading ? { roman: reading } : {}) };
   }
   return Object.keys(out).length ? out : undefined;
@@ -1685,7 +1693,7 @@ function readFiller(n: Note, language: Language | undefined): FrameFiller | unde
   const noun = englishNounOf(n.tags);
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
-  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form, ...(DERIVED_FORMS[p.form] ? [DERIVED_FORMS[p.form].from] : [])] : [])) : []);
+  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? linesFor(p.form) : [])) : []);
   const forms = withDerivedForms(withPlural(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), n, language, text, wanted.has(PLURAL_FORM) && !!noun), wanted);
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);

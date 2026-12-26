@@ -6,7 +6,7 @@
 const IRREGULAR: Readonly<Record<string, string>> = {
   be: 'been', begin: 'begun', bring: 'brought', build: 'built', buy: 'bought', catch: 'caught', choose: 'chosen', come: 'come',
   do: 'done', draw: 'drawn', drink: 'drunk', drive: 'driven', eat: 'eaten', fall: 'fallen', feel: 'felt', find: 'found',
-  forget: 'forgotten', get: 'got', give: 'given', go: 'gone', have: 'had', hear: 'heard', hold: 'held', keep: 'kept',
+  forget: 'forgotten', get: 'gotten', give: 'given', go: 'gone', have: 'had', hear: 'heard', hold: 'held', keep: 'kept',
   know: 'known', leave: 'left', lose: 'lost', make: 'made', meet: 'met', pay: 'paid', put: 'put', read: 'read', ride: 'ridden',
   run: 'run', say: 'said', see: 'seen', sell: 'sold', send: 'sent', sit: 'sat', sleep: 'slept', speak: 'spoken', spend: 'spent',
   stand: 'stood', swim: 'swum', take: 'taken', teach: 'taught', tell: 'told', think: 'thought', throw: 'thrown',
@@ -104,15 +104,15 @@ export function presentParticiple(phrase: string): string {
   return first ? [gerundOf(first), ...rest].join(' ') : phrase;
 }
 
-const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'], fun: ['more fun', 'most fun'], wrong: ['more wrong', 'most wrong'], right: ['more right', 'most right'] };
+const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'], fun: ['more fun', 'most fun'], wrong: ['more wrong', 'most wrong'], right: ['more right', 'most right'], bitter: ['more bitter', 'most bitter'], sour: ['more sour', 'most sour'] };
 
-/** A short word takes -er and -est; a long one takes "more" and "most". Two syllables take -er only when they end in -y, -le, -ow or -er. */
+/** A short word takes -er and -est; a long one takes "more" and "most". Two syllables take -er only when they end in -y, -ow or -er. The -le of "simple" isn't counted, so "terrible" counts two and is long. */
 function gradeOf(word: string): [string, string] {
   const w = word.toLowerCase();
   const irregular = COMPARATIVE_IRREGULAR[w];
   if (irregular) return irregular;
   const syllables = (w.replace(/e$/, '').match(/[aeiouy]+/g) ?? []).length;
-  const short = syllables <= 1 || (syllables === 2 && /(y|le|ow|er)$/.test(w));
+  const short = syllables <= 1 || (syllables === 2 && /(y|ow|er)$/.test(w));
   if (!short) return [`more ${w}`, `most ${w}`];
   if (/e$/.test(w)) return [`${w}r`, `${w}st`];
   if (/[^aeiou]y$/.test(w)) return [`${w.slice(0, -1)}ier`, `${w.slice(0, -1)}iest`];
@@ -128,7 +128,7 @@ export function graded(phrase: string, superlative: boolean): string {
   return gradeOf(text)[superlative ? 1 : 0];
 }
 
-const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', species: 'species', series: 'series', aircraft: 'aircraft' };
+const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', moose: 'moose', shrimp: 'shrimp', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', souvlaki: 'souvlaki', species: 'species', series: 'series', aircraft: 'aircraft' };
 
 /** Words that end in -man and aren't a man: "humans", "Germans". */
 const NOT_A_MAN = /^(human|superhuman|german|roman|norman|ottoman|shaman|talisman|caiman)$/;

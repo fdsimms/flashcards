@@ -2,9 +2,10 @@ import type { Language } from '../reader/api';
 
 /**
  * A reflexive verb's infinitive for whoever a sentence is about. An Entry is written for anyone (levantarse, se lever,
- * sich waschen, skynde seg), and after a helper verb its pronoun still follows the person: "Quiero levantarme.", "Tu
+ * sich waschen), and after a helper verb its pronoun still follows the person: "Quiero levantarme.", "Tu
  * devrais te lever.", "Ich muss mich waschen." A conjugated form needs none of this, since the note's Forms line has its
- * pronoun (me levanto). Polish się and Russian -ся never change, so those languages aren't here. Pure, so it's tested.
+ * pronoun (me levanto). Polish się and Russian -ся never change, so those languages aren't here, and Norwegian's seg is put in with
+ * the rest of its word order (norwegian/wordOrder.ts). Pure, so it's tested.
  */
 type Doer = 'I' | 'you' | 'we';
 
@@ -12,11 +13,10 @@ const PRONOUNS: Partial<Record<Language, { found: RegExp; said: Record<Doer, str
   es: { found: /(?<=^\S*[aeií]r)se(?= |$)/, said: { I: 'me', you: 'te', we: 'nos' } },
   fr: { found: /^s(?=e |['’])/, said: { I: 'm', you: 't', we: 'n' } },
   de: { found: /^sich(?= )/, said: { I: 'mich', you: 'dich', we: 'uns' } },
-  nb: { found: /(?<= )seg(?= |$)/, said: { I: 'meg', you: 'deg', we: 'oss' } },
 };
 
-/** German reflexives whose sich is dative, since they have an object of their own (Ich will mir das merken). */
-const GERMAN_DATIVE = /^sich (?:\S+ )*(?:merken|leisten|überlegen|einbilden|vorstellen|ansehen|anhören|wünschen)$/;
+/** German reflexives whose sich is dative, since they have an object of their own (Ich will mir das merken, mir die Hände waschen, mir Sorgen machen). */
+const GERMAN_DATIVE = /^sich (?:(?:\S+ )*(?:merken|leisten|überlegen|einbilden|vorstellen|ansehen|anhören|wünschen)|(?:die|den|das|eine?|einen) .+|Sorgen machen)$/;
 
 /** Who does the verb in a sentence, by its English: "I want to {}." is I, "You should {}." and "Could you {}?" are you, "Shall we {}?" is we. */
 export function doerOf(english: string): Doer | undefined {

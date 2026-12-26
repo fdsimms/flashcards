@@ -9,9 +9,10 @@ as Read & Listen's form quiz and the grammar catalog call it (data/forms/ja.json
 `forms`), and a label says plain or polite.
 
 An adjective's are worked out by its kind, as Sudachi tells them apart: an い-adjective (形容詞:
-高い, 高くない) or a な-adjective (形状詞: 静か, 静かじゃない), which can end in い too (きれい). A
-negative is written both ways it's said (静かじゃない, 静かではない; 高くないです, 高くありません),
-the first shown. いい takes its forms from よい (よくない, よかった).
+高い, 高くない) or a な-adjective (形状詞: 静か, 静かじゃない), which can end in い too (きれい) or be a
+noun as well (元気, 便利: 名詞, 形状詞可能). A negative is written both ways it's said (静かじゃない,
+静かではない; 高くないです, 高くありません), the first shown. いい takes its forms from よい
+(よくない, よかった), and かわいい, which only ends like it, doesn't (かわいくない).
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from franki_reader.japanese import hiragana, morphemes
+from franki_reader.japanese import ONCE_NEGATIVE, hiragana, morphemes
 
 # A godan verb's last kana, and the kana it turns into before each ending: the a-, i-, e- and
 # o-rows (書く: 書か, 書き, 書け, 書こ). う's a-row is わ (買わない).
@@ -147,8 +148,9 @@ def _adjective_forms(word: str, na: bool) -> dict[str, list[str]]:
             "nakatta": [word + "じゃなかった", word + "ではなかった"], "te": [word + "で"],
             "adverb": [word + "に"], "attributive": [word + "な"], "nara": [word + "なら"],
         }  # fmt: skip
-    # いい is said from よい in every form but its own (いい, いいです).
-    stem = word[:-2] + "よ" if word.endswith("いい") else word[:-1]
+    # いい is said from よい in every form but its own (いい, いいです, かっこいい). かわいい only ends like it.
+    from_yoi = word.endswith("いい") and not word.endswith("わいい")
+    stem = word[:-2] + "よ" if from_yoi else word[:-1]
     return {
         "desu": [word + "です"], "deshita": [stem + "かったです"],
         "polite_nai": [stem + "くないです", stem + "くありません"],
@@ -176,11 +178,13 @@ def adjective_of(entry: str) -> Adjective | None:
         ms = ms[:-1]
     if not ms:
         return None
+    if word in ONCE_NEGATIVE:
+        return Adjective("", word, na=False)
     last = ms[-1]
     before = "".join(m.surface for m in ms[:-1])
     if last.pos == "形容詞" and last.surface == last.dictionary and last.surface.endswith("い"):
         return Adjective(before, last.surface, na=False)
-    if last.pos == "形状詞":
+    if last.pos == "形状詞" or last.pos3.endswith("形状詞可能"):
         return Adjective(before, last.surface, na=True)
     return None
 

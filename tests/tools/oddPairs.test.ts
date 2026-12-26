@@ -7,7 +7,7 @@ import { LISTED_SENTENCES, nounRule, oddNoun, oddQuality, oddVerb, waitsForWords
 import { KNOWN_VERBS, VERB_FACTS, verbFacts } from '../../src/tools/verbFacts';
 import { wordFactsFor } from '../../sim/wordList';
 
-const nounAs = (kind: FrameCategory) => (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: [kind], name: false }));
+const nounAs = (kind: FrameCategory) => (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: [kind], name: false, several: false }));
 const noun = nounAs('thing');
 const verb = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: false }));
 const verbIt = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: true }));
@@ -35,12 +35,16 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('I hate {}.', 'mistake', 'rain', 'kilo', 'face')).toEqual(['kilo', 'face']);
     expect(noun("I don't have any {}.", 'time', 'problem', 'fever', 'sun', 'happiness')).toEqual(['sun', 'happiness']);
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
+    expect(noun('I need the {}.', 'key', 'problem', 'view')).toEqual(['problem', 'view']);
     expect(noun("I'm walking to the {}.", 'sky', 'sea', 'room', 'floor (of a building)')).toEqual(['sky', 'floor (of a building)']);
     expect(noun("I'm driving to the {}.", 'sea', 'room', 'wall', 'street')).toEqual(['room', 'wall', 'street']);
     expect(nounAs('food')('I like {} more than coffee.', 'tea', 'salt', 'soup')).toEqual(['salt']);
     expect(noun('Have you ever been to {}?', 'Krakow', 'kitchen', 'exit', 'park')).toEqual(['kitchen', 'exit']);
     expect(noun('This is my {}.', 'phone', 'sun', 'fever')).toEqual(['sun', 'fever']);
     expect(nounAs('person')('This is my {}.', 'sister', 'friend', 'waiter', 'man')).toEqual(['waiter', 'man']);
+    expect(nounAs('person')('This is our {}.', 'sister', 'wife', 'husband', 'boyfriend')).toEqual(['wife', 'husband', 'boyfriend']);
+    for (const s of ['This is my {}.', 'This is our {}.']) expect(noun(s, 'dog', 'horse', 'spider', 'mosquito', 'moose'), s).toEqual(['spider', 'mosquito', 'moose']);
+    for (const s of ['Do you want the new {}?', "I'm looking for the new {}."]) expect(noun(s, 'phone', 'jacket', 'river', 'cow', 'present', 'idea'), s).toEqual(['river', 'cow', 'present', 'idea']);
     expect(noun('The {} is under the table.', 'bag', 'train', 'idea')).toEqual(['train', 'idea']);
     expect(noun("It's in the {}.", 'bag', 'refrigerator', 'fork', 'chair', 'fan')).toEqual(['fork', 'chair', 'fan']);
     expect(nounAs('place')("It's in the {}.", 'market')).toEqual([]);
@@ -65,6 +69,33 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('Since {}.', 'week', 'minute', 'month', 'hour', 'day', 'year')).toEqual(['minute', 'hour', 'day']);
   });
 
+  it('are never more than one of what there is one of, in any sentence', () => {
+    const several = (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: ['thing'], name: false, several: true }));
+    expect(several('I like {} a lot.', 'sun', 'cloud', 'life', 'subway', 'dog')).toEqual(['sun', 'life', 'subway']);
+    expect(several('A sentence no rule names: {}.', 'world', 'dog')).toEqual(['world']);
+    expect(noun('Where is the {}?', 'sun')).toEqual([]);
+  });
+
+  it('are what there is one of, where the English says several and the language does not', () => {
+    // Thai and Japanese nouns have no plural, so the sentence's own English is what says it.
+    const thing = (id: string, meaning: string): FrameFiller => ({ id, text: id, meaning, categories: ['thing'], noun: 'count' });
+    for (const language of ['th', 'ja'] as const) expect(fillersFor([thing('1', 'sun'), thing('2', 'flower')], frameSaying(language, 'like')!).map((f) => f.id), language).toEqual(['2']);
+  });
+
+  it('are what is all around, in a question about what something is', () => {
+    expect(noun('Is this {}?', 'sun', 'sky', 'world', 'weather', 'leg', 'flower')).toEqual(['sun', 'sky', 'world', 'weather', 'leg']);
+    expect(noun('Where is the {}?', 'sky', 'bank')).toEqual(['sky']);
+    expect(noun("I'll take this {}.", 'reservation', 'jacket')).toEqual(['reservation']);
+    expect(noun('{} is my favorite.', 'bank', 'office', 'park', 'café')).toEqual(['bank', 'office']);
+    expect(noun('This is {}.', 'moon', 'nature', 'flower')).toEqual(['moon', 'nature']);
+  });
+
+  it('are never money itself, where something is bought', () => {
+    expect(noun('How much is the {}?', 'cash', 'lamp', 'email')).toEqual(['cash', 'email']);
+    expect(noun("I'll take this {}.", 'cash', 'lamp')).toEqual(['cash']);
+    expect(noun("We don't have any {}.", 'cash', 'help')).toEqual(['help']);
+  });
+
   it('leave a sentence no rule names alone', () => {
     expect(noun('What do you call the {} in Polish?', 'sun', 'fever', 'kilo')).toEqual([]);
   });
@@ -81,6 +112,9 @@ describe('nouns in a sentence about liking or a habit', () => {
   it('can be hated without being liked', () => {
     expect(noun('I like {}.', 'homework', 'mosquito', 'hats', 'spoon')).toEqual(['homework', 'mosquito', 'spoon']);
     expect(noun("I don't like {}.", 'homework', 'mosquito', 'hats', 'spoon')).toEqual(['spoon']);
+    // Two facts to pass: "cough" is something bad, and still nobody says "I don't like cough."
+    expect(noun("I don't like {}.", 'cough', 'flu', 'coffee')).toEqual(['cough', 'flu']);
+    expect(noun('I hate {}.', 'cough')).toEqual([]);
   });
 
   it('are any food or activity the table does not have, but not any thing', () => {
@@ -91,7 +125,7 @@ describe('nouns in a sentence about liking or a habit', () => {
   });
 
   it('are any city or country, which anyone gets used to', () => {
-    expect(oddNoun("I'm used to the {}.", 'Krakow', { kinds: ['place'], name: true })).toBe(false);
+    expect(oddNoun("I'm used to the {}.", 'Krakow', { kinds: ['place'], name: true, several: false })).toBe(false);
     expect(nounAs('place')("I'm used to the {}.", 'waterfall', 'city')).toEqual(['waterfall']);
   });
 
@@ -130,6 +164,7 @@ describe('nouns in the sentences for a trip, a shop and a day', () => {
 
   it('are what runs out, what is lent and what is eaten', () => {
     expect(noun("We're out of {}.", 'paper', 'ticket', 'phone', 'table')).toEqual(['phone', 'table']);
+    expect(noun('Is this your {}?', 'dog', 'bee', 'snake')).toEqual(['bee', 'snake']);
     expect(noun('Can I borrow the {}?', 'pen', 'umbrella', 'toothbrush', 'sun')).toEqual(['toothbrush', 'sun']);
     expect(nounAs('food')("I can't eat {}.", 'shrimp', 'coffee', 'breakfast')).toEqual(['coffee', 'breakfast']);
   });
@@ -160,14 +195,20 @@ describe('people in a sentence about the learner\'s life', () => {
     expect(person('I have a {}.', 'older brother', 'customer', 'tourist')).toEqual(['tourist']);
   });
 
+  it('are ones whose book it is, or who are thanked by the word for them', () => {
+    expect(person("It's my {}'s book.", 'friend', 'older brother', 'baby', 'foreigner')).toEqual(['baby', 'foreigner']);
+    expect(person('Thank you, {}!', 'mother', 'doctor', 'sir', 'friend', 'boss', 'thief', 'person', 'wife')).toEqual(['boss', 'thief', 'person', 'wife']);
+  });
+
   it('are anyone, to trust, visit or be angry at', () => {
+    for (const s of ['I trust {}.', "I'm going with {}.", "I'm waiting for {}."]) expect(person(s, 'mother', 'police', 'thief'), s).toEqual(['thief']);
     for (const s of ['I trust {}.', "I'm angry at {}.", "I'm going to see {}."]) expect(person(s, 'repairman', 'mother', 'flibber')).toEqual([]);
   });
 });
 
 describe('what the app knows of nouns', () => {
   /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
-  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Are you from {}?', "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
+  const ANY = ["I'm angry at {}.", 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", "I'm a {}.", "I'm from {}.", 'Are you from {}?', 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
   const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
 
   it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
@@ -213,6 +254,7 @@ describe('describing words in the sentences for a shop', () => {
   it('are about a thing, and a color is not "at all"', () => {
     expect(asked("It's probably {}.", 'expensive', 'red', 'shy')).toEqual(['shy']);
     expect(asked("It's not {} at all.", 'expensive', 'red', 'wrong', 'shy')).toEqual(['red', 'wrong', 'shy']);
+    expect(['expensive', 'shy', 'terrible'].filter((m) => oddQuality('This one is {}.', m, true))).toEqual(['shy', 'terrible']);
   });
 });
 
@@ -260,12 +302,31 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(verbIt('Have you ever {}?', 'to eat', 'to open', 'to remember')).toEqual(['to remember']);
   });
 
+  it('are not "be" and a word, said as it is listed: "I be careful too."', () => {
+    for (const s of ['I {} too.', 'I {} every day.', "If you {}, you'll understand.", 'I hope you {}.']) expect(verb(s, 'to be careful', 'to be late', 'to study'), s).toEqual(expect.arrayContaining(['to be careful', 'to be late']));
+    expect(verb('I need to {}.', 'to be careful')).toEqual([]);
+  });
+
   it('are what people do that often, or then, in a sentence that lists them', () => {
     expect(verb('Do you {} often?', 'to swim', 'to cook', 'to sleep', 'to graduate')).toEqual(['to sleep', 'to graduate']);
+    expect(verb('I {} early.', 'to get up', 'to get ready', 'to come', 'to cook')).toEqual(['to cook']);
     expect(verb('I {} every day.', 'to work', 'to exercise', 'to wake up', 'to get married')).toEqual(['to wake up', 'to get married']);
     expect(verb('I {} before bed.', 'to read', 'to take a shower', 'to drive', 'to work')).toEqual(['to drive', 'to work']);
     expect(verb('Could you {} again?', 'to explain', 'to wait', 'to hurry')).toEqual(['to wait', 'to hurry']);
     expect(verb("I'm tired because I {}.", 'to work', 'to swim', 'to sit')).toEqual(['to sit']);
+  });
+
+  it('are what people do that often in a question about it, and in the evening before bed', () => {
+    expect(verb('Do you usually {}?', 'to eat', 'to walk', 'to shave', 'to fall', 'to wait', 'to get married')).toEqual(['to fall', 'to wait', 'to get married']);
+    for (const s of ['I {} before bed.', 'I usually {} before bed.']) expect(verb(s, 'to read', 'to take a shower', 'to get up', 'to drive'), s).toEqual(['to get up', 'to drive']);
+    expect(verb('If I were you, I would {}.', 'to wait', 'to quit', 'to forget', 'to fall')).toEqual(['to forget', 'to fall']);
+  });
+
+  it('are what two people do with time to spare, what someone is told to do, and what someone is made to', () => {
+    expect(verbIt("I've {} by mistake.", 'to send', 'to find', 'to look for', 'to fix')).toEqual(['to find', 'to look for', 'to fix']);
+    for (const s of ['If you have time, we can {}.', 'If you have time, do you want to {}?']) expect(verb(s, 'to eat', 'to dance', 'to hurry', 'to get married'), s).toEqual(['to hurry', 'to get married']);
+    expect(verb('You should {}.', 'to rest', 'to smoke', 'to fall')).toEqual(['to smoke', 'to fall']);
+    expect(verb("I'll make him {}.", 'to wait', 'to laugh', 'to fall', 'to win')).toEqual(['to fall', 'to win']);
   });
 
   it('are done before leaving, by accident or on purpose, as the sentence has it', () => {

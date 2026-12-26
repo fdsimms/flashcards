@@ -47,7 +47,8 @@ ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the Engli
 FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["formLabels"].items()}  # the forms of a verb a pattern can ask for, by language, as its note's Forms field labels them
 CASE_FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["caseFormLabels"].items()}  # a noun's case forms, the same way (nie mam kawy: "genitive · singular")
 NOUN_FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["nounFormLabels"].items()}  # a noun's other forms: a German one's cases, a Norwegian one's endings, and "plural" where the plural is its Plural field or the rule's (Spanish, French)
-PATTERN_FORMS: dict[str, tuple[str, ...]] = {lang: FORM_LABELS.get(lang, ()) + CASE_FORM_LABELS.get(lang, ()) + NOUN_FORM_LABELS.get(lang, ()) for lang in {*FORM_LABELS, *CASE_FORM_LABELS, *NOUN_FORM_LABELS}}  # every `form` a pattern can ask for
+ADJECTIVE_FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["adjectiveFormLabels"].items()}  # a describing word's: Greek's neuter, for a thing nobody has named (Είναι ακριβό)
+PATTERN_FORMS: dict[str, tuple[str, ...]] = {lang: FORM_LABELS.get(lang, ()) + CASE_FORM_LABELS.get(lang, ()) + NOUN_FORM_LABELS.get(lang, ()) + ADJECTIVE_FORM_LABELS.get(lang, ()) for lang in {*FORM_LABELS, *CASE_FORM_LABELS, *NOUN_FORM_LABELS, *ADJECTIVE_FORM_LABELS}}  # every `form` a pattern can ask for
 POINTS: dict[str, dict[str, Any]] = CATALOG["points"]  # the grammar points a pattern can be practice for: language, name, level
 USER_FRAME_ID = re.compile(r"^u-[a-z0-9]+(-[a-z0-9]+)*$")
 EM_DASH = "—"
@@ -60,7 +61,8 @@ language says it. A pattern is the language's own sentence with {SLOT_MARK} wher
 in Latin letters ({", ".join(ROMAN_LANGUAGES)}) `roman` as well: the romanization, or for Japanese the reading in kana, with {SLOT_MARK} in the same place.
 Write everyday polite speech, not formal. The slot is a word as it is written in its note, with the pattern's own words around it,
 unless the pattern asks for a form of a verb with `form`, a line of the verb note's Forms field ({"; ".join(f"{lang}: {', '.join(labels[:3])}..." for lang, labels in FORM_LABELS.items())}),
-or a noun's case form ({"; ".join(f"{lang}: {', '.join(labels[2:4])}..." for lang, labels in CASE_FORM_LABELS.items())}) or its other forms ({"; ".join(f"{lang}: {', '.join(labels[-2:])}" for lang, labels in NOUN_FORM_LABELS.items())}): only words whose note has that line fit, except
+or a noun's case form ({"; ".join(f"{lang}: {', '.join(labels[2:4])}..." for lang, labels in CASE_FORM_LABELS.items())}) or its other forms ({"; ".join(f"{lang}: {', '.join(labels[-2:])}" for lang, labels in NOUN_FORM_LABELS.items())}),
+or a describing word's ({"; ".join(f"{lang}: {', '.join(labels)}" for lang, labels in ADJECTIVE_FORM_LABELS.items())}): only words whose note has that line fit, except
 "plural" in Spanish and French, which every noun has.
 Leave out a frame the language can only say by changing the slot word some other way (an adjective that needs a form, a noun that takes
 an article by gender).

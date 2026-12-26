@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTransitive, FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
+import { isTransitive, FRAME_THEMES, builtinFrames, linesFor, patternForms, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
 import { COURSES } from '../../src/tools/courses';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, PERSON_PRONOUNS, type FrameFiller } from '../../src/tools/frames';
@@ -207,6 +207,14 @@ describe('English wording', () => {
     expect(english('need-to', 'to give someone a ride')).toBe('I need to give him a ride.');
     expect(english('need-to', 'to drop (hope in someone/something)')).toBe('I need to drop it (hope in someone/something).');
   });
+  it("says whose something is of whoever does it", () => {
+    const brush = { id: 'v', text: '歯を磨く', meaning: 'to brush your teeth', categories: ['action' as const], forms: Object.fromEntries(patternForms('ja').map((label) => [label, { text: 'x' }])) };
+    const english = (frame: string) => frameView('ja', { frame, filler: brush })?.english;
+    expect(english('will-do')).toBe("I'll brush my teeth.");
+    expect(english('make-him')).toBe("I'll make him brush his teeth.");
+    expect(english('shall-we')).toBe('Shall we brush our teeth?');
+    expect(english('should')).toBe('You should brush your teeth.');
+  });
   it("uses the language's word for a person where its word for \"it\" is for things", () => {
     const answer = (language: 'de' | 'pl' | 'nb' | 'fr' | 'ru', frame: string, meaning: string) =>
       frameView(language, { frame, filler: { id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true } })?.text;
@@ -221,7 +229,7 @@ describe('English wording', () => {
     for (const [language, { it: thing }] of Object.entries(PERSON_PRONOUNS)) {
       const sentences = Object.values(builtinFrames().patterns[language as 'de'] ?? {}).flatMap((p) => p.withObject?.text ?? []);
       expect(sentences.length).toBeGreaterThan(0);
-      for (const text of sentences) expect(text.split(/[^\p{L}]+/u).filter((w) => w === thing)).toHaveLength(1);
+      for (const text of sentences) expect(text.split(/[^\p{L}]+/u).filter((w) => w.toLowerCase() === thing)).toHaveLength(1);
     }
   });
   it('takes only the words a pattern names, where it names them', () => {
@@ -467,6 +475,41 @@ describe('the Grammar words frames', () => {
     expect(withDerivedForms({ 'te-form · plain': { text: '食べて' } }, wanted)).toEqual({ 'te-form · plain': { text: '食べて' } });
     expect(withDerivedForms({ 'desire · plain': { text: '食べたい' } }, new Set())).toEqual({ 'desire · plain': { text: '食べたい' } });
   });
+  it('makes the stem of a Japanese verb, where one is used by itself', () => {
+    const wanted = new Set(['polite · stem', 'negative · stem']);
+    const made = (present: string, negative: string) => withDerivedForms({ 'polite · present': { text: present }, 'negative · plain': { text: negative } }, wanted);
+    expect(made('使います', '使わない')).toMatchObject({ 'polite · stem': { text: '使い' }, 'negative · stem': { text: '使わ' } });
+    // 運転の仕方 and 薬の飲み方, never 運転し方 or 薬を飲み方, though both can be "must".
+    for (const [present, negative, stem] of [['運転します', '運転しない', '運転し'], ['薬を飲みます', '薬を飲まない', '薬を飲ま']]) {
+      expect(made(present, negative)?.['polite · stem'], present).toBeUndefined();
+      expect(made(present, negative)?.['negative · stem'], present).toEqual({ text: stem });
+    }
+  });
+  it('makes what a Japanese describing word is before a noun and before すぎます', () => {
+    const wanted = new Set(['before a noun · plain', 'adjective · stem']);
+    const high = withDerivedForms({ 'polite · present': { text: '高いです', roman: 'たかいです' }, 'negative · plain': { text: '高くない', roman: 'たかくない' } }, wanted);
+    expect(high).toMatchObject({ 'before a noun · plain': { text: '高い', roman: 'たかい' }, 'adjective · stem': { text: '高', roman: 'たか' } });
+    // A な adjective's own line stays, and いい goes by よくない.
+    const quiet = withDerivedForms({ 'before a noun · plain': { text: '静かな' }, 'polite · present': { text: '静かです' }, 'negative · plain': { text: '静かじゃない' } }, wanted);
+    expect(quiet).toMatchObject({ 'before a noun · plain': { text: '静かな' }, 'adjective · stem': { text: '静か' } });
+    expect(withDerivedForms({ 'negative · plain': { text: 'よくない' } }, wanted)?.['adjective · stem']).toEqual({ text: 'よ' });
+    expect(linesFor('polite · stem')).toEqual(['polite · stem', 'polite · present', 'negative · plain']);
+    expect(linesFor('past · plain')).toEqual(['past · plain']);
+  });
+  it('takes no verb where Japanese puts a particle straight after a noun', () => {
+    // 旅行が好きです, but 旅行するのが好きです.
+    const fitting = (id: string, words: FrameFiller[]) => fillersFor(words, frameSaying('ja', id)!).map((f) => f.id);
+    const trip: FrameFiller = { id: '旅行', text: '旅行', meaning: 'trip', categories: ['activity'], noun: 'count' };
+    const travel: FrameFiller = { id: '旅行する', text: '旅行する', meaning: 'to travel', categories: ['activity'] };
+    for (const id of ['like', 'dont-like', 'hate', 'sick-of', 'interested-in', 'hooked-on']) expect(fitting(id, [trip, travel]), id).not.toContain('旅行する');
+    expect(fitting('interested-in', [trip, travel])).toEqual(['旅行']);
+    expect(fitting('like-to', [trip, { ...travel, forms: Object.fromEntries(patternForms('ja').map((label) => [label, { text: '旅行する' }])) }])).toEqual(['旅行する']);
+  });
+  it('offers a sentence for things no animal, which Japanese says is there with another verb', () => {
+    const there = frameSaying('ja', 'do-you-have')!;
+    const thing = (id: string, meaning: string): FrameFiller => ({ id, text: id, meaning, categories: ['thing'], noun: 'count' });
+    expect(fillersFor([thing('犬', 'dog'), thing('椅子', 'chair'), thing('鳥', 'bird (small)')], there).map((f) => f.id)).toEqual(['椅子']);
+  });
   it('offers a pattern only the words that have the form it asks for', () => {
     const plain = word('1', '食べる', 'to eat', 'action');
     const withTe = word('2', '読む', 'to read', 'action', { 'te-form · plain': { text: '読んで', roman: 'よんで' } });
@@ -500,8 +543,8 @@ describe('the frames for languages written in Latin letters', () => {
   it('writes only frames that exist, in languages that have them, and none that need a conjugated verb', () => {
     for (const language of ['es', 'fr', 'de', 'pl', 'nb'] as const) {
       expect(framesIn(language).length, language).toBeGreaterThanOrEqual(4);
-      // One that asks for the form from the verb's Forms field (Nie mów!, ¡No fumes!) needs no conjugating here.
-      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) if (!frameSaying(language, id)?.form) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
+      // One that asks for the form from the verb's Forms field (Nie mów!, ¡No fumes!) needs no conjugating here, and French's "Je suis en train de _" takes the infinitive.
+      for (const id of ['dont', 'right-now', 'still', 'before', 'myself'].filter((f) => !(language === 'fr' && f === 'right-now'))) if (!frameSaying(language, id)?.form) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
     }
   });
 });
@@ -540,6 +583,17 @@ describe('words a pattern leaves out', () => {
     expect(fillersFor(words.map((w) => ({ ...w, categories: [...fr.slot] })), fr).map((f) => f.id)).toEqual(['1']);
   });
 
+  it("keeps a verb its language can't say alone out of every sentence, as French aller needs a place", () => {
+    const verb = (text: string, meaning: string): FrameFiller => ({ id: text, text, meaning, categories: ['action', 'activity', 'task'] });
+    for (const frame of ['want-to', 'need-to', 'going-to', 'one-must']) expect(fillersFor([verb('aller', 'to go'), verb('penser', 'to think'), verb('partir', 'to leave')], frameSaying('fr', frame)!).map((f) => f.id), frame).toEqual(['partir']);
+    expect(fillersFor([verb('ir', 'to go')], frameSaying('es', 'want-to')!)).toHaveLength(1);
+  });
+
+  it("shows a pattern's own words whole, one that starts like an article included", () => {
+    const italy = frameSaying('fr', 'been-to')!.pattern.names!.find((n) => n.text === 'en Italie')!;
+    const filler: FrameFiller = { id: 'i', meaning: italy.english!, noun: 'name', categories: ['place'], ...italy };
+    expect(frameView('fr', { frame: 'been-to', filler })?.text).toBe('Tu es déjà allé en Italie ?');
+  });
 });
 
 describe('a sentence said of nobody in particular', () => {
@@ -580,15 +634,32 @@ describe('a frame whose words agree with its word', () => {
     const words = [word('café', 'm'), word('pizza', 'f'), word('agua', undefined), word('x', 'n')];
     expect(fillersFor(words, saying('es')).map((w) => w.text)).toEqual(['café', 'pizza']);
     expect(fillersFor(words, saying('de')).map((w) => w.text)).toEqual(['café', 'pizza', 'x']);
-    // Norwegian's sentence agrees with nothing, so any word of the kind fits.
-    expect(fillersFor(words, saying('nb'))).toHaveLength(4);
+    // Norwegian's sentence agrees with nothing, so any word of the kind fits that has the form it is said with.
+    expect(fillersFor(words.map((w) => ({ ...w, forms: { 'definite · singular': { text: `${w.text}en` } } })), saying('nb'))).toHaveLength(4);
   });
 
   it("says the sentence for the word's gender, with its article and not the Entry's", () => {
     expect(frameView('es', { frame: 'favorite', filler: word('café', 'm') })?.text).toBe('El café es mi favorito');
     expect(frameView('es', { frame: 'favorite', filler: word('la pizza', 'f', 'pizza') })?.text).toBe('La pizza es mi favorita');
     expect(frameView('de', { frame: 'favorite', filler: word('Brot', 'n', 'bread') })?.text).toBe('Das Brot ist mein Favorit');
-    expect(frameView('el', { frame: 'favorite', filler: word('σοκολάτα', 'f', 'chocolate', 'sokoláta') })?.roman).toEqual({ before: 'I ', slot: 'sokoláta', after: ' íne i agapiméni mu' });
+    expect(frameView('el', { frame: 'favorite', filler: word('σοκολάτα', 'f', 'chocolate', 'sokoláta') })?.roman).toEqual({ before: 'I ', slot: 'sokoláta', after: ' íne i agapiméni mou' });
+  });
+
+  it("says a Norwegian feminine's words as for a masculine one where its ending is -en", () => {
+    const thing = (text: string, gender: 'm' | 'f' | 'n', the: string): FrameFiller => ({ id: text, text, meaning: 'phone', categories: ['thing'], noun: 'count', gender, forms: { 'definite · singular': { text: the } } });
+    const mine = (filler: FrameFiller) => frameView('nb', { frame: 'this-is-my', filler })?.text;
+    expect(mine(thing('bok', 'f', 'boken'))).toBe('Dette er boken min');
+    expect(mine(thing('jente', 'f', 'jenta'))).toBe('Dette er jenta mi');
+    expect(mine(thing('bil', 'm', 'bilen'))).toBe('Dette er bilen min');
+    expect(mine(thing('hus', 'n', 'huset'))).toBe('Dette er huset mitt');
+    expect(frameView('nb', { frame: 'have-a-new', filler: thing('bok', 'f', 'boken') })?.text).toBe('Jeg har ei ny bok');
+  });
+
+  it("puts a Norwegian verb's own words around who does it", () => {
+    const verb = (text: string, form: string, meaning: string): FrameFiller => ({ id: text, text, meaning, categories: ['action'], forms: { 'present · jeg': { text: form } } });
+    expect(frameView('nb', { frame: 'right-now', filler: verb('stå opp', 'står opp', 'to get up') })?.text).toBe('Nå står jeg opp');
+    expect(frameView('nb', { frame: 'first', filler: verb('legge seg', 'legger seg', 'to go to bed') })?.text).toBe('Først legger jeg meg');
+    expect(frameView('nb', { frame: 'might', filler: verb('legge seg', 'legger seg', 'to go to bed') })?.text).toBe('Jeg skal kanskje legge meg');
   });
 
   it("drops French le and la's vowel before a vowel or an h", () => {
@@ -603,6 +674,31 @@ describe('a frame whose words agree with its word', () => {
     expect(frameView('fr', { frame: 'risk', filler: verb('être') })?.text).toBe("Je risque d'être");
     expect(frameView('fr', { frame: 'risk', filler: { ...verb('être'), meaning: 'to be late' } })?.english).toBe('I risk being late.');
     expect(frameView('fr', { frame: 'just', filler: verb('partir') })?.text).toBe('Je viens de partir');
+  });
+
+  it('drops the ν of Greek την in the sentence and in its romanized line', () => {
+    const said = (text: string, roman: string) => { const v = frameView('el', { frame: 'ill-take-it', filler: word(text, 'f', 'bag', roman) })!; return [v.text, v.roman?.after]; };
+    expect(said('τσάντα', 'tsánda')).toEqual(['Η τσάντα; Την παίρνω', '? Tin pérno']);
+    const been = (text: string, meaning: string, form: string) => frameView('el', { frame: 'been-to', filler: { id: text, text, meaning, noun: 'name', gender: 'f', categories: ['place'], forms: { 'accusative · singular': { text: form } } } })?.text;
+    expect(been('Γαλλία', 'France', 'Γαλλία')).toBe('Έχεις πάει ποτέ στη Γαλλία;');
+    expect(been('Αθήνα', 'Athens', 'Αθήνα')).toBe('Έχεις πάει ποτέ στην Αθήνα;');
+  });
+
+  it("puts a Greek verb's form in once, with its particle or after the sentence's own, and the second accent before μου", () => {
+    const see: FrameFiller = { id: 's', text: 'βλέπω', meaning: 'to see', categories: ['action'], transitive: true, forms: { 'subjunctive · εγώ': { text: 'να δω' }, 'past · εγώ': { text: 'είδα' } } };
+    const wait: FrameFiller = { id: 'w', text: 'περιμένω', meaning: 'to wait', categories: ['action'], forms: { 'subjunctive · εγώ': { text: 'να περιμένω' } } };
+    expect(frameView('el', { frame: 'want-to', filler: see })?.text).toBe('Θέλω να το δω');
+    expect(frameView('el', { frame: 'want-to', filler: { ...see, meaning: 'to see (someone)' } })?.text).toBe('Θέλω να τον δω');
+    expect(frameView('el', { frame: 'want-to', filler: wait })?.text).toBe('Θέλω να περιμένω');
+    expect(frameView('el', { frame: 'i-did', filler: { ...see, meaning: 'to see (someone)' } })).toMatchObject({ text: 'Τον είδα', english: 'I saw him.' });
+    expect(frameView('el', { frame: 'this-is-my', filler: { ...word('αυτοκίνητο', 'n', 'car'), categories: ['thing'], noun: 'count' } })?.text).toBe('Αυτό είναι το αυτοκίνητό μου');
+  });
+
+  it('describes a thing nobody has named with the Greek neuter, from the note', () => {
+    const quality = (forms?: FrameFiller['forms']): FrameFiller => ({ id: 'q', text: 'ακριβός', meaning: 'expensive', categories: ['quality'], ...(forms ? { forms } : {}) });
+    const words = [quality({ 'nominative · neuter': { text: 'ακριβό' } }), quality()];
+    expect(fillersFor(words, frameSaying('el', 'so')!)).toHaveLength(1);
+    expect(frameView('el', { frame: 'so', filler: words[0] })).toMatchObject({ text: 'Είναι τόσο ακριβό!', english: "It's so expensive!" });
   });
 
   it('starts the English with a capital when the word comes first', () => {
@@ -642,9 +738,9 @@ describe('a verb that takes an object', () => {
   });
   it('is not offered to a verb frame the language has no sentence with an object for', () => {
     expect(fillersFor([del, wait], frameSaying('fr', 'going-to')!).map((f) => f.id)).toEqual(['d', 'w']);
-    // Greek's verb frame has no sentence with an object, so only the verb that takes none is offered.
+    // Greek's "Μπορώ να ... εδώ;" has no sentence with an object, so only the verb that takes none is offered.
     const greek = (id: string, transitive: boolean): FrameFiller => ({ id, text: 'x', meaning: 'to read', categories: ['action'], forms: { 'subjunctive · εγώ': { text: 'να x' } }, ...(transitive ? { transitive } : {}) });
-    expect(fillersFor([greek('t', true), greek('i', false)], frameSaying('el', 'want-to')!).map((f) => f.id)).toEqual(['i']);
+    expect(fillersFor([greek('t', true), greek('i', false)], frameSaying('el', 'can-i-here')!).map((f) => f.id)).toEqual(['i']);
   });
   it('is said with its pronoun where each language puts it', () => {
     const say = (language: Parameters<typeof frameView>[0], frame: string, text: string, form?: string) =>

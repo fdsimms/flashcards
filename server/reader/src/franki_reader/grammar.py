@@ -14,7 +14,9 @@ given a line's words, it returns the spans that use the point.
   with another tense aren't counted (hablamos is "we speak" and "we spoke", so it counts as
   neither), and a rare irregular form can be missed.
 - German, French, Russian, Greek, Polish and Norwegian are found the same way, in
-  grammar_europe.py.
+  grammar_europe.py, with the small words of French's course in grammar_french.py, and German's,
+  Greek's and Norwegian's points beside their tenses and cases in grammar_german.py,
+  grammar_greek.py and grammar_norwegian.py.
 - Case and aspect: German's and Greek's from the articles and pronouns that show a case
   (grammar_europe.py); Russian's and Polish's from a morphological analyzer, claimed only when
   every reading of a word agrees (grammar_morph.py).
@@ -30,8 +32,12 @@ from typing import Any, Literal, cast, get_args
 
 from franki_reader import (
     grammar_europe,
+    grammar_french,
+    grammar_german,
+    grammar_greek,
     grammar_japanese,
     grammar_morph,
+    grammar_norwegian,
     grammar_spanish,
     grammar_thai,
 )
@@ -82,11 +88,12 @@ class Point:
 def words(plain: str, lexicon: Checker) -> list[str]:
     """A parsed line's words, in order, as the finders see them: Thai as segmented; a spaced
     language as the checker splits it (French l'homme as l', homme), lowercased, with a deck
-    phrase's words separate here."""
-    tokens = [t for t in lexicon.segment(plain) if is_word(t)]
+    phrase's words separate here. A sentence's last word in Japanese knows that it is
+    (grammar_japanese.LastWord), or 読む。猫が would read as "a cat that reads"."""
+    tokens = lexicon.segment(plain)
     if lexicon.spaced:
-        return [w.lower() for t in tokens for w in t.split()]
-    return tokens
+        return [w.lower() for t in tokens if is_word(t) for w in t.split()]
+    return grammar_japanese.with_ends(tokens, is_word)
 
 
 def count_words(token: str, spaced: bool) -> int:
@@ -141,6 +148,14 @@ _FINDERS.update(grammar_spanish.FINDERS)
 _FINDERS.update(grammar_thai.FINDERS)
 # German, French, Russian, Greek, Polish and Norwegian (grammar_europe.py).
 _FINDERS.update(grammar_europe.FINDERS)
+# The rest of French's (grammar_french.py): the small words its course teaches.
+_FINDERS.update(grammar_french.FINDERS)
+# German's small words, verbs that split, commands and the rest (grammar_german.py).
+_FINDERS.update(grammar_german.FINDERS)
+# Greek's, beside its cases, να and the perfects (grammar_greek.py).
+_FINDERS.update(grammar_greek.FINDERS)
+# Norwegian's small words, word order, endings and the rest (grammar_norwegian.py).
+_FINDERS.update(grammar_norwegian.FINDERS)
 _FINDERS.update(grammar_japanese.FINDERS)
 # Case and aspect in Russian and Polish, from a morphological analyzer (grammar_morph.py).
 _FINDERS.update(grammar_morph.FINDERS)

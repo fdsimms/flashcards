@@ -79,7 +79,7 @@ from pydantic import Field
 
 from . import omnilanguage
 from .collection import CollectionManager
-from .irregular import (NOUN_CONDITION, NOUNISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
+from .irregular import (NOUN_CONDITION, NOUNISH, VERBISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
                         noun_irregular)
 from .reader import ReaderClient
 from .strict import StrictModel
@@ -468,12 +468,18 @@ def _spanish_lookups(word: str) -> list[tuple[str, Transform]]:
 
 
 def _norwegian_lookups(word: str) -> list[tuple[str, Transform]]:
-    """spise as it is, without the infinitive's å when the Entry has it (å spise); a reflexive (skynde seg) as its verb with seg put back after it."""
+    """
+    spise as it is, without the infinitive's å when the Entry has it (å spise); a verb of several words (stå opp, lage mat,
+    skynde seg) as its first, with the rest put back after it, since nothing after the verb changes (står opp, skynder seg).
+    A command keeps the -e where what is left can't be said without it (`NORWEGIAN_KEEPS_E`).
+    """
     word = word[2:] if word.startswith("å ") else word
-    out: list[tuple[str, Transform]] = [(word, _same)]
-    if word.endswith(" seg"):
-        out.append((word[: -len(" seg")], lambda _label, form: f"{form} seg"))
-    return out
+    verb, _, rest = word.partition(" ")
+
+    def said(label: str, form: str) -> str:
+        whole = f"{form}e" if label.startswith(f"{IMPERATIVE}:") and NORWEGIAN_KEEPS_E.search(form) else form
+        return f"{whole} {rest}".rstrip()
+    return [(word, said), (verb, said)] if rest else [(word, said)]
 
 
 FRENCH_PRONOUNS = {"je": "me", "tu": "te", "il": "se", "nous": "nous", "vous": "vous", "ils": "se"}
@@ -544,10 +550,30 @@ def _first(forms: list[str]) -> str:
     return forms[0]
 
 
+# The forms nearly everyone says where UniMorph lists another first or that `_norwegian_prefer` would take: the nouns said
+# with -a in Bokmål too (jenten and hytten sound Danish or a century old), a few plurals, and pasts in -te and -de.
+NORWEGIAN_USUAL = frozenset({
+    "jenta", "hytta", "øya", "kua", "geita", "bygda", "høna", "gata", "stua", "barna", "beina", "øynene",
+    "klarte", "klart", "svingte", "svingt", "trente", "trent", "pleide", "pleid", "levde", "levd", "bygde", "bygd", "eide", "eid",
+    "krevde", "krevd", "løpt"})
+# A neuter's plural is the noun itself or takes -er, and UniMorph lists the first first. One of several syllables is said
+# with -er (vinduer, eksempler), but for those ending in a short word that is said without (spisebord).
+NORWEGIAN_BARE_PLURAL = re.compile(r"(?:verk|felt|bord|brett|skilt|blad|kart|brev|tøy|hull|gevær|bryllup|sukker|krydder|nummer|kjøkken)$")
+# A verb whose command keeps its -e, since what is left without it can't be said: åpne, endre, handle, but fjern and begynn.
+NORWEGIAN_KEEPS_E = re.compile(r"(?:[bdfgkpstvm][lr]|[bdfkpstv]n)$")
+
+
 def _norwegian_prefer(forms: list[str]) -> str:
     """Of a verb's two written pasts (ventet, venta), the -et one, which is the usual one in Bokmål; else the first listed.
-    The same holds a noun's definite (boken over boka, fjellene over fjella)."""
-    return next((f for f in forms if not f.endswith("a")), forms[0])
+    The same holds a noun's definite (boken over boka, fjellene over fjella), but for the few always said another way (jenta).
+    A noun in -é loses its accent before an ending (ideen), which UniMorph lists second."""
+    first = forms[0]
+    longer = {f"{first}er", re.sub(r"e([lnr])$", r"\1er", first)} & set(forms[1:])
+    if longer and len(re.findall("[aeiouyæøå]+", first)) > 1 and not NORWEGIAN_BARE_PLURAL.search(first):
+        return longer.pop()
+    usual = next((f for f in forms if f in NORWEGIAN_USUAL), None) or next((f for f in forms if not f.endswith("a")), first)
+    plain = usual.replace("é", "e")
+    return plain if plain in forms else usual
 
 
 def _polish_lookups(word: str) -> list[tuple[str, Transform]]:
@@ -840,12 +866,13 @@ class UniMorph:
     def forms_of(self, code: str, lemmas: Iterable[str], pos: str = "V") -> dict[str, list[tuple[str, frozenset[str]]]]:
         """
         Each lemma's forms as a `pos` ("V", "N", "ADJ"), in file order. Lemmas the file doesn't have are missing from the
-        result. An adjective's comparative and superlative are left out (`DEGREES`), and its "SG+PL" read as both (`_alternatives`).
+        result. A verb's participle is a verb's form, though Norwegian's and German's files tag it V.PTCP alone. An adjective's comparative and superlative are left out (`DEGREES`), and its "SG+PL" read as both (`_alternatives`).
         """
         wanted = set(lemmas)
+        kinds = VERBISH if pos == "V" else {pos}
         out: dict[str, list[tuple[str, frozenset[str]]]] = {}
         for lemma, form, features in self._lines(code):
-            if lemma in wanted and pos in features:
+            if lemma in wanted and kinds & features:
                 if pos == ADJECTIVE_POS:
                     if features & DEGREES:
                         continue

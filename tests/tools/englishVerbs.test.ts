@@ -75,6 +75,8 @@ describe('inFormOf', () => {
     expect(inFormOf('eat', 'gerund')).toBe('eating');
     expect(inFormOf('big', 'comparative')).toBe('bigger');
     expect(inFormOf('big', 'superlative')).toBe('biggest');
+    // The -le of "simple" isn't a syllable more, and "terrible" has two without it.
+    expect(['simple', 'terrible', 'comfortable', 'bitter', 'sour'].map((w) => inFormOf(w, 'comparative'))).toEqual(['simpler', 'more terrible', 'more comfortable', 'more bitter', 'more sour']);
     expect(inFormOf('coffee', 'plural')).toBe('coffees');
   });
 });
@@ -86,7 +88,7 @@ describe('the plural', () => {
 
   it.each([
     ['policeman', 'policemen'], ['businesswoman', 'businesswomen'], ['Frenchman', 'Frenchmen'], ['grandchild', 'grandchildren'], ['knife', 'knives'],
-    ['housewife', 'housewives'], ['leaf', 'leaves'], ['bookshelf', 'bookshelves'], ['thief', 'thieves'], ['wolf', 'wolves'], ['hero', 'heroes'],
+    ['housewife', 'housewives'], ['moose', 'moose'], ['leaf', 'leaves'], ['bookshelf', 'bookshelves'], ['thief', 'thieves'], ['wolf', 'wolves'], ['hero', 'heroes'], ['shrimp', 'shrimp'], ['souvlaki', 'souvlaki'],
     ['mother-in-law', 'mothers-in-law'], ['series', 'series'],
   ])('of %s is %s', (one, many) => expect(pluralOf(one)).toBe(many));
 

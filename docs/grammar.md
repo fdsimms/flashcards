@@ -107,7 +107,7 @@ the table, with Practice the forms under it.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts`, and one file each for Thai, Russian and Spanish, each 24
+`src/tools/courses/polish.ts`, and one file each for Thai, Russian, Spanish, French, German, Greek, Norwegian and Japanese, each 24
 units through A2, every unit with its `goal`, which the course card and Your level show). All were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit also has, by its end, the
@@ -201,8 +201,6 @@ more points (это with no "is", у меня есть, идти and ехать,
   prepositional (в лесу, на полу) are left out of "It's in ___" (`PLACE_IN_U`), since the Forms field has only о лесе.
 - **Masculine animals are left out where этот or который would have to change for them** (этого кота; `HE_ANIMALS`).
 
-## The grammar book
-
 **Spanish's came on 25 December 2026**, the Spanish of Mexico (coche, computadora, boleto, ustedes and no vosotros), with 30
 points beside the nine tenses it had. What the others don't need:
 
@@ -219,6 +217,88 @@ points beside the nine tenses it had. What the others don't need:
   course's agua.
 - **Its finders are in `grammar_spanish.py`**, by the word's ending and the words around it. A form two tenses share (hablamos)
   counts as neither.
+
+**French's came on 25 December 2026**, the French of France said every day (on for "we", petit déjeuner, week-end), beside the
+tenses it had. What the others don't need:
+
+- **The passé composé with être is a point of its own** (`fr.passe_etre`, after `fr.passe_compose`, which is now avoir's alone),
+  since it is about fifteen verbs to know and the participle matches who did it. It is asked of a man and of a woman ("Il est
+  déjà ___", "Elle est déjà ___e"), and those verbs are left out of avoir's sentences (`ETRE_VERBS`, `src/tools/french/frames.ts`).
+- **Some of a thing is du or de la, none of it is de, and en stands for both**: Je voudrais aussi du café, Je n'ai pas de café,
+  Du café ? Tu en veux ? They are asked of words that aren't counted (`FramePattern.nouns`).
+- **Patterns are written with the plain words**, and `beforeWord` puts them as they are before a vowel or joined: de l', à l',
+  cet, mon amie, j', n', at the start of a sentence too (De l'ail ?). Que isn't one of them, so a pattern says "qu'il" itself.
+- **Aller and penser are in no sentence** (`NEVER_ALONE`, `src/tools/frames.ts`): "I want to go" is Je veux y aller, and "I have
+  to think" is réfléchir, where the pattern would give Je veux aller.
+- **Its finders are in `grammar_french.py`**, with the tenses still in `grammar_europe.py`. They read a curly apostrophe as a
+  straight one, and a word that is a noun and a verb (la montre, le goûter) by the words around it.
+
+**German's came on 25 December 2026**, the everyday German of Germany. What the others don't need:
+
+- **The word order is put right after the slot is filled** (`germanOrder`, `src/tools/german/wordOrder.ts`), since where a verb's
+  parts go depends on the sentence around them: Ich stehe früh auf, Ich will früh aufstehen, um früh aufzustehen, weil ich früh
+  aufstehe. The same goes for sich and for a verb of more than one word (Musik hören). A pattern is written as if every verb
+  were one word.
+- **A noun is asked in its case from its Forms field** (`form: 'accusative · singular'`), and its article and any describing word
+  from its gender (`src/tools/german/frames.ts`, `accusative` and `dative`): Ich nehme den Kuchen, Ich helfe meinem Bruder. A noun
+  whose note has no forms isn't asked in those sentences.
+- **Sich is mir or dir, not mich or dich, when the verb has an object of its own** (`src/tools/reflexive.ts`): Ich putze mir die
+  Zähne.
+- **Liking something and liking to do something are two frames**: Ich mag Kaffee and Ich schwimme gern (`like-to`). English says
+  both with "I like".
+- **Its finders are in `grammar_german.py`**, by the words around each word, as most German endings have several jobs. Its cases
+  and tenses stay in `grammar_europe.py`.
+
+**Greek's came on 25 December 2026**, everyday modern Greek as it's spoken in Athens. What the others don't need:
+
+- **A verb's form carries its particle in the note** (να γράψω, θα γράψω), so "Θέλω _" is whole. Where a sentence says the
+  particle itself, or puts a word between the two (Θέλω να το _, Μην _, Αν _), the form's own is left out (`wordAsSaid`,
+  `src/tools/elision.ts`).
+- **Την, στην and μην lose their ν before some consonants** (`beforeWord`): τη Δευτέρα, μη φύγεις. Τον, έναν and δεν always
+  keep it. A pattern is written with the ν.
+- **A word stressed on its third syllable from the end gets a second accent before μου** (`withSecondAccent`): το τηλέφωνό μου.
+- **The words around a noun agree with its gender and its case together** (`agreeing`, `src/tools/greek/frames.ts`): Έχω έναν
+  καινούργιο καναπέ, Η λάμπα είναι καινούργια. The noun's form is read from its Forms field, so one whose note has no forms isn't
+  asked in those sentences.
+- **What nobody has named is neuter** (Είναι ακριβό), which is a line of the describing word's Forms field
+  (`ADJECTIVE_FORM_LABELS`). A sentence about a person says it of a man, whose describing word is the one on the card.
+- **Commands are listed in the pattern**, since a note has no line for them, and "don't" is the form after να (Μη φύγεις).
+- **Cold, hungry and thirsty are verbs** (Κρυώνω, Πεινάω), so that lesson's words are its own, as Russian's Мне холодно has.
+- **A Greek form has no romanized line**, so a sentence that changes its word shows none.
+- **Its finders are in `grammar_greek.py`**, by the words around each word, with simplemma saying which are verbs. Its cases and
+  tenses stay in `grammar_europe.py`, less a command (κόψε) and "would" (θα ήθελα), which have points of their own.
+
+**Norwegian's came on 25 December 2026**, everyday bokmål. What the others don't need:
+
+- **"The" is the noun's own ending**, so most sentences about a thing ask its `definite · singular` line (`the` in
+  `src/tools/norwegian/frames.ts`): Hvor er stasjonen? A noun whose note has no forms isn't asked in those.
+- **Min, din and vår come after the noun, and agree with the ending it's said with** (`agreesAs`, `src/tools/frames.ts`): bilen
+  min, huset mitt, jenta mi, but boken min, since a feminine said with -en takes the masculine words.
+- **A verb's own words go around what the sentence has** (`norwegianOrder`, `src/tools/norwegian/wordOrder.ts`): Nå står jeg opp,
+  Jeg lager fortsatt mat, Jeg slår det på, Jeg venter på det. Seg is put in there too, as meg, deg or oss, so a pattern is
+  written with one gap.
+- **I becomes på before the places that take it** (på skolen, på kjøkkenet, på Island), learned place by place, so they are listed
+  (`SAID_WITH_PAA`, `src/tools/elision.ts`).
+- **Its finders are in `grammar_norwegian.py`**, which takes a word for a verb when it has a present participle (snakkende), since
+  -er is a verb's present and a noun's plural. Its tenses and passive stay in `grammar_europe.py`.
+
+**Japanese's came on 25 December 2026**, everyday polite speech (です and ます). What the others don't need:
+
+- **A word is written as its note has it, kanji included, with its kana under it** (`roman`), so the first units practice kana
+  with the Script and Writing tools.
+- **A sentence takes a form of the word, and one the note has no line for is made from one it has** (`DERIVED_FORMS`,
+  `src/tools/frames.ts`): 作り方 from 作ります, 食べなければ from 食べない, 高すぎます from 高くない. Not for a verb with する in "how to",
+  which is 運転の仕方, or one written with its object.
+- **A describing word changes too**: 高くないです, 暑かったです, and な before a noun (静かな店; `ADJECTIVE_FORM_LABELS`). One that is
+  also a noun (元気, 便利) gets its forms from the server as 静か does.
+- **What is alive is there with います, and a thing with あります**, so a sentence with あります takes no animal
+  (`FramePattern.inanimate`, by the word's meaning).
+- **Keigo is last and has no card**, since which verb is respectful is a choice no gap shows.
+- **Its finders are in `grammar_japanese.py`**, by what Sudachi says a word is and by the words around it: から is "from" after a
+  noun, "after" after て and "because" after the rest. A verb before a noun describes it (読む猫, "the cat that reads"), so a
+  sentence's last word is marked (`LastWord`), or 読む。猫が would be one too.
+
+## The grammar book
 
 Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, Thai, then Russian, each
 chosen from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`, `russian.ts`) and by what you want to say (`goals`), with pages of the
@@ -490,20 +570,14 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled
      in and 9 without. The switch is in Deck options, Skill cards.
-   - **178 of the catalog's 190 points have a card** (25 December 2026). Thai 47 (all of them, in
-     its course's order, `src/tools/courses/thai.ts`), Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
-     the causative), Spanish 38 (all of its course's, in its order, `src/tools/courses/spanish.ts`), French 6 (near future, passé composé,
-     imperfect, future, conditional, subjunctive), German 6 (perfect, past, verb-last clauses,
-     future, pluperfect, subjunctive II with würde), Greek 5 (the past, θα, να, perfect,
-     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 29 (all of its
-     course's, in its order, `src/tools/courses/polish.ts`, from the present tense and czy to
-     perfective verbs).
+   - **Nearly every point has a card**: all of a course's, in its order (`src/tools/courses/`), and every language with points
+     here has a course.
      A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
    - **A pattern can ask a noun's case form** (4 December 2026): `form` is a verb's line
      (`FORM_LABELS`) or a Polish, Russian or Greek noun's (`CASE_FORM_LABELS`, `genitive · singular`),
-     or another language's noun's (`NOUN_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
+     or another language's noun's (`NOUN_FORM_LABELS`), or a Greek describing word's neuter or a Japanese one's form before a noun (`ADJECTIVE_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
      so "I don't like _" asks only nouns, never an activity's verb.
    - **A point that needs two clauses keeps one slot**: the other clause is fixed ("If I ___,
      I'll tell you.", ___たら、教えます; "I'm staying because I have to ___.", Ich bleibe, weil
@@ -528,7 +602,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      Spanish's participle and gerund and Greek's perfect and pluperfect came that way.
    - **What has none, and why.** The Spanish imperfect subjunctive and the German passive, which
      want a sentence of their own shape. A choice no slot shows (Japanese keigo).
-     German's and Greek's cases, which Which case's own skill cards drill.
+     The German genitive, which Which case's own skill cards drill.
 
 ## Case and aspect
 

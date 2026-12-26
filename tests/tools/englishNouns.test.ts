@@ -60,11 +60,17 @@ describe('a noun in an English sentence', () => {
     expect(fillersFor([{ ...word('clothes', 'thing', 'plural'), gender: 'f' }], frameSaying('ru', 'favorite')!)).toEqual([]);
   });
 
+  it("leaves pants out of a sentence that goes on with \"that's\"", () => {
+    const fits = (w: FrameFiller) => fillersFor([{ ...w, gender: 'm' }], frameSaying('fr', 'looking-for')!).length === 1;
+    expect(fits(word('pants', 'thing', 'plural'))).toBe(false);
+    expect(fits(word('key', 'thing', 'count'))).toBe(true);
+  });
+
   it('leaves a country or a city out where only a shop, a station or a thing makes sense', () => {
     const japan = word('Japan', 'place', 'name');
     for (const frame of ['opens', 'closes', 'looking-for', 'that-i-like', 'how-long']) {
       expect(english(frame, japan), frame).toBeNull();
-      expect(english(frame, word('bank', 'place', 'count')), frame).toContain('bank');
+      expect(english(frame, word('café', 'place', 'count')), frame).toContain('café');
     }
     expect(english('go-to', japan)).toBe('I want to go to Japan.');
     expect(english('im-from', japan)).toBe("I'm from Japan.");
@@ -111,6 +117,7 @@ describe('where someone is from', () => {
 
   it('gives a country the "the" its name has', () => {
     expect(said("I'm from {}.", 'United States', 'name')).toBe('the United States');
+    expect(said("I'm afraid of {}.", 'future', 'mass')).toBe('the future');
     expect(said('Have you ever been to {}?', 'Netherlands', 'name')).toBe('the Netherlands');
     expect(said('Have you ever been to {}?', 'Poland', 'name')).toBe('Poland');
   });
@@ -130,6 +137,8 @@ describe('how many the answer says', () => {
     // The article is the sentence's own.
     expect(said('I have a new {}.', 'one')).toBe('phone');
     expect(said('I have a new {}.', 'one', 'water', 'mass')).toBeUndefined();
+    expect(said('Do you want the new {}?', 'one')).toBe('phone');
+    expect(said('Do you want the new {}?', 'one', 'Oslo', 'name')).toBeUndefined();
   });
 
   it("leaves a noun that isn't counted alone", () => {

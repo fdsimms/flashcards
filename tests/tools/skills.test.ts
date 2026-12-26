@@ -59,10 +59,14 @@ describe('skill drills', () => {
     }
   });
 
-  it('never asks the same question twice in a row', () => {
-    // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
-    // Months and weekdays have one question each, so there is no other to ask.
-    for (const step of DRILL_STEPS.filter((s) => !isOwnRound(s) && s.group !== 'order')) {
+  // A test for each language, so each has its own time limit: fifty draws of every step, each from every test word, take
+  // longer with every course that is added.
+  const languageOf = (s: (typeof DRILL_STEPS)[number]) => ('language' in s ? (s.language as Language) : 'any language');
+  // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
+  // Months and weekdays have one question each, so there is no other to ask.
+  const drawnAlone = DRILL_STEPS.filter((s) => !isOwnRound(s) && s.group !== 'order');
+  it.each([...new Set(drawnAlone.map(languageOf))])('never asks the same question twice in a row: %s', (language) => {
+    for (const step of drawnAlone.filter((s) => languageOf(s) === language)) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, EVERY_FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, EVERY_FRAME_FILLERS);
@@ -70,7 +74,7 @@ describe('skill drills', () => {
         previous = next;
       }
     }
-  }, 20_000); // Fifty draws of every step, each from every test word: close to the usual limit on a busy machine.
+  }, 20_000);
 
   it('draws a round of DRILL_QUESTIONS, none the same as the one before it', () => {
     for (const step of [DATE_STEPS[0], TIME_STEPS[0]]) {
@@ -161,7 +165,7 @@ describe('skill cards in the collection', () => {
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'consonants', 'vowels', 'contrast', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'hearing', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     // One card of each per course unit, so none in a language with no course.
-    expect(['th', 'ru', 'fr'].map((l) => skillGroups(l as Language).filter((g) => g.id === 'listening' || g.id === 'replying').map((g) => g.count))).toEqual([[24, 24], [24, 24], []]);
+    expect(['th', 'ru', 'ja', 'en'].map((l) => skillGroups(l as Language).filter((g) => g.id === 'listening' || g.id === 'replying').map((g) => g.count))).toEqual([[24, 24], [24, 24], [24, 24], []]);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
@@ -1078,8 +1082,6 @@ describe('Sentence frames in every language', () => {
   it('gives every language deck but English the Sentence frames row', () => {
     expect(FRAME_LANGUAGES).toEqual(LANGUAGE_ORDER.filter((l) => l !== 'en'));
     for (const l of FRAME_LANGUAGES) expect(framesRowDetail(l)).toBeDefined();
-    // Greek's frames are a grammar point's sentences (they have the point's card), apart from "_ is my favorite".
-    expect(framesRowDetail('el')).toBe('1 frame in 1 theme');
     expect(framesRowDetail('en')).toBeUndefined();
     expect(framesRowDetail('th')).toMatch(/^\d+ frames in 7 themes$/);
     expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 7 themes$/);
@@ -1106,6 +1108,17 @@ describe('formsOf', () => {
   it('has none when no form is asked for, or the note lacks it', () => {
     expect(formsOf(forms, new Set())).toBeUndefined();
     expect(formsOf('', new Set(['te-form · plain']))).toBeUndefined();
+  });
+  it('shows the first way a line writes a form, with the reading of that one', () => {
+    const negative = 'negative · plain: 静かじゃない / 静かではない / しずかじゃない / しずかではない';
+    expect(formsOf(negative, new Set(['negative · plain']))).toEqual({ 'negative · plain': { text: '静かじゃない', roman: 'しずかじゃない' } });
+  });
+  it('reads a form written in kana as it is', () => {
+    expect(formsOf('negative · plain: おいしくない', new Set(['negative · plain']))).toEqual({ 'negative · plain': { text: 'おいしくない', roman: 'おいしくない' } });
+    expect(formsOf('negative · plain: きれいじゃない / きれいではない', new Set(['negative · plain']))).toEqual({ 'negative · plain': { text: 'きれいじゃない', roman: 'きれいじゃない' } });
+  });
+  it('takes no other way of saying a form for its reading', () => {
+    expect(formsOf('imperfect subjunctive · yo: esperara / esperase', new Set(['imperfect subjunctive · yo']))).toEqual({ 'imperfect subjunctive · yo': { text: 'esperara' } });
   });
 });
 

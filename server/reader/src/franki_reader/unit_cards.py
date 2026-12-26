@@ -270,7 +270,10 @@ def unknown(text: str, lexicon: Checker, unit: Unit, names: Sequence[str] = ()) 
     """The words of a line that are neither known, nor the unit's (in any form), nor a name."""
     for name in sorted(names, key=len, reverse=True):
         text = text.replace(name, " ")
-    taught = {_key(w) for word, _ in unit.words for w in (word, *word.split())}
+    # A unit's word in the pieces a line splits it into too: 勉強する is two, s'habiller is two.
+    taught = {
+        _key(w) for word, _ in unit.words for w in (word, *word.split(), *lexicon.segment(word))
+    }
     return [
         w
         for w in drills.unknown_in(text, lexicon)

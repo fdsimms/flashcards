@@ -3,6 +3,7 @@ import type { Language } from '../../src/reader/api';
 import { COURSES, courseUnitOf } from '../../src/tools/courses';
 import { drillRank, drillRules, LAST, noteRank } from '../../src/tools/drillOrder';
 import { drillStep, DRILL_STEPS, GRAMMAR_STEPS, stepIn } from '../../src/tools/skills';
+import { withoutCourse } from '../support/withoutCourse';
 
 const rank = (language: Language, id: string) => drillRank(language, drillStep(id)!);
 
@@ -43,17 +44,21 @@ describe('drillRank', () => {
   });
 
   it('starts with the grammar, in its own order, in a language with no course', () => {
-    const german = GRAMMAR_STEPS.filter((s) => s.language === 'de').map((s) => drillRank('de', s));
-    expect(german.length).toBeGreaterThan(1);
-    expect(german).toEqual(german.map((_, i) => i));
-    expect(rank('de', 'time-hours')).toBe(LAST);
+    withoutCourse('ja', () => {
+      const ranks = GRAMMAR_STEPS.filter((s) => s.language === 'ja').map((s) => drillRank('ja', s));
+      expect(ranks.length).toBeGreaterThan(1);
+      expect(ranks).toEqual(ranks.map((_, i) => i));
+      expect(rank('ja', 'time-hours')).toBe(LAST);
+    });
   });
 
   it('puts a choice a lesson explains right after that lesson', () => {
     expect(rank('el', 'contrast-el-aspect')).toBeGreaterThan(rank('el', 'grammar-el.tha'));
-    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.na'));
+    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.perfect'));
     expect(rank('es', 'contrast-es-past')).toBeGreaterThan(rank('es', 'grammar-es.imperfect'));
-    expect(rank('el', 'contrast-el-see')).toBe(LAST);
+    // One no lesson explains comes with the unit that lists the tool, and last in a language with no course.
+    expect(rank('el', 'contrast-el-see')).toBeLessThan(LAST);
+    expect(DRILL_STEPS.filter((s) => s.group === 'contrast' && stepIn(s, 'nb')).map((s) => drillRank('nb', s)).every((r) => r === LAST)).toBe(true);
   });
 
   it('puts each sound with the unit that practices its kind of sound', () => {
@@ -67,7 +72,9 @@ describe('drillRank', () => {
     // No unit practices Russian's vowels, so ы or и comes with the first to practice any sound.
     expect(inUnit('ru', 'hearing-ru-y-i')).toBe(unitOf('ru', 'stress'));
     expect(inUnit('es', 'hearing-es-stress')).toBe(unitOf('es', 'stress'));
-    expect(DRILL_STEPS.filter((s) => s.group === 'hearing' && stepIn(s, 'de')).map((s) => drillRank('de', s))).toEqual([LAST, LAST, LAST, LAST]);
+    expect(inUnit('de', 'hearing-de-long-short')).toBe(unitOf('de', 'vowels'));
+    expect(inUnit('ja', 'hearing-ja-long-vowel')).toBe(unitOf('ja', 'long'));
+    withoutCourse('ja', () => { for (const s of DRILL_STEPS.filter((d) => d.group === 'hearing' && stepIn(d, 'ja'))) expect(drillRank('ja', s), s.id).toBe(LAST); });
   });
 
   it('gives every card a place', () => {

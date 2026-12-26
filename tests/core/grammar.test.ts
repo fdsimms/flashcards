@@ -65,11 +65,11 @@ describe('what a point is built on', () => {
 describe("the words a point's sentences are said with", () => {
   it('are each in one of them, so a lesson waits for no word it never asks', () => {
     for (const p of GRAMMAR_POINTS) for (const w of p.words) {
-      // A pattern with words of its own ("Мне холодно") says those too.
-      const said = framesOfPoint(p.language as Language, p.id, false).flatMap((f) => { const { pattern } = frameSaying(p.language as Language, f)!; return [pattern.text, ...(pattern.names ?? []).map((n) => n.text)]; });
-      expect(said.some((t) => t.toLowerCase().includes(SAID_AS[w] ?? w)), `${p.id} ${w}`).toBe(true);
+      // A pattern with words of its own ("Мне холодно") says those too, and one that agrees with its word (Norwegian's den and det) says each gender's.
+      const said = framesOfPoint(p.language as Language, p.id, false).flatMap((f) => { const { pattern } = frameSaying(p.language as Language, f)!; return [pattern.text, ...(pattern.names ?? []).map((n) => n.text), ...Object.values(pattern.genders ?? {}).map((g) => g?.text ?? '')]; });
+      expect(said.some((t) => t.toLowerCase().includes((SAID_AS[w] ?? w).toLowerCase())), `${p.id} ${w}`).toBe(true);
       const shown = [...p.explanation.toLowerCase().matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
-      expect(shown.some((t) => t.includes(w)), `${p.id} ${w}`).toBe(true);
+      expect(shown.some((t) => t.includes(w.toLowerCase())), `${p.id} ${w}`).toBe(true);
     }
     expect(grammarPoint('th.location')!.words).toEqual(['ใน', 'บน', 'ใต้']);
     expect(grammarPoint('th.to_be')!.words).toEqual([]);

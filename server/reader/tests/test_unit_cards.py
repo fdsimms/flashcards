@@ -15,8 +15,10 @@ from test_grammar import ES, TH
 from franki_reader import corrections, store, unit_cards
 from franki_reader.comprehension import Checked, QuestionsFailed
 from franki_reader.editor import EditFailed
+from franki_reader.japanese import JapaneseLexicon
 from franki_reader.languages import Code
 from franki_reader.situations import SituationFailed
+from franki_reader.spaced import SpacedLexicon
 from franki_reader.unit_cards import (
     MIN_ITEMS,
     QUICK_TRIES,
@@ -40,6 +42,7 @@ from franki_reader.unit_cards import (
     same,
     state_of,
     system_message,
+    unknown,
     write_set,
 )
 
@@ -147,6 +150,15 @@ def test_the_answers_line_has_only_words_the_learner_knows() -> None:
     assert read(conversation(lines=lines("Un chirimbolo.", "Hola.", "Hola.", "Hola.")))[0]
     many = lines("Un chirimbolo garlito.", "Embolsamos garlitos.", "Hola.", "Hola.")
     assert "Too many words" in " ".join(read(conversation(lines=many))[1])
+
+
+def test_a_units_word_counts_in_the_pieces_a_line_splits_it_into() -> None:
+    def left(lexicon: Any, word: str, line: str) -> list[str]:
+        return unknown(line, lexicon, Unit("u", "U", "", "", (), ((word, "a word"),)))
+
+    # Nothing is known but the unit's one word, and each of these is two words to the checker.
+    assert left(JapaneseLexicon(()), "勉強する", "毎日勉強する。") == ["毎日"]
+    assert left(SpacedLexicon("fr", ()), "s'habiller", "Elle va s'habiller.") == ["Elle", "va"]
 
 
 def test_a_thai_line_uses_the_speakers_own_words() -> None:

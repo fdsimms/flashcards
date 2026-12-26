@@ -7,6 +7,7 @@ import {
   type CourseUnit,
 } from '../../src/tools/courses';
 import type { Language } from '../../src/reader/api';
+import { LANGUAGES } from '../../src/reader/languages';
 import { GRAMMAR_POINTS } from '../../src/core/grammar';
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import { BUILTIN_PATTERNS } from '../../src/tools/frames';
@@ -16,6 +17,8 @@ import { DRILL_STEPS } from '../../src/tools/skills';
 import { omniNote } from '../support/fixtures';
 
 const DECK = '👅 Languages::💈 Polski';
+/** The app's languages still without a course, whichever they are. */
+const NO_COURSE = (Object.keys(LANGUAGES) as Language[]).filter((l) => !COURSES[l]);
 const word = (id: string, entry: string, deck = `${DECK}::Tier 1`): Note => ({ ...omniNote({ Entry: entry, Meaning: entry, Language: 'Polish', Transliteration: '' }), id, deck });
 const skill = (id: string, step: string): Note => ({ id, deck: `${DECK}::Skills`, model: 'Basic', fields: { Front: step, Back: '' }, tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${step}`] });
 /** A card: new, being learned (state 1), or reviewed `days` out (state 2). */
@@ -31,7 +34,7 @@ const unitWords = (i: number) => POLISH_COURSE[i].words.map(([w]) => w);
 
 describe("a course word's key", () => {
   it("is the note's own word without its article, its case or its punctuation", () => {
-    expect(['la casa', 'El Agua', "l'eau", '¿Qué?', '¡Hola!', 'una  foto'].map(courseKey)).toEqual(['casa', 'agua', 'eau', 'qué', 'hola', 'una foto']);
+    expect(['la casa', 'El Agua', "l'eau", '¿Qué?', '¡Hola!', 'una  foto', 'τι κάνεις;'].map(courseKey)).toEqual(['casa', 'agua', 'eau', 'qué', 'hola', 'una foto', 'τι κάνεις']);
     // A word that only starts like an article, and an article alone, stay whole.
     expect(['lana', 'el', 'dziękuję'].map(courseKey)).toEqual(['lana', 'el', 'dziękuję']);
   });
@@ -110,9 +113,12 @@ describe('each course', () => {
     // Russian's verbal adverbs are for reading, past what the course is for, so they have no card.
     // The last Spanish point (si tuviera) has a page and no card.
     expect(coursePointOrder('es')).toEqual(byLevel('es').filter((id) => id !== 'es.imperfect_subjunctive'));
+    expect(coursePointOrder('fr')).toEqual(byLevel('fr'));
     expect(coursePointOrder('ru')).toEqual(byLevel('ru').filter((id) => id !== 'ru.gerund'));
     expect(coursePointOrder('th')).toHaveLength(47);
-    expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
+    // Keigo is for reading, as Russian's verbal adverbs are.
+    expect(coursePointOrder('ja')).toEqual(byLevel('ja').filter((id) => id !== 'ja.keigo'));
+    for (const l of NO_COURSE) expect(coursePointOrder(l), l).toEqual([]);
   });
 });
 
@@ -124,7 +130,7 @@ describe('the unit a card belongs to', () => {
     expect(courseUnitOf('pl', frameStepId('pl', frame))).toBe(unit);
     // A drill no unit teaches, and a language with no course.
     expect(courseUnitOf('pl', 'tense-pl-present')).toBeUndefined();
-    expect(courseUnitOf('ja', 'grammar-ja.tai')).toBeUndefined();
+    for (const l of NO_COURSE) expect(courseUnitOf(l, 'grammar-pl.present'), l).toBeUndefined();
   });
 });
 
@@ -134,13 +140,13 @@ describe('progress, read from the cards', () => {
   it('finds the deck over the Tier subdecks, and matches words by headword whatever their case', () => {
     const notes = [word('a', 'Cześć'), word('b', 'tak', `${DECK}::Tier 2`), skill('s', 'grammar-pl.czy')];
     expect(courseDeck(notes, 'pl')).toBe(DECK);
-    expect(courseDeck(notes, 'de')).toBeUndefined();
+    expect(courseDeck(notes, 'nb')).toBeUndefined();
     const p = courseProgress('pl', DECK, notes, [card('a', 'new'), card('b', 30)], NEVER)!;
     expect(p.units[0].inDeck).toBe(2);
     expect(p.units[0].words.find((w) => w.word === 'cześć')?.noteIds).toEqual(['a']);
     expect(p.units[0].settled).toBe(1);
     expect(p.units[0].points).toEqual([{ point: 'pl.present', state: 'none' }, { point: 'pl.czy', state: 'none' }, { point: 'pl.formal', state: 'none' }]);
-    expect(courseProgress('de', DECK, notes, [], NEVER)).toBeUndefined();
+    for (const l of NO_COURSE) expect(courseProgress(l, DECK, notes, [], NEVER), l).toBeUndefined();
   });
 
   it('reads a point or frame card as waiting, new, learning or settled, and none when there is no card', () => {
@@ -246,7 +252,7 @@ describe('progress, read from the cards', () => {
     expect(unitsStarted('pl', unitWords(0)).slice(0, 2)).toEqual([true, false]);
     // A learner already in Unit 3 isn't held up by the words of Unit 1 the deck never had.
     expect(unitsStarted('pl', [...share(0, 0.8), ...unitWords(2)]).slice(0, 3)).toEqual([true, false, true]);
-    expect(unitsStarted('fr', ['bonjour'])).toEqual([]);
+    expect(unitsStarted('en', ['hello'])).toEqual([]);
   });
 
   it("knows a Listening or Replying card's unit, and the unit's title", () => {
@@ -294,13 +300,13 @@ describe('progress, read from the cards', () => {
 
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
-    expect(coursesIn([omniNote({ Language: 'German' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['es', 'pl', 'ru', 'th']);
+    for (const l of NO_COURSE) expect(coursesIn([omniNote({ Language: LANGUAGES[l].name })], [], NEVER), l).toEqual([]);
+    expect(Object.keys(COURSES)).toEqual(['de', 'el', 'es', 'fr', 'ja', 'nb', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {
     const source = readFileSync(new URL('../../server/reader/src/franki_reader/languages.py', import.meta.url), 'utf8');
-    const listed = /COURSE_LANGUAGES[^=]*= frozenset\(\{([^}]*)\}\)/.exec(source)?.[1];
+    const listed = /COURSE_LANGUAGES[^=]*= frozenset\(\s*\{([^}]*)\}\s*\)/.exec(source)?.[1];
     expect(listed?.match(/"(\w+)"/g)?.map((l) => l.slice(1, -1)).sort()).toEqual(Object.keys(COURSES).sort());
   });
 });
