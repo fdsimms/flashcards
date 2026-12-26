@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { READABLE_WIDTH } from '../core/wide';
 import type { Aspect } from '../core/aspectTags';
+import type { FormHue } from '../tools/formBand';
 
 /** The Practice tools' colors as a symbol drawn straight on a card: lighter in dark mode, where a tile's color is too dark to show without the tile. */
 const toolInksLight = {
@@ -34,6 +35,34 @@ const toolInksDark: typeof toolInksLight = {
  */
 const numberBlock = { 1: '#ffa647', 2: '#ee8bff', 3: '#6aa0ff', 4: '#ffa3c4', 5: '#a285ff', 6: '#ff7059', 7: '#afb9cb' };
 const numberLineLight = { 1: '#b05c00', 2: '#a630c0', 3: '#2465d6', 4: '#c93a73', 5: '#6a45e0', 6: '#cf3a22', 7: '#4a5568' };
+
+/** A tense's or a case's color (`formHue`): the fill of its band, the same in both themes, with `onFormBand` on it. */
+const formBands: Record<FormHue, string> = {
+  slate: '#4c5a72',
+  orange: '#a84a0c',
+  blue: '#1d5fa8',
+  teal: '#1f6f6a',
+  indigo: '#3f4f9e',
+  violet: '#6b35b0',
+  magenta: '#a3246e',
+  wine: '#8c2f39',
+  black: '#0e0b06',
+  olive: '#5c641a',
+};
+
+/** The same colors for the blank being filled in: lighter in dark mode, where the fills don't show on a card. */
+const formInksDark: typeof formBands = {
+  slate: '#a9b8d4',
+  orange: '#f0a268',
+  blue: '#85b8f0',
+  teal: '#72cbc4',
+  indigo: '#aab3f5',
+  violet: '#c6a6f5',
+  magenta: '#ee8cc4',
+  wine: '#f0959e',
+  black: '#fbf1d9',
+  olive: '#c3cc6e',
+};
 
 /**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
@@ -111,6 +140,9 @@ const light = {
   rose: '#b23a6a',
   indigo: '#4a55b0',
   toolInks: toolInksLight,
+  formBands,
+  formInks: formBands,
+  onFormBand: '#ffffff',
   numberBlock,
   numberLine: numberLineLight,
   onNumber: '#16130f',
@@ -295,6 +327,9 @@ const dark: typeof light = {
   rose: '#9c3560',
   indigo: '#434c9c',
   toolInks: toolInksDark,
+  formBands,
+  formInks: formInksDark,
+  onFormBand: '#ffffff',
   numberBlock,
   numberLine: numberBlock,
   onNumber: '#16130f',

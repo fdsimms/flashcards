@@ -136,6 +136,16 @@ describe.each([['table', 'light'], ['table', 'dark'], ['paper', 'light'], ['pape
   });
 
   if (look === 'paper') {
+    it("reads a form's name on its band, and shows its blank on the card at 3:1", () => {
+      const bands = Object.entries(tokens('formBands'));
+      expect(bands.length).toBeGreaterThan(5);
+      const inks = tokens(mode === 'light' ? 'formBands' : 'formInksDark');
+      for (const [name, fill] of bands) {
+        expect(contrast('#ffffff', fill), name).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(inks[name], t.surface), name).toBeGreaterThanOrEqual(3);
+      }
+    });
+
     it("shows each Practice tool's symbol on its card, at 3:1", () => {
       const inks = Object.entries(tokens(`toolInks${suffix}`));
       expect(inks.length).toBeGreaterThan(5);

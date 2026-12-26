@@ -26,7 +26,7 @@ export const cardMargins = (c: Colors, top?: number) => (c.cards
   : { top: top ?? space.xxl, side: space.l, bottom: space.xs });
 
 /** The card itself: a raised sheet that fills the space between the header and the buttons, or on the table the top card of the pile. */
-export function CardSurface({ children, color, language, edge, top }: {
+export function CardSurface({ children, color, language, edge, top, band }: {
   children: React.ReactNode;
   /** The gap above the card (under a progress bar, say). */
   top?: number;
@@ -36,6 +36,8 @@ export function CardSurface({ children, color, language, edge, top }: {
   language?: CardLanguage;
   /** A colored outline around the card (a verb's aspect). Drawn over the content, so nothing moves with it. */
   edge?: string;
+  /** Across the card's top, over everything below it (`FormBand`). */
+  band?: React.ReactNode;
 }) {
   const c = useTheme();
   const at = cardMargins(c, top);
@@ -50,8 +52,12 @@ export function CardSurface({ children, color, language, edge, top }: {
       {/* Clipped inside the shadow's box: a view that clips can't also cast one. A subject color fills this clipped view, not the outer one: under it, the color showed as a thin outline around a band of another color at the card's foot. */}
       <View style={{ flex: 1, ...corners, overflow: 'hidden', backgroundColor: color }}>
         {language ? <View pointerEvents="none" style={[FILL, { backgroundColor: language.wash }]} /> : null}
-        {c.cards ? <OnPaper>{children}</OnPaper> : children}
-        {language ? <LanguagePill language={language} /> : null}
+        {band}
+        {/* Its own box, so the language's pill and the card's overlays sit under the band. Always there, so a band coming or going doesn't mount the card again. */}
+        <View style={{ flex: 1 }}>
+          {c.cards ? <OnPaper>{children}</OnPaper> : children}
+          {language ? <LanguagePill language={language} /> : null}
+        </View>
         {edge ? <View pointerEvents="none" style={[FILL, { borderWidth: EDGE, borderColor: edge, ...corners }]} /> : null}
       </View>
     </View>
@@ -121,7 +127,7 @@ const ARRIVE_MS = 160;
  * the finger even while the screen is busy rendering the next card; only the decision to answer
  * and the haptic hop back to JS.
  */
-export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, edge, top, offstage = false, children }: {
+export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, edge, top, band, offstage = false, children }: {
   enabled: boolean;
   /** How many cards come after this one, drawn under it on the table. */
   waiting?: number;
@@ -135,6 +141,8 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
   /** `CardSurface`'s colored outline, and the gap above it. */
   edge?: string;
   top?: number;
+  /** `CardSurface`'s band. */
+  band?: React.ReactNode;
   /** Present when the deck mixes languages (`studiedSubdecks`). */
   language?: CardLanguage;
   /** Names the card on screen and how many answers there are: a swipe that lands after this changed (an answer button, an undo) is dropped. */
@@ -236,7 +244,7 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
       {offstage ? null : <CardsUnder waiting={waiting} top={top} />}
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, cardStyle]}>
-          <CardSurface language={language} edge={edge} top={top}>
+          <CardSurface language={language} edge={edge} top={top} band={band}>
             {children}
             <Animated.View pointerEvents="none" style={[fill, { backgroundColor: c.good }, rightTint]} />
             <Animated.View pointerEvents="none" style={[fill, { backgroundColor: c.again }, leftTint]} />
