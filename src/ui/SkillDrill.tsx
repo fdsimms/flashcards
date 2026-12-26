@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
@@ -18,7 +19,7 @@ import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import type { Table } from '../tools/conjugationTables';
 import { ConjugationTable } from './ConjugationTable';
-import { grammarCue, grammarPoint } from '../core/grammar';
+import { grammarCue, grammarPoint, grammarPointForForms } from '../core/grammar';
 import { drillMissedMonths, drillMissedSentences, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth, noteDrillSentence } from '../tools/drillSeenStorage';
 import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
 import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
@@ -52,6 +53,7 @@ import { AnswerButtons, RomanizationButton, RomanizationProvider, useRomanShown 
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
+import { wordFormTable } from '../tools/wordForms';
 import { checkTense, leadInAnswer, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
@@ -412,6 +414,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     },
     /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
     typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? formLabel(drill?.language, tenseGiven(live.typed.given, live.question)) : undefined,
+    /** A tense, case, verb or noun card's miss: what Show forms opens (`word-forms`), where the word has a table to show. */
+    forms: missedForms(drill, live ?? undefined),
     show: () => { if (lesson === 'off') reveal(); },
     /** Which word fits, Hearing sounds and Listening: the word (or answer) picked, by its index (-1 for I don't know). */
     picked: live?.picked,
@@ -845,13 +849,28 @@ function TableSection({ skill }: { skill: SkillDrillState }) {
   );
 }
 
-/** What a tense card shows while its table waits to be practiced: it has no lesson of its own. */
+/**
+ * What a tense card shows while its table waits to be practiced: the catalog's explanation of the tense (the grammar
+ * point its Forms group belongs to, where there is one), then a verb of the deck's own in it.
+ */
 function TenseLesson({ skill }: { skill: SkillDrillState }) {
   const c = useTheme();
-  if (!skill.drill) return null;
+  const { drill } = skill;
+  const glossing = useLessonGlossing(drill?.language);
+  if (!drill?.table) return null;
+  const point = grammarPointForForms(drill.language, drill.table.tense);
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
-      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{skill.drill.step.title}</Text>
+      <View style={{ flexDirection: 'row' }}>
+        <Tag text={`${LANGUAGES[drill.language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} />
+      </View>
+      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
+      {point ? (
+        <>
+          <SectionTitle>How it works</SectionTitle>
+          <GrammarExplanation language={drill.language} explanation={point.explanation} page={point.id} glossing={glossing} />
+        </>
+      ) : null}
       <TableSection skill={skill} />
     </View>
   );
@@ -1016,12 +1035,23 @@ function ContrastFace({ skill, autoSay }: { skill: SkillDrillState; autoSay: (te
   );
 }
 
+/** The `word-forms` sheet's params for a typed form that wasn't right, or undefined: an article or adjective phrase, or no table. */
+function missedForms(drill: Drill | undefined, live: { question: DrillQuestion; typed?: { given: string; verdict: Verdict } } | undefined) {
+  const q = live?.question;
+  if (!drill || !live?.typed || live.typed.verdict === 'right' || q?.kind !== 'tense' || q.prompt) return undefined;
+  const note = drill.verbs?.find((v) => v.noteId === q.noteId)?.note;
+  const typed = live.typed.verdict === 'wrong' ? tenseGiven(live.typed.given, q) : undefined;
+  if (!note || !wordFormTable(note, drill.language, q.key, typed)) return undefined;
+  return { noteId: q.noteId, language: drill.language, key: q.key, ...(typed ? { typed } : {}) };
+}
+
 /**
  * A tense question's sentence (the note's example with the form taken out, filled in once answered) and, once the typed
  * answer is checked, what it was: right, almost or not quite (the form it was instead), each with Mark correct.
  */
 function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the result into view, in the room the keyboard leaves. */ mark: ReturnType<typeof useAnswerScroll>['mark'] }) {
   const c = useTheme();
+  const router = useRouter();
   const q = skill.question;
   if (q?.kind !== 'tense' || !skill.drill) return null;
   const speech = LANGUAGES[skill.drill.language].speech;
@@ -1030,6 +1060,14 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
   const typed = skill.typed;
   const reading = answerReading(q.answers);
   const others = otherAnswers(q.answers);
+  const { forms } = skill;
+  // A miss's buttons: Show forms, where there's a table, beside Mark correct.
+  const missButtons = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xs }}>
+      {forms ? <Button label="Show forms" variant="tinted" size="small" onPress={() => { haptic.select(); router.push({ pathname: '/word-forms', params: forms }); }} style={{ flexGrow: 1 }} /> : null}
+      <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ flexGrow: 1 }} />
+    </View>
+  );
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       {q.sentence ? (
@@ -1069,7 +1107,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{`Right on the second try: ${q.answers[0]}`}</Text>
               <AnswerReading reading={reading} />
               <Help>{FIXED_NOTE}</Help>
-              <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
+              {missButtons}
             </>
           ) : (
             <>
@@ -1079,7 +1117,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
               {typed.verdict === 'wrong' && (q.takes || !skill.typedForm) ? <Help>{`You typed ${typed.given}`}</Help> : null}
               {typed.verdict === 'wrong' && q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : typed.verdict === 'wrong' && skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
               {typed.verdict === 'wrong' && q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
-              <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
+              {missButtons}
             </>
           )}
           {typed.verdict !== 'right' && !typed.counted && others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
