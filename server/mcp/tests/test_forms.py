@@ -403,6 +403,17 @@ def test_a_german_reflexive_gets_its_pronoun_after_the_verb(tmp_path):
     assert "present · er: reimt sich zusammen" in lines and "present · wir: reimen uns zusammen" in lines
 
 
+def test_a_norwegian_verb_of_several_words_changes_its_first(tmp_path):
+    assert planned_lines(tmp_path, "spise frokost", "norwegian") == [
+        "present · jeg: spiser frokost", "past · jeg: spiste frokost", "perfect · participle: spist frokost", "imperative · du: spis frokost"]
+    assert planned_lines(tmp_path, "kaste ut", "norwegian")[:2] == ["present · jeg: kaster ut", "past · jeg: kastet ut"]
+
+
+def test_a_norwegian_noun_everyone_says_with_a_keeps_it():
+    nb = forms.TABLES["norwegian"]
+    assert [nb.prefer(two) for two in (["jenta", "jenten"], ["boka", "boken"], ["husa", "husene"])] == ["jenta", "boken", "husene"]
+
+
 def test_a_norwegian_reflexive_gets_seg_after_each_form(tmp_path):
     assert planned_lines(tmp_path, "skynde seg", "norwegian") == ["present · jeg: skynder seg", "past · jeg: skyndet seg", "perfect · participle: skyndet seg",
                                                                   "imperative · du: skynd seg"]

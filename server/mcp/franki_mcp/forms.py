@@ -79,7 +79,7 @@ from pydantic import Field
 
 from . import omnilanguage
 from .collection import CollectionManager
-from .irregular import (NOUN_CONDITION, NOUNISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
+from .irregular import (NOUN_CONDITION, NOUNISH, VERBISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
                         noun_irregular)
 from .reader import ReaderClient
 from .strict import StrictModel
@@ -468,11 +468,15 @@ def _spanish_lookups(word: str) -> list[tuple[str, Transform]]:
 
 
 def _norwegian_lookups(word: str) -> list[tuple[str, Transform]]:
-    """spise as it is, without the infinitive's å when the Entry has it (å spise); a reflexive (skynde seg) as its verb with seg put back after it."""
+    """
+    spise as it is, without the infinitive's å when the Entry has it (å spise); a verb of several words (stå opp, lage mat,
+    skynde seg) as its first, with the rest put back after it, since nothing after the verb changes (står opp, skynder seg).
+    """
     word = word[2:] if word.startswith("å ") else word
     out: list[tuple[str, Transform]] = [(word, _same)]
-    if word.endswith(" seg"):
-        out.append((word[: -len(" seg")], lambda _label, form: f"{form} seg"))
+    verb, _, rest = word.partition(" ")
+    if rest:
+        out.append((verb, lambda _label, form: f"{form} {rest}"))
     return out
 
 
@@ -544,10 +548,14 @@ def _first(forms: list[str]) -> str:
     return forms[0]
 
 
+# The nouns nearly everyone says with -a, in Bokmål too: jenten and hytten sound Danish or a century old.
+NORWEGIAN_IN_A = frozenset({"jenta", "hytta", "øya", "kua", "geita", "bygda", "høna", "gata"})
+
+
 def _norwegian_prefer(forms: list[str]) -> str:
     """Of a verb's two written pasts (ventet, venta), the -et one, which is the usual one in Bokmål; else the first listed.
-    The same holds a noun's definite (boken over boka, fjellene over fjella)."""
-    return next((f for f in forms if not f.endswith("a")), forms[0])
+    The same holds a noun's definite (boken over boka, fjellene over fjella), but for the few always said with -a (jenta)."""
+    return next((f for f in forms if f in NORWEGIAN_IN_A), None) or next((f for f in forms if not f.endswith("a")), forms[0])
 
 
 def _polish_lookups(word: str) -> list[tuple[str, Transform]]:
@@ -840,12 +848,13 @@ class UniMorph:
     def forms_of(self, code: str, lemmas: Iterable[str], pos: str = "V") -> dict[str, list[tuple[str, frozenset[str]]]]:
         """
         Each lemma's forms as a `pos` ("V", "N", "ADJ"), in file order. Lemmas the file doesn't have are missing from the
-        result. An adjective's comparative and superlative are left out (`DEGREES`), and its "SG+PL" read as both (`_alternatives`).
+        result. A verb's participle is a verb's form, though Norwegian's and German's files tag it V.PTCP alone. An adjective's comparative and superlative are left out (`DEGREES`), and its "SG+PL" read as both (`_alternatives`).
         """
         wanted = set(lemmas)
+        kinds = VERBISH if pos == "V" else {pos}
         out: dict[str, list[tuple[str, frozenset[str]]]] = {}
         for lemma, form, features in self._lines(code):
-            if lemma in wanted and pos in features:
+            if lemma in wanted and kinds & features:
                 if pos == ADJECTIVE_POS:
                     if features & DEGREES:
                         continue

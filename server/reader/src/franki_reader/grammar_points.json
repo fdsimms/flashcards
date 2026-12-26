@@ -3424,22 +3424,23 @@
       "id": "nb.past",
       "language": "nb",
       "name": "Past tense",
-      "level": 1,
+      "level": 13,
       "note": "Did",
       "example": "var, gikk, spiste, bodde",
       "forms": [
         "past"
       ],
-      "explanation": "The past tense says something happened at a time that's over: **i går spiste vi fisk**, \"yesterday we ate fish\".\n\nRegular verbs add **-et**, **-te**, **-de** or **-dde**: **snakket, spiste, prøvde, bodde**. Many can take more than one (**kastet** or **kasta**).\n\nStrong verbs change their vowel: **var** (være), **gikk** (gå), **kom** (komme), **fikk** (få), **sa** (si), **tok** (ta).\n\n| | Infinitive | Past | Participle |\n| ends in -et | snakke | snakk**et** | snakk**et** |\n| ends in -te | spise | spis**te** | spis**t** |\n| ends in -de | prøve | prøv**de** | prøv**d** |\n| ends in -dde | bo | bo**dde** | bo**dd** |\n| strong | gå | **gikk** | **gått** |\n| strong | komme | **kom** | **kommet** |\n| strong | være | **var** | **vært** |\n\nThe verb is the same for every person: **jeg var, du var, de var**.",
+      "explanation": "The past tense says something happened at a time that's over: **i går spiste vi fisk**, \"yesterday we ate fish\".\n\nRegular verbs add **-et**, **-te**, **-de** or **-dde**: **snakket, spiste, prøvde, bodde**. Many can take more than one (**kastet** or **kasta**).\n\nStrong verbs change their vowel: **var** (være), **gikk** (gå), **kom** (komme), **fikk** (få), **sa** (si), **tok** (ta).\n\n|  | Infinitive | Past | Participle |\n| ends in -et | snakke | snakk**et** | snakk**et** |\n| ends in -te | spise | spis**te** | spis**t** |\n| ends in -de | prøve | prøv**de** | prøv**d** |\n| ends in -dde | bo | bo**dde** | bo**dd** |\n| strong | gå | **gikk** | **gått** |\n| strong | komme | **kom** | **kommet** |\n| strong | være | **var** | **vært** |\n\nThe verb is the same for every person: **jeg var, du var, de var**. There is no word for \"did\": **Jeg jobbet ikke i går**, \"I didn't work yesterday\".",
       "related": [
-        "nb.perfect"
+        "nb.perfect",
+        "nb.word_order"
       ]
     },
     {
       "id": "nb.perfect",
       "language": "nb",
       "name": "Present perfect",
-      "level": 2,
+      "level": 28,
       "note": "Has done",
       "example": "har vært, har spist",
       "forms": [
@@ -3455,7 +3456,7 @@
       "id": "nb.pluperfect",
       "language": "nb",
       "name": "Past perfect",
-      "level": 4,
+      "level": 35,
       "note": "Had done",
       "example": "hadde vært, hadde spist",
       "needs": [
@@ -3463,24 +3464,31 @@
       ],
       "explanation": "The past perfect is **hadde** plus a past participle: **jeg hadde spist**, \"I had eaten\".\n\nIt puts one past event before another: **da vi kom, hadde toget gått**, \"when we arrived, the train had left\".\n\nIt's also used for unreal conditions in the past: **hvis jeg hadde visst det, hadde jeg kommet**, \"if I'd known, I'd have come\".",
       "related": [
-        "nb.perfect"
+        "nb.perfect",
+        "nb.da"
       ]
     },
     {
       "id": "nb.future",
       "language": "nb",
       "name": "Future",
-      "level": 3,
+      "level": 17,
       "note": "Will do",
       "example": "skal reise, kommer til å regne",
+      "words": [
+        "skulle"
+      ],
       "explanation": "Norwegian has no future ending. It uses **skal**, **kommer til å** or the present with a time word.\n\n**Skal** plus an infinitive is for plans and intentions: **jeg skal reise i morgen**, \"I'm going to travel tomorrow\".\n\n**Kommer til å** plus an infinitive is for predictions, what will happen whatever anyone plans: **det kommer til å regne**, \"it's going to rain\".\n\n**Vil** can also mean \"will\", but more often it means \"want to\": **jeg vil hjem**, \"I want to go home\".",
-      "related": []
+      "related": [
+        "nb.infinitive",
+        "nb.vil_at"
+      ]
     },
     {
       "id": "nb.passive",
       "language": "nb",
       "name": "Passive",
-      "level": 5,
+      "level": 39,
       "note": "Is done",
       "example": "blir solgt, selges",
       "needs": [
@@ -3488,6 +3496,608 @@
       ],
       "explanation": "Norwegian has two passives. **Bli** plus a participle is the usual one in speech: **huset blir solgt**, \"the house is being sold\"; **han ble spurt**, \"he was asked\".\n\nAdding **-s** to the infinitive is the other, for general statements, instructions and writing: **huset selges**, \"the house is for sale\"; **det kan gjøres**, \"it can be done\". It's used mostly in the present and after modal verbs.\n\nThe doer, when named, comes with **av**: **boka ble skrevet av henne**, \"the book was written by her\".",
       "related": []
+    },
+    {
+      "id": "nb.vaere",
+      "word_named": true,
+      "language": "nb",
+      "name": "Er (am, is, are)",
+      "level": 1,
+      "note": "Saying who someone is, how they are and where they're from",
+      "example": "Jeg er student. Er du fra Norge?",
+      "words": [
+        "være"
+      ],
+      "explanation": "**Være** is \"to be\", and its present is **er** for everyone: **jeg er**, **du er**, **vi er**, **de er**.\n\nIt covers who someone is, how they feel and where something is: **Jeg er fra Canada**, \"I'm from Canada\"; **Hun er sulten**, \"She's hungry\"; **Boken er her**, \"The book is here\".\n\nA job or a nationality takes no word for \"a\": **Jeg er lærer**, \"I'm a teacher\", not jeg er en lærer.\n\n|  | være |\n| now | **er** |\n| before | **var** |\n| after har | **vært** |",
+      "related": [
+        "nb.present",
+        "nb.questions"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.present",
+      "language": "nb",
+      "name": "Present tense",
+      "level": 2,
+      "note": "What is happening or usually happens",
+      "example": "snakker, leser, bor",
+      "forms": [
+        "present"
+      ],
+      "explanation": "The present is the verb with an **-r** on the end, and it is the same for everyone: **jeg snakker**, **du snakker**, **de snakker**.\n\nIt covers both \"I speak\" and \"I'm speaking\": **Jeg leser** is \"I read\" or \"I'm reading\". Norwegian has no form of its own for \"I'm doing\".\n\n|  | Infinitive | Present |\n| speak | snakke | snakke**r** |\n| read | lese | lese**r** |\n| live | bo | bo**r** |\n| be | være | **er** |\n| do | gjøre | **gjør** |\n| know | vite | **vet** |\n| ask | spørre | **spør** |\n\nThe helping verbs have no **-r**: **jeg kan**, \"I can\"; **jeg vil**, \"I want to\"; **jeg må**, \"I have to\"; **jeg skal**, \"I'm going to\".",
+      "related": [
+        "nb.vaere",
+        "nb.questions"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.questions",
+      "language": "nb",
+      "name": "Questions",
+      "level": 3,
+      "note": "The verb goes before the person",
+      "example": "Snakker du norsk? Hvor jobber du?",
+      "explanation": "To ask a question, put the verb first and the person after it: **Du snakker norsk** becomes **Snakker du norsk?** There is no word for \"do\".\n\nAfter a question word, the verb still comes before the person: **Hvor jobber du?**, \"Where do you work?\"; **Hva heter du?**, \"What's your name?\"\n\n| Statement | Question |\n| Du leser. | **Leser du?** |\n| Du er fra Oslo. | **Er du fra Oslo?** |\n| Hun jobber her. | **Hvor jobber hun?** |\n\nYes is **ja**. After a question with \"not\" in it, yes is **jo**: **Kommer du ikke?** **Jo!**, \"Aren't you coming?\" \"Yes, I am!\"",
+      "related": [
+        "nb.present",
+        "nb.word_order"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.articles",
+      "word_named": true,
+      "language": "nb",
+      "name": "En, ei, et (a)",
+      "level": 4,
+      "note": "The words for \"a\"",
+      "example": "en hund, ei jente, et hus",
+      "explanation": "Every noun has a gender, and the word for \"a\" shows it: **en** for a masculine noun, **ei** for a feminine one, **et** for a neuter one.\n\n|  | a | the |\n| masculine | **en** hund | hunden |\n| feminine | **ei** jente | jenta |\n| neuter | **et** hus | huset |\n\nA feminine noun can always take **en** too: **ei bok** and **en bok** are both right, and many people only say **en** and **et**.\n\nNothing in the word tells you its gender, so learn each noun with its article. The app shows it on the card.\n\n**En** is also the number one, and **ett** is the number one before a neuter noun when you count: **ett eple**.",
+      "related": [
+        "nb.definite",
+        "nb.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.definite",
+      "language": "nb",
+      "name": "The definite ending",
+      "level": 5,
+      "note": "Saying \"the\" with an ending",
+      "example": "hunden, boken, huset",
+      "needs": [
+        "nb.articles"
+      ],
+      "explanation": "Norwegian has no word for \"the\" before a noun. It goes on the end: **hund** is \"dog\", **hunden** is \"the dog\".\n\n|  | a | the |\n| masculine | en hund | hund**en** |\n| feminine | ei jente | jent**a** |\n| neuter | et hus | hus**et** |\n\nA word that ends in an unstressed **-e** only adds the rest: **jakke**, **jakken**; **bilde**, **bildet**.\n\nA feminine noun has two endings, and both are right: **boka** and **boken**, **jakka** and **jakken**. For some the one in **-a** is what nearly everyone says: **jenta**, **hytta**, **øya**.\n\nThe **t** in **-et** is silent: **huset** sounds like \"huse\".",
+      "related": [
+        "nb.articles",
+        "nb.possessive",
+        "nb.double_definite"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.possessive",
+      "word_named": true,
+      "language": "nb",
+      "name": "Min, din, vår (my, your, our)",
+      "level": 6,
+      "note": "Whose something is",
+      "example": "broren min, huset mitt",
+      "words": [
+        "min",
+        "din",
+        "vår"
+      ],
+      "needs": [
+        "nb.definite"
+      ],
+      "explanation": "**Min** (\"my\") comes after the noun, and the noun takes its ending for \"the\": **broren min**, \"my brother\", word for word \"the brother my\".\n\nIt changes with the noun it goes with, not with who you are.\n\n|  | en word | ei word | et word | more than one |\n| my | bilen **min** | jakka **mi** | huset **mitt** | barna **mine** |\n| your | bilen **din** | jakka **di** | huset **ditt** | barna **dine** |\n| our | bilen **vår** | jakka **vår** | huset **vårt** | barna **våre** |\n\nA feminine noun said with **-en** takes **min**: **jakka mi**, but **jakken min**.\n\n\"His\", \"her\" and \"their\" never change: **huset hans**, **huset hennes**, **huset deres**.\n\nIt can also come first, with no ending on the noun. That sounds formal, or stresses whose it is: **min bror**, \"MY brother\".",
+      "related": [
+        "nb.definite",
+        "nb.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.like",
+      "word_named": true,
+      "language": "nb",
+      "name": "Jeg liker (I like)",
+      "level": 7,
+      "note": "Saying what you like",
+      "example": "Jeg liker kaffe.",
+      "words": [
+        "like"
+      ],
+      "explanation": "**Jeg liker** is \"I like\", and what you like follows it with no article, as in English: **Jeg liker kaffe**, \"I like coffee\".\n\nTo like something a lot is **liker ... godt**: **Jeg liker kaffe godt**. A person you like is the same: **Jeg liker deg**, \"I like you\".\n\nTo like doing something is **liker å**: **Jeg liker å lese**, \"I like to read\".\n\nTo ask, turn it around: **Liker du te?**, \"Do you like tea?\"",
+      "related": [
+        "nb.ikke",
+        "nb.plural"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.ikke",
+      "word_named": true,
+      "language": "nb",
+      "name": "Ikke (not)",
+      "level": 8,
+      "note": "Saying something isn't so",
+      "example": "Jeg liker ikke te. Jeg vil ikke betale.",
+      "words": [
+        "ikke"
+      ],
+      "explanation": "**Ikke** goes after the verb: **Jeg liker ikke te**, \"I don't like tea\", word for word \"I like not tea\". There is no word for \"do\".\n\nWith two verbs, it goes between them: **Jeg vil ikke spise**, \"I don't want to eat\".\n\nIn a question, it goes after the person: **Liker du ikke kaffe?**, \"Don't you like coffee?\"\n\nA small word such as **det** goes before it: **Jeg vet det ikke**, \"I don't know that\". So does **meg** or **deg**: **Jeg ser deg ikke**, \"I can't see you\".",
+      "related": [
+        "nb.like",
+        "nb.word_order",
+        "nb.fordi"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.plural",
+      "language": "nb",
+      "name": "Plural nouns",
+      "level": 9,
+      "note": "More than one",
+      "example": "to kaker, fem epler, to egg",
+      "explanation": "Most nouns add **-er**, or **-r** after an **e**: **banan**, **bananer**; **kake**, **kaker**.\n\nA short neuter noun stays as it is: **et egg**, **to egg**; **et hus**, **to hus**.\n\n| One | More than one | The ones |\n| en banan | banan**er** | banan**ene** |\n| ei kake | kak**er** | kak**ene** |\n| et eple | epl**er** | epl**ene** |\n| et egg | **egg** | egg**ene** |\n| en bok | **bøker** | bøk**ene** |\n| en mann | **menn** | menn**ene** |\n\nA few change their vowel, so learn them as you meet them: **bok** and **bøker**, **hånd** and **hender**, **fot** and **føtter**, **mann** and **menn**.\n\nJobs in **-er** add only **-e**: **lærer**, **lærere**.",
+      "related": [
+        "nb.articles",
+        "nb.definite",
+        "nb.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.det_er",
+      "word_named": true,
+      "language": "nb",
+      "name": "Det er (there is, there are)",
+      "level": 10,
+      "note": "Saying something is there",
+      "example": "Det er en butikk her. Det er ikke noe melk.",
+      "explanation": "**Det er** is both \"there is\" and \"there are\": **Det er en butikk her**, \"There's a shop here\"; **Det er to butikker her**, \"There are two shops here\".\n\nFor \"no\" or \"any\" with something you don't count, say **ikke noe**: **Det er ikke noe brød**, \"There isn't any bread\". With things you count, it is **ingen**: **Det er ingen epler**, \"There are no apples\".\n\nTo ask, turn it around: **Er det en bank her?**, \"Is there a bank here?\"\n\n**Det finnes** also means \"there is\", when you mean that something exists at all: **Det finnes mange språk**, \"There are many languages\".\n\nThe same words also mean \"it is\": **Det er en butikk** is \"It's a shop\" too. The rest of the sentence shows which.",
+      "related": [
+        "nb.ikke",
+        "nb.plural"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.i_paa",
+      "word_named": true,
+      "language": "nb",
+      "name": "I, på, under (in, on, under)",
+      "level": 11,
+      "note": "Where something is",
+      "example": "Den er i skuffen. Boken er på bordet.",
+      "words": [
+        "i",
+        "på",
+        "under"
+      ],
+      "needs": [
+        "nb.definite"
+      ],
+      "explanation": "**I** is \"in\", **på** is \"on\", and **under** is \"under\": **i skuffen**, \"in the drawer\"; **på bordet**, \"on the table\"; **under sengen**, \"under the bed\".\n\nMany places take **på** where English says \"in\" or \"at\", and they have to be learned with the word.\n\n| **i** | **på** |\n| i leiligheten | på kjøkkenet |\n| i stua | på badet |\n| i butikken | på skolen |\n| i kirken | på kontoret |\n| i Norge, i Oslo | på Lillehammer |\n\nCities on the coast and countries take **i**, and most islands and many towns inland take **på**.",
+      "related": [
+        "nb.definite",
+        "nb.det_er"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.adjectives",
+      "word_named": true,
+      "language": "nb",
+      "name": "Adjectives (ny, nytt, nye)",
+      "level": 12,
+      "note": "A describing word matches its noun",
+      "example": "en ny bil, et nytt hus, nye sko",
+      "explanation": "A describing word goes before the noun, as in English, and changes with it. With an **et** word it adds **-t**, and with more than one **-e**.\n\n|  | ny (new) | stor (big) | fin (nice) |\n| en or ei word | en **ny** bil | en **stor** bil | en **fin** bil |\n| et word | et **nytt** hus | et **stort** hus | et **fint** hus |\n| more than one | **nye** hus | **store** hus | **fine** hus |\n\nIt changes after \"is\" too: **Bilen er ny**, but **Huset er nytt** and **Skoene er nye**.\n\nWords in **-ig** and most in **-sk** add no **-t**: **et billig hus**, **et norsk ord**. A few never change: **bra**, **rosa**.\n\n**Liten** is a word of its own: **en liten bil**, **ei lita jente**, **et lite hus**, and **små** for more than one.",
+      "related": [
+        "nb.articles",
+        "nb.double_definite"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.word_order",
+      "language": "nb",
+      "name": "Word order (the verb comes second)",
+      "level": 14,
+      "note": "What happens when a sentence starts with a time",
+      "example": "Nå leser jeg. Hver dag jobber jeg.",
+      "explanation": "In a statement, the verb is always the second thing. When the sentence starts with something other than the person, such as a time, the person moves to after the verb.\n\n| First | Verb | Then |\n| Jeg | **jobber** | i dag. |\n| I dag | **jobber** | jeg. |\n| I går | **spiste** | vi fisk. |\n| Der | **bor** | broren min. |\n\nSo \"Today I'm working\" is **I dag jobber jeg**, never i dag jeg jobber.\n\nIt doesn't matter how many words come first, only that they are one thing: **Klokka sju i morgen drar vi**, \"At seven tomorrow we're leaving\".\n\n**Og** and **men** don't count: **Men jeg jobber i dag**.",
+      "related": [
+        "nb.questions",
+        "nb.ikke"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.imperative",
+      "language": "nb",
+      "name": "Commands",
+      "level": 15,
+      "note": "Telling someone what to do",
+      "example": "Kom! Vent, er du snill. Ikke gå!",
+      "forms": [
+        "imperative"
+      ],
+      "explanation": "To tell someone what to do, take the **-e** off the verb: **kjøre**, **kjør!**; **vente**, **vent!** A short verb stays as it is: **gå!**, **se!**\n\n| Infinitive | Command | Meaning |\n| ta | **ta** | take |\n| komme | **kom** | come |\n| svinge | **sving** | turn |\n| gi | **gi** | give |\n| åpne | **åpne** | open |\n\nSo directions are commands: **Gå rett fram og sving til høyre**, \"Go straight ahead and turn right\".\n\nNorwegian has no single word for \"please\". **Er du snill** at the end makes a command polite: **Vent, er du snill**, \"Please wait\".\n\nTo tell someone not to, start with **ikke**: **Ikke kjør!**, \"Don't drive!\"",
+      "related": [
+        "nb.ikke"
+      ]
+    },
+    {
+      "id": "nb.infinitive",
+      "word_named": true,
+      "language": "nb",
+      "name": "Å (to)",
+      "level": 16,
+      "note": "The small word before a verb",
+      "example": "Jeg liker å lese. Er du klar til å gå?",
+      "explanation": "**Å** is the \"to\" before a verb: **å lese**, \"to read\". The verb after it stays in its basic form: **Jeg liker å lese**, \"I like to read\".\n\nIt sounds like **og** (\"and\"), so Norwegians mix up the spelling too.\n\nThe helping verbs take no **å**.\n\n| With å | Without å |\n| Jeg liker **å** lese | Jeg kan lese |\n| Jeg prøver **å** sove | Jeg vil sove |\n| Jeg planlegger **å** reise | Jeg skal reise |\n| Det er lett **å** glemme | Jeg må gå |\n\nIt also comes after a small word, where English has \"-ing\": **uten å betale**, \"without paying\"; **klar til å gå**, \"ready to go\".",
+      "related": [
+        "nb.future",
+        "nb.for_aa"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.at",
+      "word_named": true,
+      "language": "nb",
+      "name": "At (that)",
+      "level": 18,
+      "note": "Saying what you think",
+      "example": "Jeg tror at det er riktig.",
+      "words": [
+        "at"
+      ],
+      "explanation": "**At** joins what you think or say to the rest: **Jeg tror at det er stengt**, \"I think that it's closed\".\n\nIt can be left out, as in English: **Jeg tror det er stengt**.\n\n**Tro** is thinking something is so. For your opinion of something you have tried, use **synes**: **Jeg synes at filmen er bra**, \"I think the film is good\".\n\nAfter **at**, **ikke** goes before the verb: **Jeg tror at han ikke kommer**, \"I think he isn't coming\".",
+      "related": [
+        "nb.fordi",
+        "nb.som"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.object_pronouns",
+      "word_named": true,
+      "language": "nb",
+      "name": "Meg, deg (me, you)",
+      "level": 19,
+      "note": "The words for people after a verb",
+      "example": "Kan du hjelpe meg? Jeg liker deg.",
+      "words": [
+        "meg",
+        "deg"
+      ],
+      "explanation": "After a verb or a word such as **for** and **med**, **jeg** becomes **meg** and **du** becomes **deg**: **Kan du hjelpe meg?**, \"Can you help me?\"; **Dette er for deg**, \"This is for you\".\n\n| Doing it | After a verb | Meaning |\n| jeg | **meg** | me |\n| du | **deg** | you |\n| han | **ham** or **han** | him |\n| hun | **henne** | her |\n| vi | **oss** | us |\n| dere | **dere** | you (several people) |\n| de | **dem** | them |\n\n**Meg** sounds like \"mai\", **deg** like \"dai\", and the **g** isn't heard.",
+      "related": [
+        "nb.den_det",
+        "nb.reflexive"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.demonstratives",
+      "word_named": true,
+      "language": "nb",
+      "name": "Denne, den (this, that)",
+      "level": 20,
+      "note": "Pointing something out",
+      "example": "denne jakken, det skjørtet, disse skoene",
+      "words": [
+        "denne",
+        "den"
+      ],
+      "needs": [
+        "nb.definite"
+      ],
+      "explanation": "**Denne** is \"this\" and **den** is \"that\". The noun keeps its ending for \"the\": **denne jakken**, word for word \"this the jacket\".\n\n|  | en or ei word | et word | more than one |\n| this, these | **denne** jakken | **dette** skjørtet | **disse** skoene |\n| that, those | **den** jakken | **det** skjørtet | **de** skoene |\n\nTo make it clear you are pointing, add **her** or **der**: **den jakken der**, \"that jacket there\".\n\nWhen you say what something is, it is always **dette** or **det**: **Dette er broren min**, \"This is my brother\".",
+      "related": [
+        "nb.definite",
+        "nb.double_definite",
+        "nb.den_det"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.double_definite",
+      "language": "nb",
+      "name": "The new car (den nye bilen)",
+      "level": 21,
+      "note": "\"The\" twice, when a describing word comes between",
+      "example": "den nye jakken, det store huset",
+      "needs": [
+        "nb.definite",
+        "nb.adjectives"
+      ],
+      "explanation": "When a describing word comes before the noun, \"the\" is said twice: a word in front and the ending as well. **Bilen** is \"the car\", and **den nye bilen** is \"the new car\".\n\nThe describing word always ends in **-e** here.\n\n|  | the car | the new car |\n| en or ei word | bilen | **den** ny**e** bilen |\n| et word | huset | **det** ny**e** huset |\n| more than one | bilene | **de** ny**e** bilene |\n\n**Liten** becomes **lille**: **den lille jenta**, \"the little girl\".\n\nThe word in front is left out in some fixed names, such as **Det hvite hus**, which drops the ending instead: \"the White House\".",
+      "related": [
+        "nb.demonstratives",
+        "nb.adjectives",
+        "nb.superlative"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.den_det",
+      "word_named": true,
+      "language": "nb",
+      "name": "Den, det (it)",
+      "level": 22,
+      "note": "\"It\" for a thing you have named",
+      "example": "Jakken? Jeg tar den. Skjørtet? Jeg tar det.",
+      "words": [
+        "den",
+        "det"
+      ],
+      "explanation": "\"It\" matches the word it stands for: **den** for an **en** or **ei** word, **det** for an **et** word, and **de** or **dem** for more than one.\n\n| The thing | I'll take it |\n| jakken | Jeg tar **den** |\n| skjørtet | Jeg tar **det** |\n| skoene | Jeg tar **dem** |\n\nWhen \"it\" is no thing you have named, it is always **det**: **Det er kaldt**, \"It's cold\"; **Jeg vet det**, \"I know that\".\n\nWith **ikke**, the small word comes first: **Jeg har den ikke**, \"I don't have it\".",
+      "related": [
+        "nb.object_pronouns",
+        "nb.demonstratives"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.det_regner",
+      "word_named": true,
+      "language": "nb",
+      "name": "Det er kaldt (it's cold)",
+      "level": 23,
+      "note": "The weather, and how something is in general",
+      "example": "Det er kaldt i dag. Det regner.",
+      "explanation": "Weather takes **det**: **Det regner**, \"It's raining\"; **Det snør**, \"It's snowing\"; **Det er sol**, \"It's sunny\", word for word \"it is sun\".\n\nA describing word after **det er** takes its **-t**: **kald** gives **Det er kaldt**, and **varm** gives **Det er varmt**.\n\nThe same goes for anything in general: **Det er dyrt her**, \"It's expensive here\"; **Det er vanskelig**, \"It's hard\", where words in **-ig** add nothing.\n\nAbout yourself, use **jeg er** with no **-t**: **Jeg er sulten**, \"I'm hungry\". For being cold, people also say **Jeg fryser**.",
+      "related": [
+        "nb.den_det",
+        "nb.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.reflexive",
+      "language": "nb",
+      "name": "Verbs with seg (jeg legger meg)",
+      "level": 24,
+      "note": "Things you do to yourself",
+      "example": "Jeg legger meg tidlig. Når legger du deg?",
+      "explanation": "Some verbs come with a small word for the person doing them: **legge seg** is \"to go to bed\", word for word \"to lay oneself\". The dictionary form has **seg**, and it changes with who it is.\n\n|  | legge seg | kle på seg |\n| jeg | legger **meg** | kler på **meg** |\n| du | legger **deg** | kler på **deg** |\n| han, hun, de | legger **seg** | kler på **seg** |\n| vi | legger **oss** | kler på **oss** |\n\nIn a question it stays after the person: **Når legger du deg?**, \"When do you go to bed?\" It comes before **ikke**: **Jeg legger meg ikke**.\n\nMany have no \"myself\" in English: **sette seg**, \"to sit down\"; **skynde seg**, \"to hurry\"; **glede seg**, \"to look forward to something\".",
+      "related": [
+        "nb.object_pronouns",
+        "nb.pleier"
+      ]
+    },
+    {
+      "id": "nb.pleier",
+      "word_named": true,
+      "language": "nb",
+      "name": "Pleier å (usually)",
+      "level": 25,
+      "note": "What you usually do",
+      "example": "Jeg pleier å stå opp tidlig.",
+      "words": [
+        "pleie"
+      ],
+      "needs": [
+        "nb.infinitive"
+      ],
+      "explanation": "**Pleier å** and a verb says what you usually do: **Jeg pleier å stå opp tidlig**, \"I usually get up early\". It is a verb of its own, so there is no separate word for \"usually\".\n\nIn a question, turn it around: **Pleier du å lese?**, \"Do you usually read?\" With \"not\", it is **Jeg pleier ikke å lese**.\n\nFor what you used to do, say **pleide**: **Jeg pleide å bo her**, \"I used to live here\".\n\nWords that say how often go after the verb: **Jeg leser ofte**, \"I often read\"; **Jeg røyker aldri**, \"I never smoke\".",
+      "related": [
+        "nb.infinitive",
+        "nb.past"
+      ]
+    },
+    {
+      "id": "nb.man",
+      "word_named": true,
+      "language": "nb",
+      "name": "Man (you, people)",
+      "level": 26,
+      "note": "What anyone can or has to do",
+      "example": "Man må betale her. Her kan man sitte.",
+      "words": [
+        "man"
+      ],
+      "explanation": "**Man** is \"you\" or \"people\" when nobody in particular is meant: **Man må betale først**, \"You have to pay first\".\n\nWith **kan** it says what is allowed: **Kan man røyke her?**, \"Is smoking allowed here?\" When the sentence starts with **her**, the verb still comes second: **Her kan man ikke røyke**, \"You can't smoke here\".\n\n|  | Norwegian |\n| You have to... | **Man må** ... |\n| You can... here | **Her kan man** ... |\n| You can't... here | **Her kan man ikke** ... |\n\n**Man** can only be the one doing it. After a verb, it becomes **en**, which is formal. In conversation, many people say **du** the same way English does.",
+      "related": [
+        "nb.word_order"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.for_aa",
+      "word_named": true,
+      "language": "nb",
+      "name": "For å (in order to)",
+      "level": 27,
+      "note": "Saying what something is for",
+      "example": "Jeg sparer for å reise.",
+      "needs": [
+        "nb.infinitive"
+      ],
+      "explanation": "**For å** and a verb says why you do something: **Jeg sparer for å reise**, \"I'm saving up to travel\".\n\nEnglish often has only \"to\" here. When you could say \"in order to\", Norwegian needs **for å**: **Jeg ringer for å spørre**, \"I'm calling to ask\".\n\n|  | Norwegian |\n| I like to travel | Jeg liker **å** reise |\n| I'm saving to travel | Jeg sparer **for å** reise |\n\nWith \"not\", say **for ikke å**: **Jeg skriver det ned for ikke å glemme det**, \"I write it down so I don't forget it\".",
+      "related": [
+        "nb.infinitive",
+        "nb.fordi"
+      ]
+    },
+    {
+      "id": "nb.superlative",
+      "language": "nb",
+      "name": "Superlative",
+      "level": 29,
+      "note": "The biggest, the best",
+      "example": "den største øya, Jeg liker kaffe best",
+      "words": [
+        "best"
+      ],
+      "needs": [
+        "nb.double_definite"
+      ],
+      "explanation": "Most describing words add **-est**: **fin**, **finest**. Before a noun they also take **den** or **det** and an **-e**, and the noun keeps its ending: **den fineste stranden**, \"the nicest beach\".\n\n|  | Superlative | Before a noun |\n| fin (nice) | fin**est** | den fin**este** |\n| stor (big) | **størst** | den **største** |\n| liten (small) | **minst** | den **minste** |\n| god (good) | **best** | den **beste** |\n| gammel (old) | **eldst** | den **eldste** |\n| ung (young) | **yngst** | den **yngste** |\n\nLong words take **mest** instead: **mest interessant**, \"most interesting\".\n\nWhat you like most is **liker best**: **Jeg liker fjellet best**, \"I like the mountains best\".",
+      "related": [
+        "nb.comparative",
+        "nb.double_definite"
+      ]
+    },
+    {
+      "id": "nb.vondt",
+      "word_named": true,
+      "language": "nb",
+      "name": "Jeg har vondt i (my ... hurts)",
+      "level": 30,
+      "note": "Saying what hurts",
+      "example": "Jeg har vondt i hodet.",
+      "words": [
+        "vondt"
+      ],
+      "needs": [
+        "nb.definite"
+      ],
+      "explanation": "**Jeg har vondt i** is \"my ... hurts\", word for word \"I have pain in\". The part of the body takes its ending for \"the\", with no word for \"my\": **Jeg har vondt i hodet**, \"My head hurts\".\n\nFor two of something, use the ending for more than one: **Jeg har vondt i føttene**, \"My feet hurt\".\n\nSomeone else is the same: **Hun har vondt i ryggen**, \"Her back hurts\". To ask, say **Hvor har du vondt?**\n\nWhen something hurts you, it is **gjør vondt**: **Det gjør vondt**, \"It hurts\".",
+      "related": [
+        "nb.possessive",
+        "nb.definite"
+      ]
+    },
+    {
+      "id": "nb.som",
+      "word_named": true,
+      "language": "nb",
+      "name": "Som (that, who)",
+      "level": 31,
+      "note": "Saying which one you mean",
+      "example": "fuglen som synger, elva som jeg liker",
+      "words": [
+        "som"
+      ],
+      "explanation": "**Som** is \"that\", \"who\" and \"which\", for people and things alike: **mannen som bor her**, \"the man who lives here\"; **boken som jeg leser**, \"the book that I'm reading\".\n\nAs in English, it can be left out when someone else is doing it: **boken jeg leser**, \"the book I'm reading\". When it is the one doing it, it has to stay: **mannen som bor her**.\n\nA small word such as **med** goes to the end: **venninnen som jeg bor med**, \"the friend that I live with\".\n\nAfter **som**, **ikke** goes before the verb: **dyr som ikke sover**, \"animals that don't sleep\".",
+      "related": [
+        "nb.at",
+        "nb.double_definite"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.fordi",
+      "word_named": true,
+      "language": "nb",
+      "name": "Fordi (because)",
+      "level": 32,
+      "note": "Giving the reason",
+      "example": "Jeg blir hjemme fordi jeg må jobbe.",
+      "words": [
+        "fordi"
+      ],
+      "explanation": "**Fordi** is \"because\": **Jeg er trøtt fordi jeg jobbet**, \"I'm tired because I worked\". A question with **hvorfor** (\"why\") is answered with it.\n\nAfter **fordi**, the order is the plain one, person and then verb. Only **ikke** moves: it goes before the verb.\n\n| On its own | After fordi |\n| Jeg sov ikke. | ... fordi jeg **ikke sov**. |\n| Han kommer ikke. | ... fordi han **ikke kommer**. |\n| Jeg kan ikke komme. | ... fordi jeg **ikke kan** komme. |\n\nThe same goes after **at**, **som**, **hvis** and **når**.",
+      "related": [
+        "nb.at",
+        "nb.ikke",
+        "nb.for_aa"
+      ],
+      "known": true
+    },
+    {
+      "id": "nb.comparative",
+      "language": "nb",
+      "name": "Comparative",
+      "level": 33,
+      "note": "Taller, younger, better",
+      "example": "eldre enn meg, bedre enn kaffe",
+      "words": [
+        "enn"
+      ],
+      "explanation": "Most describing words add **-ere**, and \"than\" is **enn**: **Han er høyere enn meg**, \"He's taller than me\". The form is the same for every noun.\n\n|  | Comparative |\n| høy (tall) | høy**ere** |\n| ung (young) | **yngre** |\n| gammel (old) | **eldre** |\n| stor (big) | **større** |\n| liten (small) | **mindre** |\n| god (good) | **bedre** |\n| dårlig (bad) | **verre** or **dårligere** |\n| mange (many) | **flere** |\n| mye (much) | **mer** |\n\nLong words take **mer** instead: **mer interessant**, \"more interesting\".\n\nLiking one thing more than another is **bedre enn**: **Jeg liker te bedre enn kaffe**, \"I like tea more than coffee\".",
+      "related": [
+        "nb.superlative",
+        "nb.adjectives"
+      ]
+    },
+    {
+      "id": "nb.da",
+      "word_named": true,
+      "language": "nb",
+      "name": "Da (when)",
+      "level": 34,
+      "note": "\"When\" for one time in the past",
+      "example": "Noen ringte da jeg sov.",
+      "words": [
+        "da"
+      ],
+      "needs": [
+        "nb.past"
+      ],
+      "explanation": "**Da** is \"when\" for one time that is over: **Noen ringte da jeg sov**, \"Someone called when I was sleeping\".\n\nFor the future, and for something that happens again and again, it is **når**: **Ring når du kommer hjem**, \"Call when you get home\". Being a child counts as one time: **Da jeg var barn, bodde jeg her**, \"When I was a child, I lived here\".\n\n|  | When |\n| once, before now | **da** |\n| now or later | **når** |\n| every time | **når** |\n| in a question | **når** |\n\nWhen the \"when\" part comes first, the verb of the next part comes right after it: **Da jeg kom hjem, sov hun**, \"When I got home, she was sleeping\".\n\nOn its own at the start of a sentence, **da** is \"then\": **Da gikk vi**, \"Then we left\".",
+      "related": [
+        "nb.past",
+        "nb.word_order"
+      ]
+    },
+    {
+      "id": "nb.vil_at",
+      "word_named": true,
+      "language": "nb",
+      "name": "Jeg vil at du skal (I want you to)",
+      "level": 36,
+      "note": "Wanting someone to do something",
+      "example": "Jeg vil at du skal komme.",
+      "needs": [
+        "nb.at",
+        "nb.future"
+      ],
+      "explanation": "English says \"I want you to come\". Norwegian says \"I want that you shall come\": **Jeg vil at du skal komme**.\n\nSo after **vil** comes **at**, then the person, then **skal** and the verb with no **å**.\n\n|  | Norwegian |\n| I want to come | **Jeg vil komme** |\n| I want you to come | **Jeg vil at du skal komme** |\n| She wants us to come | **Hun vil at vi skal komme** |\n\nFor the past, both change: **Jeg ville at du skulle komme**, \"I wanted you to come\".",
+      "related": [
+        "nb.at",
+        "nb.future"
+      ]
+    },
+    {
+      "id": "nb.hvis",
+      "word_named": true,
+      "language": "nb",
+      "name": "Hvis (if)",
+      "level": 37,
+      "note": "What happens if something else does",
+      "example": "Hvis du har tid, kan vi spise.",
+      "words": [
+        "hvis"
+      ],
+      "explanation": "**Hvis** is \"if\": **Hvis du har tid, kan vi spise**, \"If you have time, we can eat\".\n\nWhen the **hvis** part comes first, the verb of the next part comes right after it: **kan vi**, not vi kan. It is the whole \"if\" part that counts as the first thing.\n\nThe other way around, nothing moves: **Vi kan spise hvis du har tid**.\n\nFor \"if\" that means \"whether\", use **om**: **Jeg vet ikke om han kommer**, \"I don't know if he's coming\".",
+      "related": [
+        "nb.ville",
+        "nb.word_order",
+        "nb.da"
+      ]
+    },
+    {
+      "id": "nb.ville",
+      "word_named": true,
+      "language": "nb",
+      "name": "Ville (would)",
+      "level": 38,
+      "note": "What you would do",
+      "example": "Hvis jeg var deg, ville jeg vente.",
+      "words": [
+        "ville"
+      ],
+      "needs": [
+        "nb.hvis"
+      ],
+      "explanation": "**Ville** and a verb is \"would\": **Hvis jeg var deg, ville jeg vente**, \"If I were you, I would wait\".\n\nThe \"if\" part takes the past, as in English: **Hvis jeg hadde tid, ville jeg reise**, \"If I had time, I would travel\".\n\nTo say politely what you would like, use **skulle gjerne** or **vil gjerne**: **Jeg vil gjerne ha en kaffe**, \"I'd like a coffee\".\n\n**Ville** is also just the past of **vil**: **Jeg ville reise** can be \"I wanted to travel\".",
+      "related": [
+        "nb.hvis",
+        "nb.future"
+      ]
     },
     {
       "id": "ja.masu",
