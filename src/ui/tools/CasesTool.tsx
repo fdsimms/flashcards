@@ -166,7 +166,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
               returnKeyType="done"
               keyboardLanguage={LANGUAGES[language].speech}
               onSubmitEditing={() => check()}
-              error={step === 'done' && verdict !== undefined && verdict !== 'right' && !marked && !fixed}
+              tone={step !== 'done' || verdict === undefined ? undefined : marked || verdict === 'right' ? 'good' : fixed ? 'near' : 'bad'}
               warn={step === 'form' && !!retry.tried}
             />
             {step === 'done' && verdict ? (

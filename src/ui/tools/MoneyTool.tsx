@@ -205,7 +205,7 @@ function PriceField({ question, label, typed, onType, onSubmit, checked }: {
       locked={!!checked}
       onSubmitEditing={onSubmit}
       keyboardType="decimal-pad"
-      error={!!checked && !checked.right}
+      tone={!checked ? undefined : checked.right ? 'good' : 'bad'}
     />
   );
 }
