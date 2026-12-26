@@ -39,6 +39,14 @@ describe('tracking pitch', () => {
     expect(track.filter((x) => x !== null).length).toBeGreaterThan(20);
   });
 
+  it('hears nothing in a take where nothing was said, though the room hums at a pitch', () => {
+    const hum = tone(5, () => 120, 0.006);
+    expect(trackPitch(hum, RATE).every((x) => x === null)).toBe(true);
+    expect(pitchLine(trackPitch(hum, RATE))).toBeNull();
+    // A quiet voice is still one.
+    expect(pitchLine(trackPitch(tone(0.5, () => 200, 0.03), RATE))).not.toBeNull();
+  });
+
   /** `samples` with noise of up to `level` added: a voice less regular than a clean tone. The same noise every run. */
   const rough = (samples: Float32Array, level: number) => {
     let seed = 1;
