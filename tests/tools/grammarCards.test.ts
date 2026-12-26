@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
+import { FORMS_MAX_INTERVAL_DAYS } from '../../src/core/skillTag';
 import type { Language } from '../../src/reader/api';
 import { ALSO_FORM_LABELS, FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import { coursePointOrder } from '../../src/tools/courses';
 import { wordKind } from '../../src/tools/frameLesson';
 import {
-  coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, questionKey, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
+  coverable, drawRound, drillCapped, drillMaxDays, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, questionKey, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
 } from '../../src/tools/skills';
 import type { Note } from '../../src/core/types';
 import { withoutCourse } from '../support/withoutCourse';
@@ -190,6 +191,35 @@ describe('every language with patterns of its own', () => {
     expect(said('el', 'want-to', troo)).toEqual(['I want to eat.', 'Θέλω να φάω']);
     expect(frameView('el', { frame: 'want-to', filler: troo })?.roman).toBeUndefined();
     expect(said('pl', 'he-has', word('jeść', 'to eat', 'action', { 'past · on': { text: 'jadł' } }))).toEqual(['He has already eaten.', 'On już jadł']);
+  });
+});
+
+describe('the sentences missed on an earlier day', () => {
+  const step = GRAMMAR_STEPS.find((s) => s.id === 'grammar-ja.tai')!;
+  const round = (missed: string[], recent: string[] = [], later = false, words = VERBS) => drawRound(step, seeded(), 'ja', undefined, recent, [], words, later, missed).map(questionKey);
+
+  it('start the round, oldest miss first, however lately they were asked', () => {
+    const got = round(['want-to:4', 'want-to:2'], VERBS.map((v) => `want-to:${v.id}`));
+    expect(got.slice(0, 2)).toEqual(['want-to:4', 'want-to:2']);
+    expect(got).toHaveLength(GRAMMAR_QUESTIONS);
+    expect(new Set(got).size).toBe(got.length);
+    // More of them than a round asks: the rest wait for the next.
+    expect(round(['5', '4', '3', '2', '1'].map((id) => `want-to:${id}`))).toEqual(['5', '4', '3', '2'].map((id) => `want-to:${id}`));
+  });
+
+  it('pass over one that cannot be asked now: a word gone or said to be odd there, or a pattern that waits for the card to settle', () => {
+    expect(round(['want-to:9', 'want-to:3'])[0]).toBe('want-to:3');
+    const odd = VERBS.map((v) => (v.id === '3' ? { ...v, odd: ['want-to'] } : v));
+    expect(round(['want-to:3'], [], false, odd)).not.toContain('want-to:3');
+    expect(round(['wanted-to:3'])).not.toContain('wanted-to:3');
+    expect(round(['wanted-to:3'], [], true)[0]).toBe('wanted-to:3');
+  });
+
+  it("start a frame's round too, where it asks for a form of the word", () => {
+    const frame = FRAMES_STEPS.find((s) => s.id === 'frames-ja-could-you')!;
+    const keys = drawRound(frame, seeded(), 'ja', undefined, [], [], VERBS, false, ['could-you:5']).map(questionKey);
+    expect(keys[0]).toBe('could-you:5');
+    expect(new Set(keys).size).toBe(drillQuestions(frame));
   });
 });
 
@@ -542,14 +572,21 @@ describe("new grammar cards, for sizing the day", () => {
   });
 });
 
-describe('which drill cards keep the weekly cap', () => {
+describe('how long a drill card is put off', () => {
   const tags = (step: string, lang: string) => ['skill', `skill::drill::${step}`, `skill::lang::${lang}`];
-  it("lifts it for a grammar point's card and a frame of one sentence, which are one thing to know", () => {
-    expect(drillCapped(tags('grammar-ja.tai', 'ja'))).toBe(false);
-    expect(drillCapped(tags('frames-ja-go-to', 'ja'))).toBe(false);
-    expect(drillCapped(tags('frames-th-where-is', 'th'))).toBe(false);
+  it("has no limit for a grammar point that takes its words as written and a frame of one sentence, which are one thing to know", () => {
+    expect(drillMaxDays(tags('grammar-th.future', 'th'))).toBeUndefined();
+    expect(drillMaxDays(tags('grammar-nb.future', 'nb'))).toBeUndefined();
+    expect(drillMaxDays(tags('frames-ja-go-to', 'ja'))).toBeUndefined();
+    expect(drillMaxDays(tags('frames-th-where-is', 'th'))).toBeUndefined();
   });
-  it('keeps it for a drill that samples: a time, a date, a frame that conjugates its word, and a step this version does not know', () => {
+  it('is a month for a grammar point whose sentences change the word, which is not offered Stop practicing', () => {
+    for (const [step, lang] of [['grammar-nb.past', 'nb'], ['grammar-ja.tai', 'ja'], ['grammar-pl.accusative', 'pl']]) {
+      expect(drillMaxDays(tags(step, lang)), step).toBe(FORMS_MAX_INTERVAL_DAYS);
+      expect(drillCapped(tags(step, lang)), step).toBe(false);
+    }
+  });
+  it('is a week for a drill that samples: a time, a date, a frame that conjugates its word, and a step this version does not know', () => {
     expect(drillCapped(tags('time-hours', 'th'))).toBe(true);
     expect(drillCapped(tags('dates-day', 'pl'))).toBe(true);
     expect(drillCapped(tags('frames-ja-could-you', 'ja'))).toBe(true);

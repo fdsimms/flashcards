@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type DrillSeen, drawUnseen, forgetSeen, mergeSeen, missedList, parseSeen, recordSeen, SEEN_KEPT, seenList } from '../../src/tools/drillSeen';
+import { type DrillSeen, drawUnseen, forgetSeen, markSentence, mergeSeen, missedKeys, missedList, parseSeen, recordSeen, SEEN_KEPT, seenList, unmarkSentence } from '../../src/tools/drillSeen';
 import { drawQuestion, drawRound, drillStep, questionKey } from '../../src/tools/skills';
 
 const LIST = seenList('th', 'time-hours');
@@ -119,5 +119,36 @@ describe("a dates step's missed months", () => {
     expect(seen[list]).toEqual(['7']);
     expect(forgetSeen(seen, list, '9')).toBe(seen);
     expect(forgetSeen(seen, list, '7')).toEqual({});
+  });
+});
+
+describe("a grammar card's missed sentences", () => {
+  const list = missedList('nb', 'grammar-nb.past');
+  const [monday, tuesday] = ['2026-11-09', '2026-11-10'];
+  const keys = (seen: DrillSeen) => missedKeys(seen[list]);
+
+  it('are kept until they are had right on a later day, not when asked again the day they were missed', () => {
+    let seen = markSentence({}, list, 'i-did:hope', false, monday);
+    seen = markSentence(seen, list, 'i-did:go', false, monday);
+    expect(keys(seen)).toEqual(['i-did:hope', 'i-did:go']);
+    // Right minutes later, with the answer just seen.
+    expect(markSentence(seen, list, 'i-did:hope', true, monday)).toBe(seen);
+    seen = markSentence(seen, list, 'i-did:hope', true, tuesday);
+    expect(keys(seen)).toEqual(['i-did:go']);
+    // Missed again the next day: once on the list, and right later that day leaves it there.
+    seen = markSentence(seen, list, 'i-did:go', false, tuesday);
+    expect(keys(seen)).toEqual(['i-did:go']);
+    expect(keys(markSentence(seen, list, 'i-did:go', true, tuesday))).toEqual(['i-did:go']);
+  });
+
+  it('leave with a mark that was a mistake, whatever the day', () => {
+    const seen = markSentence({}, list, 'i-did:hope', false, monday);
+    expect(keys(unmarkSentence(seen, list, 'i-did:hope'))).toEqual([]);
+    expect(unmarkSentence(seen, list, 'i-did:go')).toBe(seen);
+  });
+
+  it('change nothing for a sentence had right that was never missed', () => {
+    expect(markSentence({}, list, 'i-did:hope', true, monday)).toEqual({});
+    expect(missedKeys(undefined)).toEqual([]);
   });
 });

@@ -114,8 +114,9 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
 interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 
 /**
- * One verb's table, filled in in any order. Return checks a field and goes to the next empty one. The verb stays put
- * above the table, which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
+ * One verb's table, filled in in any order. Return checks a field and goes to the next unchecked one; leaving a field
+ * any other way checks nothing, since a stray tap marked a half-typed form wrong. The verb stays put above the table,
+ * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
  */
 function FillTable({ loading = false, header, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
   const c = usePaper();
@@ -183,11 +184,10 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                       value={cell.text}
                       editable={!cell.verdict && !loading}
                       onChangeText={(text) => setCells((all) => ({ ...all, [label]: { ...all[label], text } }))}
-                      onBlur={() => check(label)}
                       onSubmitEditing={() => {
                         if (check(label)) return;
                         const from = labels.indexOf(label);
-                        const next = [...labels.slice(from + 1), ...labels.slice(0, from)].find((l) => !at(l).verdict && !at(l).text.trim());
+                        const next = [...labels.slice(from + 1), ...labels.slice(0, from)].find((l) => !at(l).verdict);
                         if (next) fields.current[next]?.focus();
                         else fields.current[label]?.blur();
                       }}

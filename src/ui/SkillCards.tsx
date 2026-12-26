@@ -254,7 +254,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
             {loadError ? <ErrorNote message={loadError} onRetry={() => { setLoadError(null); setLoads((n) => n + 1); }} /> : null}
             <Form loading={!ready} gap={SECTION_GAP}>
             {listed.map((sec, si) => (
-              <Section key={sec.title} title={sec.title} unread={!ready} footer={si === listed.length - 1 ? <Help>{"The bar shows how well you know each skill. A drill card comes back at least once a week. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
+              <Section key={sec.title} title={sec.title} unread={!ready} footer={si === listed.length - 1 ? <Help>{"The bar shows how well you know each skill. Drills like times and dates come back at least once a week. Grammar that changes a word's form comes back at least once a month. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
                 <View>
                   <Unread>{sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} changing={changing} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}</Unread>
                 </View>
