@@ -1,11 +1,12 @@
 import { nextStudyDayStart } from './day';
 import { isHeardDrill } from './skillTag';
-import type { Card, Note } from './types';
+import { frontIsOnlyHeard } from './template';
+import type { Card, Note, NoteType } from './types';
 
 /**
  * Quiet mode (Franki's own, never written to Anki): for studying where sound isn't possible, on a train
- * or in a waiting room with no headphones. While it's on, listening cards and the skill cards that are only
- * heard are left out of the queue, and Review plays nothing and offers no microphone.
+ * or in a waiting room with no headphones. While it's on, listening cards, other note types' cards whose front
+ * is only a sound and the skill cards that are only heard are left out of the queue, and Review plays nothing and offers no microphone.
  *
  * It only changes what's offered, never a schedule, and nothing is rated: a set-aside card stays due and
  * is offered again when the mode ends. It's the phone's own, like Vacation mode, so Anki on a computer
@@ -84,16 +85,35 @@ export function needsSound(toolId: string): boolean {
   return SOUND_ONLY_TOOLS.includes(toolId);
 }
 
-/** Whether `card` is set aside while Quiet mode is `active`: a listening card, or a skill card whose questions are only heard (its `note` says so). */
-export function quietHolds(card: Pick<Card, 'kind'>, note: Pick<Note, 'tags'> | undefined, active: boolean): boolean {
-  return active && (isListeningCard(card) || (!!note && isHeardDrill(note)));
+/** The note a card's sound is judged by. */
+type HeardNote = Pick<Note, 'tags' | 'fields' | 'model'>;
+
+/** Whether the card is another note type's, with a front that is only heard (`frontIsOnlyHeard`). */
+function isHeardTemplateCard(card: Pick<Card, 'kind'>, note: HeardNote, noteTypes: ReadonlyMap<string, NoteType>): boolean {
+  if (!card.kind.startsWith('t')) return false;
+  const noteType = noteTypes.get(note.model);
+  if (!noteType) return false;
+  // As `renderTemplateCard` picks it: a cloze note type has one template.
+  const ord = noteType.kind === 'cloze' ? 0 : Number(card.kind.slice(1));
+  const template = noteType.templates.find((t) => t.ord === ord) ?? noteType.templates[0];
+  return !!template && frontIsOnlyHeard(template.front, note.fields);
+}
+
+/** Whether `card` can't be answered without sound: a listening card, a card whose front is only a sound, or a skill card whose questions are only heard (its `note` says so). */
+export function needsEars(card: Pick<Card, 'kind'>, note: HeardNote | undefined, noteTypes: ReadonlyMap<string, NoteType>): boolean {
+  return isListeningCard(card) || (!!note && (isHeardDrill(note) || isHeardTemplateCard(card, note, noteTypes)));
+}
+
+/** Whether `card` is set aside while Quiet mode is `active` (`needsEars`). */
+export function quietHolds(card: Pick<Card, 'kind'>, note: HeardNote | undefined, noteTypes: ReadonlyMap<string, NoteType>, active: boolean): boolean {
+  return active && needsEars(card, note, noteTypes);
 }
 
 /** The ids `queueInput`'s `held` takes for Quiet mode: every card it sets aside while it's on (`quietHolds`). */
-export function quietHeldIds(cards: readonly Card[] | undefined, notes: ReadonlyMap<string, Pick<Note, 'tags'>>, active: boolean): Set<string> {
+export function quietHeldIds(cards: readonly Card[] | undefined, notes: ReadonlyMap<string, HeardNote>, noteTypes: ReadonlyMap<string, NoteType>, active: boolean): Set<string> {
   const ids = new Set<string>();
   if (!active || !cards) return ids;
-  for (const c of cards) if (quietHolds(c, notes.get(c.noteId), active)) ids.add(c.id);
+  for (const c of cards) if (quietHolds(c, notes.get(c.noteId), noteTypes, active)) ids.add(c.id);
   return ids;
 }
 

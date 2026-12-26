@@ -342,6 +342,38 @@ export function templateFieldNames(template: string): string[] | undefined {
   return [...out];
 }
 
+const VIDEO_REF = /\[sound:[^\]]*\.(mp4|m4v|mov|webm|mkv|avi|ogv)\]/i;
+
+/**
+ * Whether a front can only be answered by ear: every field it fills in is a sound (or is read out by
+ * {{tts}}) and none is something to see. The template's own words don't count, since they're the
+ * instruction ("What is the meaning of this morse code?"). Quiet mode sets such a card aside.
+ */
+export function frontIsOnlyHeard(front: string, fields: Readonly<Record<string, string>>): boolean {
+  const spoken = new Set([...front.matchAll(/\{\{\s*tts[\s-][^}]*:\s*([^:}]+?)\s*\}\}/g)].map((m) => m[1]));
+  if (!spoken.size && !Object.values(fields).some((v) => v.includes('[sound:'))) return false;
+  const parsed = parseTemplate(front);
+  if (!parsed) return false;
+  const nonempty = new Set(Object.keys(fields).filter((f) => !fieldIsEmpty(fields[f]!)));
+  let heard = false;
+  let seen = false;
+  const walk = (nodes: ParsedNode[]) => {
+    for (const n of nodes) {
+      if (n.kind === 'conditional' || n.kind === 'negated') {
+        if ((n.kind === 'conditional') === nonempty.has(n.key)) walk(n.children);
+      } else if (n.kind === 'replacement' && nonempty.has(n.key)) {
+        const value = fields[n.key]!;
+        const words = value.replace(/\[sound:[^\]]*\]/g, '').replace(/<(?!img|svg)[^>]*>|&nbsp;/gi, '').trim();
+        if (spoken.has(n.key)) heard = true;
+        else if (words || VIDEO_REF.test(value)) seen = true;
+        else if (value.includes('[sound:')) heard = true;
+      }
+    }
+  };
+  walk(parsed);
+  return heard && !seen;
+}
+
 /** Whether a template's front would fill in at least one of `nonempty` (rslib `renders_with_fields`); false when it can't be parsed. */
 export function rendersWithFields(template: string, nonempty: Set<string>): boolean {
   const parsed = parseTemplate(template);

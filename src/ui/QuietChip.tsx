@@ -4,7 +4,7 @@ import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, radius, space, type, useTheme } from './theme';
 
 /**
- * A listening card's "Can't listen now": starts Quiet mode (src/core/quietMode.ts) for the default
+ * "Can't listen now", on any card that can't be answered without sound (`needsEars`): starts Quiet mode (src/core/quietMode.ts) for the default
  * length, and a long press offers the other lengths. Sits where the card's other ways to answer are.
  */
 export function QuietChip({ onStart, onChoose }: { onStart: () => void; onChoose: () => void }) {
