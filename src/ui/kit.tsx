@@ -1197,6 +1197,11 @@ export function MessageList({ lines }: { lines: string[] }) {
   );
 }
 
+/** A checked answer's box: filled with the verdict's color, with what reads on it. */
+export function toneLook(c: Colors, tone: 'good' | 'near' | 'bad') {
+  return { backgroundColor: { good: c.good, near: c.hard, bad: c.again }[tone], color: tone === 'near' ? c.onHard : c.onRating };
+}
+
 /**
  * A labelled text field, for a form on a Card. The label is also what VoiceOver reads for it. The
  * field outlines in the accent while it's being typed in. `ref` reaches the TextInput (React 19
@@ -1223,7 +1228,7 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
   const box: TextStyle = row
     ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: space.s, minHeight: MIN_TAP - space.m }
     : {
-      backgroundColor: tone ? { good: c.good, near: c.hard, bad: c.again }[tone] : light ? c.surface : c.fill, ...smooth,
+      backgroundColor: tone ? toneLook(c, tone).backgroundColor : light ? c.surface : c.fill, ...smooth,
       borderColor: error ? c.danger : focused && !tone ? c.accent : light && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
       paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing || onTable ? MIN_TAP + space.s : MIN_TAP,
       ...(trailing ? { paddingRight: MIN_TAP + space.s + space.xs } : null),
@@ -1243,7 +1248,7 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
       onFocus={(e) => { setFocused(true); onFocus?.(e); }}
       onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       style={{
-        ...type.body, color: tone === 'near' ? c.onHard : tone ? c.onRating : c.text, ...box,
+        ...type.body, color: tone ? toneLook(c, tone).color : c.text, ...box,
         ...(code ? { fontFamily: 'Menlo', fontSize: type.callout.fontSize } : null),
       }}
     />

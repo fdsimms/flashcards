@@ -15,7 +15,7 @@ import { checkCell, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableS
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
-import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput } from './kit';
+import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
 import { SheetScroll, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
@@ -152,8 +152,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
               <Text style={{ ...type.subhead, color: c.textSecondary, width: PERSON_WIDTH, paddingTop: space.m }}>{row.person}</Text>
               {row.labels.map((label, column) => {
                 const cell = at(label);
-                const wrong = cell.verdict === 'wrong';
-                const color = !cell.verdict ? c.controlEdge : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
+                const look = cell.verdict ? toneLook(c, TONES[cell.verdict]) : { backgroundColor: c.surface, color: c.text };
                 return (
                   <View key={label} style={{ flex: 1, gap: space.xs }}>
                     <TextInput
@@ -176,9 +175,9 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                       spellCheck={false}
                       returnKeyType="next"
                       submitBehavior="submit"
-                      style={{ ...type.body, color: c.text, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: color, backgroundColor: c.surface }}
+                      style={{ ...type.body, ...look, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: cell.verdict ? 'transparent' : c.controlEdge }}
                     />
-                    {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color }}>{verb.cells[label][0]}</Text> : null}
+                    {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{verb.cells[label][0]}</Text> : null}
                   </View>
                 );
               })}

@@ -202,7 +202,7 @@ export function TypeField({ quiz, language, onNext }: { quiz: DateQuiz; language
         autoCorrect={false}
         spellCheck={false}
         returnKeyType="done"
-        error={!!checked && checked.verdict !== 'exact'}
+        tone={!checked ? undefined : quiz.marked || checked.verdict === 'exact' ? 'good' : checked.verdict === 'close' ? 'near' : 'bad'}
       />
       {checked ? null : (
         <Text style={{ ...type.footnote, color: c.textSecondary, paddingHorizontal: space.xs }}>

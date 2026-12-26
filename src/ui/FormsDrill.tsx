@@ -274,7 +274,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
             keyboardLanguage={prompt.say?.lang}
             onSubmitEditing={() => { if (current) next(); else if (typed.trim()) answer(typed); }}
             submitBehavior="submit"
-            error={!!current && !isRight(current)}
+            tone={!current ? undefined : isRight(current) ? 'good' : current.verdict === 'almost' ? 'near' : 'bad'}
           />
         </>
       )}

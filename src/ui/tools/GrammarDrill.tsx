@@ -235,7 +235,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       keyboardLanguage={promptSpeech(prompt)}
       onSubmitEditing={() => { if (current) next(); else if (typed.trim()) answer(typed, false); }}
       submitBehavior="submit"
-      error={!!current && !current.right}
+      tone={!current ? undefined : current.right ? 'good' : 'bad'}
     />
   );
   const footer = (
