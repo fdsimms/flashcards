@@ -128,7 +128,6 @@ function CorrectedText({ corrected, said, speech }: { corrected: string; said: s
 
 /** Under the card: Say it and Type it, over a way to see an example instead. Listening, checking and the typing box each take their place. */
 export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk }) {
-  const c = useTheme();
   const [text, setText] = useState('');
   const input = useRef<TextInputInstance>(null);
   const language = skill.drill?.language;

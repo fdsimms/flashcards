@@ -1892,6 +1892,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   ) : revealed ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {/* Again and Good are the buttons; Hard and Easy, and Again's reasons, are behind More, so Good is the one to reach for. */}
+      {/* More answers sits left of Again by the owner's choice (22 December 2026). */}
       {moreOptions.length ? <MoreAnswersButton suggested={suggestedInMore} quieter={!!suggestedRating && !suggestedInMore} onPress={openMore} /> : null}
       {buttons.filter((b) => b.r === 1 || b.r === 3).map((b) => (
         <AnswerButton
@@ -1915,6 +1916,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
+      {/* Goes away once answered, unlike a drill's box: a word card needs a rating after every answer (the owner's choice, 23 December 2026). */}
       {page?.typeAnswer || (typing && typeItWord) ? (
         <TextInput
           key={current.id}

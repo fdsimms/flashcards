@@ -18,5 +18,5 @@ npm install --no-audit --no-fund
 
 # Warm tsc's incremental cache and vitest's transform. Neither may fail the hook: a red tree is
 # the session's problem to look at, not a reason to have no dependencies installed.
-npx tsc --noEmit >/dev/null 2>&1 || true
+npm run typecheck >/dev/null 2>&1 || true
 npx vitest run >/dev/null 2>&1 || true

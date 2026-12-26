@@ -36,7 +36,10 @@ export function MissedRow({ answer, speech, under, play }: { answer: string; /**
   );
 }
 
-/** The card's face when it comes up again with nothing left to ask that day. */
+/**
+ * The card's face when it comes up again with nothing left to ask that day.
+ * No rating is outlined: nothing was asked, so nothing suggests one (the owner's choice, 23 December 2026).
+ */
 export function NothingLeftToAsk({ chip }: { chip: React.ReactNode }) {
   const c = useTheme();
   return (

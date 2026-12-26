@@ -3,6 +3,7 @@ import { ARMS, run } from './arms';
 import { readyBy } from './course';
 import { BEGINNER } from './learner';
 import { report } from './report';
+import { sentencesFor } from './sentences';
 import { PRACTICE } from './study';
 import { wordList } from './wordList';
 import type { Language } from '../src/reader/api';
@@ -18,13 +19,20 @@ if (args[0] === 'course') {
   for (const language of Object.keys(COURSES) as Language[]) for (const r of readyBy(language, wordList(language, []))) if (r.ready !== r.unit && (r.ready === undefined || r.ready > r.unit)) console.log(`${LANGUAGES[language].name} Unit ${r.unit + 1} ${r.what} ${r.id}: ${r.have} of 5 words by its own unit, enough by ${r.ready === undefined ? 'no unit' : `unit ${r.ready + 1}`}`);
   process.exit(0);
 }
+if (args[0] === 'sentences') {
+  const { ok, lines } = sentencesFor(args.slice(1));
+  console.log(lines.join('\n'));
+  // Everything is out before the exit, which on a Mac would cut short what goes to a pipe.
+  await new Promise((written) => process.stdout.write('', written));
+  process.exit(ok ? 0 : 1);
+}
 if (args[0] === 'report') {
   console.log(report(out));
   process.exit(0);
 }
 const arm = ARMS.find((a) => a.id === args[0]);
 if (!arm) {
-  console.log(`Which arm? One of (or course, for whether each unit's words are enough to start its grammar, or report, for a table of the results so far):\n${ARMS.map((a) => `  ${a.id.padEnd(21)}${a.about}`).join('\n')}`);
+  console.log(`Which arm? One of (or course, for whether each unit's words are enough to start its grammar, sentences, for every sentence a course asks, or report, for a table of the results so far):\n${ARMS.map((a) => `  ${a.id.padEnd(21)}${a.about}`).join('\n')}`);
   process.exit(1);
 }
 const common = readFileSync(`server/reader/src/franki_reader/data/${arm.language}_common.txt`, 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));

@@ -16,6 +16,10 @@ from pathlib import Path
 
 import pytest
 
+# The suite runs in UTC+14, as CI does, so a UTC/local mix-up fails here first. Set before anki is imported.
+os.environ.setdefault("TZ", "Pacific/Kiritimati")
+time.tzset()
+
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from franki_mcp.collection import CollectionManager, SyncSettings
 from franki_mcp.server import build_server

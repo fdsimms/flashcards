@@ -144,7 +144,10 @@ const OCLOCK: Partial<Record<Language, string>> = { th: 'โมง', de: 'Uhr' }
 /** Each language's "half" is not the same part of speech: wpół is an adverb, половина and ครึ่ง are nouns, the rest agree with what they modify. */
 const HALF_POS: Partial<Record<Language, string>> = { th: 'noun', es: 'adjective', fr: 'adjective', de: 'adjective', el: 'adjective', ja: 'noun', nb: 'adjective', pl: 'adverb', ru: 'noun' };
 const QUARTER: Partial<Record<Language, string>> = { es: 'cuarto', fr: 'quart', de: 'Viertel', el: 'τέταρτο', nb: 'kvart', pl: 'kwadrans', ru: 'четверть' };
-/** The currency each language's Counting money drills are in (`CURRENCY_OF`), by the name it's said with. */
+/**
+ * The currency each language's Counting money drills are in (`CURRENCY_OF`), by the name it's said with, and its meaning.
+ * Never by its own name in the same letters, which shows the answer on the reverse card. Euro stays (the owner's choice, 26 December 2026).
+ */
 const CURRENCY: Partial<Record<Language, [string, string]>> = {
   th: ['บาท', 'Thai baht'], es: ['peso', 'currency of Mexico'], fr: ['euro', 'euro'], de: ['Euro', 'euro'], el: ['ευρώ', 'euro'],
   ja: ['円', 'yen'], nb: ['krone', 'currency of Norway'], pl: ['złoty', 'currency of Poland'], ru: ['рубль', 'Russian ruble'],

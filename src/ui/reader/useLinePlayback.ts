@@ -327,7 +327,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
   }, [status.error]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts to a load error only
 
   return {
-    player, status, sounding, loading, current, shaded, rate, slowOffered, repeat, played, loopText, breaking: breakTo !== null, silentLine, self, spoken,
+    status, sounding, loading, current, shaded, rate, slowOffered, repeat, played, loopText, breaking: breakTo !== null, silentLine, self, spoken,
     playLine, skip, pause, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset,
   };
 }

@@ -1,7 +1,7 @@
 import { TENSE_LADDERS } from '../src/tools/tenseCards';
 import { COURSES } from '../src/tools/courses';
 import { CASE_LANGUAGES } from '../src/tools/cases';
-import { FRAME_PATTERNS, linesFor } from '../src/tools/frames';
+import { ENGLISH_TAG_PREFIX, firstSense, FRAME_PATTERNS, linesFor, verbInSentence } from '../src/tools/frames';
 import type { Language } from '../src/reader/api';
 import { LANGUAGES } from '../src/reader/languages';
 import { hash, seeded, type WordTraits } from './learner';
@@ -60,14 +60,19 @@ function formLabels(language: Language): { verb: string[]; noun: string[]; adjec
 
 const POS: Record<WordFacts['kind'], string> = { noun: 'noun', verb: 'verb', adjective: 'adjective', other: 'adverb' };
 
+/** The English a verb's note gives for a sentence, from the course's meaning of it: "open it" for "to open; to turn on", and "tell a story" for "to tell (a story)". */
+const englishPhrase = (meaning: string, withIt: boolean): string => {
+  const phrase = verbInSentence(firstSense(meaning), withIt);
+  return withIt ? phrase : phrase.replace(/[()]/g, '');
+};
+
 function word(language: Language, labels: ReturnType<typeof formLabels>, entry: string, meaning: string, facts: WordFacts): SimWord {
   const tags = [
     `cat::${facts.category ?? 'none'}`,
     ...(facts.english ? [`en::${facts.english}`] : []),
     ...(facts.aspect ? [facts.aspect] : []),
     ...(facts.transitive ? ['trans'] : []),
-    ...(facts.withIt ? ['eng::do_it'] : []),
-    ...(facts.said ? ['eng::do_a_thing'] : []),
+    ...(facts.withIt || facts.said ? [`${ENGLISH_TAG_PREFIX}${englishPhrase(meaning, !!facts.withIt).replace(/ /g, '_')}`] : []),
   ];
   // A noun with only a plural (брюки) has no gender in its note and no singular in its forms.
   const onlyPlural = facts.kind === 'noun' && !facts.gender && language !== 'th' && language !== 'ja';
