@@ -52,11 +52,13 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   };
 
   const title = 'Practice the forms';
+  // Kept here rather than in a table, so the next verb's table isn't held back a frame while it's measured again.
+  const header = useHeaderInset();
   // The tense says which people the table has rows for, so only the verb is still missing.
   const shape = tableShape(language, tense);
   if (table === undefined && shape && !error) {
     const verb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {} };
-    return <FillTable key="loading" loading title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
+    return <FillTable key="loading" loading header={header} title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
   }
   if (!table) {
     return (
@@ -74,7 +76,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const progress = step < verbs ? (step + 1) / (verbs * 3) : step === verbs ? 2 / 3 : 1;
   const bar = <ProgressBar value={progress} />;
   if (step < verbs) {
-    return <FillTable key={step} title={title} bar={bar} language={language} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
+    return <FillTable key={step} header={header} title={title} bar={bar} language={language} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
   }
   if (step === verbs) return <Mixed title={title} bar={bar} language={language} prompts={prompts} error={error} onFinish={finish} />;
   return (
@@ -94,8 +96,11 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
 
 interface Cell { text: string; verdict?: Verdict }
 
-/** One verb's table, filled in in any order. Return checks a field and goes to the next empty one. */
-function FillTable({ loading = false, title, bar, language, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
+/**
+ * One verb's table, filled in in any order. Return checks a field and goes to the next empty one. The verb stays put
+ * above the table, which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
+ */
+function FillTable({ loading = false, header, title, bar, language, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
   const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
   const [cells, setCells] = useState<Record<string, Cell>>({});
@@ -118,61 +123,58 @@ function FillTable({ loading = false, title, bar, language, table, verb, last, o
       largeTitle={false}
       {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(); } : checkAll} disabled={!checked && !labels.some((l) => at(l).text.trim())} />)}
     >
-      <SheetScroll
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        gap={space.s}
-        top={(
-          <View style={{ gap: space.s }}>
-            {bar}
-            <Form loading={loading} gap={space.s}>
-              <Unread>
-                <PageTitle>{verb.entry}</PageTitle>
-                {verb.meaning ? <Help>{verb.meaning}</Help> : null}
-              </Unread>
-            </Form>
-          </View>
-        )}
-      >
-        <ColumnHeads columns={table.shape.columns} />
-        {table.shape.rows.map((row) => (
-          <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
-            <Text style={{ ...type.subhead, color: c.textSecondary, width: PERSON_WIDTH, paddingTop: space.m }}>{row.person}</Text>
-            {row.labels.map((label, column) => {
-              const cell = at(label);
-              const wrong = cell.verdict === 'wrong';
-              const color = !cell.verdict ? c.controlEdge : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
-              return (
-                <View key={label} style={{ flex: 1, gap: space.xs }}>
-                  <TextInput
-                    ref={(field) => { fields.current[label] = field; }}
-                    accessibilityLabel={`${row.person}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
-                    value={cell.text}
-                    editable={!cell.verdict && !loading}
-                    onChangeText={(text) => setCells((all) => ({ ...all, [label]: { text } }))}
-                    onBlur={() => check(label)}
-                    onSubmitEditing={() => {
-                      check(label);
-                      const from = labels.indexOf(label);
-                      const next = [...labels.slice(from + 1), ...labels.slice(0, from)].find((l) => !at(l).verdict && !at(l).text.trim());
-                      if (next) fields.current[next]?.focus();
-                      else fields.current[label]?.blur();
-                    }}
-                    keyboardLanguage={LANGUAGES[language].speech}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    spellCheck={false}
-                    returnKeyType="next"
-                    submitBehavior="submit"
-                    style={{ ...type.body, color: c.text, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: color, backgroundColor: c.surface }}
-                  />
-                  {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color }}>{verb.cells[label][0]}</Text> : null}
-                </View>
-              );
-            })}
-          </View>
-        ))}
-      </SheetScroll>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+        <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
+          {bar}
+          <Form loading={loading} gap={space.s}>
+            <Unread>
+              <PageTitle>{verb.entry}</PageTitle>
+              {verb.meaning ? <Help>{verb.meaning}</Help> : null}
+            </Unread>
+          </Form>
+        </View>
+        {/* Already below the header, so iOS mustn't inset it for the header again. */}
+        <SheetScroll contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
+          <ColumnHeads columns={table.shape.columns} />
+          {table.shape.rows.map((row) => (
+            <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
+              <Text style={{ ...type.subhead, color: c.textSecondary, width: PERSON_WIDTH, paddingTop: space.m }}>{row.person}</Text>
+              {row.labels.map((label, column) => {
+                const cell = at(label);
+                const wrong = cell.verdict === 'wrong';
+                const color = !cell.verdict ? c.controlEdge : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
+                return (
+                  <View key={label} style={{ flex: 1, gap: space.xs }}>
+                    <TextInput
+                      ref={(field) => { fields.current[label] = field; }}
+                      accessibilityLabel={`${row.person}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
+                      value={cell.text}
+                      editable={!cell.verdict && !loading}
+                      onChangeText={(text) => setCells((all) => ({ ...all, [label]: { text } }))}
+                      onBlur={() => check(label)}
+                      onSubmitEditing={() => {
+                        check(label);
+                        const from = labels.indexOf(label);
+                        const next = [...labels.slice(from + 1), ...labels.slice(0, from)].find((l) => !at(l).verdict && !at(l).text.trim());
+                        if (next) fields.current[next]?.focus();
+                        else fields.current[label]?.blur();
+                      }}
+                      keyboardLanguage={LANGUAGES[language].speech}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      spellCheck={false}
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                      style={{ ...type.body, color: c.text, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: color, backgroundColor: c.surface }}
+                    />
+                    {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color }}>{verb.cells[label][0]}</Text> : null}
+                  </View>
+                );
+              })}
+            </View>
+          ))}
+        </SheetScroll>
+      </View>
     </Screen>
   );
 }
