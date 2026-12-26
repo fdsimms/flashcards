@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
-import { cellAsk, conjugationTable, mixedPrompts, stemLength, tableLead, tableShape, tableTense, tableTitle, tableVerb } from '../../src/tools/conjugationTables';
+import { afterMixed, cellAsk, cellKey, conjugationTable, mixedPrompts, stemLength, tableLead, tableShape, tableTense, tableTitle, tableVerb } from '../../src/tools/conjugationTables';
 import { checkTense } from '../../src/tools/tenseCards';
 import { DRILL_STEPS } from '../../src/tools/skills';
 
@@ -39,9 +39,24 @@ describe('conjugation tables', () => {
     ];
     const table = conjugationTable(notes, notes.map((n) => card(n.id, n.id === '2' ? 0 : 2)), 'Polski', 'pl', 'past')!;
     expect([table.example, ...table.fill].map((v) => v.entry)).toEqual(['czytać', 'pytać']);
-    const prompts = mixedPrompts('pl', 'past', table, () => 0.5);
+    const prompts = mixedPrompts('pl', 'past', table, new Set(), () => 0.5);
     expect(prompts).toHaveLength(6);
     expect(prompts.every(({ verb, asked }) => verb.entry !== 'czytać' && asked.otherForms.length > 0 && !asked.otherForms.some((o) => o.text === asked.answers[0]))).toBe(true);
+
+    // Every cell missed in the table is asked, even past the usual number.
+    const verb = table.fill[0];
+    const missed = table.shape.rows.flatMap((r) => r.labels).map((label) => cellKey(verb, label));
+    expect(mixedPrompts('pl', 'past', table, new Set(missed), () => 0.5, 2)).toHaveLength(missed.length);
+    const one = cellAsk('pl', 'past', verb, table.shape.rows[0].labels[0]).answers[0];
+    for (const random of [() => 0, () => 0.5, () => 0.99]) {
+      expect(mixedPrompts('pl', 'past', table, new Set([missed[0]]), random, 1).map((p) => p.asked.answers[0])).toEqual([one]);
+    }
+  });
+
+  it('brings a form not typed right back after the others', () => {
+    expect(afterMixed(['a', 'b'], false)).toEqual(['b', 'a']);
+    expect(afterMixed(['a', 'b'], true)).toEqual(['b']);
+    expect(afterMixed(['a'], false)).toEqual(['a']);
   });
 
   it('prints θα before each blank, and takes the verb with it or without', () => {
