@@ -44,7 +44,7 @@ export function noteDrillMonth(language: string, stepId: string, month: number, 
   save();
 }
 
-/** The sentences a grammar card or a frame missed lately and hasn't had right on a later day, by question key, oldest miss first. */
+/** The sentences a grammar, frame or Which word fits card missed lately and hasn't had right on a later day, by question key, oldest miss first. */
 export const drillMissedSentences = (language: string, stepId: string): string[] => missedKeys(seen[missedList(language, stepId)]);
 
 /** A sentence was marked on the study day `day` (`markSentence`), or its mark was taken back (`right` undefined). */

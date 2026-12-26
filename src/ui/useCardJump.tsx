@@ -3,6 +3,7 @@ import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type 
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { cardScrolls, clampScroll, heldAfter, litPart, WORD_PART, type CardPart, type HeldPart } from '../core/cardParts';
 import { Chip } from './kit';
+import { PINNED_HEIGHT, belowPinned, wordGone } from '../core/pinnedWord';
 import { Reveal, useReduceMotion } from './motion';
 import { MIN_TAP, radius, space, useTheme } from './theme';
 import type { useAnswerScroll } from './useAnswerScroll';
@@ -16,7 +17,7 @@ const HOLD = 350;
 /** How wide the fade at the end of the pills is. */
 const FADE = space.l;
 
-type Shown = { lit: string | undefined; scrolls: boolean };
+type Shown = { lit: string | undefined; scrolls: boolean; /** The card's word is out of view (PinnedWord.tsx). */ gone: boolean };
 
 /**
  * Where a card's parts are and which one is on screen. It's kept out of React state on purpose: the lit pill follows the
@@ -27,7 +28,13 @@ export class CardJump {
   private tops = new Map<string, number>();
   private place = { y: 0, view: 0, content: 0 };
   private held: HeldPart | undefined;
-  private shown: Shown = { lit: undefined, scrolls: false };
+  private shown: Shown = { lit: undefined, scrolls: false, gone: false };
+  /** A native card's word and how far down the card's content it ends. */
+  private word: { view: ViewInstance; bottom?: number } | undefined;
+  /** What a template card's page says of its own word. */
+  private pageGone = false;
+  /** How tall the pinned bar was last drawn. */
+  barHeight = PINNED_HEIGHT;
   private listeners = new Set<() => void>();
 
   constructor(private scroll: RefObject<ScrollViewInstance | null>) {}
@@ -36,13 +43,13 @@ export class CardJump {
   current = () => this.shown;
 
   private show(next: Shown) {
-    if (next.lit === this.shown.lit && next.scrolls === this.shown.scrolls) return;
+    if (next.lit === this.shown.lit && next.scrolls === this.shown.scrolls && next.gone === this.shown.gone) return;
     this.shown = next;
     this.listeners.forEach((l) => l());
   }
 
   private update() {
-    this.show({ lit: this.held?.key ?? litPart([...this.tops].map(([key, top]) => ({ key, top })), this.place), scrolls: cardScrolls(this.place) });
+    this.show({ lit: this.held?.key ?? litPart([...this.tops].map(([key, top]) => ({ key, top })), this.place), scrolls: cardScrolls(this.place), gone: this.pageGone || wordGone(this.word?.bottom, this.place.y) });
   }
 
   /**
@@ -52,6 +59,12 @@ export class CardJump {
   measure = () => {
     const content = this.scroll.current?.getInnerViewRef();
     if (!content) return;
+    const word = this.word;
+    word?.view.measureLayout(content, (_x, y, _w, height) => {
+      if (this.word !== word) return;
+      word.bottom = y + height;
+      this.update();
+    });
     this.views.forEach(({ view }, key) => view.measureLayout(content, (_x, y) => {
       if (this.views.get(key)?.view !== view) return;
       this.tops.set(key, y);
@@ -64,8 +77,17 @@ export class CardJump {
     return () => { this.views.delete(key); this.tops.delete(key); };
   }
 
+  /** The card's word, until the returned function takes it away. */
+  markWord(view: ViewInstance) {
+    const word = { view };
+    this.word = word;
+    return () => { if (this.word === word) { this.word = undefined; this.update(); } };
+  }
+
+  paged = (gone: boolean) => { this.pageGone = gone; this.update(); };
+
   /** A new card, or the question again: at the top, with nothing chosen. */
-  reset() { this.held = undefined; this.place.y = 0; this.update(); }
+  reset() { this.held = undefined; this.place.y = 0; this.pageGone = false; this.update(); }
   /** A drag takes over from a scroll still on its way. */
   dragged = () => { this.held = undefined; };
   scrolled = (y: number) => { this.place.y = y; this.held = heldAfter(this.held, y); this.update(); };
@@ -76,7 +98,7 @@ export class CardJump {
     const top = this.tops.get(key);
     if (top === undefined) return;
     // The word goes to the very top, with the question over it.
-    const target = key === WORD_PART ? 0 : clampScroll(top - ABOVE, this.place.view, this.place.content);
+    const target = key === WORD_PART ? 0 : clampScroll(belowPinned(top - ABOVE, this.word?.bottom, this.barHeight), this.place.view, this.place.content);
     this.held = heldAfter({ key, target, arrived: false }, this.place.y);
     this.update();
     this.scroll.current?.scrollTo({ y: target, animated });
@@ -122,6 +144,13 @@ export function JumpTarget({ jump, part, children }: { jump?: CardJump; part: st
       {jump ? tint : null}
     </View>
   );
+}
+
+/** Around the card's word, so the pinned bar knows when it has gone. A plain view without `jump`. */
+export function WordTarget({ jump, children }: { jump?: CardJump; children: React.ReactNode }) {
+  const ref = useRef<ViewInstance>(null);
+  useLayoutEffect(() => (jump && ref.current ? jump.markWord(ref.current) : undefined), [jump]);
+  return <View ref={ref} onLayout={jump?.measure}>{children}</View>;
 }
 
 type PillsProps = {

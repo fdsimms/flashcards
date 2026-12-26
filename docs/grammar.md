@@ -539,10 +539,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      eight sentences, sent it 79 days out. A month and not the drills' week, since a language has up to 30 of these points.
      Over six simulated months of Polish it took under half a minute more a day.
    - **A missed sentence starts the next day's round** (`missedSentences`, `markSentence`; 26 December 2026, the owner), a
-     frame's that changes its word's form too, as a tense card asks the forms missed and a dates drill the months. FSRS
+     frame's that changes its word's form and a Which word fits card's too (the learner's own aspect examples included,
+     `aspectRound`), as a tense card asks the forms missed and a dates drill the months. FSRS
      brought the card back sooner for håpet and it then asked four other verbs, since a round leaves out what was asked lately.
-     It stays first until it's had right on a later day: right again the day it was missed is the answer just seen. One whose
-     word can't be asked now keeps its place.
+     It stays first until it's had right on a later day: right again the day it was missed is the answer just seen. One that
+     can't be asked now keeps its place.
    - **A frame a point asks has no card of its own.** None is written for it, and one written
      before is set aside once the point's card is running (`coverable`, tagged `skill::covered`).
    - **A card's sentences are kept as drill answers too** (`cardAnswers`, kind `card`, once a study
