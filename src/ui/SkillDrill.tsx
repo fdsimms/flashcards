@@ -509,13 +509,17 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   );
 }
 
-/** The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts). */
-function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
+/**
+ * The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts).
+ * `asking`: an answer is still to be given. A grammar point's name is often the very word being asked for
+ * ("กำลัง"), so its chip says only Grammar until the answer is shown.
+ */
+function DrillChip({ drill, label, asking }: { drill: Drill; label?: string; asking?: boolean }) {
   const c = useTheme();
   return label
     ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : drill.step.group === 'grammar'
-    ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+    ? <Tag text={asking ? GROUP_TITLES.grammar : drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
     : isTalkStep(drill.step)
     ? (
       <>
@@ -586,7 +590,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
-        <DrillChip drill={drill} label={cue?.label} />
+        <DrillChip drill={drill} label={cue?.label} asking={!skill.shown && !skill.done} />
         {frame?.aspect && !(revealed && skill.done && !skill.single) ? <AspectChip aspect={frame.aspect} /> : null}
       </View>
       {revealed && skill.done && !skill.single ? (
