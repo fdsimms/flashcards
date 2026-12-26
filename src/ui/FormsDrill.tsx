@@ -11,17 +11,19 @@ import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { formLead, formNote, taughtName } from '../tools/formAsk';
 import { formBand } from '../tools/formBand';
+import { chosenForms, formSets, type FormSets } from '../tools/formSets';
 import { pageOpens } from '../tools/grammarBook/book';
 import { formLabel, formPills } from '../tools/personLabels';
 import { checkTense, compareTense, tenseGiven, tenseNudge, type Asked } from '../tools/tenseCards';
+import { ownKey } from '../tools/verbTeaching';
 import { ghostWords, nothing } from '../core/ghost';
 import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
-import { EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
+import { Button, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
 import { AnswerCompare } from './AnswerCompare';
 import { AnswerReading } from './AnswerReading';
 import { FormBand } from './FormBand';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, usePaper, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
@@ -35,6 +37,8 @@ import { AnswerChoice, useChoiceGap } from './AnswerChoice';
 import { useAnswerModeToolbar, type AnswerMode } from './AnswerModeMenu';
 import type { CardMotion } from './SwipeCard';
 import { MarkCorrect } from './MarkCorrect';
+import { SheetScroll, sheetFooter } from './SheetScroll';
+import { OwnVerbLesson } from './VerbLesson';
 import { CardSkeleton, PickSkeleton, SAMPLE_CHOICES } from './tools/CardSkeleton';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { RoundCard, RoundSection } from './tools/RoundResults';
@@ -70,11 +74,14 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   onOpenGrammar: (id: string) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const paper = usePaper();
   const choiceGap = useChoiceGap();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
   const header = useHeaderInset();
   const [prompts, setPrompts] = useState<FormPrompt[] | null>(null);
   const [notice, setNotice] = useState<string>();
+  // Verbs of no group the drill asks for the first time: their tables come before the first question, as on a card.
+  const [fresh, setFresh] = useState<ReturnType<FormSets['tables']>>([]);
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [typed, setTyped] = useState('');
@@ -100,10 +107,12 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   useEffect(() => {
     setLoadError(null);
     (async () => {
-      const [notes, cards, practice, saved, practicing, { dayStartsAtHour }] = await Promise.all([
-        repo.listNotes(), repo.listCards(), repo.listPractice(), repo.formsAnswerMode(), practicingPoints(readerApi), repo.collectionSettings(),
+      const [notes, cards, practice, saved, done, practicing, { dayStartsAtHour }] = await Promise.all([
+        repo.listNotes(), repo.listCards(), repo.listPractice(), repo.formsAnswerMode(), repo.formTablesDone(), practicingPoints(readerApi), repo.collectionSettings(),
       ]);
-      const built = drillPrompts(request, { notes, cards, practice, dayStartsAtHour, practicing });
+      const sets = request.kind === 'pattern' ? formSets(request.deck, { notes, cards, practice, done }) : undefined;
+      const built = drillPrompts(request, { notes, cards, practice, dayStartsAtHour, practicing, takes: request.kind === 'pattern' && sets ? chosenForms(sets, request.sets) : () => true });
+      setFresh(sets?.tables(built.prompts) ?? []);
       setMode(typeOnly ? 'type' : saved);
       setNotice(built.notice);
       setPrompts(built.prompts);
@@ -119,9 +128,9 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
   // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
   // Applied in one frame, as WaniKani's.
-  const keyboard = useReservedKeyboard(prompt && !picking && !current ? String(index) : '', prompt?.say?.lang, false);
+  const keyboard = useReservedKeyboard(prompt && !fresh.length && !picking && !current ? String(index) : '', prompt?.say?.lang, false);
   // Pick or Type, in the header's menu. A form that can only be picked (a gender) dims Type without changing the saved choice.
-  const toolbar = useAnswerModeToolbar(!typeOnly && !prompts && !loadError ? 'loading' : typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
+  const toolbar = useAnswerModeToolbar(!typeOnly && !prompts && !loadError ? 'loading' : typeOnly || !prompt || fresh.length || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
   const motion = useRef<CardMotion | null>(null);
 
   if (!prompts && loadError) return <Screen title="Practice forms" largeTitle={false}><Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /></Screen>;
@@ -234,6 +243,21 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
           <EmptyState icon="textformat" title="Nothing to practice" body={'None of these words list forms that can be asked here. Forms come from each note\'s Forms field, one per line, like "present · yo: espero".'} />
           {notice ? <Help>{notice}</Help> : null}
         </ScrollView>
+      </Screen>
+    );
+  }
+
+  if (fresh.length) {
+    const start = () => {
+      // Kept quietly, as Review does: at worst the table comes up once more.
+      void (async () => { for (const { language, own } of fresh) await repo.saveFormTableDone(ownKey(language, own.tense, own.verb.noteId)); })().catch(() => undefined);
+      setFresh([]);
+    };
+    return (
+      <Screen title={fresh.every((f) => f.own.verb.noteId === fresh[0].own.verb.noteId) ? 'New verb' : 'New verbs'} largeTitle={false} {...sheetFooter(paper, <Button label={`Practice ${prompts.length} ${prompts.length === 1 ? 'form' : 'forms'}`} onPress={start} />)}>
+        <SheetScroll gap={space.xl}>
+          {[...new Set(fresh.map((f) => f.language))].map((language) => <OwnVerbLesson key={language} language={language} verbs={fresh.filter((f) => f.language === language).map((f) => f.own)} />)}
+        </SheetScroll>
       </Screen>
     );
   }

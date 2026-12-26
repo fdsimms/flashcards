@@ -24,7 +24,7 @@ export function DeckFormsPractice({ deck, all, onChange }: {
   return (
     <>
       <Group>
-        <NavRow first label="Practice forms" detail="One pattern across the words you've studied" onPress={() => router.push({ pathname: '/forms-practice', params: { deck } })} />
+        <NavRow first label="Practice forms" detail="Pick which forms, and which kinds of word" onPress={() => router.push({ pathname: '/forms-practice', params: { deck } })} />
         <NavRow label="Practice history" detail="Forms you miss, and answers you mix up" onPress={() => router.push({ pathname: '/forms-history', params: { deck } })} />
       </Group>
       <Section title="Prompts each time" footer={<Help>{APPLIES_BELOW}</Help>}>
