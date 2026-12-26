@@ -88,7 +88,8 @@ export const RUSSIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'need': { ...ru('Мне нужен _'), lesson: '**Мне нужен** is "I need", word for word "to me is needed", so **нужен** matches what you need: **Мне нужен пакет**, **Мне нужна сумка**, **Мне нужно масло**. For more than one, it is **нужны**: **Мне нужны деньги**.', genders: { m: ru('Мне нужен _'), f: ru('Мне нужна _'), n: ru('Мне нужно _') } },
 
   // At home.
-  'its-in': { ...ru('Это в _'), form: 'prepositional · singular', skip: PLACE_IN_U, point: 'ru.prepositional' },
+  // Он is the thing, whose gender the sentence doesn't show. Это в _ reads as "this is in".
+  'its-in': { ...ru('Он в _'), form: 'prepositional · singular', skip: PLACE_IN_U, point: 'ru.prepositional', also: [{ ...ru('Она в _'), note: 'Of something feminine' }, { ...ru('Оно в _'), note: 'Of something neuter' }] },
   'thinking-about': { ...ru('Я думаю о _'), form: 'prepositional · singular', point: 'ru.prepositional', also: [{ ...ru('Я думаю про _'), form: 'accusative · singular', note: 'More casual' }] },
   'talk-about': { ...ru('Мы говорим о _'), form: 'prepositional · singular', point: 'ru.prepositional', also: [{ ...ru('Мы говорим про _'), form: 'accusative · singular', note: 'More casual' }] },
   'these-are': { ...ru('Это _'), form: 'nominative · plural', point: 'ru.plural' },
@@ -177,7 +178,7 @@ export const RUSSIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'he-would-do': { ...ru('Он бы _'), form: 'past · он', point: 'ru.conditional', withObject: ru('Он бы это _'), also: [{ ...ru('Он _ бы'), withObject: ru('Он _ бы это') }] },
   // Said of yourself, so it takes the speaker's gender: хотел or хотела (Speaking about yourself).
   'id-like-to': { ...ru('Я бы хотел _'), point: 'ru.conditional', speakers: { masculine: ru('Я бы хотел _'), feminine: ru('Я бы хотела _') }, also: [{ ...ru('Я хотел бы _'), speakers: { masculine: ru('Я хотел бы _'), feminine: ru('Я хотела бы _') } }] },
-  'if-time': { ...ru('Если у тебя есть время, мы можем _'), point: 'ru.if', withObject: ru('Если у тебя есть время, мы можем это _'), also: [{ ...ru('Если у вас есть время, мы можем _'), withObject: ru('Если у вас есть время, мы можем это _'), note: 'More formal' }, { ...ru('Если у тебя будет время, мы можем _'), withObject: ru('Если у тебя будет время, мы можем это _') }, { ...ru('Если у тебя есть время, то мы можем _'), withObject: ru('Если у тебя есть время, то мы можем это _') }] },
+  'if-time': { ...ru('Если у тебя есть время, мы можем _'), aspect: 'perfective', point: 'ru.if', withObject: ru('Если у тебя есть время, мы можем это _'), also: [{ ...ru('Если у вас есть время, мы можем _'), withObject: ru('Если у вас есть время, мы можем это _'), note: 'More formal' }, { ...ru('Если у тебя будет время, мы можем _'), withObject: ru('Если у тебя будет время, мы можем это _') }, { ...ru('Если у тебя есть время, то мы можем _'), withObject: ru('Если у тебя есть время, то мы можем это _') }] },
   'so-i-can': { ...ru('Я коплю деньги, чтобы _'), point: 'ru.purpose', withObject: ru('Я коплю деньги, чтобы это _'), skip: ['идти', 'ходить', 'выходить', 'покупать'] },
   'planning': { ...ru('Я собираюсь _'), lesson: 'After **собираюсь**, the next verb stays in its infinitive (**Я собираюсь переехать**).\n\n**Собираться** changes with who is speaking: **ты собираешься**, **он собирается**.', withObject: ru('Я собираюсь это _') },
   'wish-you': { ...ru('Желаю тебе _'), lesson: '**Желать** takes the genitive for what you wish, and the dative for who you wish it to: **Желаю тебе счастья** (**счастье** becomes **счастья**).\n\nTo several people, or politely, say **желаю вам**.', form: 'genitive · singular', also: [{ ...ru('Желаю вам _'), note: 'More formal' }] },

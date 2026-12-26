@@ -182,6 +182,8 @@ never made up on the fly, and it decides only what comes next:
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
   of doing something) are taught that way. A verb with neither tag fits none of them.
+- **Polish's się goes before the verb once something is said before it** (`polishOrder`, `src/tools/polish/wordOrder.ts`): a note has
+  uczyć się, and the sentence says Chcę się uczyć, On już się nauczył, Proszę się nie bać. A pattern is written with one gap.
 - **A pattern lists the other taught ways to say its sentence** (`FramePattern.also`), shown under the answer as "Also said" and
   counted right, so a learner who says one knows they got it. When a lesson teaches a new way to say what a pattern already
   says, add it there, at most three, with a `note` for who it's said to. It has to be right with every word the pattern

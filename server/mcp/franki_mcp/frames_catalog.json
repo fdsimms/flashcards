@@ -6628,6 +6628,11 @@
    "can-i-have": {
     "text": "_をください",
     "roman": "_をください",
+    "skip": [
+     "お会計",
+     "会計",
+     "予約"
+    ],
     "point": "ja.wo",
     "also": [
      {
@@ -6636,12 +6641,7 @@
      },
      {
       "text": "_をもらえますか",
-      "roman": "_をもらえますか",
-      "skip": [
-       "お会計",
-       "会計",
-       "予約"
-      ]
+      "roman": "_をもらえますか"
      }
     ]
    },
@@ -7246,6 +7246,18 @@
     "text": "彼に_",
     "roman": "かれに_",
     "form": "causative · polite",
+    "skip": [
+     "泣く",
+     "笑う",
+     "驚く",
+     "びっくりする",
+     "怒る",
+     "喜ぶ",
+     "困る",
+     "疲れる",
+     "眠る",
+     "心配する"
+    ],
     "point": "ja.causative",
     "also": [
      {
@@ -17933,23 +17945,34 @@
     "point": "pl.negation"
    },
    "favorite": {
-    "text": "_ to mój ulubiony",
-    "lesson": "**Mój ulubiony** matches the word's gender: **Kawa to moja ulubiona**, **Ciasto to moje ulubione**. The pattern picks the ending for the word you are practicing.",
+    "text": "To jest mój ulubiony _",
+    "lesson": "**Mój** and **ulubiony** both match the word: **To jest mój ulubiony sweter**, **To jest moja ulubiona kawa**, **To jest moje ulubione ciasto**. The pattern picks the endings for the word you are practicing.",
+    "english": "This is my favorite {}.",
     "genders": {
      "m": {
-      "text": "_ to mój ulubiony"
+      "text": "To jest mój ulubiony _"
      },
      "f": {
-      "text": "_ to moja ulubiona"
+      "text": "To jest moja ulubiona _"
      },
      "n": {
-      "text": "_ to moje ulubione"
+      "text": "To jest moje ulubione _"
      }
     },
     "also": [
      {
-      "text": "Najbardziej lubię _",
-      "form": "accusative · singular"
+      "text": "To mój ulubiony _",
+      "genders": {
+       "m": {
+        "text": "To mój ulubiony _"
+       },
+       "f": {
+        "text": "To moja ulubiona _"
+       },
+       "n": {
+        "text": "To moje ulubione _"
+       }
+      }
      }
     ]
    },
@@ -18715,6 +18738,7 @@
    },
    "if-time": {
     "text": "Jeśli masz czas, możemy _",
+    "aspect": "perfective",
     "point": "pl.if",
     "withObject": {
      "text": "Jeśli masz czas, możemy to _"
@@ -21245,15 +21269,10 @@
    "feel": {
     "text": "Jeg føler meg _",
     "lesson": "**Jeg føler meg** is \"I feel\", word for word \"I feel me\", with a describing word after it: **Jeg føler meg syk**, **Jeg føler meg bedre**.\n\nFor being hungry, thirsty or cold, people say **Jeg er**: **Jeg er sulten**.",
-    "also": [
-     {
-      "text": "Jeg er _",
-      "only": [
-       "sulten",
-       "tørst",
-       "kald"
-      ]
-     }
+    "skip": [
+     "sulten",
+     "tørst",
+     "kald"
     ]
    },
    "that-i-like": {
@@ -25087,8 +25106,8 @@
     }
    },
    "its-in": {
-    "text": "Это в _",
-    "roman": "Eto v _",
+    "text": "Он в _",
+    "roman": "On v _",
     "form": "prepositional · singular",
     "skip": [
      "шкаф",
@@ -25117,7 +25136,19 @@
      "час",
      "вид"
     ],
-    "point": "ru.prepositional"
+    "point": "ru.prepositional",
+    "also": [
+     {
+      "text": "Она в _",
+      "roman": "Ona v _",
+      "note": "Of something feminine"
+     },
+     {
+      "text": "Оно в _",
+      "roman": "Ono v _",
+      "note": "Of something neuter"
+     }
+    ]
    },
    "thinking-about": {
     "text": "Я думаю о _",
@@ -26494,6 +26525,7 @@
    "if-time": {
     "text": "Если у тебя есть время, мы можем _",
     "roman": "Esli u tebya est' vremya, my mozhem _",
+    "aspect": "perfective",
     "point": "ru.if",
     "withObject": {
      "text": "Если у тебя есть время, мы можем это _",

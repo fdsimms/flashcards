@@ -46,6 +46,9 @@ const ANIMALS = ['動物', 'ペット', '犬', '猫', '鳥', '馬', '牛', '豚'
 /** What happens somewhere takes で (会議はどこでありますか), so どこに leaves them out. */
 const EVENTS = ['会議', '授業', '試験', 'コンサート', 'パーティー', '結婚式', 'お祭り', '祭り', '花火', 'イベント', '試合'];
 
+/** What nobody does on purpose: someone made to do one takes を, never に (彼を泣かせます). */
+const NOT_ON_PURPOSE = ['泣く', '笑う', '驚く', 'びっくりする', '怒る', '喜ぶ', '困る', '疲れる', '眠る', '心配する'];
+
 /** Verbs of going, sitting and standing: whoever is made to do one takes を as well as に (彼を行かせます). */
 const MOTION_VERBS = ['行く', '来る', '帰る', '出かける', '歩く', '走る', '泳ぐ', '座る', '立つ'];
 
@@ -65,7 +68,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'go-to': { text: '_に行きたいです', roman: '_にいきたいです', point: 'ja.ni_iku', also: [{ text: '_へ行きたいです', roman: '_へいきたいです' }] },
   'where-is': { text: '_はどこですか', lesson: '**は** marks what you are asking about. **どこですか** means "where is it?": **駅はどこですか**.', roman: '_はどこですか', also: [{ text: '_はどこにありますか', roman: '_はどこにありますか', skip: [...ANIMALS, ...EVENTS] }] },
   'do-you-have': { text: '_はありますか', inanimate: true, lesson: '**ありますか** asks whether something exists or is available: **水はありますか**.', roman: '_はありますか' },
-  'can-i-have': { text: '_をください', roman: '_をください', point: 'ja.wo', also: [{ text: '_をお願いします', roman: '_をおねがいします' }, { text: '_をもらえますか', roman: '_をもらえますか', skip: ['お会計', '会計', '予約'] }] },
+  'can-i-have': { text: '_をください', roman: '_をください', skip: ['お会計', '会計', '予約'], point: 'ja.wo', also: [{ text: '_をお願いします', roman: '_をおねがいします' }, { text: '_をもらえますか', roman: '_をもらえますか' }] },
   'how-much': { text: '_はいくらですか', lesson: '**はいくらですか** asks the price: **これはいくらですか**.', roman: '_はいくらですか' },
   'looking-for': { text: '_を探しています', lesson: '**を** marks what you are looking for. **〜ています** shows it is going on now: **鍵を探しています**.', roman: '_をさがしています' },
   'need': { text: '_がほしいです', lesson: 'The thing you want takes **が**, not **を**: **水がほしいです**.', roman: '_がほしいです', english: 'I want the {}.' },
@@ -123,7 +126,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'if-tell': { text: '_、教えます', roman: '_、おしえます', form: 'conditional · たら', point: 'ja.conditional' },
   'if-understand': { text: '_分かります', roman: '_わかります', form: 'conditional · ば', point: 'ja.conditional', also: [{ text: '_分かります', roman: '_わかります', form: 'conditional · たら' }] },
   // The note has the plain causative (食べさせる); the polite one is made from it (`DERIVED_FORMS`).
-  'make-him': { text: '彼に_', roman: 'かれに_', form: 'causative · polite', point: 'ja.causative', also: [{ text: '彼を_', roman: 'かれを_', only: MOTION_VERBS }] },
+  'make-him': { text: '彼に_', roman: 'かれに_', form: 'causative · polite', skip: NOT_ON_PURPOSE, point: 'ja.causative', also: [{ text: '彼を_', roman: 'かれを_', only: MOTION_VERBS }] },
   'not-right-now': { text: '今は_いません', roman: 'いまは_いません', form: 'te-form · plain', skip: RESULT_STATE_VERBS, point: 'ja.te_iru', later: true },
   // Feelings about someone or something: a noun with its particle. The ones that would need the word changed
   // ("I'm not ___", "You look ___", "Why are you ___?") and "craving", which is 食べたい or 飲みたい by the word, are not here.

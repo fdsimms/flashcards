@@ -10,6 +10,7 @@ import { FRENCH_FRAMES } from './french/frames';
 import { GERMAN_FRAMES } from './german/frames';
 import { germanOrder } from './german/wordOrder';
 import { norwegianOrder } from './norwegian/wordOrder';
+import { polishOrder } from './polish/wordOrder';
 import { NORWEGIAN_FRAMES } from './norwegian/frames';
 import { POLISH_FRAMES } from './polish/frames';
 import { SPANISH_FRAMES } from './spanish/frames';
@@ -1194,7 +1195,8 @@ function sentenceOf(language: Language, saying: FrameSaying, q: FrameQuestion, p
   const finite = !!form && !HELPER_FORMS.includes(saying.form!);
   const { before, slot: placed, after: rest } = language === 'de' && saying.verb
     ? germanOrder(plain, { infinitive: q.filler.text, finite, ich: q.filler.forms?.['present · ich']?.text })
-    : language === 'nb' && saying.verb ? norwegianOrder(plain, finite) : plain;
+    : language === 'nb' && saying.verb ? norwegianOrder(plain, finite)
+    : language === 'pl' && saying.verb ? polishOrder(plain) : plain;
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "¿Nadas mucho?"). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (/[^¿¡]/.test(before) ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no

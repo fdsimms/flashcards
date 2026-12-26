@@ -220,7 +220,7 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'hurt-many': { text: 'Jeg har vondt i _', commonNouns: true, form: 'definite · plural', inflect: 'plural', point: 'nb.vondt' },
   'since': { text: 'Siden _', only: WEEKDAYS, lesson: '**Siden** says since when: **Siden mandag**, **Siden i går**.\n\nAfter an amount of time, the same word is "ago": **for to dager siden**, "two days ago". How long something has gone on takes **i**: **Jeg har vært syk i to dager**, "I\'ve been sick for two days".' },
   'should': { text: 'Du bør _', lesson: 'After **bør**, the next verb stays in its infinitive with no **å** (**Du bør hvile**). **Bør** is the same for everyone.\n\n**Du burde** is a little softer, and people say it as often.', withObject: { text: 'Du bør _ det' }, also: [{ text: 'Du burde _', withObject: { text: 'Du burde _ det' }, note: 'A little softer' }] },
-  'feel': { text: 'Jeg føler meg _', lesson: '**Jeg føler meg** is "I feel", word for word "I feel me", with a describing word after it: **Jeg føler meg syk**, **Jeg føler meg bedre**.\n\nFor being hungry, thirsty or cold, people say **Jeg er**: **Jeg er sulten**.', also: [{ text: 'Jeg er _', only: ['sulten', 'tørst', 'kald'] }] },
+  'feel': { text: 'Jeg føler meg _', lesson: '**Jeg føler meg** is "I feel", word for word "I feel me", with a describing word after it: **Jeg føler meg syk**, **Jeg føler meg bedre**.\n\nFor being hungry, thirsty or cold, people say **Jeg er**: **Jeg er sulten**.', skip: ['sulten', 'tørst', 'kald'] },
 
   // Animals and nature.
   'that-i-like': { ...the('_ som jeg liker'), point: 'nb.som', also: [{ text: '_ jeg liker' }] },
