@@ -150,7 +150,7 @@ export function SoundFooter({ skill, hearing, onFinished, onBury }: { skill: Ski
       <PickFooter
         answered={skill.shown}
         next={skill.results.length + 1 >= skill.total ? 'See how you did' : 'Next'}
-        onNext={() => { haptic.select(); if (skill.mark(skill.picked === target)) onFinished(); }}
+        onNext={() => { haptic.select(); if (skill.mark(!!skill.checked)) onFinished(); }}
         giveUp={{ label: "I don't know", onPress: () => pick(-1) }}
       >
         {words.map((w, i) => (
