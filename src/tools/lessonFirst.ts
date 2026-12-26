@@ -20,8 +20,9 @@ export const cantStart = (o: SkillCardState): boolean => o.suspended && !!o.miss
  * The points a grammar card's own is built on (`needs`, grammar_points.json) that the learner doesn't know well yet, by
  * id: θα γράψω is made from the stem of έγραψα, so θα waits for the simple past. Known well is settled (`isSettled`),
  * the line every "Starts once you know" goes by. A point whose card isn't in the deck, is paused, was stopped, or can't
- * start for want of words is left out, or this one would never come. Asked only of a card not started yet: forgetting
- * the simple past later doesn't take θα away. Both `releasable` and `holdable` ask it, and Skill cards says it.
+ * start for want of words is left out, or this one would never come. `releasable` and `holdable` ask it of a card not
+ * started, `heldForGrammar` (tableHolds.ts) of one started and not yet settled, and Skill cards says it. A settled θα is
+ * never taken away by forgetting the simple past later.
  */
 export function neededPoints(card: Pick<SkillCardState, 'language' | 'stepId'>, cards: readonly SkillCardState[]): string[] {
   if (!card.stepId.startsWith(GRAMMAR_STEP_PREFIX)) return [];

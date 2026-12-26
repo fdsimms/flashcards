@@ -3,12 +3,13 @@ import { lookalikeIndex, seenEvents, seenSince } from '../core/lookalikes';
 import { quietHeldIds } from '../core/quietMode';
 import type { Card, DeckSettings, Note } from '../core/types';
 import type { Repo } from '../db/repo';
+import { heldForLessons } from '../tools/tableHolds';
 
 /**
  * The cards held back, for the deck list's counts: the same `heldNow` Review applies when it builds its
  * queue (src/ui/ReviewForms.tsx), from the answers and practice that can matter: lookalikes of a word just
  * seen, reverse cards waiting for their word, compounds waiting for their parts, a series' later words,
- * and every card that is only heard while Quiet mode is on (`quietHeldIds`).
+ * the cards a lesson holds (`heldForLessons`), and every card that is only heard while Quiet mode is on (`quietHeldIds`).
  */
 export async function loadHeld(repo: Repo, a: {
   notes: Note[];
@@ -20,7 +21,11 @@ export async function loadHeld(repo: Repo, a: {
   quiet: boolean;
 }): Promise<Set<string>> {
   const since = seenSince(a.now, a.dayStartsAtHour);
-  const [recent, practice] = await Promise.all([repo.listReviews(since), repo.listPractice(since)]);
+  const [recent, practice, tables] = await Promise.all([
+    repo.listReviews(since), repo.listPractice(since),
+    // Unread, no table holds anything, as in Review (useTableState).
+    Promise.all([repo.formTablesDone(), repo.formTableDay()]).then(([done, day]) => ({ done, day })).catch(() => undefined),
+  ]);
   const notes = new Map(a.notes.map((n) => [n.id, n]));
   const held = heldNow(a.cards, {
     notes,
@@ -32,5 +37,6 @@ export async function loadHeld(repo: Repo, a: {
     dayStartsAtHour: a.dayStartsAtHour,
   });
   if (a.quiet) for (const id of quietHeldIds(a.cards, notes, await repo.listNoteTypes(), true)) held.add(id);
+  for (const id of heldForLessons(a.cards, notes, tables, a.now, a.dayStartsAtHour)) held.add(id);
   return held;
 }

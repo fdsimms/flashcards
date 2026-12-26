@@ -100,13 +100,17 @@ point with FSRS, and what it asks is using the point, never recalling a rule.
 
 Before a card first asks for a tense's forms (a grammar point's card, a frame whose pattern takes a
 verb form, a tense card), it shows one verb's whole table and waits for the learner to practice it:
-two verbs' tables filled in, then their forms mixed (`src/tools/conjugationTables.ts`,
+one more verb's table filled in, then six of its forms mixed (`src/tools/conjugationTables.ts`,
 `ConjugationPractice.tsx`; the owner chose from a mock, 23 December 2026, after being asked to
 conjugate in sentences with hardly any practice making the forms). Once per language and tense, cards
-already in Review included, and never a rating. The verbs are regular ones of the deck's commonest
-pattern; with fewer than two, nothing waits. Only tenses whose forms differ by person (or, for a past
-in Russian or Polish, by gender) have a table, so Japanese and Norwegian have none. The lesson keeps
-the table, with Practice the forms under it.
+already in Review included, and never a rating. The verbs are studied, regular ones of the deck's
+commonest pattern, so the practice never asks for a new word; with fewer than two, nothing waits. Only
+tenses whose forms differ by person (or, for a past in Russian or Polish, by gender) have a table, so
+Japanese and Norwegian have none. The lesson keeps the table, with Practice the forms under it.
+
+**One new table a day** (`heldForTables`, `src/tools/tableHolds.ts`; 26 December 2026, the owner: "WAY
+too much verb conjugation in one review session", after two tables of 22 forms each). Every other card
+waiting on a table stays out of reviews until a later day, and Not now puts today's off.
 
 ## A course for each language
 
@@ -504,7 +508,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      points after it go ahead meanwhile, unless they are built on something unsettled too, and it comes next once it can
      start: holding them all stopped the simulated Polish course's grammar for a month while the genitive settled. A card
      already live is held back if it was never answered (`holdable`), and one started is never taken away. A point with no
-     card, stopped, or that can't start for want of words locks nothing. Skill cards says "Starts once you know the simple
+     card, stopped, or that can't start for want of words locks nothing. A card started before this and not yet settled
+     stays out of reviews until then, keeping its progress (`heldForGrammar`; 26 December 2026, the owner). Skill cards says "Starts once you know the simple
      past well". The simulated beginner took three to five weeks to settle the Greek simple past, and over seven in one run of three.
    - **A point waits until each word its sentences are said with has been answered once** (`words` above, `pointWordsWanted`;
      24 December 2026, the owner, whose อยู่ lesson taught six place words at once and asked for ใน before its card had come

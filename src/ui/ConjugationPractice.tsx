@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import type { Verdict } from '../core/forms';
+import { studyDayKey } from '../core/day';
 import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
@@ -23,7 +24,7 @@ import { Status } from './tools/ToolScreen';
 import { useHeaderInset } from './useHeaderInset';
 
 /**
- * A tense's conjugation practice (conjugationTables.ts): two verbs' tables filled in, then their forms in mixed order.
+ * A tense's conjugation practice (conjugationTables.ts): a verb's table filled in, then its forms in mixed order.
  * Finishing lets the cards that ask the tense go on. Wrong answers are shown and don't hold anything up.
  */
 export function ConjugationPractice({ repo, language, tense, deck, onDone }: { repo: Repo; language: Language; tense: string; deck: string; onDone: () => void }) {
@@ -47,8 +48,15 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
     return () => { live = false; };
   }, [repo, deck, language, tense, loads]);
 
+  // A table practiced for the first time is today's one new table (tableHolds.ts); practicing one again isn't.
+  const save = async () => {
+    const key = tableKey(language, tense);
+    const [done, collection] = await Promise.all([repo.formTablesDone(), repo.collectionSettings()]);
+    if (!done.includes(key)) await repo.saveFormTableDay(studyDayKey(new Date(), collection.dayStartsAtHour));
+    await repo.saveFormTableDone(key);
+  };
   const finish = () => {
-    repo.saveFormTableDone(tableKey(language, tense))
+    save()
       .then(() => { setStep((n) => n + 1); })
       .catch((e) => setError(failureText(e, { what: "Couldn't save that you practiced this.", next: 'Try again.' })));
   };
@@ -67,7 +75,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
       <Screen title={title} largeTitle={false}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           {table === null
-            ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs in this deck with their forms filled in." />
+            ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs you've studied in this deck, with their forms filled in." />
             : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
         </ScrollView>
       </Screen>
@@ -201,7 +209,7 @@ function Result({ verdict, answer, typed }: { verdict: Verdict; answer: string; 
   );
 }
 
-/** The forms of both verbs, one at a time in no order. */
+/** The filled verbs' forms, one at a time in no order. */
 function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
