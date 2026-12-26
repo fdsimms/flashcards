@@ -29,6 +29,7 @@ import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useAnswerScroll } from './useAnswerScroll';
 import { useSpokenAnswer } from './useSpokenAnswer';
+import { answerSpeech } from '../core/speaking';
 import type { useDrillSound } from './useDrillSound';
 import { Button, Card, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { DrillAnswerRow } from './DrillAnswerRow';
@@ -1169,7 +1170,7 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
   const answer = drill && question ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   // Answer by speaking (Settings, Speaking): what's heard is checked against every way of saying it, and the answer shown.
-  const spoken = useSpokenAnswer(speech, {
+  const spoken = useSpokenAnswer(answerSpeech(speech), {
     expected: answer ? [answer.everyday.text, ...answer.also.map((p) => p.text)] : undefined,
     // The answer is said as it shows, as for Show answer.
     onHeard: (text, final) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestHeard, canListen, joinSegments, hearingText, recognitionLocale, saidText, spokenAnswerNote, speakingErrorText } from '../../src/core/speaking';
+import { answerSpeech, bestHeard, canListen, joinSegments, hearingText, recognitionLocale, saidText, spokenAnswerNote, speakingErrorText } from '../../src/core/speaking';
 
 describe('spokenAnswerNote', () => {
   it('mentions tones only for Thai', () => {
@@ -10,6 +10,15 @@ describe('spokenAnswerNote', () => {
   it('mentions pitch accent for Japanese', () => {
     expect(spokenAnswerNote('ja-JP')).toContain('pitch accent');
     expect(spokenAnswerNote('th-TH')).not.toContain('pitch accent');
+  });
+});
+
+describe('answerSpeech', () => {
+  it('offers no spoken answer in English', () => {
+    expect(answerSpeech('en-US')).toBeUndefined();
+    expect(answerSpeech('en_GB')).toBeUndefined();
+    expect(answerSpeech(undefined)).toBeUndefined();
+    expect(answerSpeech('th-TH')).toBe('th-TH');
   });
 });
 

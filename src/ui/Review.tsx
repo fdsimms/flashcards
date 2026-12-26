@@ -161,7 +161,7 @@ import { isSenseMiss, senseCountLabel } from '../core/senseMarks';
 import { cardReading, readingCountLabel } from '../core/readings';
 import type { AddWord } from './useAddMinedWord';
 import { ListeningNote, SpeakButton } from './SpeakButton';
-import { spokenAnswerNote } from '../core/speaking';
+import { answerSpeech, spokenAnswerNote } from '../core/speaking';
 import { answerKeyboard } from '../core/keyboardLanguage';
 import { stripExpected } from '../core/typeAnswer';
 import { useSpokenAnswer } from './useSpokenAnswer';
@@ -961,7 +961,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
   const asks = askFirst.on && !!rendered && !!note && !!current && !!typeItAnswer(note, current);
   const saidAnswer = useRef<(text: string) => void>(() => undefined);
-  const spoken = useSpokenAnswer(rendered?.speechLang, {
+  const spoken = useSpokenAnswer(answerSpeech(rendered?.speechLang), {
     expected: rendered && note && current ? typeItAnswers(note, current) : undefined,
     onBeforeListen: () => { Keyboard.dismiss(); self.stop(false); listenedFor.current = current?.id ?? null; },
     // Where the card asks first, the box stays away while it listens, and the answer shows once what was said is in.
