@@ -233,7 +233,7 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
           <Status tone="bad">Not quite. The letters that differ are marked.</Status>
         )}
       </View>
-      {checked.verdict !== 'exact' ? <MarkCorrect saysMarked={false} marked={quiz.marked} onMark={quiz.markCorrect} /> : null}
+      {checked.verdict !== 'exact' ? <MarkCorrect marked={quiz.marked} onMark={quiz.markCorrect} /> : null}
       {checked.verdict !== 'exact' && checked.typed.length ? (
         <Block title="Your answer"><Marked speech={LANGUAGES[quiz.language].speech} segments={checked.typed} color={c.danger} /></Block>
       ) : null}

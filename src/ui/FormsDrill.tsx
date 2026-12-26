@@ -422,7 +422,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
       <View style={{ gap: space.s }}>
         <View style={{ alignItems: 'center' }}><Status tone="good">{`Marked correct: ${answer}`}</Status></View>
         {reading}
-        <MarkCorrect saysMarked={false} marked onMark={onMark} />
+        <MarkCorrect marked onMark={onMark} />
         {grammar}
       </View>
     );
@@ -433,7 +433,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
         <View style={{ alignItems: 'center' }}><Status tone="warn">{`Almost: ${answer}`}</Status></View>
         {reading}
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-        <MarkCorrect saysMarked={false} marked={false} onMark={onMark} />
+        <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
       </View>
     );
@@ -445,7 +445,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
       {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
-      {picked ? null : <MarkCorrect saysMarked={false} marked={false} onMark={onMark} />}
+      {picked ? null : <MarkCorrect marked={false} onMark={onMark} />}
       {grammar}
     </View>
   );

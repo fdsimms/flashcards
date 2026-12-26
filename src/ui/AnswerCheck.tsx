@@ -7,31 +7,49 @@ import { Icon, Tappable, Text } from './kit';
 import { MarkCorrect } from './MarkCorrect';
 import { Reveal } from './motion';
 import { NounParts } from './NounParts';
+import { Status } from './tools/ToolScreen';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { ComparisonLine, Parts, useComparisonStyle } from './TypedDiff';
 
-/** What was typed or said with its wrong letters struck out, how close it was, and Mark correct when it was a miss. */
-function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; lang?: string; mark?: { marked: boolean; onMark: (correct: boolean) => void }; note?: string }) {
+/** The least width the result's words get before the button moves under them: "Marked correct" on one line. */
+const RESULT_ROOM = 160;
+
+type Mark = { marked: boolean; onMark: (correct: boolean) => void };
+
+/** How close it was, or that it's marked correct, with Mark correct or Undo beside it. */
+function ResultRow({ comparison, mark, children }: { comparison?: TypedComparison; mark?: Mark; children?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+      {/* The button drops under the words when larger text leaves them too little room beside it. */}
+      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m, rowGap: space.xs }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: RESULT_ROOM }}>
+          {mark?.marked ? <Status tone="good">Marked correct</Status> : comparison ? <ComparisonLine comparison={comparison} /> : null}
+        </View>
+        {mark ? <MarkCorrect {...mark} /> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** What was typed or said with its wrong letters struck out, and under it how close it was and Mark correct when it was a miss. */
+function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; lang?: string; mark?: Mark; note?: string }) {
   const c = useTheme();
   const style = useComparisonStyle(comparison, 'title', lang);
   const [open, setOpen] = useState(false);
   const given = comparison.typed.length > 0;
   return (
     <View style={{ borderWidth: 1, borderColor: c.border, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s, gap: space.s }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {/* Side by side while both fit; a long word or larger text puts how close it was on the next line. */}
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.m, rowGap: space.xs }}>
-          {given ? (
-            <View style={{ flexShrink: 1 }}>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{spoken ? 'You said' : 'Yours'}</Text>
-              <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />
-            </View>
-          ) : null}
-          <View style={{ flexShrink: 1, gap: space.xs }}>
-            <ComparisonLine comparison={comparison} />
-            {mark ? <MarkCorrect {...mark} /> : null}
+      {given ? (
+        <>
+          <View>
+            <Text style={{ ...type.footnote, color: c.textSecondary }}>{spoken ? 'You said' : 'Yours'}</Text>
+            <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />
           </View>
-        </View>
+          <View style={{ height: 1, marginHorizontal: -space.m, backgroundColor: c.border }} />
+        </>
+      ) : null}
+      <ResultRow comparison={comparison} mark={mark}>
         {note ? (
           <Tappable
             onPress={() => { haptic.select(); setOpen(!open); }}
@@ -43,7 +61,7 @@ function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedC
             <Icon name="info.circle" size={20} color={c.accent} />
           </Tappable>
         ) : null}
-      </View>
+      </ResultRow>
       {note && open ? <Reveal rise={0}><Text style={{ ...type.footnote, color: c.textSecondary }}>{note}</Text></Reveal> : null}
     </View>
   );
@@ -60,7 +78,7 @@ export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partne
   spoken: boolean;
   lang?: string;
   /** Mark correct, offered on a miss. */
-  mark?: { marked: boolean; onMark: (correct: boolean) => void };
+  mark?: Mark;
   /** What the check can't hear, behind the ⓘ of a spoken answer (`spokenAnswerNote`). */
   note?: string;
   /** The line saying the answer took long (`slowAnswerLine`). */
@@ -75,7 +93,7 @@ export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partne
   return (
     <View style={{ gap: space.s }}>
       {slow ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slow}</Text> : null}
-      {comparison ? <Compared comparison={comparison} spoken={spoken} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <MarkCorrect {...mark} /> : null}
+      {comparison ? <Compared comparison={comparison} spoken={spoken} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <ResultRow mark={mark} /> : null}
       {partner}
       {parts ? <NounParts parts={parts} lang={lang} /> : null}
     </View>

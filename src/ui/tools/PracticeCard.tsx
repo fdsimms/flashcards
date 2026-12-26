@@ -202,7 +202,7 @@ export function ListenBack({ right, wrong, answer, rule, onPlay, listen }: { rig
   return (
     <View style={{ gap: space.m }}>
       <View style={{ alignItems: 'center' }}>{marked ? <Status tone="good">Marked correct.</Status> : right ? <Status tone="good">Right.</Status> : <Status tone="bad">{wrong}</Status>}</View>
-      {listen && (marked || !right) ? <MarkCorrect saysMarked={false} marked={marked} onMark={listen.markCorrect} /> : null}
+      {listen && (marked || !right) ? <MarkCorrect marked={marked} onMark={listen.markCorrect} /> : null}
       <AnswerContent centered answer={answer} rule={right ? undefined : rule} onPlay={onPlay} />
     </View>
   );
