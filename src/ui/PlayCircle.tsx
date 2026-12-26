@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Icon, Tappable } from './kit';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { Backing, ledge } from './shapes';
 import { MIN_TAP, radius, useTheme } from './theme';
 
@@ -24,11 +25,12 @@ export function PlayCircle({ playing, loading = false, onPress, accessibilityLab
 }) {
   const c = useTheme();
   const s = SIZES[size];
+  const quiet = useQuietPlay();
   return (
     <Tappable
-      onPress={onPress}
+      onPress={quiet ?? onPress}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={quiet ? QUIET_PLAY_LABEL : accessibilityLabel}
       accessibilityState={{ busy: loading }}
       scaleTo={0.92}
       inGhost="waits"
@@ -36,8 +38,8 @@ export function PlayCircle({ playing, loading = false, onPress, accessibilityLab
         width: s.box, height: s.box, borderRadius: s.box / 2, alignItems: 'center', justifyContent: 'center',
       }}
     >
-      <Backing round={s.box / 2} color={c.cards ? c.button : c.accent} edges={ledge(c.cards?.buttonEdge)} />
-      {loading
+      <Backing round={s.box / 2} color={quiet ? c.fill : c.cards ? c.button : c.accent} edges={quiet ? undefined : ledge(c.cards?.buttonEdge)} />
+      {quiet ? <Icon name={QUIET_ICON} size={s.icon} color={c.textSecondary} weight="semibold" /> : loading
         ? <ActivityIndicator size={size === 'large' ? 'large' : 'small'} color={c.cards ? c.onButton : c.onAccent} />
         : <Icon name={playing ? 'pause.fill' : 'play.fill'} size={s.icon} color={c.cards ? c.onButton : c.onAccent} weight="semibold" />}
     </Tappable>
