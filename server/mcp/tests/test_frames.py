@@ -59,6 +59,9 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
         if labels != ("plural",):
             assert set(labels) <= {f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].noun_tables for r in t.rows}, language
     assert {lang for lang, labels in frames.NOUN_FORM_LABELS.items() if labels == ("plural",)} == {"es", "fr"}
+    # And a describing word's, a line its adjective tables write.
+    for language, labels in frames.ADJECTIVE_FORM_LABELS.items():
+        assert set(labels) <= {f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].adjective_tables for r in t.rows}, language
     checked = 0
     for language, patterns in frames.CATALOG["patterns"].items():
         if language == "ja":
@@ -67,7 +70,7 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
             if "form" not in p:
                 continue
             tables = forms.TABLES[names[language]]
-            lines = {f"{t.group} · {r.label}" for t in (*tables.tables, *tables.noun_tables) for r in t.rows} | set(frames.NOUN_FORM_LABELS.get(language, ()))
+            lines = {f"{t.group} · {r.label}" for t in (*tables.tables, *tables.noun_tables) for r in t.rows} | set(frames.NOUN_FORM_LABELS.get(language, ())) | set(frames.ADJECTIVE_FORM_LABELS.get(language, ()))
             assert p["form"] in lines, f"{language} {fid}: {p['form']}"
             checked += 1
     assert checked

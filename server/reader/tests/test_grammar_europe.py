@@ -359,6 +359,14 @@ EVERYDAY = {
     "fr.chez",
     "fr.demonstratives",
     "fr.il_fait",
+    "el.eimai",
+    "el.present",
+    "el.esis",
+    "el.articles",
+    "el.plural",
+    "el.adjectives",
+    "el.reflexive",
+    "el.se",
 }
 
 
@@ -366,7 +374,8 @@ EVERYDAY = {
 def test_a_plain_present_tense_text_uses_no_point(language: Code) -> None:
     # Case and aspect are in every text, tense or not (test_grammar_morph.py has theirs), and so are
     # Polish's present and plural, Russian's present, you, "I have" and "there is no", French's small
-    # words, and German's "is", present, articles, plural, places and describing words.
+    # words, German's "is", present, articles, plural, places and describing words, and Greek's
+    # of the same, with "you" and its verbs in -μαι.
     assert {
         pid: m
         for pid, m in found(PLAIN[language], language).items()

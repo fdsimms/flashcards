@@ -1080,8 +1080,6 @@ describe('Sentence frames in every language', () => {
   it('gives every language deck but English the Sentence frames row', () => {
     expect(FRAME_LANGUAGES).toEqual(LANGUAGE_ORDER.filter((l) => l !== 'en'));
     for (const l of FRAME_LANGUAGES) expect(framesRowDetail(l)).toBeDefined();
-    // Greek's frames are a grammar point's sentences (they have the point's card), apart from "_ is my favorite".
-    expect(framesRowDetail('el')).toBe('1 frame in 1 theme');
     expect(framesRowDetail('en')).toBeUndefined();
     expect(framesRowDetail('th')).toMatch(/^\d+ frames in 7 themes$/);
     expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 7 themes$/);

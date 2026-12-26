@@ -1,6 +1,6 @@
 import type { Language } from '../reader/api';
 import { ASPECT_LANGUAGES, type Aspect } from '../core/aspectTags';
-import { beforeWord } from './elision';
+import { beforeWord, wordAsSaid } from './elision';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, pluralOf, type EnglishForm } from './englishVerbs';
@@ -480,8 +480,14 @@ export const NOUN_FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
   nb: ['definite · singular', 'indefinite · plural', 'definite · plural'],
 };
 
-/** Every form a pattern can ask for in a language (`FramePattern.form`): a verb's (`FORM_LABELS`) or a noun's (`CASE_FORM_LABELS`, `NOUN_FORM_LABELS`). */
-export const patternForms = (language: Language): readonly string[] => [...(FORM_LABELS[language] ?? []), ...(CASE_FORM_LABELS[language] ?? []), ...(NOUN_FORM_LABELS[language] ?? [])];
+/**
+ * The forms of a describing word a pattern can ask for: the Entry is its masculine, and Greek says what a thing is like in the
+ * neuter when it hasn't been named ("Είναι ακριβό", "It's expensive"). Lines of an adjective's Forms field.
+ */
+export const ADJECTIVE_FORM_LABELS: Partial<Record<Language, readonly string[]>> = { el: ['nominative · neuter'] };
+
+/** Every form a pattern can ask for in a language (`FramePattern.form`): a verb's (`FORM_LABELS`), a noun's (`CASE_FORM_LABELS`, `NOUN_FORM_LABELS`) or a describing word's (`ADJECTIVE_FORM_LABELS`). */
+export const patternForms = (language: Language): readonly string[] => [...(FORM_LABELS[language] ?? []), ...(CASE_FORM_LABELS[language] ?? []), ...(NOUN_FORM_LABELS[language] ?? []), ...(ADJECTIVE_FORM_LABELS[language] ?? [])];
 
 /**
  * Forms a note's Forms field doesn't list, made from one it does: たい changes like an い adjective, so 食べたい gives
@@ -840,14 +846,15 @@ const personObject = (sense: string): boolean => NAMED_PERSON.test(sense) || PER
  * The word for "it" a `withObject` sentence has, and the one for "him" that takes its place when the object is a person,
  * in the languages where the two differ (French "le" and Spanish "lo" are both).
  */
-export const PERSON_PRONOUNS: Partial<Record<Language, { it: string; him: string }>> = { de: { it: 'es', him: 'ihn' }, pl: { it: 'to', him: 'go' }, nb: { it: 'det', him: 'ham' }, ru: { it: 'это', him: 'его' } };
+export const PERSON_PRONOUNS: Partial<Record<Language, { it: string; him: string }>> = { de: { it: 'es', him: 'ihn' }, pl: { it: 'to', him: 'go' }, nb: { it: 'det', him: 'ham' }, ru: { it: 'это', him: 'его' }, el: { it: 'το', him: 'τον' } };
 
 /** A `withObject` sentence with the pronoun for the verb's object: a person's, when its meaning says it is one. */
 function objectSentence<T extends { text: string }>(language: Language, said: T, filler: FrameFiller): T {
   const words = PERSON_PRONOUNS[language];
   if (!words || !personObject(firstSense(filler.meaning))) return said;
-  // By the word alone, so a comma or a ! after it stays (Russian "Не _ это!").
-  return { ...said, text: said.text.split(/([^\p{L}]+)/u).map((w) => (w === words.it ? words.him : w)).join('') };
+  // By the word alone, so a comma or a ! after it stays (Russian "Не _ это!"), and with its capital where it opens the sentence (Greek "Το _").
+  const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  return { ...said, text: said.text.split(/([^\p{L}]+)/u).map((w) => (w === words.it ? words.him : w === capital(words.it) ? capital(words.him) : w)).join('') };
 }
 
 /** A verb phrase with its object, "it" unless given: "pick up" is "pick it up", "delete" is "delete it". */
@@ -1050,7 +1057,8 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const bare = (agreed || q.filler.noun) && !form && !saying.pattern.names ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : saying.verb && !saying.pattern.impersonal ? { ...q.filler, text: reflexiveFor(language, q.filler.text, saying.english) } : q.filler);
   const thai = (text: string) => (said === saying.pattern ? thaiSlot(text, saying.pattern, q.filler, false) : text);
-  const plain = { before: beforeWord(language, patternBefore, word.text), slot: thai(word.text), after: full };
+  const spelled = wordAsSaid(language, patternBefore, word.text, after);
+  const plain = { before: beforeWord(language, patternBefore, spelled), slot: thai(spelled), after: full };
   const { before, slot: placed, after: rest } = language === 'de' && saying.verb
     ? germanOrder(plain, { infinitive: q.filler.text, finite: !!form && !HELPER_FORMS.includes(saying.form!), ich: q.filler.forms?.['present · ich']?.text })
     : plain;
@@ -1060,8 +1068,8 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   // romanized line: the headword's would be the wrong word, and the form as written is not a romanization.
   const roman = said.roman === undefined || (form && !form.roman) ? undefined : (() => {
     const [rb, ra] = cut(said.roman);
-    // A word with no transliteration shows as written, so the line is not left with a hole in it.
-    return { before: rb, slot: thaiSlot(word.roman ?? word.text, saying.pattern, q.filler, true), after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
+    // A word with no transliteration shows as written, so the line is not left with a hole in it. Greek's τη has lost its n here too.
+    return { before: before.length < patternBefore.length ? rb.replace(/n $/, ' ') : rb, slot: thaiSlot(word.roman ?? word.text, saying.pattern, q.filler, true), after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
   const slot = lead(placed);
   return {

@@ -31,7 +31,7 @@ const unitWords = (i: number) => POLISH_COURSE[i].words.map(([w]) => w);
 
 describe("a course word's key", () => {
   it("is the note's own word without its article, its case or its punctuation", () => {
-    expect(['la casa', 'El Agua', "l'eau", '¿Qué?', '¡Hola!', 'una  foto'].map(courseKey)).toEqual(['casa', 'agua', 'eau', 'qué', 'hola', 'una foto']);
+    expect(['la casa', 'El Agua', "l'eau", '¿Qué?', '¡Hola!', 'una  foto', 'τι κάνεις;'].map(courseKey)).toEqual(['casa', 'agua', 'eau', 'qué', 'hola', 'una foto', 'τι κάνεις']);
     // A word that only starts like an article, and an article alone, stay whole.
     expect(['lana', 'el', 'dziękuję'].map(courseKey)).toEqual(['lana', 'el', 'dziękuję']);
   });
@@ -268,7 +268,7 @@ describe('progress, read from the cards', () => {
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
     expect(coursesIn([omniNote({ Language: 'Norwegian' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['de', 'es', 'fr', 'pl', 'ru', 'th']);
+    expect(Object.keys(COURSES)).toEqual(['de', 'el', 'es', 'fr', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {

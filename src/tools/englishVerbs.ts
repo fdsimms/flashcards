@@ -6,7 +6,7 @@
 const IRREGULAR: Readonly<Record<string, string>> = {
   be: 'been', begin: 'begun', bring: 'brought', build: 'built', buy: 'bought', catch: 'caught', choose: 'chosen', come: 'come',
   do: 'done', draw: 'drawn', drink: 'drunk', drive: 'driven', eat: 'eaten', fall: 'fallen', feel: 'felt', find: 'found',
-  forget: 'forgotten', get: 'got', give: 'given', go: 'gone', have: 'had', hear: 'heard', hold: 'held', keep: 'kept',
+  forget: 'forgotten', get: 'gotten', give: 'given', go: 'gone', have: 'had', hear: 'heard', hold: 'held', keep: 'kept',
   know: 'known', leave: 'left', lose: 'lost', make: 'made', meet: 'met', pay: 'paid', put: 'put', read: 'read', ride: 'ridden',
   run: 'run', say: 'said', see: 'seen', sell: 'sold', send: 'sent', sit: 'sat', sleep: 'slept', speak: 'spoken', spend: 'spent',
   stand: 'stood', swim: 'swum', take: 'taken', teach: 'taught', tell: 'told', think: 'thought', throw: 'thrown',
@@ -128,7 +128,7 @@ export function graded(phrase: string, superlative: boolean): string {
   return gradeOf(text)[superlative ? 1 : 0];
 }
 
-const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', shrimp: 'shrimp', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', species: 'species', series: 'series', aircraft: 'aircraft' };
+const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', shrimp: 'shrimp', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', souvlaki: 'souvlaki', species: 'species', series: 'series', aircraft: 'aircraft' };
 
 /** Words that end in -man and aren't a man: "humans", "Germans". */
 const NOT_A_MAN = /^(human|superhuman|german|roman|norman|ottoman|shaman|talisman|caiman)$/;

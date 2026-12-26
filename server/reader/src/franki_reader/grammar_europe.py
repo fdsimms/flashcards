@@ -732,7 +732,20 @@ _RUSSIAN: dict[str, Finder] = {
 
 def _el_verb(word: str) -> str | None:
     lem = _lemma(word, "el")
-    return lem if lem != word and lem.endswith(("ω", "ώ", "μαι")) else None
+    # Simplemma's εγώ, for εμείς and μένα, only ends like one.
+    return lem if lem not in (word, "εγώ") and lem.endswith(("ω", "ώ", "μαι")) else None
+
+
+# Small words that end as a verb's "I" does.
+_EL_NOT_I = _words("πάνω επάνω κάτω έξω πίσω γύρω μέσω λόγω εδώ εγώ ευρώ οκτώ οχτώ και")
+
+
+def _el_verb_word(word: str) -> bool:
+    """Any form of a verb, "I" of the present included, which is the verb itself (βλέπω)."""
+    if _el_verb(word) is not None:
+        return True
+    own = word.endswith(("ω", "ώ", "μαι")) and _lemma(word, "el") == word
+    return (own and word not in _EL_NOT_I and _known(word, "el")) or word == "πρέπει"
 
 
 _EL_PAST = re.compile(r"(α|ες|ε|αμε|ατε|αν|ανε|ηκα|ηκες|ηκε|ήκαμε|ήκατε|ηκαν)$")
@@ -810,6 +823,7 @@ _EL_FUNCTION = (
     | _words(
         "ο η οι το τα ένας μια μία ένα σε στα",
         "θα να δεν μην και αλλά ή ότι που αν όταν επειδή πολύ πάντα ποτέ εδώ εκεί τώρα μετά πριν",
+        "κάθε με για από ως χωρίς εγώ εσύ εμείς εσείς",
         "ήδη μόλις ακόμα πια είναι",
     )
 )
@@ -820,7 +834,7 @@ _EL_ACCUSATIVE_PLURAL = ("ους", "ούς", "ες", "ές", "εις", "είς")
 def _el_nominal(word: str, endings: tuple[str, ...] | None) -> bool:
     """A word that can be the noun or adjective after an article: not a verb or a function word,
     and, when `endings` are given, ending in one of them."""
-    if word in _EL_FUNCTION or not word.isalpha() or _el_verb(word) is not None:
+    if word in _EL_FUNCTION or not word.isalpha() or _el_verb_word(word):
         return False
     return endings is None or word.endswith(endings)
 
