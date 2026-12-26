@@ -40,7 +40,8 @@ export function VerbTable({ language, shape, verb, head = true, form }: { langua
         <View key={row.person} style={{ flexDirection: 'row', gap: space.s, paddingVertical: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
           {row.person ? <Text style={{ ...type.subhead, color: c.textSecondary, width: personWidth }}>{row.person}</Text> : null}
           {row.labels.map((label) => (
-            <Text key={label} selectable accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, flex: 1 }}>
+            // One word shrinks to fit rather than break in the middle, at the largest text sizes.
+            <Text key={label} selectable {...(verb.cells[label]?.[0].includes(' ') ? {} : { numberOfLines: 1, adjustsFontSizeToFit: true })} accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, flex: 1 }}>
               {!verb.cells[label] ? null : form ? form(label) : <Marked form={verb.cells[label][0]} part={endingPart(verb, label)} />}
             </Text>
           ))}
