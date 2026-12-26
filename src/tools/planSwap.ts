@@ -9,7 +9,7 @@ import { isWatched, minutesOf, textMinutes } from '../reader/shelf';
 import { VIDEO_STARTED_AFTER, videoPlaceOf, videoStartAt, type VideoPlace } from '../reader/videoPlace';
 import { isReadable, type QueueItem, type WatchList } from '../reader/watchPlaylist';
 import {
-  checkItem, drillItem, focusItem, justTalkItem, lessonOffered, PRODUCE, readItem, sceneItem, TAKE_IN, talkItem, testItem, unitLessonItem, unitReadItem, watchItem, wordsItem, writeItem, earItem,
+  drillItem, focusItem, justTalkItem, PRODUCE, readItem, sceneItem, TAKE_IN, talkItem, testItem, unitReadItem, watchItem, wordsItem, writeItem, earItem,
   type PlanItem, type PlanKind, type PlanOffer, type PlanState, type PlanVideo, type ReadOffer, type SavedPlan, type WatchOffer,
 } from './plan';
 
@@ -108,26 +108,24 @@ export function takeInChoices(offer: TakeInOffer, current: PlanItem | undefined)
     ...offer.watch.filter((w) => !w.video || w.video !== current?.video?.id)
       .map((w) => ({ item: watchItem(w), started: w.started })),
     ...offer.playlists.map(playlistChoice),
-    ...(unit?.read ? [{ item: unitReadItem(unit) }] : []),
+    ...(unit ? [{ item: unitReadItem(unit) }] : []),
     ...(offer.story ? [{ item: readItem(offer.story, `Episode ${offer.story.episode} of ${offer.story.series}`) }] : []),
     ...known.map((t) => ({ item: readItem(t) })),
     ...(offer.ear ? [{ item: earItem(offer.ear) }] : []),
-    ...(lessonOffered(unit) ? [{ item: unitLessonItem(unit) }] : []),
     ...(offer.listen ? [{ item: wordsItem(offer.listen) }] : []),
   ];
 }
 
 /** What's on offer to produce: the plan's own, with every drill rather than the one missed most, and only a One-minute talk not given yet today. */
-export type ProduceOffer = Pick<PlanOffer, 'test' | 'check' | 'focus' | 'talk' | 'speak' | 'write' | 'unit'> & { drills: NonNullable<PlanOffer['drill']>[] };
+export type ProduceOffer = Pick<PlanOffer, 'test' | 'focus' | 'talk' | 'speak' | 'write' | 'scene'> & { drills: NonNullable<PlanOffer['drill']>[] };
 
 /** Everything there is to produce, in the order the planner puts first. */
-export function produceChoices({ test, check, focus, talk, speak, write, unit, drills }: ProduceOffer): Offered[] {
+export function produceChoices({ test, focus, talk, speak, write, scene, drills }: ProduceOffer): Offered[] {
   return [
     ...(test ? [testItem(test)] : []),
-    ...(check ? [checkItem(check)] : []),
     ...(focus ? [focusItem(focus)] : []),
     ...drills.map(drillItem),
-    ...(speak ? [sceneItem(unit), justTalkItem()] : []),
+    ...(speak ? [sceneItem(scene), justTalkItem()] : []),
     ...(talk ? [talkItem(talk)] : []),
     ...(write ? [writeItem()] : []),
   ].map((item) => ({ item }));

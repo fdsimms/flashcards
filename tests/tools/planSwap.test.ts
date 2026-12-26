@@ -79,11 +79,10 @@ describe('what there is to take in', () => {
     expect(groups(bare)[0]).toEqual(['Watch', 'Is it poisonous? (now)', 'Guess the item (started)', 'The next in Thai ALG Course']);
   });
 
-  it("offers the course unit's text and its lesson while there's one to hear", () => {
-    const unit = { number: 3, id: 'th-cafe', scene: 'At a café', open: true, lesson: true, read: true };
-    const titles = (over: Partial<typeof unit>) => takeInChoices({ ...offer, unit: { ...unit, ...over } }, undefined).map((c) => c.item.title);
-    expect(titles({})).toEqual(expect.arrayContaining(['Read: At a café', 'Listen: Unit 3 audio lesson', 'Listen: Your words']));
-    expect(titles({ lesson: false, read: false })).not.toEqual(expect.arrayContaining(['Listen: Unit 3 audio lesson']));
+  it("offers a text on the course unit's scene when there's one to read", () => {
+    const titles = (over: Partial<TakeInOffer>) => takeInChoices({ ...offer, ...over }, undefined).map((c) => c.item.title);
+    expect(titles({ unit: { number: 3, id: 'th-cafe', scene: 'At a café' } })).toContain('Read: At a café');
+    expect(titles({}).some((t) => t.includes('At a café'))).toBe(false);
   });
 });
 

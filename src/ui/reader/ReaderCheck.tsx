@@ -32,8 +32,7 @@ import { PickFooter } from '../tools/PracticeCard';
  * screen is left. Nothing here grades a card.
  *
  * It scrolls as a whole, where Practice's quizzes keep their choices at the foot: a choice here can be a sentence, and
- * the line that answers it opens under them. On the card table the question is on a card; a unit's check (UnitCheck)
- * draws the same questions off it.
+ * the line that answers it opens under them. On the card table the question is on a card.
  */
 export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, onPlayWord, onDone }: {
   api: Api;

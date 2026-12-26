@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { contrastSet } from '../../src/tools/contrasts';
+import { courseProgress } from '../../src/tools/courses';
 import { planDay, parsePlanState, DEFAULT_PLAN_PREFS, type PlanOffer } from '../../src/tools/plan';
 import { drillTags, GRAMMAR_STEPS, TENSE_STEPS } from '../../src/tools/skills';
 import type { TenseQuestion } from '../../src/tools/tenseCards';
@@ -8,7 +9,7 @@ import {
   isTestOpen,
   answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs, questionsFor,
   parseTestResults, passageQuestions, pointCard, previousResult, resultFor, resultOf, stepPoints, studiedSteps, testMinutes,
-  testSettingValue, testStatus, topicsByMissed, weekLabel, whichQuestion, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
+  levelDoneSince, parseLevelDates, testSettingValue, testStatus, topicsByMissed, weekLabel, whichQuestion, withLevels, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
   type TestSources, type WrittenTest,
 } from '../../src/tools/weeklyTest';
 
@@ -81,6 +82,34 @@ describe('when a test is due', () => {
     expect(lengthFor(DEFAULT_TEST_PREFS, true)).toBe('full');
     expect(testMinutes(15)).toBe(10);
     expect(testMinutes(30)).toBe(20);
+  });
+});
+
+describe('the week a level was finished', () => {
+  const course = courseProgress('pl', 'Polski', [], [], new Set())!;
+  const upTo = (level: 'A1' | 'A2' | undefined) => ({ ...course, units: course.units.map((u) => ({ ...u, done: !!level && (level === 'A2' || u.unit.level === 'A1') })) });
+  const week = new Date(2026, 11, 21, 4).getTime();
+
+  it('is the one its last unit was first seen done in', () => {
+    const before = withLevels({}, [upTo(undefined)], week - 1000);
+    const after = withLevels(before, [upTo('A1')], week + 1000);
+    expect(levelDoneSince(after, 'pl', week)).toBe(true);
+    expect(levelDoneSince(after, 'pl', week + 7 * 86_400_000)).toBe(false);
+    expect(levelDoneSince(after, 'th', week)).toBe(false);
+    // Seen again, nothing changes; the next level has a date of its own.
+    expect(withLevels(after, [upTo('A1')], week + 5000)).toBe(after);
+    expect(withLevels(after, [upTo('A2')], week + 5000)).toEqual({ pl: { A1: week + 1000, A2: week + 5000 } });
+    expect(parseLevelDates(JSON.stringify(after))).toEqual(after);
+  });
+
+  it("isn't this one for a level already done when the course was first looked at", () => {
+    const first = withLevels({}, [upTo('A1')], week + 1000);
+    expect(levelDoneSince(first, 'pl', week)).toBe(false);
+    expect(levelDoneSince(withLevels(first, [upTo('A2')], week + 2000), 'pl', week)).toBe(true);
+  });
+
+  it('reads nothing from what it cannot parse', () => {
+    expect([parseLevelDates(null), parseLevelDates('no'), parseLevelDates('[1]')]).toEqual([{}, {}, {}]);
   });
 });
 

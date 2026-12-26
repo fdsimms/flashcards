@@ -32,6 +32,13 @@ export function readerAddress(syncServer: string): string {
 /** What a text being written is doing, in order (the server's TextStage). */
 export type TextStage = 'writing' | 'translating' | 'recording';
 type Schemas = components['schemas'];
+/** What a Listening card and a Replying card ask, and what a reply said to one came to (src/tools/unitTalk.ts). */
+export type TalkConversation = Schemas['ConversationOut'];
+export type TalkOpener = Schemas['OpenerOut'];
+export type ReplyCheck = Schemas['ReplyOut'];
+export type UnitCards = Schemas['UnitCardsOut'];
+/** A course unit as the server is told about it. */
+export type UnitSent = Schemas['UnitIn'];
 
 /** What adding a pasted text would give, before it's added (server/reader own_text.py, `preview`). */
 export type OwnTextPreview = Schemas['OwnPreviewOut'];
@@ -307,7 +314,7 @@ export type SituationTurn = { line: string; english: string; words: Word[]; unkn
 export type SituationSetup = Schemas['SetupOut'];
 /** A phrase picked in a finished conversation, with all of it (reader/saidPhrase.ts). */
 export type SituationPhrase = Omit<Schemas['SituationPhraseIn'], 'simple' | 'in_language'>;
-/** A line corrected in Situations, Sentences or One-minute talk and not said right since (server/reader corrections.py), which the next scene brings back. */
+/** A line corrected in Situations, Sentences, One-minute talk or a Replying card and not said right since (server/reader corrections.py), which the next scene brings back. */
 export type Correction = Schemas['CorrectionOut'];
 /** How one brought back went: said right, missed again, or never needed. */
 export type EarlierOutcome = { id: number; outcome: 'right' | 'missed' | 'unused' };
@@ -849,12 +856,13 @@ export type AudioSource = { uri: string; headers?: Record<string, string> };
 /**
  * The requests that write or check what the learner says about themselves, which carry Speaking about
  * yourself (`speaker`, src/core/speaker.ts; server/reader's speaker.py): lessons and their words,
- * crams, the note queue's Context sentences, Situations, One-minute talk, and Claude's checks of what was written.
+ * crams, the note queue's Context sentences, Situations, One-minute talk, Replying cards, and Claude's checks of what was written.
  */
 export const SPEAKER_PATHS: ReadonlySet<string> = new Set([
   '/api/lessons', '/api/lessons/review', '/api/lessons/your-words', '/api/lessons/words',
   '/api/cram/themes', '/api/cram/phrases', '/api/note-queue',
   '/api/situations/turn', '/api/situations/feedback', '/api/talk', '/api/production/check', '/api/journal/check',
+  '/api/unit-cards/reply',
 ]);
 
 /** `body` with the learner's speaker, for a request in SPEAKER_PATHS once they've chosen; as it was otherwise. */
@@ -1025,15 +1033,6 @@ export function createApi(
         // A 202 with no body, from a server older than stages.
       }
       onStage?.(stage);
-      return null;
-    },
-    // A course unit's check text (src/tools/unitCheck.ts): a dialogue for its Listen part or a story for its Read part,
-    // on the unit's scene and practicing `words`. Null while the server is still writing it (202): ask again in a few
-    // seconds. It's kept off the shelf, and the same text comes back until it's logged as read.
-    unitCheckText: async (language: Language, scene: string, words: string[], form: Form, onStage?: (stage: TextStage | undefined) => void) => {
-      const response = await send('POST', '/api/unit-check', { language, scene, words, form });
-      if (response.status !== 202) return (await response.json()) as ReaderText;
-      onStage?.(((await response.json().catch(() => ({}))) as { stage?: TextStage | null }).stage ?? undefined);
       return null;
     },
     // The easy text waiting to be listened to in a language, for Today's plan (tools/plan.ts), or null. With none
@@ -1303,7 +1302,7 @@ export function createApi(
     sentences: (language: Language, count: number) =>
       call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
-    // What the next scene brings back: lines corrected in Situations, Sentences and One-minute talk and not said right since.
+    // What the next scene brings back: lines corrected in Situations, Sentences, One-minute talk and Replying cards and not said right since.
     // The newest mistake on each grammar point, every language's, for the next lesson (read with `parseCorrectedPoints`).
     correctedPoints: () => call<Schemas['ToTeachListOut']>('GET', '/api/corrections/points').then((got) => got.points),
     corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
@@ -1318,6 +1317,10 @@ export function createApi(
     // A One-minute talk as the phone heard it: its words, and with `fix` at most two things to say right next time.
     // Claude is asked only for those, and the server keeps nothing of the talk but a corrected sentence.
     checkTalk: (talk: { language: Language; topic: string; text: string; fix: boolean; particle?: 'khrap' | 'kha' }) => call<TalkCheck>('POST', '/api/talk', talk),
+    // What a course unit's Listening or Replying card asks (unit_cards.py): written the first time it's asked for and kept there, so `writing` means ask again later.
+    unitCards: (request: Schemas['UnitCardsIn']) => call<UnitCards>('POST', '/api/unit-cards', request),
+    // What the learner answered a Replying card's line, corrected, and what they say back. Kept nowhere but as a corrected line.
+    checkReply: (reply: Omit<Schemas['ReplyIn'], 'speaker'>) => call<ReplyCheck>('POST', '/api/unit-cards/reply', reply),
     // A phrase of a finished conversation explained, and Claude's answer to a question about it, as explainPhrase and
     // askPhrase do for a text's. The server keeps neither, so the whole conversation goes with each.
     explainSaid: (said: SituationPhrase, simple: boolean, inLanguage = false) =>

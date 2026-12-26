@@ -11,6 +11,7 @@ import { useSessionNow } from './useSessionNow';
 import type { AnkiLink } from '../db/ankiLink';
 import { drillRules } from '../tools/drillOrder';
 import { skillReleaseSteps } from '../tools/skillRelease';
+import { hasTalks, loadUnitTalks } from '../tools/unitTalkStorage';
 
 /**
  * Releases a skill card's next drill step (src/tools/skills.ts) once the step before has settled:
@@ -42,8 +43,10 @@ export function useSkillRelease(
       // Without the pause switches nothing is released: a paused deck's cards must stay as they are.
       let settings;
       try { settings = await repo.ankiSkillSettings(); } catch { return; }
+      // A Listening or Replying card starts only once this phone has something for it to ask.
+      await loadUnitTalks();
       const plan = await inSlices(
-        skillReleaseSteps({ cards, notes, paused: (deck) => skillsPausedIn(deck, settings), drills: drillRules(deckSettings, params), now: new Date(), dayStartsAtHour }),
+        skillReleaseSteps({ cards, notes, paused: (deck) => skillsPausedIn(deck, settings), haveTalks: hasTalks, drills: drillRules(deckSettings, params), now: new Date(), dayStartsAtHour }),
         { wanted: session.open, onSlice: () => startPass('skill release') },
       );
       if (!plan) return;

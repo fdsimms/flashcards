@@ -1,4 +1,4 @@
-"""Corrections kept from Situations, Sentences and One-minute talk (docs/read-and-listen/architecture.md, "Mistakes that
+"""Corrections kept from Situations, Sentences, One-minute talk and Replying cards (docs/read-and-listen/architecture.md, "Mistakes that
 come back"): each line of the learner's that needed a fix, with what kind of mistake it was, kept as the
 answer that found it is given. A couple are brought back in the next scene until they're said right
 (situations.py), the Mistakes page lists them beside the journal's (journal_store.tallies), and the
@@ -21,8 +21,9 @@ from typing import Any, Literal
 from franki_reader import grammar, journal
 from franki_reader.languages import Code
 
-Source = Literal["situations", "sentences", "talk"]
-SOURCES: tuple[Source, ...] = ("situations", "sentences", "talk")
+# "replies" are Replying cards' (unit_cards.py).
+Source = Literal["situations", "sentences", "talk", "replies"]
+SOURCES: tuple[Source, ...] = ("situations", "sentences", "talk", "replies")
 Outcome = Literal["right", "missed", "unused"]
 OUTCOMES: tuple[Outcome, ...] = ("right", "missed", "unused")
 

@@ -98,7 +98,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
     setProblem(undefined);
     try {
       const marks = await loadToolMarks();
-      // What Situations, Sentences and One-minute talk corrected lately; the ideas do without it when it can't be read.
+      // What Situations, Sentences, One-minute talk and Replying cards corrected lately; the ideas do without it when it can't be read.
       const [kept, corrected] = await Promise.all([loadKept(), api.corrections(forLanguage).catch(() => [])]);
       const particle = await loadParticle();
       const weak = combineWeakSpots(weakSpots(marks, forLanguage, Date.now(), (id) => toolById(id)?.title), correctionLines(themeCorrections(corrected, kept, forLanguage, Date.now())));

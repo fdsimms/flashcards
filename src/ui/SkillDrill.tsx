@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputIns
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, orderResults, orderWords, heardRight, isSlow, medianMs, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep,
+  drawRound, drillAnswer, GROUP_TITLES, orderResults, orderWords, heardRight, isSlow, medianMs, questionKey, questionNote, questionText, suggestedRating, TALK_STEPS, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep, type TalkStep,
 } from '../tools/skills';
 import { AspectChip } from './AspectChip';
 import { tenseCue } from '../tools/tenseCue';
@@ -57,6 +57,14 @@ import { HeardFace, HeardFooter, OrderFooter, OrderNames } from './SkillSequence
 import type { EarDrillStep } from '../tools/earTraining/cards';
 import { EarCard, EarFooter } from './SkillEar';
 import { MissedSounds, SoundFace, SoundFooter, type SkillHearing } from './SkillHearing';
+import { unitTitleOf } from '../tools/courses';
+import { isTalkStep, nextTalk, talkRating, type TalkQuestion, type TalkReply } from '../tools/unitTalk';
+import { otherTalk } from '../tools/unitTalkStorage';
+import { ListeningFace, ListeningFooter } from './SkillListening';
+import { ReplyingFace, ReplyingFooter } from './SkillReplying';
+import { TalkMissing, TalkMissingFooter } from './TalkParts';
+import type { SkillTalk } from './useSkillTalk';
+import type { TalksOnCard } from './useUnitTalks';
 
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
@@ -83,6 +91,8 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   tenses?: readonly string[];
   /** A takes card: its word and the sentences on it (takesCards.ts). */
   takes?: { word: { entry: string; takes: string }; sentences: readonly TakesSentence[] };
+  /** A Listening or Replying card: what it can ask (useUnitTalks.ts). */
+  talks?: TalksOnCard;
   practice?: readonly PracticeRecord[];
   /** The conjugation table of the tense this card asks verbs in (useConjugationGate.ts). While `waiting`, the card shows it and asks nothing until the table has been practiced. */
   table?: { tense: string; table: Table; waiting: boolean; open: () => void };
@@ -102,16 +112,33 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat' | 'ear' | 'music.note'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right', takes: 'textformat', hearing: 'ear', ear: 'music.note' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat' | 'ear' | 'music.note'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right', takes: 'textformat', hearing: 'ear', ear: 'music.note', listening: 'ear', replying: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card had right before each of its latest answers' showings, newest last, so an undo puts
- * it back. In memory only: undo reaches back through this session's answers and no further.
+ * it back, and the question an answer swapped for another. In memory only: undo reaches back through this session's answers and no further.
  */
-const rightBefore = new Map<string, string[][]>();
+const rightBefore = new Map<string, { right: string[]; swap?: Swap }[]>();
+
+interface Swap { from: DrillQuestion; to: DrillQuestion }
 
 /** The question each card's latest answer decided by its rating alone, so changing that rating changes it too. */
-const ratedSingle = new Map<string, string>();
+const ratedSingle = new Map<string, DrillQuestion>();
+
+const swapIn = (cardId: string, { from, to }: Swap) => keepDrillSwap(cardId, questionKey(from), to);
+
+/**
+ * A Listening card answered wrong comes back that day with another conversation, since what this one says has been read. Swaps
+ * it in, and says what it swapped. A Replying card keeps its line, to be answered again with the correction in mind.
+ */
+function swapHeard(cardId: string, from: DrillQuestion): Swap | undefined {
+  const to = from.kind === 'listening' ? otherTalk(from) : undefined;
+  if (!to) return undefined;
+  swapIn(cardId, { from, to });
+  const step = TALK_STEPS.find((t) => t.group === to.kind && t.unit === to.unit)!;
+  noteDrillAsked(step.language, step.id, questionKey(to));
+  return { from, to };
+}
 
 interface DrillState {
   key: string;
@@ -131,8 +158,10 @@ interface DrillState {
   spoken: boolean[];
   /** What the phone heard, when the answer was said aloud, and whether it's the answer. */
   heard?: { text: string; right: boolean };
-  /** Which word fits, and Hearing sounds: the word tapped (its index in the set, -1 for I don't know), which is the answer to the question. */
+  /** Which word fits, Hearing sounds and Listening: the word (or answer) tapped, by its index, -1 for I don't know. It's the answer to the question. */
   picked?: number;
+  /** A Replying card: what was answered and how it was corrected. */
+  reply?: TalkReply;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
   typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
   /** Ear training: the steps tapped so far, in order; none after I don't know. */
@@ -173,7 +202,11 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     // A case card's and a noun card's are the same, of nouns by case.
     // A takes card asks one of its sentences, the one not asked for longest.
     const taken = drill.takes && takesQuestion(drill.takes.word, drill.takes.sentences, drillSeenFor(drill.language, drill.step.id));
-    const questions = drill.step.group === 'takes'
+    // A Listening or Replying card asks the next of its unit's, once this phone has them.
+    const talk = isTalkStep(drill.step) ? nextTalk(drill.talks?.set ?? [], drillSeenFor(drill.language, drill.step.id)) : undefined;
+    const questions: DrillQuestion[] = isTalkStep(drill.step)
+      ? (talk ? [talk] : [])
+      : drill.step.group === 'takes'
       ? (taken ? [{ kind: 'takes', ...taken } as DrillQuestion] : [])
       : isFormStep(drill.step)
       ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour, Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
@@ -191,7 +224,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
     return { questions, at: Date.now(), before: [] as string[] };
-  }, [showing, step?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showing, step?.id, !!drill?.talks?.set?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
   // A grammar point's or a frame's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
@@ -244,6 +277,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     ear: asking && !asking.language ? asking.step : undefined,
     /** The day's exercises are all had right: the card shows that, and its rating buttons. */
     allDone: nothingLeft && !live,
+    /** A Listening or Replying card with nothing on this phone to ask yet: its face says why. */
+    unasked: !!drill && !!showing && isTalkStep(drill.step) && !live && !nothingLeft,
     /** A months or weekdays card: the names shown so far, and the places of the ones tapped as missed. */
     named: live?.named ?? 0,
     slipped: live?.slipped ?? [],
@@ -286,7 +321,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     slow: !!drill && done && !single && !isTyped(drill.step) && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done && order ? suggestedRating(orderResults(order, live!.slipped), [], drill.step.group, hardShown, []) : step && done && !single ? (isTyped(step) ? tenseRating(live!.verdicts, hardShown) : suggestedRating(live!.results, live!.times, step.group, hardShown, live!.spoken)) : undefined,
+    suggested: live && done && isTalk(live.question) ? talkRating(live.question, live) : drill && done && order ? suggestedRating(orderResults(order, live!.slipped), [], drill.step.group, hardShown, []) : step && done && !single ? (isTyped(step) ? tenseRating(live!.verdicts, hardShown) : suggestedRating(live!.results, live!.times, step.group, hardShown, live!.spoken)) : undefined,
     /** A tense card: what was typed for the question on screen and how it was judged. */
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
@@ -316,7 +351,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
     typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? formLabel(drill?.language, tenseGiven(live.typed.given, live.question)) : undefined,
     show: () => { if (lesson === 'off') reveal(); },
-    /** Which word fits, and Hearing sounds: the word picked, by its index in the set (-1 for I don't know). */
+    /** Which word fits, Hearing sounds and Listening: the word (or answer) picked, by its index (-1 for I don't know). */
     picked: live?.picked,
     /** The questions missed in this showing, oldest first. */
     missed: live?.missed ?? [],
@@ -324,6 +359,13 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     pick: (index: number) => {
       if (!live || live.shown || !drill) return;
       setState({ ...live, shown: true, picked: index, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+    },
+    /** Replying: what was answered and how it was corrected. */
+    reply: live?.reply,
+    /** Replying: the line was answered, or its example asked for (nothing in `reply`). Shown, with whatever came back. */
+    replied: (reply: TalkReply) => {
+      if (!live || live.shown || live.question.kind !== 'replying') return;
+      setState({ ...live, shown: true, reply, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, !!reply.spoken] });
     },
     /** Ear training: the steps tapped so far. */
     given: live?.given ?? [],
@@ -406,29 +448,46 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     /** The card was answered. Marked questions are already kept; a showing with no marks is decided here. */
     rated: (rating: number) => {
       if (!cardId || !step || !first) return;
-      rightBefore.set(cardId, [...(rightBefore.get(cardId) ?? []), first.before]);
+      const before: { right: string[]; swap?: Swap } = { right: first.before };
+      rightBefore.set(cardId, [...(rightBefore.get(cardId) ?? []), before]);
       ratedSingle.delete(cardId);
       if (!live || !single) return;
-      const key = questionKey(live.question);
       const typedRight = !!live.typed && (live.typed.verdict === 'right' || !!live.typed.counted);
-      ratedSingle.set(cardId, key);
-      markDrillRight(cardId, key, singleHadRight(rating, typedRight, live.question.kind === 'order' && !live.slipped.length));
+      const right = singleHadRight(rating, typedRight, live.question.kind === 'order' && !live.slipped.length);
+      ratedSingle.set(cardId, live.question);
+      markDrillRight(cardId, questionKey(live.question), right);
+      if (!right) before.swap = swapHeard(cardId, live.question);
     },
     /** A card's answer was changed to `rating` in place (Review's Change to Good or Again): a question its rating decided follows it. */
     redone: (redoneId: string, rating: number) => {
-      rightBefore.set(redoneId, [...(rightBefore.get(redoneId) ?? []), drillRightOf(redoneId)]);
-      const key = ratedSingle.get(redoneId);
-      if (key) markDrillRight(redoneId, key, rating >= 3);
+      const stack = rightBefore.get(redoneId) ?? [];
+      const before: { right: string[]; swap?: Swap } = { right: drillRightOf(redoneId) };
+      const question = ratedSingle.get(redoneId);
+      const swapped = stack[stack.length - 1]?.swap;
+      rightBefore.set(redoneId, [...stack, before]);
+      if (!question) return;
+      const right = rating >= 3;
+      // Right after all: the conversation it was swapped for goes, and the one answered is back to be marked.
+      if (right && swapped?.from === question) {
+        before.swap = { from: swapped.to, to: swapped.from };
+        swapIn(redoneId, before.swap);
+      }
+      markDrillRight(redoneId, questionKey(question), right);
+      if (!right && swapped?.from !== question) before.swap = swapHeard(redoneId, question);
     },
     /** An answer was undone: the card has right what it had before it. */
     undone: (undoneId: string) => {
       const stack = rightBefore.get(undoneId);
       const before = stack?.pop();
       if (!stack?.length) rightBefore.delete(undoneId);
-      if (before) keepDrillRight(undoneId, before);
+      if (!before) return;
+      if (before.swap) swapIn(undoneId, { from: before.swap.to, to: before.swap.from });
+      keepDrillRight(undoneId, before.right);
     },
   };
 }
+
+const isTalk = (q: DrillQuestion): q is TalkQuestion => q.kind === 'listening' || q.kind === 'replying';
 
 export type SkillDrillState = ReturnType<typeof useSkillDrill>;
 
@@ -457,6 +516,13 @@ function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
     ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : drill.step.group === 'grammar'
     ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+    : isTalkStep(drill.step)
+    ? (
+      <>
+        <Tag text={GROUP_TITLES[drill.step.group]} color={drill.step.group === 'replying' ? c.violetInk : c.accentInk} fill={drill.step.group === 'replying' ? c.violetFill : c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+        <Tag text={unitTitleOf(drill.language, (drill.step as TalkStep).unit) ?? drill.step.title} color={c.accentInk} fill={c.accentFill} />
+      </>
+    )
     : drill.step.group === 'verbs' || drill.step.group === 'nouns'
     ? <Tag text={drill.step.title} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : isFormStep(drill.step) || drill.step.group === 'articles'
@@ -477,7 +543,7 @@ export function SkillDrillCard({ sound, ...props }: Parameters<typeof LanguageCa
 }
 
 /** A language's drill: the step's chip, then the question and its answer, or once done, how it went. */
-function LanguageCard({ skill, hearing, revealed, say, autoSay, prepare, romanShown }: { skill: SkillDrillState; /** A Hearing sounds card's words, played (SkillHearing.tsx). */ hearing: SkillHearing; revealed: boolean; /** A play button's tap. */ say: (text: string, speech: string) => void; /** A sound nobody asked for, silent when the preset's "Play audio on its own" is off. */ autoSay: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
+function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, romanShown }: { skill: SkillDrillState; /** A Hearing sounds card's words, played (SkillHearing.tsx). */ hearing: SkillHearing; /** A Listening or Replying card's sound, and its reply (useSkillTalk.ts). */ talk: SkillTalk; revealed: boolean; /** A play button's tap. */ say: (text: string, speech: string) => void; /** A sound nobody asked for, silent when the preset's "Play audio on its own" is off. */ autoSay: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const scroll = useRef<ScrollViewInstance>(null);
@@ -494,6 +560,14 @@ function LanguageCard({ skill, hearing, revealed, say, autoSay, prepare, romanSh
     frame ? `${frame.before}${frame.slot}${frame.after}` : tense?.sentence ? `${tense.sentence.before}${tense.answers[0]}${tense.sentence.after}` : '',
     frame?.english ?? tense?.sentence?.translation ?? '');
   if (drill && skill.allDone) return <NothingLeftToAsk chip={<DrillChip drill={drill} />} />;
+  if (drill && skill.unasked) {
+    return (
+      <View style={{ flex: 1, padding: space.xl, gap: space.xl, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}><DrillChip drill={drill} /></View>
+        <TalkMissing talks={drill.talks} />
+      </View>
+    );
+  }
   if (!drill || !question) return null;
   const answer = skill.shown ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   const answer0 = drillAnswer(question, drill.language, endingOf(drill.language));
@@ -501,7 +575,7 @@ function LanguageCard({ skill, hearing, revealed, say, autoSay, prepare, romanSh
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
         <DrillChip drill={drill} label={cue?.label} />
@@ -525,7 +599,9 @@ function LanguageCard({ skill, hearing, revealed, say, autoSay, prepare, romanSh
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
           {question.kind === 'sound' ? <SoundFace skill={skill} hearing={hearing} mark={answerScroll.mark} /> : null}
-          {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'sound' || question.kind === 'takes' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'listening' ? <ListeningFace key={talk.key} skill={skill} talk={talk} mark={answerScroll.mark} /> : null}
+          {question.kind === 'replying' ? <ReplyingFace key={talk.key} skill={skill} talk={talk} mark={answerScroll.mark} /> : null}
+          {question.kind === 'contrast' || isTalk(question) || question.kind === 'heard' || question.kind === 'sound' || question.kind === 'takes' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {cue && tense ? <TenseCueFace cue={cue} language={drill.language} entry={tense.entry} meaning={tense.meaning} sentence={!!tense.sentence} /> : null}
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
@@ -931,7 +1007,7 @@ export function SkillDrillFooter(props: Parameters<typeof LanguageFooter>[0]) {
 }
 
 /** A language's drill: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
-function LanguageFooter({ skill, hearing, onFinished, onBury, autoSay, keyboardUp }: { skill: SkillDrillState; hearing: SkillHearing; onFinished: () => void; /** Buries the card until tomorrow, for a round whose words can't be played. */ onBury: () => void; /** Every sound from the footer comes with showing something, so follows "Play audio on its own". */ autoSay: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
+function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, keyboardUp }: { skill: SkillDrillState; hearing: SkillHearing; talk: SkillTalk; onFinished: () => void; /** Buries the card until tomorrow, for a round whose words can't be played, or a card with nothing to ask yet. */ onBury: () => void; /** Every sound from the footer comes with showing something, so follows "Play audio on its own". */ autoSay: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
   const answer = drill && question ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
@@ -947,6 +1023,7 @@ function LanguageFooter({ skill, hearing, onFinished, onBury, autoSay, keyboardU
   });
   // The card can be tapped to show the answer, which ends any listening the mic button started.
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (skill.unasked) return <TalkMissingFooter onBury={onBury} />;
   if (!drill || !question) return null;
   if (skill.lesson) {
     const table = drill.table;
@@ -969,6 +1046,8 @@ function LanguageFooter({ skill, hearing, onFinished, onBury, autoSay, keyboardU
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
   if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={autoSay} />;
   if (question.kind === 'sound') return <SoundFooter skill={skill} hearing={hearing} onFinished={onFinished} onBury={onBury} />;
+  if (question.kind === 'listening') return <ListeningFooter talk={talk} />;
+  if (question.kind === 'replying') return <ReplyingFooter key={talk.key} skill={skill} talk={talk} />;
   if (question.kind === 'order') return <OrderFooter skill={skill} say={autoSay} />;
   if (!skill.shown) {
     return (

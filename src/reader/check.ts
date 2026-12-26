@@ -122,16 +122,6 @@ export function buildCheck(text: ReaderText, session: Session, random: Random = 
   return [...about, ...listen, ...wordQuestions(text, session, random)];
 }
 
-/**
- * A course unit's check part on `text` (src/tools/unitCheck.ts): `count` questions on what happens in it, with lines
- * to recognize by ear where it has fewer. Words looked up aren't asked about: a check is taken without looking up.
- */
-export function partQuestions(text: ReaderText, count: number, random: Random = Math.random): CheckQuestion[] {
-  const about = textQuestions(text, random, count);
-  return [...about, ...listenQuestions(text.lines, count - about.length, new Set(about.map((q) => q.line)), random)];
-}
-
-/** What was picked for each question, by key; null for "I don't know". */
 export type CheckPicks = Record<string, number | null>;
 
 export function isRight(q: CheckQuestion, picks: CheckPicks): boolean {

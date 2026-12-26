@@ -120,8 +120,8 @@ never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards and their review log each time, never stored.** A word counts once
   a card of it has settled, and still counts when that card is forgotten later (`hasSettled`), so a
-  finished unit stays finished; a unit is done at 90% of its words settled and every grammar or frame
-  card it has settled. A point or frame with no card in the deck, or whose card the learner stopped, doesn't hold a unit back.
+  finished unit stays finished; a unit is done at 90% of its words settled and every grammar, frame,
+  Listening and Replying card it has settled. One with no card in the deck, or whose card the learner stopped, doesn't hold a unit back.
 - **The course moves on once everything in a unit has been met**, not once it is learned (`unitMet`; 23 December 2026,
   the owner): 90% of its words answered at least once, and every grammar and frame card it has. The bar measures the
   same thing, so it is full as the unit changes. Until then Today showed Unit 1 for about six weeks, while the words
@@ -152,45 +152,33 @@ never made up on the fly, and it decides only what comes next:
   whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know
   it in texts, one being learned or faded is practiced, so the course never asks for a point to be
   set by hand and nothing offers to set a point with a card.
-- Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add, then a line each for the first unit with an audio lesson to hear and the first with a check to take, `courseSummary`). A row opens the course's own screen (`CourseScreen.tsx`): the unit under way in full, then **All units** (`CourseUnits.tsx`, the owner's pick from a mock of two layouts), where each says where it stands (`unitRow`) and opens its own page, since a unit's lesson, scene and check open just as the course moves on from it. Its gear opens the options of the deck the course reads (`course.deck`), since a course has no settings of its own. Today's plan names the unit with how
+- Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add, then how many words to add when the deck lacks some, `courseSummary`). A row opens the course's own screen (`CourseScreen.tsx`): the unit under way in full, then **All units** (`CourseUnits.tsx`, the owner's pick from a mock of two layouts), where each says where it stands (`unitRow`) and opens its own page, since a unit's cards can still be being learned once the course has moved on from it. Its gear opens the options of the deck the course reads (`course.deck`), since a course has no settings of its own. Today's plan names the unit with how
   many of the day's new cards are its words ("6 of 10 from Unit 3").
 - **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row
   has a button for each, opening it in the course's language and on the script mode or the sounds it
   names (Thai's first units work through tones, consonants and vowels; the market units, numbers and
   money). A tool never touches a card, so it doesn't count toward the unit.
-- **Today's plan takes its Listen, Read and Speak from one unit** (`PlanOffer.unit`, `planUnit`): the oldest
-  that is open, not yet done and has an audio lesson to hear, else the unit under way. It gives its
-  audio lesson until heard, a text on its scene with its words being studied (once 3 are, else the
-  shelf's text), and its Situations scene when a scene's turn comes (Just talk still takes turns with it).
-  The lesson and the scene wait for the unit's check to open (below); until then the plan offers Your words
-  and a plain Situations scene.
+- **Two kinds of card use a unit's words together** (25 December 2026, the owner, from a mock: "I'm only ever going to do things that are part of
+  my normal daily card reviews"). A **Listening** card plays a short conversation on the unit's topic and asks one question about it. A **Replying**
+  card has someone say something to the learner, who answers aloud or typed (`src/tools/unitTalk.ts`; docs/read-and-listen/architecture.md, "Listening
+  and Replying cards"). There is one of each per unit, for every language with a course. They are skill cards like the others, so they are added in Skill
+  cards or by the automatic switch, share the day's limit on new skill cards, and come after everything else in their unit (`drillRank`).
+  - **They start once the unit's words have been started** (`unitsStarted`), one unstarted card of each kind at a time (`TALKS_AT_ONCE`).
+  - **They count toward the unit being done, and never hold up the next unit**: `UnitProgress.done` waits for them once they are in the deck, `unitMet` doesn't look at them.
+  - They took the place of a check at the end of each unit, and of an audio lesson and a scene listed as things to finish: in a month one lesson had
+    been made and none heard.
+- **Today's plan takes its Read from the unit under way**, a text on its scene with its words being studied (once 3 are, `PlanOffer.unit`), else one from
+  the shelf. When a scene's turn comes it's the scene of the last unit met (`sceneUnit`), since its words are all in Review (Just talk still takes turns with it).
 - **A pattern can take one aspect only** (`FramePattern.aspect`, read from a verb note's `perfective`
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
   of doing something) are taught that way. A verb with neither tag fits none of them.
 
-- **Each unit has an audio lesson and a check.** The lesson row asks Read & Listen for a lesson on
-  the unit's scene from its words (up to 15, the ones being studied first) and is done once it's
-  played to its end. The lesson row and the Situations row stay locked, like the check, until the unit's
-  words and grammar are in Review (`unitMet`, which is also when the course moves on); a lesson already made stays playable. The unit check (`src/tools/unitCheck.ts`, `UnitCheck.tsx`) opens once 90% of
-  the unit's words have been answered and its grammar and frame cards are in Review. It has three
-  parts of 3 questions each, and 2 right passes a part:
-  - Listen: a dialogue on the scene, heard and not shown.
-  - Say: English sentences from the unit's frames and points, or the earlier units' for a unit with
-    none, made with its own words where they fit and checked as Sentences checks them.
-  - Read: a story on the scene.
-
-  Listen's and Read's texts come from `POST /api/unit-check`. Each part practices half the unit's
-  words, so the two get different texts. They are written in the background, filed under a hidden
-  topic and kept off the shelf.
-
-  A missed part comes back as the day's drill in Today's plan (`PlanOffer.check`, ahead of the
-  week's focus) until it passes, and a pass is never taken back. Results stay on the phone
-  (`unitCheckStorage.ts`) and never touch a card.
-- **A level is done once every unit of it has passed its check** ("A1 done" on the card and on Your
-  level, labeled as Franki's check rather than an official test). A unit that is done still has its
-  check to take, so a deck that skipped ahead is asked for the earlier units' checks first: Today's
-  line is the first unit whose check is open and not passed (`checkToTake`). Each unit's page has its own.
+- **A unit's audio lesson and scene are optional practice**, buttons in its Practice row beside the tools (`CoursePractice.tsx`): an audio lesson on
+  its scene from its words (up to 15, the ones being studied first), and Situations on the scene. Nothing waits for either, nothing is marked done, and Today never asks for
+  them. They were rows with a circle to fill until 25 December 2026, which read as a debt.
+- **A level is done once every unit of it is done** ("A1 done" on the card and on Your level, `levelsDone`), labeled as Franki's own count rather than an
+  official test.
 - **Start from zero is the course's first units** for a language with a course: Suggested words
   offers the course's words first even on an empty deck, and the path's lessons take the units'
   scenes in order.
@@ -498,11 +486,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the owner: a few a day in every language ran to twice the day's goals), or 2 in a deck with a goal of 20 minutes or
      more, or 15 new cards a day where it has no goal (25 December 2026, the owner; `BIG_DECK`).
      That limit is for every kind of drill card, and its places go in the course's order (`drillRank`,
-     `src/tools/drillOrder.ts`): a unit's points, then its sentences, then the drills of the tools it lists. In a language with
+     `src/tools/drillOrder.ts`): a unit's points, then its sentences, then the drills of the tools it lists, then its Listening and Replying cards. In a language with
      no course the points come first. In two simulated months of Thai, 1 a day started 30 of the 46 points, and 2 or 3 a day started 44, for about a minute more a day.
      In three of Polish at 15 new cards a day, 2 a day let the learner say 58% of the exam's new sentences instead of 51%.
    - **A mistake chooses the next lesson** (23 December 2026, the owner: "How can we get grammar to a strong rating?").
-     A point corrected in Situations, One-minute talk, Sentences or the journal whose card hasn't started comes next, ahead of
+     A point corrected in Situations, One-minute talk, Sentences, a Replying card or the journal whose card hasn't started comes next, ahead of
      its turn and with the day's first place (`correctedPlace`, `src/tools/correctedPoints.ts`), since the learner already
      tries to say it. A case ending's mistake is its case's lesson. The server lists them (`GET /api/corrections/points`,
      "Mistakes that come back" in docs/read-and-listen/architecture.md). It changes only which card starts, never a rating.

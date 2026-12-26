@@ -173,26 +173,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/unit-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Unit Check
-         * @description The text for a part of a unit's check, or 202 while it's written (ask again).
-         */
-        post: operations["unit_check_api_unit_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/shelf": {
         parameters: {
             query?: never;
@@ -2245,7 +2225,7 @@ export interface paths {
          * @description A study week in a language, from `start` (the phone's start of its study week, an ISO time
          *     with its offset) for seven days: time spent reading, listening and speaking, the phone's
          *     misses (reasons given on Again, Forms practice), the grammar points missed most, and what
-         *     the journal, Situations, Sentences and One-minute talk corrected.
+         *     the journal, Situations, Sentences, One-minute talk and Replying cards corrected.
          */
         get: operations["get_week_api_week_get"];
         put?: never;
@@ -3109,6 +3089,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/unit-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Unit Cards
+         * @description What a unit's Listening or Replying card asks, written in the background the first time it's
+         *     asked for. Reads nothing of the deck but its words, and grades nothing.
+         */
+        post: operations["get_unit_cards_api_unit_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/unit-cards/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Reply
+         * @description The learner's answer to a Replying card's line, corrected, and what the person says back. A
+         *     correction is kept with the others (corrections.py). Never grades a card.
+         */
+        post: operations["check_reply_api_unit_cards_reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/word-suggestions": {
         parameters: {
             query?: never;
@@ -3502,27 +3524,6 @@ export interface components {
             /** Listen Usd */
             listen_usd: number;
         };
-        /**
-         * CheckIn
-         * @description A course unit's check text (src/tools/unitCheck.ts): written about `scene` to practice
-         *     `words`, a dialogue for its Listen part or a story for its Read part.
-         */
-        CheckIn: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
-            /** Scene */
-            scene: string;
-            /** Words */
-            words: string[];
-            /**
-             * Form
-             * @enum {string}
-             */
-            form: "dialogue" | "story";
-        };
         /** ChoiceIn */
         ChoiceIn: {
             /** Choice */
@@ -3545,6 +3546,25 @@ export interface components {
             /** Verbs */
             verbs: components["schemas"]["VerbIn"][];
         };
+        /** ConversationOut */
+        ConversationOut: {
+            /** Context */
+            context: string;
+            /** People */
+            people: components["schemas"]["PersonOut"][];
+            /** Lines */
+            lines: components["schemas"]["SaidOut"][];
+            /** Question */
+            question: string;
+            /** Choices */
+            choices: string[];
+            /** Answer */
+            answer: number;
+            /** Line */
+            line: number;
+            /** Why */
+            why: string;
+        };
         /** CorrectionOut */
         CorrectionOut: {
             /** Id */
@@ -3553,7 +3573,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "situations" | "sentences" | "talk";
+            source: "situations" | "sentences" | "talk" | "replies";
             /** Name */
             name: string;
             /** Written */
@@ -4121,7 +4141,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "journal" | "situations" | "sentences" | "talk";
+            source: "journal" | "situations" | "sentences" | "talk" | "replies";
             /** At */
             at: string;
         };
@@ -4513,6 +4533,32 @@ export interface components {
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
         };
+        /** OpenerOut */
+        OpenerOut: {
+            /** Who */
+            who: string;
+            /**
+             * Gender
+             * @enum {string}
+             */
+            gender: "male" | "female";
+            /** Voice */
+            voice: string;
+            /** Place */
+            place: string;
+            /** Text */
+            text: string;
+            /** English */
+            english: string;
+            /** Example */
+            example: string;
+            /** Example English */
+            example_english: string;
+            /** Reply */
+            reply: string;
+            /** Reply English */
+            reply_english: string;
+        };
         /** OwnAddedOut */
         OwnAddedOut: {
             /** Ids */
@@ -4580,6 +4626,18 @@ export interface components {
             wrong: string[];
             /** Point */
             point: string | null;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /** Name */
+            name: string;
+            /**
+             * Gender
+             * @enum {string}
+             */
+            gender: "male" | "female";
+            /** Voice */
+            voice: string;
         };
         /** PhotoTextIn */
         PhotoTextIn: {
@@ -4940,6 +4998,58 @@ export interface components {
             /** Words */
             words: components["schemas"]["KanaReadingIn"][];
         };
+        /** ReplyIn */
+        ReplyIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            unit: components["schemas"]["UnitIn"];
+            /** Who */
+            who: string;
+            /** Place */
+            place: string;
+            /**
+             * Gender
+             * @enum {string}
+             */
+            gender: "male" | "female";
+            /** Text */
+            text: string;
+            /** English */
+            english: string;
+            /** Said */
+            said: string;
+            /**
+             * Spoken
+             * @default false
+             */
+            spoken: boolean;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
+            /** Particle */
+            particle?: ("khrap" | "kha") | null;
+        };
+        /** ReplyOut */
+        ReplyOut: {
+            /** Said */
+            said: string;
+            /** Right */
+            right: boolean;
+            /** Corrected */
+            corrected: string;
+            /** Corrected English */
+            corrected_english: string;
+            /** Note */
+            note: string;
+            /** Missed */
+            missed: boolean;
+            /** Reply */
+            reply: string;
+            /** Reply English */
+            reply_english: string;
+        };
         /** ReviewIn */
         ReviewIn: {
             /**
@@ -4953,6 +5063,15 @@ export interface components {
             particle?: ("khrap" | "kha") | null;
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
+        };
+        /** SaidOut */
+        SaidOut: {
+            /** Speaker */
+            speaker: number;
+            /** Text */
+            text: string;
+            /** English */
+            english: string;
         };
         /** SceneOut */
         SceneOut: {
@@ -5604,6 +5723,57 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** UnitCardsIn */
+        UnitCardsIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "listening" | "replying";
+            unit: components["schemas"]["UnitIn"];
+        };
+        /** UnitCardsOut */
+        UnitCardsOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "writing" | "failed" | "off";
+            /** Conversations */
+            conversations?: components["schemas"]["ConversationOut"][];
+            /** Openers */
+            openers?: components["schemas"]["OpenerOut"][];
+        };
+        /**
+         * UnitIn
+         * @description The unit as the course has it (src/tools/courses.ts).
+         */
+        UnitIn: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Goal */
+            goal: string;
+            /** Scene */
+            scene: string;
+            /** Points */
+            points?: string[];
+            /** Words */
+            words?: components["schemas"]["UnitWordIn"][];
+        };
+        /** UnitWordIn */
+        UnitWordIn: {
+            /** Text */
+            text: string;
+            /** English */
+            english: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -5776,6 +5946,8 @@ export interface components {
             sentences: components["schemas"]["JournalMissesOut"][];
             /** Talk */
             talk: components["schemas"]["JournalMissesOut"][];
+            /** Replies */
+            replies: components["schemas"]["JournalMissesOut"][];
         };
         /** WeeklyTestIn */
         WeeklyTestIn: {
@@ -6296,41 +6468,6 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["NextIn"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    unit_check_api_unit_check_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckIn"];
             };
         };
         responses: {
@@ -12036,6 +12173,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_unit_cards_api_unit_cards_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitCardsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitCardsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_reply_api_unit_cards_reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyOut"];
                 };
             };
             /** @description Validation Error */

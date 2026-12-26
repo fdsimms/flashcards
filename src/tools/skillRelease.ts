@@ -7,6 +7,7 @@ import { correctedPlace } from './drillOrder';
 import { earCardStates, earCoverable, earReleasable } from './earTraining/cards';
 import { pointMissing } from './grammarCards';
 import { neededPoints, wordsToCome } from './lessonFirst';
+import { isTalkStep } from './unitTalk';
 import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, headwordsToCome, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, pointWordsWanted, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
 
 /**
@@ -32,7 +33,10 @@ export interface SkillReleasePlan {
 /** A skill card with what the ladder reads of it (`SkillCardState`): what a session's plan and the Skill cards screen both go by. `perDay` is each deck's New drill cards a day, which only releasing needs. */
 export const skillCardStates = (a: SkillCardsInput): SkillCardOf[] => atOnce(skillCardStatesSteps(a));
 
-interface SkillCardsInput { cards: readonly Card[]; notes: Map<string, Note>; paused: (deck: string) => boolean; perDay?: DrillRules['perDay'] }
+/** Whether this phone has something for a Listening or Replying card's step to ask. Without it, as in the simulation, every one does. */
+type HaveTalks = (stepId: string) => boolean;
+
+interface SkillCardsInput { cards: readonly Card[]; notes: Map<string, Note>; paused: (deck: string) => boolean; perDay?: DrillRules['perDay']; haveTalks?: HaveTalks }
 interface SkillCardOf { card: Card; state: SkillCardState }
 
 function* skillCardStatesSteps(a: SkillCardsInput): Generator<void, SkillCardOf[]> {
@@ -50,7 +54,7 @@ function* skillCardStatesSteps(a: SkillCardsInput): Generator<void, SkillCardOf[
     const drill = note && drillOfTags(note.tags);
     if (!note || !drill || card.retired) continue;
     yield;
-    out.push({ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill), atOnce: a.perDay?.(drillDeck(note.deck)), corrected: correctedPlace(drill.language, drill.step) } });
+    out.push({ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill), atOnce: a.perDay?.(drillDeck(note.deck)), corrected: correctedPlace(drill.language, drill.step), unwritten: isTalkStep(drill.step) && a.haveTalks?.(drill.step.id) === false } });
   }
   return out;
 }
@@ -73,6 +77,7 @@ export interface SkillReleaseInput {
   paused: (deck: string) => boolean;
   /** How many new drills each deck starts a day: as many grammar points can be waiting at once. */
   drills: Pick<DrillRules, 'perDay'>;
+  haveTalks?: HaveTalks;
   now: Date;
   dayStartsAtHour: number;
 }
@@ -84,7 +89,7 @@ export interface SkillReleaseInput {
  */
 export function* skillReleaseSteps(a: SkillReleaseInput): Generator<void, SkillReleasePlan | undefined> {
   const { cards, notes, now, dayStartsAtHour } = a;
-  const skill = yield* skillCardStatesSteps({ cards, notes, paused: a.paused, perDay: a.drills.perDay });
+  const skill = yield* skillCardStatesSteps({ cards, notes, paused: a.paused, perDay: a.drills.perDay, haveTalks: a.haveTalks });
   // A frames card covered by a grammar point that no longer asks its frame goes back to being a frame of its own: the tag comes off, and it is released as if it had never been set aside.
   const uncover = new Set(uncoverable(skill.map((s) => s.state)));
   const states = skill.map((s) => (uncover.has(s.state.id) ? { ...s.state, setAside: undefined } : s.state));

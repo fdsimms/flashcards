@@ -1,12 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { studyWeekStart, weekKey } from '../core/week';
 import type { Language } from '../reader/api';
 import { LANGUAGES, LANGUAGE_ORDER } from '../reader/languages';
 import type { CourseProgress } from '../tools/courses';
 import { languageOfDeck } from '../tools/skills';
-import { useUnitChecks } from '../tools/unitCheckStorage';
 import { TEST_QUESTIONS, lengthFor, levelDoneSince, testMinutes, testStatus, type TestPrefs } from '../tools/weeklyTest';
-import { useWeeklyTests } from '../tools/weeklyTestStorage';
+import { noteLevels, useWeeklyTests } from '../tools/weeklyTestStorage';
 import { useApp } from './AppContext';
 import { useStudyDay } from './useStudyDay';
 
@@ -49,8 +48,8 @@ export function useWeeklyTestsDue(courses: readonly CourseProgress[] | undefined
   const hour = reader.dayStartsAtHour;
   const day = useStudyDay(hour);
   const tests = useWeeklyTests();
-  const checks = useUnitChecks();
   const languages = useLanguageDecks();
+  useEffect(() => { if (courses) void noteLevels(courses, new Date()); }, [courses]);
   return useMemo(() => {
     if (!tests || !courses) return undefined;
     const start = studyWeekStart(new Date(), hour);
@@ -58,11 +57,10 @@ export function useWeeklyTestsDue(courses: readonly CourseProgress[] | undefined
     const due = languages.flatMap((l): DueTest[] => {
       const status = testStatus(tests.prefs, tests.results, l.language, week, l.due);
       if (status.state === 'off' || status.state === 'not-this-week') return [];
-      const course = courses.find((p) => p.language === l.language);
-      const length = lengthFor(tests.prefs, !!course && levelDoneSince(course, checks, start.getTime()));
+      const length = lengthFor(tests.prefs, levelDoneSince(tests.levels, l.language, start.getTime()));
       const questions = status.state === 'taken' ? status.result.asked : TEST_QUESTIONS[length];
       return [{ language: l.language, name: LANGUAGES[l.language].name, deck: l.deck, week, state: status.state, questions, minutes: testMinutes(questions) }];
     });
     return { prefs: tests.prefs, tests: due };
-  }, [tests, checks, languages, courses, hour, day]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day can start a new week
+  }, [tests, languages, courses, hour, day]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day can start a new week
 }

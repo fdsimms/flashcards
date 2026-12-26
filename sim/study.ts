@@ -2,13 +2,13 @@ import { dayKeyOf } from '../src/core/day';
 import type { RatingValue } from '../src/core/scheduler';
 import type { Card, Note } from '../src/core/types';
 import { listenMinutes, pickListenWords } from '../src/core/listenWords';
-import { unitMet, wordsUnit } from '../src/tools/courses';
+import { wordsUnit } from '../src/tools/courses';
 import { drillsFor } from '../src/tools/extras';
 import { frameSaying, fillersFor } from '../src/tools/frames';
 import { framesOfPoint, newLessons } from '../src/tools/grammarCards';
 import { dayNumberOf, DEFAULT_PLAN_PREFS, planDay, type PlanItem, UNIT_READ_WORDS } from '../src/tools/plan';
 import { drillOfTags, drillQuestions, fillersIn, suggestedRating, type DrillStep, type FramesStep, type GrammarStep } from '../src/tools/skills';
-import { planUnit } from '../src/tools/courseCard';
+import { planUnit, sceneUnit } from '../src/tools/courseCard';
 import { TEXTS_AT } from '../src/core/fromZero';
 import type { Franki } from './franki';
 import { hash, normal, type Learner, type Way } from './learner';
@@ -31,7 +31,6 @@ export class Student {
   /** Day of the first sentence card, the first grammar lesson. */
   firstFrame?: Date;
   firstLesson?: Date;
-  lessonsHeard = new Set<string>();
 
   constructor(readonly app: Franki, readonly learner: Learner, readonly practice = PRACTICE) {}
 
@@ -115,7 +114,8 @@ export class Student {
     const pace = app.pace(start);
     const progress = app.progress;
     const u = progress && wordsUnit(progress);
-    const current = progress && planUnit(progress, progress.units.filter((x) => this.lessonsHeard.has(x.unit.id)).map((x) => ({ scene: x.unit.scene, heard: true })));
+    const current = progress && planUnit(progress);
+    const scene = progress && sceneUnit(progress)?.unit;
     const dayStartsAtHour = 4;
     const listen = pickListenWords({ notes, cards: app.cardList, started: new Set(), deck: app.deck, now: start, dayStartsAtHour, count: 20 });
     const drill = drillsFor({ language: app.setup.language, marks: {}, noCounters: false, quiet: false, now: start, dayStartsAtHour })[0];
@@ -126,7 +126,8 @@ export class Student {
       ...(drill ? { drill: { ...drill, title: drill.tool } } : {}),
       speak: true, write: true,
       ...(u && progress ? { course: { unit: progress.units.indexOf(u) + 1, words: row.fromCourse ?? 0 } } : {}),
-      ...(current && progress ? { unit: { number: progress.units.indexOf(current) + 1, id: current.unit.id, scene: current.unit.scene, open: unitMet(current), lesson: !this.lessonsHeard.has(current.unit.id), read: current.started >= UNIT_READ_WORDS } } : {}),
+      ...(current && progress && current.started >= UNIT_READ_WORDS ? { unit: { number: progress.units.indexOf(current) + 1, id: current.unit.id, scene: current.unit.scene } } : {}),
+      ...(scene ? { scene: { id: scene.id, scene: scene.scene } } : {}),
     }, dayNumberOf(dayKeyOf(start)));
     const wanted = items.find((i) => i.kind === 'new');
     let at = app.session(start, until, wanted ? row.fresh - (wanted.leaves ?? 0) : 0, this.answer);
@@ -135,7 +136,6 @@ export class Student {
       if (item.kind === 'reviews' || item.kind === 'new') continue;
       const end = new Date(at.getTime() + item.minutes * 60_000);
       if (end > until) break;
-      if (item.kind === 'listen' && current && item.title.startsWith('Listen: Unit')) this.lessonsHeard.add(current.unit.id);
       this.does(item, at);
       done.push(item.kind);
       at = end;

@@ -30,6 +30,7 @@ from franki_reader import (
     store,
     talk,
     topic_image,
+    unit_cards,
     vocab_check,
     wanikani_senses,
     weekly_test,
@@ -102,6 +103,9 @@ class AppContext:
     write_rare_words: rare_words.WriteRareWords | None
     look_up_words: word_lookup.LookUpWords | None
     write_weekly_test: weekly_test.WriteTest | None
+    write_unit_cards: unit_cards.WriteSet | None
+    check_unit_cards: unit_cards.CheckSet | None
+    check_unit_reply: unit_cards.CheckReply | None
     # Preparing followed shows' and channels' new episodes and videos (auto_prepare.py).
     auto: AutoPreparer
     # `dependencies=` for a route behind the passphrase, and for /api/status, which also opens

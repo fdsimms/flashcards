@@ -28,7 +28,7 @@ from franki_reader.suggestions import suggest
 # What an easy text is filed under in `texts.focus`, in place of words to practice. Nothing a focus is
 # made of can spell it: `clean` takes the asterisks off a word.
 EAR_FOCUS = "*by ear*"
-# After its topic's name, so the topic (hidden, as a unit check's is) is never one of the ideas offered
+# After its topic's name, so the topic (hidden) is never one of the ideas offered
 # for a text to read, which leave out every name taken.
 EAR_TOPIC = " (by ear)"
 # What it aims for, and the least it is served at: under this it isn't an easy text.

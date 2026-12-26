@@ -3,9 +3,9 @@ import React, { useMemo } from 'react';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { courseProgress, type CourseProgress } from '../tools/courses';
-import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
-import { CourseCard, CourseUnitRows } from './CourseCard';
+import { CourseCard } from './CourseCard';
+import { CourseUnitRows } from './CourseUnitRows';
 import { CourseUnits } from './CourseUnits';
 import { deckShortName } from './deckShortName';
 import { Form, Unread } from './Ghost';
@@ -15,8 +15,8 @@ import { useCourses } from './useCourses';
 import { useUnitLessons } from './useUnitLessons';
 
 /**
- * A language's course in full: the unit under way on a card, with a row for everything in it on the sheet (CourseCard.tsx), then every unit
- * (CourseUnits.tsx). With `unitId` it is that unit's own page, from its row there. Today shows only a row that opens this.
+ * A language's course in full: the unit under way on a card (CourseCard.tsx), a row for each part of it on the sheet
+ * (CourseUnitRows.tsx), then every unit (CourseUnits.tsx). With `unitId` it is that unit's own page, from its row there. Today shows only a row that opens this.
  * A course has no settings of its own: what paces it (new cards a day, the daily goal, skill cards) is its deck's, so the
  * gear opens that deck's options, as the deck's own page does (DeckOverview.tsx).
  */
@@ -42,16 +42,15 @@ export function CourseScreen({ language, unitId }: { language: Language; unitId?
 /** One unit when `at` names it, else the unit under way and the list of them all. */
 function CourseBody({ course, loading, at }: { course: CourseProgress; loading: boolean; at: number | undefined }) {
   const { reader } = useApp();
-  const records = useUnitChecks();
   const index = at ?? course.current;
-  const unitLessons = useUnitLessons(reader.api, course.language, () => (index === undefined ? undefined : course.units[index]));
+  const lesson = useUnitLessons(reader.api, course.language, index === undefined ? undefined : course.units[index]);
   // Which unit is under way isn't known yet either, so without `at` all of it is gray.
   const Known = at === undefined ? Unread : React.Fragment;
   return (
-    <SheetScroll gap={SECTION_GAP} top={<Form loading={loading} gap={0}><Known><CourseCard course={course} index={index} records={records} /></Known></Form>}>
+    <SheetScroll gap={SECTION_GAP} top={<Form loading={loading} gap={0}><Known><CourseCard course={course} index={index} /></Known></Form>}>
       <Form loading={loading} gap={SECTION_GAP}>
-        <Known><CourseUnitRows course={course} index={index} records={records} unitLessons={unitLessons} /></Known>
-        {at === undefined ? <CourseUnits course={course} records={records} lessons={unitLessons.lessons} /> : null}
+        <Known><CourseUnitRows course={course} index={index} lesson={lesson} /></Known>
+        {at === undefined ? <CourseUnits course={course} /> : null}
       </Form>
     </SheetScroll>
   );

@@ -141,7 +141,7 @@ export function serverMisses(misses: readonly { source: string; reason: string; 
 /** The share of reviews passed, or null with none. */
 export const keptShare = (week: Pick<CardWeek, 'reviews' | 'passed'>): number | null => (week.reviews ? week.passed / week.reviews : null);
 
-export type MissSource = 'cards' | 'grammar' | 'forms' | 'journal' | 'situations' | 'sentences' | 'talk';
+export type MissSource = 'cards' | 'grammar' | 'forms' | 'journal' | 'situations' | 'sentences' | 'talk' | 'replies';
 export type MissTheme = { key: string; label: string; count: number; sources: MissSource[] };
 
 /** What each reason given on Again is counted under. Keys not here (none today) keep their own. */
@@ -163,7 +163,7 @@ export const CARD_THEMES: Record<string, { key: string; label: string }> = {
 /** The journal's general kinds that are one of the themes above (server journal.py GENERAL); a case ending by its case is `case:<case>`. */
 export const JOURNAL_THEMES: Record<string, string> = { case: 'endings', gender: 'gender', spelling: 'spelling' };
 
-/** A kind of mistake the journal, Situations, Sentences or One-minute talk corrected (server journal.py's kinds), counted. */
+/** A kind of mistake the journal, Situations, Sentences, One-minute talk or a Replying card corrected (server journal.py's kinds), counted. */
 export type Corrected = { kind: string; name: string; point: string | null; count: number };
 
 /** What a corrected mistake is counted under: a grammar point's under that point, a case ending under Endings, or its own kind. */
@@ -176,7 +176,7 @@ export function correctedTheme(c: Pick<Corrected, 'kind' | 'name' | 'point'>): {
 /**
  * Every miss of the week under one name each, most first: the reasons given on Again, grammar drill
  * misses (by point), forms practice misses (endings, or gender), and what the journal, Situations,
- * Sentences and One-minute talk corrected (`correctedTheme`).
+ * Sentences, One-minute talk and Replying cards corrected (`correctedTheme`).
  */
 export function missThemes(input: {
   cards: ReadonlyMap<string, number>;
@@ -186,6 +186,7 @@ export function missThemes(input: {
   situations: readonly Corrected[];
   sentences: readonly Corrected[];
   talk: readonly Corrected[];
+  replies: readonly Corrected[];
 }): MissTheme[] {
   const themes = new Map<string, MissTheme>();
   const add = (key: string, label: string, count: number, source: MissSource) => {
@@ -201,7 +202,7 @@ export function missThemes(input: {
   add('endings', CARD_THEMES.ending.label, input.forms.endings, 'forms');
   add('gender', CARD_THEMES.gender.label, input.forms.gender, 'forms');
   for (const g of input.grammar) add(`grammar:${g.point}`, g.name, g.misses, 'grammar');
-  for (const source of ['journal', 'situations', 'sentences', 'talk'] as const) {
+  for (const source of ['journal', 'situations', 'sentences', 'talk', 'replies'] as const) {
     for (const c of input[source]) {
       const theme = correctedTheme(c);
       add(theme.key, theme.label, c.count, source);
@@ -212,7 +213,7 @@ export function missThemes(input: {
 
 /** Where each source's misses are, for a theme's line ("grammar drills and cards"). */
 export function sourcesText(sources: readonly MissSource[]): string {
-  const names: Record<MissSource, string> = { cards: 'cards', grammar: 'grammar drills', forms: 'forms practice', journal: 'your journal', situations: 'Situations', sentences: 'Sentences', talk: 'One-minute talk' };
+  const names: Record<MissSource, string> = { cards: 'cards', grammar: 'grammar drills', forms: 'forms practice', journal: 'your journal', situations: 'Situations', sentences: 'Sentences', talk: 'One-minute talk', replies: 'Replying cards' };
   const list = sources.map((s) => names[s]);
   return list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 }

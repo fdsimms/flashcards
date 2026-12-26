@@ -3,6 +3,7 @@ import { contrastSet } from './contrasts';
 import { frameById } from './frames';
 import { askEarAgain, isEarTrainingQuestion } from './earTraining/questions';
 import { askPairAgain, heardOf, type SoundQuestion } from './hearingCards';
+import { isTalkQuestion } from './unitTalk';
 
 /**
  * A skill card's questions for one study day, kept so they don't change under the learner: the same
@@ -98,6 +99,9 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     case 'takes': return ['entry', 'takes', 'english', 'html'].every((k) => typeof v[k] === 'string');
     // A pair this version still has, with the word that was played.
     case 'sound': return ['language', 'sound', 'pair', 'word'].every((k) => typeof v[k] === 'string') && (v.nth === undefined || isNumber(v.nth)) && !!heardOf(v as unknown as SoundQuestion);
+    // A conversation or a line to answer, kept whole in the round.
+    case 'listening':
+    case 'replying': return isTalkQuestion(v);
     // A question of a step this version still has.
     case 'ear': return isEarTrainingQuestion(v);
     default: return false;

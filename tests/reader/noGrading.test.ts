@@ -95,6 +95,10 @@ const EXEMPT: Record<string, string[]> = {
   // Conjugation practice reads the deck's verbs and imports only the Repo type; the one thing it saves is that a
   // tense's table was practiced, on the phone. It never answers or writes a card.
   'conjugation practice, which only reads the deck': ['src/ui/ConjugationPractice.tsx', 'src/ui/useConjugationGate.ts'],
+  // Review's Listening and Replying cards (src/tools/unitTalk.ts) ask the server for what they say and for a reply's correction.
+  // They import only the Repo and AnkiLink types, to read the voices and which decks' skill cards are paused; the rating
+  // is the learner's tap on Review's own buttons.
+  'Listening and Replying cards, which read settings and rate nothing': ['src/ui/useSkillTalk.ts', 'src/ui/useUnitTalks.ts'],
 };
 const ALL_EXEMPT = Object.values(EXEMPT).flat();
 

@@ -1,5 +1,5 @@
 // Corrections brought back (docs/read-and-listen/architecture.md, "Mistakes that come back"): each line that
-// needed a fix in Situations, Sentences or One-minute talk is kept by the server (corrections.py) as its check comes back. The
+// needed a fix in Situations, Sentences, One-minute talk or a Replying card is kept by the server (corrections.py) as its check comes back. The
 // next scene shows a couple before it starts, Claude gives a chance to say each right, and How it went says
 // whether that happened. Theme ideas aim at them too. Pure, so it's tested; nothing here grades a card, and a
 // correction never becomes one.

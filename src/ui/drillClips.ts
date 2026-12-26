@@ -28,7 +28,15 @@ const making = new Map<string, Promise<string | undefined>>();
 export async function drillClip(repo: Repo, api: Api | null, text: string, speech: string, { keep = false }: { keep?: boolean } = {}): Promise<string | undefined> {
   try {
     const voice = (await repo.voiceSettings())[languageKey(speech)]?.azureVoice;
-    if (!voice) return undefined;
+    return voice ? await voiceClip(api, text, voice, speech, { keep }) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** `drillClip` in a voice of its own, not the one chosen in Settings: two people talking (useSkillTalk.ts). */
+export async function voiceClip(api: Api | null, text: string, voice: string, speech: string, { keep = false }: { keep?: boolean } = {}): Promise<string | undefined> {
+  try {
     const file = new File(folder(keep), recordingName(text, voice));
     if (file.exists) return file.uri;
     if (!api) return undefined;

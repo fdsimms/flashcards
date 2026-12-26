@@ -24,6 +24,14 @@ describe('drillRank', () => {
     expect(rank('th', 'time-hours')).toBeLessThan(rank('th', `grammar-${COURSES.th![unit + 1].points[0]}`));
   });
 
+  it("puts a unit's Listening card, then its Replying card, after all its other cards and before the next unit's", () => {
+    const unit = COURSES.th!.findIndex((u) => u.tools.some((t) => t.tool === 'time'));
+    const { id } = COURSES.th![unit];
+    expect(rank('th', `listening-${id}`)).toBeGreaterThan(rank('th', 'time-hours'));
+    expect(rank('th', `replying-${id}`)).toBeGreaterThan(rank('th', `listening-${id}`));
+    expect(rank('th', `replying-${id}`)).toBeLessThan(rank('th', `grammar-${COURSES.th![unit + 1].points[0]}`));
+  });
+
   it('puts a typed form with the unit whose lesson explains it', () => {
     const unit = courseUnitOf('pl', 'grammar-pl.present')!;
     expect(rank('pl', 'tense-pl-present')).toBeGreaterThan(rank('pl', 'grammar-pl.present'));

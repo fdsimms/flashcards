@@ -12,7 +12,6 @@ import { CourseCards } from '../../../ui/CourseCard';
 import { useCoursesOpen } from '../../../ui/coursesOpenStorage';
 import { FromZeroCards } from '../../../ui/FromZeroCards';
 import { useFromZeroLoaded } from '../../../ui/fromZeroStorage';
-import { useUnitChecksLoaded } from '../../../tools/unitCheckStorage';
 import { useCoursesIn } from '../../../ui/useCourses';
 import { useCollection, useCrams } from '../../../ui/useCrams';
 import { useTodayReady } from '../../../ui/useTodayReady';
@@ -53,7 +52,7 @@ export default function TodayRoute() {
   const collection = useCollection(repo);
   const courses = useCoursesIn(collection);
   const coursesOpen = useCoursesOpen();
-  const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, !!courses, coursesOpen.loaded, useFromZeroLoaded(), useUnitChecksLoaded()]);
+  const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, !!courses, coursesOpen.loaded, useFromZeroLoaded()]);
   return (
     <OnTable>
       <Today

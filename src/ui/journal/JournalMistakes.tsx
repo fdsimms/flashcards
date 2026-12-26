@@ -18,7 +18,7 @@ const CASE_LANGUAGE_LIST = Object.keys(CASE_LANGUAGES) as Language[];
 
 /**
  * What you keep getting wrong (src/reader/journal.ts): each kind of mistake Claude's first checks found in the
- * journal, Situations, Sentences and One-minute talk, the most frequent first, with its latest example, where it was made and its
+ * journal, Situations, Sentences, One-minute talk and Replying cards, the most frequent first, with its latest example, where it was made and its
  * practice. A case ending offers Which case, where it already counts as a miss; a grammar point offers its drill
  * if it has one, its page and Use it in texts, which sets it to Practice for Read & Listen and Sentences. That last
  * one is only for a point with no grammar card, since a card decides how texts use its point. Nothing here grades a card.
@@ -95,9 +95,9 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
       <SheetScroll>
         <Segments options={[{ value: 60, label: '60 days' }, { value: 0, label: 'All time' }]} value={days} onChange={setDays} />
         {error ? <ErrorNote message={error} onRetry={() => load()} /> : !kinds ? <Ghost style={{ gap: space.l }}>{rows}</Ghost> : !kinds.length ? (
-          <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.'}</Help>
+          <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations, Sentences, One-minute talk and Replying cards shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations, Sentences, One-minute talk and Replying cards shows here.'}</Help>
         ) : rows}
-        {kinds?.length ? <Help>{"From your journal, Situations, Sentences and One-minute talk. The one you miss most is offered as the week's focus when it has a drill."}</Help> : null}
+        {kinds?.length ? <Help>{"From your journal, Situations, Sentences, One-minute talk and Replying cards. The one you miss most is offered as the week's focus when it has a drill."}</Help> : null}
       </SheetScroll>
     </Screen>
   );

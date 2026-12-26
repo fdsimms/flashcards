@@ -6,7 +6,7 @@ import { unitLines, whereYouAre } from '../../../src/tools/grammarBook/whereYouA
 function course(states: Record<string, CourseCardState>): CourseProgress {
   return {
     language: 'pl', deck: 'Polski', current: 0,
-    units: COURSES.pl!.map((unit) => ({ unit, words: [], points: unit.points.map((point) => ({ point, state: states[point] ?? 'waiting' })), frames: [], inDeck: 0, started: 0, settled: 0, done: false })),
+    units: COURSES.pl!.map((unit) => ({ unit, words: [], points: unit.points.map((point) => ({ point, state: states[point] ?? 'waiting' })), frames: [], talks: [], inDeck: 0, started: 0, settled: 0, done: false })),
   };
 }
 const order = COURSES.pl!.flatMap((u) => u.points);

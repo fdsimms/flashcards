@@ -7,9 +7,7 @@ import { wordsKnown, type LanguageWords } from '../../core/wordsKnown';
 import { dayText, earHeadline, earRows, speedSummary, speedText, speedTop, type EarWeek, type Speed } from '../../reader/ability';
 import type { Ability, Api, GlossLanguage, Language } from '../../reader/api';
 import { spokenLanguage } from '../../reader/languages';
-import type { CourseProgress } from '../../tools/courses';
-import { canDo } from '../../tools/unitCheck';
-import { useUnitChecks } from '../../tools/unitCheckStorage';
+import { canDo, type CourseProgress } from '../../tools/courses';
 import { useApp } from '../AppContext';
 import { Form, Unread, useUnread } from '../Ghost';
 import { haptic } from '../haptics';
@@ -30,7 +28,7 @@ const SAMPLE_ABILITY: Ability = {
 
 /**
  * The top of Your level: what the learner can do with the language, ahead of how many words they know. The
- * course's goals checked off by its unit checks, how fast they read and speak, how much they understand by ear, and the
+ * course's goals checked off as its units are done, how fast they read and speak, how much they understand by ear, and the
  * words that have settled. A part with nothing behind it isn't shown (no course, an older server), except where
  * a line says how to fill it. It reports only: nothing here rates a card or steers a text. `collection` and
  * `course` come from the page's one read of the cards.
@@ -60,10 +58,10 @@ export function LevelAbility({ api, language, collection, course }: { api: Api; 
   );
 }
 
-/** The course's goals: the ones whose unit check is passed, then the unit under way. */
+/** The course's goals: the ones whose unit is done, then the unit under way. */
 function CanDoSection({ course }: { course: CourseProgress | undefined }) {
   const c = useTheme();
-  const goals = canDo(course, useUnitChecks());
+  const goals = canDo(course);
   if (!goals.length) return null;
   return (
     <Section title="What you can do">
@@ -79,7 +77,7 @@ function CanDoSection({ course }: { course: CourseProgress | undefined }) {
             </View>
           </View>
         ))}
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{"Checked off when you pass the unit's check."}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{"Checked off once you've learned the unit's words and cards in Review."}</Text>
       </View>
     </Section>
   );

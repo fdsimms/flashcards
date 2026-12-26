@@ -4,7 +4,7 @@ import { isOmnilanguage, speechLangFor } from '../core/cards';
 import { headword } from '../core/forms';
 import { hasSettled } from '../core/progress';
 import { SKILL_WORDS_TAG } from '../core/priority';
-import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
+import { GRAMMAR_STEP_PREFIX, LISTENING_STEP_PREFIX, REPLYING_STEP_PREFIX, setAsideOf, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { FRENCH_COURSE } from './courses/french';
 import { GERMAN_COURSE } from './courses/german';
 import { GREEK_COURSE } from './courses/greek';
@@ -26,6 +26,14 @@ const inDeck = (name: string, deck: string): boolean => name === deck || name.st
 /** A frame's step id, as skills.ts makes it (`FRAMES_STEP_PREFIX`; tests/tools/courses.test.ts holds them together). */
 export const frameStepId = (language: Language, frame: string): string => `frames-${language}-${frame}`;
 
+/** The two cards each unit has besides its words, grammar and sentences: a conversation to follow, and a line to reply to (unitTalk.ts). */
+export type TalkKind = 'listening' | 'replying';
+export const TALK_KINDS: readonly TalkKind[] = ['listening', 'replying'];
+const TALK_PREFIX: Record<TalkKind, string> = { listening: LISTENING_STEP_PREFIX, replying: REPLYING_STEP_PREFIX };
+
+/** A unit's Listening or Replying card's step id. A unit's id names its language ("th-family"), so the step's is one language's too. */
+export const talkStepId = (kind: TalkKind, unit: string): string => `${TALK_PREFIX[kind]}${unit}`;
+
 /**
  * A course for a language (docs/grammar.md, "A course for each language"): units in order, each a scene with its
  * words, its grammar points and its frames. It is data, written once and checked by the owner, never made up on the
@@ -38,6 +46,7 @@ export const frameStepId = (language: Language, frame: string): string => `frame
  *   (`coursePointOrder`, which grammarCards.ts's `pointFrames` sorts by).
  * - Its frames are Sentence frames practiced as cards of their own, by frame id, released in course order
  *   (`courseFramePosition`).
+ * - It has a Listening and a Replying card (`TALK_KINDS`), on its scene and its words.
  * - Its tools are the Practice tools that fit it, opened from Today's card in the course's language. They never touch a
  *   card, so they don't count toward the unit.
  */
@@ -45,7 +54,7 @@ export interface CourseUnit {
   id: string;
   /** As Today's card names it: "At a café". */
   title: string;
-  /** What the learner can do by the unit's end, starting with the verb: "Order food at a stall, say what you want". Said on the course card and checked off on Your level once the unit's check is passed. */
+  /** What the learner can do by the unit's end, starting with the verb: "Order food at a stall, say what you want". Said on the course card and checked off on Your level once the unit is done. */
   goal: string;
   /** The CEFR level the unit belongs to, for "A1 done" once every unit of it is. */
   level: 'A1' | 'A2';
@@ -92,9 +101,9 @@ export function coursePosition(language: Language, point: string): number | unde
   return i < 0 ? undefined : i;
 }
 
-/** The unit of its language's course, counted from 0, that teaches a grammar or sentence card's step; undefined for a step no unit teaches and for a language with no course. */
+/** The unit of its language's course, counted from 0, that a grammar, sentence, Listening or Replying card's step belongs to; undefined for a step no unit teaches and for a language with no course. */
 export function courseUnitOf(language: Language, stepId: string): number | undefined {
-  const at = COURSES[language]?.findIndex((u) => u.points.some((p) => stepId === `${GRAMMAR_STEP_PREFIX}${p}`) || !!u.frames?.some((f) => stepId === frameStepId(language, f))) ?? -1;
+  const at = COURSES[language]?.findIndex((u) => u.points.some((p) => stepId === `${GRAMMAR_STEP_PREFIX}${p}`) || !!u.frames?.some((f) => stepId === frameStepId(language, f)) || TALK_KINDS.some((kind) => stepId === talkStepId(kind, u.id))) ?? -1;
   return at < 0 ? undefined : at;
 }
 
@@ -121,10 +130,10 @@ export interface CourseWord {
   waiting: boolean;
 }
 
-/** Where a unit's grammar point or frame is: no card for it in the deck, its card stopped by the learner, waiting to be released, new, being learned, or settled (`hasSettled`, so it stays settled once it has been). */
+/** Where a unit's grammar point, frame, or Listening or Replying card is: no card for it in the deck, its card stopped by the learner, waiting to be released, new, being learned, or settled (`hasSettled`, so it stays settled once it has been). */
 export type CourseCardState = 'none' | 'stopped' | 'waiting' | 'new' | 'learning' | 'settled';
 
-/** Whether a point's or frame's card counts toward its unit: one that isn't in the deck, or that the learner stopped, never comes up in Review, so nothing there could finish it. */
+/** Whether a card counts toward its unit: one that isn't in the deck, or that the learner stopped, never comes up in Review, so nothing there could finish it. */
 const counts = (state: CourseCardState): boolean => state !== 'none' && state !== 'stopped';
 
 export interface UnitProgress {
@@ -132,12 +141,14 @@ export interface UnitProgress {
   words: CourseWord[];
   points: { point: string; state: CourseCardState }[];
   frames: { frame: string; state: CourseCardState }[];
+  /** Its Listening and Replying cards. They come up once its words have been started (`unitsStarted`), so they count toward its being done and never hold up the next unit. */
+  talks: { kind: TalkKind; state: CourseCardState }[];
   /** Words in the deck, started, and settled. */
   inDeck: number;
   started: number;
   settled: number;
   /**
-   * `COURSE_DONE_SHARE` of its words settled, and every point and frame whose card is in the deck. One with no card
+   * `COURSE_DONE_SHARE` of its words settled, and every point, frame, and Listening or Replying card in the deck. One with no card
    * ('none': its Skill cards switch is off) or a stopped one doesn't hold the unit back (`counts`). A word
    * forgotten later still counts, so a finished unit stays finished: read from the cards as they stand, the course
    * went back to an earlier unit whenever one of its words slipped.
@@ -158,16 +169,18 @@ export interface CourseProgress {
 
 /**
  * Whether everything in a unit has been met: nine in ten of its words answered at least once (as many as make a unit
- * done), and every grammar point and frame card it has (`counts`). Its audio lesson, scene and check open then, and the
- * course moves on to the next unit. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
+ * done), and every grammar point and frame card it has (`counts`). The course moves on to the next unit
+ * then. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
  * words of Units 2 to 6 were already coming (seen in `npm run sim`). A unit that is done is met, and so is one that is `behind`.
  */
 export function unitMet(u: Pick<UnitProgress, 'done' | 'words' | 'points' | 'frames' | 'started' | 'behind'>): boolean {
-  const answered = (p: { state: CourseCardState }) => !counts(p.state) || p.state === 'learning' || p.state === 'settled';
-  return u.done || !!u.behind || (startedShare(u, COURSE_DONE_SHARE) && [...u.points, ...u.frames].every(answered));
+  return u.done || !!u.behind || (startedShare(u, COURSE_DONE_SHARE) && grammarMet(u));
 }
 
-const startedShare = (u: Pick<UnitProgress, 'words' | 'started'>, share: number): boolean => u.started >= Math.ceil(u.words.length * share);
+const grammarMet = (u: Pick<UnitProgress, 'points' | 'frames'>): boolean =>
+  [...u.points, ...u.frames].every((p) => !counts(p.state) || p.state === 'learning' || p.state === 'settled');
+
+const startedShare = (u: { words: { length: number }; started: number }, share: number): boolean => u.started >= Math.ceil(u.words.length * share);
 
 const cardState = (cards: readonly Card[], once: ReadonlySet<string>, stopped: ReadonlySet<string>): CourseCardState => {
   const live = cards.filter((c) => !c.retired);
@@ -213,13 +226,14 @@ export function courseProgress(language: Language, deck: string, notes: readonly
     });
     const points = unit.points.map((point) => ({ point, state: cardState(steps.get(`${GRAMMAR_STEP_PREFIX}${point}`) ?? [], once, stopped) }));
     const frames = (unit.frames ?? []).map((frame) => ({ frame, state: cardState(steps.get(frameStepId(language, frame)) ?? [], once, stopped) }));
+    const talks = TALK_KINDS.map((kind) => ({ kind, state: cardState(steps.get(talkStepId(kind, unit.id)) ?? [], once, stopped) }));
     const settled = ws.filter((w) => w.settled).length;
     return {
-      unit, words: ws, points, frames,
+      unit, words: ws, points, frames, talks,
       inDeck: ws.filter((w) => w.noteIds.length).length,
       started: ws.filter((w) => w.started).length,
       settled,
-      done: settled >= Math.ceil(ws.length * COURSE_DONE_SHARE) && [...points, ...frames].every((p) => p.state === 'settled' || !counts(p.state)),
+      done: settled >= Math.ceil(ws.length * COURSE_DONE_SHARE) && [...points, ...frames, ...talks].every((p) => p.state === 'settled' || !counts(p.state)),
     };
   });
   // A unit most of whose words are started, with a later unit met, stays behind the learner. The course changes: a few words
@@ -248,7 +262,28 @@ export function courseWordsWanted(progress: CourseProgress | undefined): Set<str
 }
 
 /** A unit's name in full: "Unit 3: At a café". */
-export const unitTitle = (p: CourseProgress, i: number): string => `Unit ${i + 1}: ${p.units[i].unit.title}`;
+const unitName = (units: readonly CourseUnit[], i: number): string => `Unit ${i + 1}: ${units[i].title}`;
+export const unitTitle = (p: CourseProgress, i: number): string => unitName(p.units.map((u) => u.unit), i);
+/** The same from the unit's id, as a Listening or Replying card's chip has it. */
+export function unitTitleOf(language: Language, unit: string): string | undefined {
+  const units = COURSES[language] ?? [];
+  const i = units.findIndex((u) => u.id === unit);
+  return i < 0 ? undefined : unitName(units, i);
+}
+
+/**
+ * Which of a language's units have had their words started, by unit, from the headwords with a card answered: as many as
+ * the course moves on at (`unitMet`), or as many as keep a unit behind a learner whose later unit has (`behind`).
+ */
+export function unitsStarted(language: Language, started: Iterable<string>): boolean[] {
+  const have = new Set([...started].map(courseKey));
+  return wordsStarted((COURSES[language] ?? []).map((u) => ({ words: u.words, started: u.words.filter(([word]) => have.has(courseKey(word))).length })));
+}
+/** The same of units whose words have been counted: a course's `units`. */
+export function wordsStarted(units: readonly { words: { length: number }; started: number }[]): boolean[] {
+  const last = units.reduce((at, u, i) => (startedShare(u, COURSE_DONE_SHARE) ? i : at), -1);
+  return units.map((u, i) => startedShare(u, i < last ? BEHIND_SHARE : COURSE_DONE_SHARE));
+}
 
 /** A word of the course the deck doesn't have, with the unit that teaches it: its id, and its name in full as Suggested words' heading over it. */
 export interface CourseSuggestion { word: string; meaning: string; unit: string; unitTitle: string }
@@ -277,6 +312,16 @@ export function unitShare(u: UnitProgress): number {
   const words = Math.ceil(u.words.length * COURSE_DONE_SHARE);
   return (Math.min(u.started, words) + cards.filter((p) => p.state === 'learning' || p.state === 'settled').length) / (words + cards.length);
 }
+
+/** The levels every unit of which is done, in course order: "A1 done". */
+export const levelsDone = (p: CourseProgress): CourseUnit['level'][] =>
+  [...new Set(p.units.map((u) => u.unit.level))].filter((level) => p.units.every((u) => u.unit.level !== level || u.done));
+
+/** What the learner can do in the language, by its course: each unit that is done, then the unit under way. */
+export interface CanDo { unit: number; goal: string; done: boolean }
+
+export const canDo = (p: CourseProgress | undefined): CanDo[] =>
+  (p?.units ?? []).flatMap((u, unit) => (u.done || unit === p?.current ? [{ unit, goal: u.unit.goal, done: u.done }] : []));
 
 /** How many of the course's grammar points have settled in Review, of how many it teaches (Your level). */
 export function pointsSettled(progress: CourseProgress): { settled: number; of: number } {

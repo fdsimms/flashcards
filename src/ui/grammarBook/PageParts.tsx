@@ -70,7 +70,7 @@ export function ContrastWords({ language, set, onPlay }: { language: Language; s
   );
 }
 
-/** The last line of the learner's that was corrected on this point (Situations, Sentences, One-minute talk, the journal). */
+/** The last line of the learner's that was corrected on this point (Situations, Sentences, One-minute talk, Replying cards, the journal). */
 export function WhereYouSlipped({ language, point }: { language: Language; point: string }) {
   const c = useTheme();
   const slip = correctedPoints(language).find((p) => p.point === point);

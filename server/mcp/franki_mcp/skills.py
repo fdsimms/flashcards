@@ -1,6 +1,6 @@
 """
 Franki's skill cards (src/tools/skills.ts): drills for time, numbers, dates and money, a card each for
-Thai's consonants and vowels, classifiers and cases, and a listening card per sound to tell apart. Franki adds them to a language deck's `::Skills`
+Thai's consonants and vowels, classifiers and cases, a listening card per sound to tell apart, and a Listening and a Replying card per course unit. Franki adds them to a language deck's `::Skills`
 subdeck when the learner taps Add now, together with the words the drills are said in that the deck
 lacks (the months and weekdays for dates; src/tools/skillWords.ts). This module adds the same cards and
 words by itself for a deck whose automatic switch is on, and lets Claude read and change a deck's settings.
@@ -532,7 +532,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         order (`order`, one card each), a card each for
         Thai's consonant classes and vowel length, classifiers or counters, which case follows a
         preposition, a card per sound to tell apart (`hearing`: eight words played, each picked from two or three near-identical ones; Quiet mode holds them), and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
-        sentences to say with the deck's own words, spaced by FSRS like a word). Says for each deck its three settings (`on`: the master switch, off means every skill
+        sentences to say with the deck's own words, spaced by FSRS like a word), and two cards per unit of the language's course
+        (`listening`: a short conversation heard, then one question on it, held in Quiet mode; `replying`: someone says a line and the learner
+        answers aloud or typed, corrected by the server; both start once the unit's words have been started). Says for each deck its three settings (`on`: the master switch, off means every skill
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
         whether its language is `maintaining` (set in Franki: the server adds none until it is being learned again),
         and how many cards each skill still `missing`, and how many `words_missing` (the words the drills
