@@ -536,10 +536,18 @@ function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
 }
 
 /** The card's face: a language's drill, or an ear training card's (SkillEar.tsx), which plays sounds of its own by `sound`'s rules. */
-export function SkillDrillCard({ sound, ...props }: Parameters<typeof LanguageCard>[0] & { sound: ReturnType<typeof useDrillSound> }) {
+export function SkillDrillCard({ sound, quietChip, ...props }: Parameters<typeof LanguageCard>[0] & { sound: ReturnType<typeof useDrillSound>; /** "Can't listen now", on a drill that is only heard: at the card's foot, whatever the drill draws above it. */ quietChip?: React.ReactNode }) {
   const c = useTheme();
-  if (!props.skill.ear) return <LanguageCard {...props} />;
-  return <EarCard skill={props.skill} revealed={props.revealed} sound={sound} chip={<Tag text={GROUP_TITLES.ear} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.ear} />} />;
+  const card = props.skill.ear
+    ? <EarCard skill={props.skill} revealed={props.revealed} sound={sound} chip={<Tag text={GROUP_TITLES.ear} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.ear} />} />
+    : <LanguageCard {...props} />;
+  // The same tree with and without the chip, so the card isn't remounted when it goes at the reveal.
+  return (
+    <View style={{ flex: 1 }}>
+      {card}
+      {quietChip ? <View style={{ paddingVertical: space.m }}>{quietChip}</View> : null}
+    </View>
+  );
 }
 
 /** A language's drill: the step's chip, then the question and its answer, or once done, how it went. */
