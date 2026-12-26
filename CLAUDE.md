@@ -24,8 +24,8 @@ written from the words in the deck, to read and listen to. See "Read & Listen" b
 npm install          # node_modules isn't checked in; a fresh clone needs this first
 npm run ios:device   # build the development build in Xcode and install it on a plugged-in iPhone
 npx expo start       # dev server for that build (no Expo Go; builds are all local, see README)
-npm run typecheck    # tsc --noEmit
-npm test             # vitest, the whole suite in about 3 seconds
+npm run typecheck    # tsc, failing on an unused name too
+npm test             # vitest, the whole suite, about a minute
 npx vitest run tests/core/queue.test.ts   # one file
 npm run test:tz      # the suite in UTC+14, UTC-11 and Newfoundland (DST)
 npm run verify       # the whole verification loop, below
@@ -33,11 +33,11 @@ cd server/reader && uv run ruff check . ../speech && uv run ruff format --check 
                      # Read & Listen's server and the shared Azure client: their loop, after any change under server/reader or server/speech
 ```
 
-**The verification loop is `npm run verify`** (`tsc --noEmit` and the suite in your zone and in
+**The verification loop is `npm run verify`** (the typecheck and the suite in your zone and in
 UTC+14 as CI runs it, at once, then `git status --short`). Run it, not a subset, before committing, a
 one-line or copy-only change included: if you didn't run it, the PR isn't ready to open. Read the closing `git status`: an uncommitted file looks
-exactly like a passing run. All of it is green on `main`; if anything is red, it's you. That holds
-even when it's red before you've touched anything: fix a small, obvious break in the same PR and
+exactly like a passing run. All of it is green on `main`; anything red is yours,
+even before you've touched anything: fix a small, obvious break in the same PR and
 say so, and ask about anything bigger.
 
 **CI (`.github/workflows/test.yml`) runs typecheck and the suite on every PR and every push to
@@ -196,9 +196,8 @@ src/wanikani WaniKani as a deck: its API, the study session (undo holds the late
 src/tools    the Practice tab's tools: the list (`TOOLS` in tools.ts, which names every one), each tool's logic, and each
              language's under its own folder (thai/, spanish/...); pure, tested, except its storage files. Today's plan (plan.ts) is Today's one list, its drill picked and what's done recorded by extras.ts; screen TodayTopCard.tsx. A tool
              comes in every app language unless it doesn't apply, and never schedules or writes a card
-             (tests/tools/noGrading.test.ts). Skill cards (skills.ts) are the one way practice reaches the collection: Add
-             skill cards (Deck options) writes Basic notes through saveNote after a preview the learner approves
-             (src/anki/skillCards.ts), or the MCP's hourly job writes them for a deck whose automatic switch the learner turned on (skillSettings.ts), and a drill card in Review is rated by the learner's tap, its suggested rating only outlined. It may check an answer, or take Missed it / Got it, and keep only a
+             (tests/tools/noGrading.test.ts). Skill cards (skills.ts) are the one way practice reaches the collection
+             (skill-cards.md). It may check an answer, or take Missed it / Got it, and keep only a
              fading tally of missed patterns on the phone (marks.ts, patterns.ts) that leans the next random
              question toward them. Screens are src/ui/Practice.tsx and src/ui/tools/
 src/anki     Anki collection packages: reading, writing answers back, packing (pure, tested);
@@ -229,6 +228,7 @@ match is read or edited. A comment citing "CLAUDE.md" for one of these sections 
 | Rules file | Loads with | Holds |
 |---|---|---|
 | `scheduling.md` | `src/core`, `src/db`, `src/wanikani`, Review and the deck screens | FSRS, the queue, limits, burying, the progress gate, vacation, undo, misses |
+| `skill-cards.md` | the drills in `src/tools`, `src/ui/Skill*.tsx`, Review | Skill cards: limits, intervals, holds, each kind of drill |
 | `import-and-cards.md` | `src/import`, templates and card rendering, `src/db` | Import, Card rendering |
 | `screens.md` | `src/ui`, `src/app` | Styling, mocking a UI change |
 | `anki-collection.md` | `src/anki`, `src/db/anki*`, `modules/anki-unicase`, `tests/anki` | The Anki collection, Sync |
@@ -279,8 +279,7 @@ it can for a language and otherwise sends to Apple. The app asks iOS which, per 
 (`modules/speech-on-device`): Settings, Speaking says so, and a language heard only by Apple has no
 microphone while offline. WaniKani talks to api.wanikani.com only once its token is entered
 (Settings, WaniKani); its answers go to WaniKani, which schedules them, and only its production
-notes enter the collection. It keeps an offline copy to study from with no connection (`offline.ts`; `scheduling.md`, WaniKani
-offline). **Videos and podcasts** (Settings, Reading and listening; each off until on) have the server fetch a
+notes enter the collection. **Videos and podcasts** (Settings, Reading and listening; each off until on) have the server fetch a
 video's subtitles or a show's feed and transcript, played in YouTube's player or from the show's site. Recording a card with an Azure voice (`src/core/recording.ts`) goes
 through Read & Listen's server, as do Hearing sounds and any other line a screen says (`drillClips.ts`; kept once made), so all are off while it is. The three Japanese fonts
 (Settings, Font) are too large to bundle: each is downloaded from jsDelivr, version-pinned, only when its row is

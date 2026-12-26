@@ -7,6 +7,13 @@ paths:
   - "src/tools/grammarCards.ts"
   - "src/tools/courses.ts"
   - "src/tools/courses/**"
+  - "src/tools/oddPairs.ts"
+  - "src/tools/nounFacts.ts"
+  - "src/tools/verbFacts.ts"
+  - "src/tools/englishNouns.ts"
+  - "src/tools/englishVerbs.ts"
+  - "src/tools/elision.ts"
+  - "src/tools/skillWords.ts"
   - "tests/tools/lessonWords.test.ts"
 ---
 
@@ -31,6 +38,8 @@ check, in every language, and says which word is the problem.
 - **Read the sentences before opening the PR**, drawn from the words known by that unit: "The bowl is under the table." is fine
   and "This is my sir." is not. Mend an odd one in the word's facts
   (`src/tools/nounFacts.ts`, `verbFacts.ts`) or the sentence's rule (`oddPairs.ts`).
+- **The English picks one answer and doesn't contain it.** Where the language has two (either aspect, ты and вы), the English or a
+  chip says which. A meaning never uses the word it asks for (peso is "currency of Mexico"), except euro, by the owner's choice.
 
 The test has no list of lessons let off for asking too little or for a word taught too late, and gets none: write the sentence, or
 move the word. `EXPLAINS_MORE` is the one list there, each with its reason.
