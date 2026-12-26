@@ -13,6 +13,8 @@ export interface GrammarPointInfo {
   language: GrammarLanguage;
   /** As the Grammar screen shows it: "Preterite". */
   name: string;
+  /** What a drill calls it before its answer is shown, where the name doesn't say it on its own: read it through `grammarCue`. */
+  cue?: string;
   /** What it does, in a few words and with no example in it: "Finished past events". */
   note: string;
   /** Examples of it, with their English where the language isn't English: "hablé, comió, fueron". Shown apart from the note, so it isn't read as the point itself (`noteWithExample`). */
@@ -143,6 +145,17 @@ export function grammarPointForForms(language: string, group: string): GrammarPo
 /** A point by id, if the catalog has it or Claude wrote it. */
 export function grammarPoint(id: string): GrammarPointInfo | undefined {
   return GRAMMAR_POINTS.find((p) => p.id === id) ?? writtenPoints.find((p) => p.id === id);
+}
+
+/**
+ * What a drill calls a point before its answer is shown: its name without the words being asked for, so it says which of
+ * several ways to say a sentence is wanted. "กำลัง (in the middle of)" is "in the middle of", and "Plural nouns (tacos, papas)"
+ * is "Plural nouns". A name that can't be cut that way has a `cue` of its own; undefined where a point has neither.
+ */
+export function grammarCue(p: Pick<GrammarPointInfo, 'name' | 'cue' | 'wordNamed'>): string | undefined {
+  if (p.cue) return p.cue;
+  const [, name, aside] = /^(.*?)\s*(?:\(([^()]*)\))?$/.exec(p.name) ?? [];
+  return (p.wordNamed ? aside : name) || undefined;
 }
 
 /** One run of an explanation's text; `language` marks words in the language being learned, shown apart. */

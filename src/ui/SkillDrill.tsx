@@ -16,7 +16,7 @@ import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import type { Table } from '../tools/conjugationTables';
 import { ConjugationTable } from './ConjugationTable';
-import { grammarPoint } from '../core/grammar';
+import { grammarCue, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk, singleHadRight } from '../tools/drillRound';
 import { drillRightOf, drillRoundFor, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
@@ -510,11 +510,16 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   );
 }
 
+const pointCue = (id: string): string => {
+  const point = grammarPoint(id);
+  return (point && grammarCue(point)) ?? GROUP_TITLES.grammar;
+};
+
 /**
  * The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts).
  * With `onLesson`, a grammar point's or a frame's chip opens its lesson.
  * `asking`: an answer is still to be given. A grammar point's name is often the very word being asked for
- * ("กำลัง"), so its chip says only Grammar until the answer is shown.
+ * ("กำลัง"), so until the answer is shown its chip says what the point does instead (`grammarCue`).
  */
 function DrillChip({ drill, label, asking, onLesson }: { drill: Drill; label?: string; asking?: boolean; onLesson?: () => void }) {
   const c = useTheme();
@@ -530,7 +535,7 @@ function DrillChip({ drill, label, asking, onLesson }: { drill: Drill; label?: s
   return label
     ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : drill.step.group === 'grammar'
-    ? <Tag text={asking ? GROUP_TITLES.grammar : drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+    ? <Tag text={asking ? pointCue((drill.step as GrammarStep).point) : drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
     : isTalkStep(drill.step)
     ? (
       <>
