@@ -107,7 +107,7 @@ the table, with Practice the forms under it.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts`, and one file each for Thai, Russian, Spanish, French, German and Greek, each 24
+`src/tools/courses/polish.ts`, and one file each for Thai, Russian, Spanish, French, German, Greek, Norwegian and Japanese, each 24
 units through A2, every unit with its `goal`, which the course card and Your level show). All were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit also has, by its end, the
@@ -293,6 +293,22 @@ tenses it had. What the others don't need:
   (`SAID_WITH_PAA`, `src/tools/elision.ts`).
 - **Its finders are in `grammar_norwegian.py`**, which takes a word for a verb when it has a present participle (snakkende), since
   -er is a verb's present and a noun's plural. Its tenses and passive stay in `grammar_europe.py`.
+
+**Japanese's came on 25 December 2026**, everyday polite speech (です and ます). What the others don't need:
+
+- **A word is written as its note has it, kanji included, with its kana under it** (`roman`), so the first units practice kana
+  with the Script and Writing tools.
+- **A sentence takes a form of the word, and one the note has no line for is made from one it has** (`DERIVED_FORMS`,
+  `src/tools/frames.ts`): 作り方 from 作ります, 食べなければ from 食べない, 高すぎます from 高くない. Not for a verb with する in "how to",
+  which is 運転の仕方, or one written with its object.
+- **A describing word changes too**: 高くないです, 暑かったです, and な before a noun (静かな店; `ADJECTIVE_FORM_LABELS`). One that is
+  also a noun (元気, 便利) gets its forms from the server as 静か does.
+- **What is alive is there with います, and a thing with あります**, so a sentence with あります takes no animal
+  (`FramePattern.inanimate`, by the word's meaning).
+- **Keigo is last and has no card**, since which verb is respectful is a choice no gap shows.
+- **Its finders are in `grammar_japanese.py`**, by what Sudachi says a word is and by the words around it: から is "from" after a
+  noun, "after" after て and "because" after the rest. A verb before a noun describes it (読む猫, "the cat that reads"), so a
+  sentence's last word is marked (`LastWord`), or 読む。猫が would be one too.
 
 ## The grammar book
 
@@ -566,15 +582,14 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled
      in and 9 without. The switch is in Deck options, Skill cards.
-   - **Nearly every point has a card**: all of a course's, in its order (`src/tools/courses/`), and in a language with no
-     course the ones a pattern names: Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
-     the causative).
+   - **Nearly every point has a card**: all of a course's, in its order (`src/tools/courses/`), and every language with points
+     here has a course.
      A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
    - **A pattern can ask a noun's case form** (4 December 2026): `form` is a verb's line
      (`FORM_LABELS`) or a Polish, Russian or Greek noun's (`CASE_FORM_LABELS`, `genitive · singular`),
-     or another language's noun's (`NOUN_FORM_LABELS`), or a Greek describing word's neuter (`ADJECTIVE_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
+     or another language's noun's (`NOUN_FORM_LABELS`), or a Greek describing word's neuter or a Japanese one's form before a noun (`ADJECTIVE_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
      so "I don't like _" asks only nouns, never an activity's verb.
    - **A point that needs two clauses keeps one slot**: the other clause is fixed ("If I ___,
      I'll tell you.", ___たら、教えます; "I'm staying because I have to ___.", Ich bleibe, weil

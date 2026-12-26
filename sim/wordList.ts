@@ -1,13 +1,14 @@
 import { TENSE_LADDERS } from '../src/tools/tenseCards';
 import { COURSES } from '../src/tools/courses';
 import { CASE_LANGUAGES } from '../src/tools/cases';
-import { FRAME_PATTERNS } from '../src/tools/frames';
+import { FRAME_PATTERNS, linesFor } from '../src/tools/frames';
 import type { Language } from '../src/reader/api';
 import { LANGUAGES } from '../src/reader/languages';
 import { hash, seeded, type WordTraits } from './learner';
 import { FRENCH_WORD_FACTS } from './frenchWords';
 import { GERMAN_WORD_FACTS } from './germanWords';
 import { GREEK_WORD_FACTS } from './greekWords';
+import { JAPANESE_WORD_FACTS } from './japaneseWords';
 import { NORWEGIAN_WORD_FACTS } from './norwegianWords';
 import { RUSSIAN_WORD_FACTS } from './russianWords';
 import { SPANISH_WORD_FACTS } from './spanishWords';
@@ -15,7 +16,7 @@ import { THAI_WORD_FACTS } from './thaiWords';
 import { WORD_FACTS, type WordFacts } from './words';
 
 /** The languages whose course words have their facts written down: a course can only be checked (course.ts) for one of these. */
-const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS, ru: RUSSIAN_WORD_FACTS, es: SPANISH_WORD_FACTS, fr: FRENCH_WORD_FACTS, de: GERMAN_WORD_FACTS, el: GREEK_WORD_FACTS, nb: NORWEGIAN_WORD_FACTS };
+const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS, ru: RUSSIAN_WORD_FACTS, es: SPANISH_WORD_FACTS, fr: FRENCH_WORD_FACTS, ja: JAPANESE_WORD_FACTS, de: GERMAN_WORD_FACTS, el: GREEK_WORD_FACTS, nb: NORWEGIAN_WORD_FACTS };
 
 /** What's written down of a course's words, by entry, or undefined for a language with no course. */
 export const wordFactsFor = (language: Language): ReadonlyMap<string, WordFacts> | undefined => FACTS[language];
@@ -31,12 +32,25 @@ export interface SimWord extends WordTraits {
   fields: Record<string, string>;
 }
 
+/** The lines of a Japanese describing word's Forms field that sentences ask for (server/reader's conjugation.py). */
+const JAPANESE_ADJECTIVE_LINES = ['polite · present', 'polite · past', 'polite · negative', 'past · plain', 'negative · plain', 'before a noun · plain'];
+
+/** How a Japanese placeholder ends, where Franki makes another form from the line by its ending (`DERIVED_FORMS`). */
+function japaneseEnding(kind: WordFacts['kind'], entry: string, label: string): string {
+  if (kind === 'adjective') return { 'polite · present': 'です', 'negative · plain': 'じゃない' }[label] ?? '';
+  const suru = entry.endsWith('する');
+  return { 'polite · present': suru ? 'します' : 'ます', 'negative · plain': suru ? 'しない' : 'ない', 'desire · plain': 'たい', 'causative · plain': 'せる' }[label] ?? '';
+}
+
 /** The Forms lines a language's frames, tenses and cases ask for, so every word has what a filled-in note has. */
 function formLabels(language: Language): { verb: string[]; noun: string[]; adjective: string[] } {
   const verb = new Set<string>();
   const noun = new Set<string>();
   const verbish = (label: string) => (TENSE_LADDERS[language] ?? []).includes(label.split(' · ')[0]);
-  for (const p of Object.values(FRAME_PATTERNS[language] ?? {})) if (p?.form) (verbish(p.form) ? verb : noun).add(p.form);
+  const asked = Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p?.form ? linesFor(p.form) : []));
+  // Japanese verbs and describing words share most of their lines, and only a describing word has one for before a noun.
+  if (language === 'ja') return { verb: [...new Set(asked.filter(verbish))], noun: [], adjective: JAPANESE_ADJECTIVE_LINES };
+  for (const label of asked) (verbish(label) ? verb : noun).add(label);
   for (const t of TENSE_LADDERS[language] ?? []) for (const who of ['ja', 'ty', 'on', 'my', 'oni']) verb.add(`${t} · ${who}`);
   for (const c of ['nominative', ...(CASE_LANGUAGES[language]?.cases ?? [])]) for (const n of ['singular', 'plural']) noun.add(`${c} · ${n}`);
   const adjective = ['nominative', 'genitive', 'accusative', 'instrumental', 'locative', 'dative']
@@ -56,7 +70,7 @@ function word(language: Language, labels: ReturnType<typeof formLabels>, entry: 
     ...(facts.said ? ['eng::do_a_thing'] : []),
   ];
   // A noun with only a plural (брюки) has no gender in its note and no singular in its forms.
-  const onlyPlural = facts.kind === 'noun' && !facts.gender && language !== 'th';
+  const onlyPlural = facts.kind === 'noun' && !facts.gender && language !== 'th' && language !== 'ja';
   const lines = facts.kind === 'other' ? [] : labels[facts.kind].filter((l) => !(onlyPlural && l.endsWith(' · singular')));
   // Word to meaning always; meaning to word for one the learner would say; listening for the everyday two in five (Words to add's own choice, `say` and `hear`).
   const hears = hash(`hear ${entry}`) % 5 < 2;
@@ -64,7 +78,7 @@ function word(language: Language, labels: ReturnType<typeof formLabels>, entry: 
     id: entry, entry, cognate: facts.cognate, set: facts.set, tags,
     fields: {
       Entry: entry, Meaning: meaning, PartOfSpeech: POS[facts.kind], Gender: facts.gender ?? '', Language: LANGUAGES[language].name.toLowerCase(),
-      Forms: lines.map((l, i) => `${l}: ${entry}~${i}`).join('\n'), ...(facts.classifier ? { Classifier: facts.classifier } : {}), GenerateReverse: 'y', ...(hears ? { GenerateAudioCard: 'y' } : {}),
+      Forms: lines.map((l, i) => `${l}: ${entry}~${i}${language === 'ja' ? japaneseEnding(facts.kind, entry, l) : ''}`).join('\n'), ...(facts.classifier ? { Classifier: facts.classifier } : {}), GenerateReverse: 'y', ...(hears ? { GenerateAudioCard: 'y' } : {}),
     },
   };
 }

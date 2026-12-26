@@ -1683,14 +1683,14 @@ rather than `Transliteration` (`Language.translit_field`).
 - **Voices**: `ja-JP-KeitaNeural` and `ja-JP-DaichiNeural` (men), `ja-JP-NanamiNeural` and
   `ja-JP-AoiNeural` (women). Azure bills a Japanese character as two (`tts.billed_chars`), which
   the cost figures count.
-- **Grammar points** (ten: polite ます, past, ている, たい, てください, the volitional,
-  conditionals, the causative, てしまう, keigo) are found from Sudachi's morphemes in
+- **Grammar points** (ten at first: polite ます, past, ている, たい, てください, the volitional,
+  conditionals, the causative, てしまう, keigo; its course brought the rest, 25 December 2026) are found from Sudachi's morphemes in
   `grammar_japanese.py`: the auxiliary ます, た by its normalized form (読んだ's だ is た), the
   volitional by its conjugation form. The potential and the passive share られる, so neither is a
   point. ます and the past are in almost every Japanese line, so the cap on points not set would
   keep them out of texts: both read as Know it until the owner chooses otherwise (the catalog's
   `known`, the owner's decision). Each point has a JLPT level (`jlpt`: ます, the past, ている, たい and
-  てください N5; the volitional, conditionals, the causative and てしまう N4; keigo N3, the
+  てください N5; the volitional, conditionals, the causative and てしまう N4; keigo N3; the course's N5 or N4, the
   assistant's placement, the owner's to correct), shown as a badge on the Grammar screen, where "I
   know grammar through N_" sets Know it at that level or easier (Practice kept) and Don't know it
   above it. The owner chose this over a level stored on the server, so a point added later isn't

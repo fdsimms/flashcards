@@ -117,6 +117,7 @@ describe('where someone is from', () => {
 
   it('gives a country the "the" its name has', () => {
     expect(said("I'm from {}.", 'United States', 'name')).toBe('the United States');
+    expect(said("I'm afraid of {}.", 'future', 'mass')).toBe('the future');
     expect(said('Have you ever been to {}?', 'Netherlands', 'name')).toBe('the Netherlands');
     expect(said('Have you ever been to {}?', 'Poland', 'name')).toBe('Poland');
   });

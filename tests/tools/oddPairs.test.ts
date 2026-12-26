@@ -76,6 +76,17 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('Where is the {}?', 'sun')).toEqual([]);
   });
 
+  it('are what there is one of, where the English says several and the language does not', () => {
+    // Thai and Japanese nouns have no plural, so the sentence's own English is what says it.
+    const thing = (id: string, meaning: string): FrameFiller => ({ id, text: id, meaning, categories: ['thing'], noun: 'count' });
+    for (const language of ['th', 'ja'] as const) expect(fillersFor([thing('1', 'sun'), thing('2', 'flower')], frameSaying(language, 'like')!).map((f) => f.id), language).toEqual(['2']);
+  });
+
+  it('are what is all around, in a question about what something is', () => {
+    expect(noun('Is this {}?', 'sun', 'sky', 'world', 'weather', 'leg', 'flower')).toEqual(['sun', 'sky', 'world', 'weather', 'leg']);
+    expect(noun('This is {}.', 'moon', 'nature', 'flower')).toEqual(['moon', 'nature']);
+  });
+
   it('are never money itself, where something is bought', () => {
     expect(noun('How much is the {}?', 'cash', 'lamp', 'email')).toEqual(['cash', 'email']);
     expect(noun("I'll take this {}.", 'cash', 'lamp')).toEqual(['cash']);
@@ -187,13 +198,14 @@ describe('people in a sentence about the learner\'s life', () => {
   });
 
   it('are anyone, to trust, visit or be angry at', () => {
+    for (const s of ['I trust {}.', "I'm going with {}.", "I'm waiting for {}."]) expect(person(s, 'mother', 'police', 'thief'), s).toEqual(['thief']);
     for (const s of ['I trust {}.', "I'm angry at {}.", "I'm going to see {}."]) expect(person(s, 'repairman', 'mother', 'flibber')).toEqual([]);
   });
 });
 
 describe('what the app knows of nouns', () => {
   /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
-  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", "I'm a {}.", "I'm from {}.", 'Are you from {}?', "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
+  const ANY = ["I'm angry at {}.", 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", "I'm a {}.", "I'm from {}.", 'Are you from {}?', 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
   const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
 
   it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
@@ -239,6 +251,7 @@ describe('describing words in the sentences for a shop', () => {
   it('are about a thing, and a color is not "at all"', () => {
     expect(asked("It's probably {}.", 'expensive', 'red', 'shy')).toEqual(['shy']);
     expect(asked("It's not {} at all.", 'expensive', 'red', 'wrong', 'shy')).toEqual(['red', 'wrong', 'shy']);
+    expect(['expensive', 'shy', 'terrible'].filter((m) => oddQuality('This one is {}.', m, true))).toEqual(['shy', 'terrible']);
   });
 });
 
@@ -304,6 +317,13 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(verb('Do you usually {}?', 'to eat', 'to walk', 'to shave', 'to fall', 'to wait', 'to get married')).toEqual(['to fall', 'to wait', 'to get married']);
     for (const s of ['I {} before bed.', 'I usually {} before bed.']) expect(verb(s, 'to read', 'to take a shower', 'to get up', 'to drive'), s).toEqual(['to get up', 'to drive']);
     expect(verb('If I were you, I would {}.', 'to wait', 'to quit', 'to forget', 'to fall')).toEqual(['to forget', 'to fall']);
+  });
+
+  it('are what two people do with time to spare, what someone is told to do, and what someone is made to', () => {
+    expect(verbIt("I've {} by mistake.", 'to send', 'to find', 'to look for', 'to fix')).toEqual(['to find', 'to look for', 'to fix']);
+    for (const s of ['If you have time, we can {}.', 'If you have time, do you want to {}?']) expect(verb(s, 'to eat', 'to dance', 'to hurry', 'to get married'), s).toEqual(['to hurry', 'to get married']);
+    expect(verb('You should {}.', 'to rest', 'to smoke', 'to fall')).toEqual(['to smoke', 'to fall']);
+    expect(verb("I'll make him {}.", 'to wait', 'to laugh', 'to fall', 'to win')).toEqual(['to fall', 'to win']);
   });
 
   it('are done before leaving, by accident or on purpose, as the sentence has it', () => {

@@ -33,7 +33,7 @@ export const ARMS: readonly Arm[] = [
   { id: 'plan-40', about: "Today's plan of 60 minutes, with a daily goal of 40", ...PL, plan: true, goalMinutes: 40 },
   { id: 'plan-60', about: "Today's plan of 60 minutes, with a daily goal of 60", ...PL, plan: true, goalMinutes: 60 },
   { id: 'no-course', about: 'Review only, a 60 minute goal, the most common words first and no course', ...PL, course: false, plan: false, goalMinutes: 60 },
-  { id: 'greek', about: 'Greek, which has no course: Review only, a 60 minute goal', language: 'el', languageName: 'Greek', course: false, skillCards: true, plan: false, goalMinutes: 60 },
+  { id: 'greek', about: 'Greek without its course: Review only, a 60 minute goal', language: 'el', languageName: 'Greek', course: false, skillCards: true, plan: false, goalMinutes: 60 },
   { id: 'greek-small', about: 'Greek with its words in a tier, at a goal of 3 minutes a day', language: 'el', languageName: 'Greek', course: false, skillCards: true, plan: false, goalMinutes: 3, wordsIn: 'Tier 1' },
 ];
 

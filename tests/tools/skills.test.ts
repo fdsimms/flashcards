@@ -1107,6 +1107,17 @@ describe('formsOf', () => {
     expect(formsOf(forms, new Set())).toBeUndefined();
     expect(formsOf('', new Set(['te-form · plain']))).toBeUndefined();
   });
+  it('shows the first way a line writes a form, with the reading of that one', () => {
+    const negative = 'negative · plain: 静かじゃない / 静かではない / しずかじゃない / しずかではない';
+    expect(formsOf(negative, new Set(['negative · plain']))).toEqual({ 'negative · plain': { text: '静かじゃない', roman: 'しずかじゃない' } });
+  });
+  it('reads a form written in kana as it is', () => {
+    expect(formsOf('negative · plain: おいしくない', new Set(['negative · plain']))).toEqual({ 'negative · plain': { text: 'おいしくない', roman: 'おいしくない' } });
+    expect(formsOf('negative · plain: きれいじゃない / きれいではない', new Set(['negative · plain']))).toEqual({ 'negative · plain': { text: 'きれいじゃない', roman: 'きれいじゃない' } });
+  });
+  it('takes no other way of saying a form for its reading', () => {
+    expect(formsOf('imperfect subjunctive · yo: esperara / esperase', new Set(['imperfect subjunctive · yo']))).toEqual({ 'imperfect subjunctive · yo': { text: 'esperara' } });
+  });
 });
 
 describe('skill cards drawn natively', () => {
