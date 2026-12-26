@@ -101,15 +101,23 @@ describe('the deck', () => {
   });
 });
 
-describe('a word with different senses', () => {
-  const senses = { glosses: [[0], [1]], sentences: [0, 1], labels: ['moon', 'month'] };
+describe("a word's meaning as Claude wrote it", () => {
+  const senses = { meanings: ['moon', 'month'], sentences: [0, 1], labels: ['moon', 'month'] };
 
-  it('asks the server about a word with two or more glosses, as the Meaning would list them', () => {
+  it('asks the server about every word, with all the meanings WaniKani accepts', () => {
     expect(sensesAsked(moon)).toEqual({ id: 2542, characters: '月', glosses: ['moon', 'month'], sentences: moon.contextSentences });
-    expect(sensesAsked({ ...vocab, meanings: [vocab.meanings[0]] })).toBeUndefined();
+    expect(sensesAsked({ ...vocab, meanings: [vocab.meanings[0]] })?.glosses).toEqual(['adult']);
+    expect(sensesAsked({ ...moon, characters: null })).toBeUndefined();
   });
 
-  it('numbers the senses, one to a line, each with its own sentence and label', () => {
+  it('takes one line in place of the glosses, on the note and in the queue', () => {
+    const one = { meanings: ['right after (arriving)'], sentences: [], labels: [] };
+    expect(givenFields(moon, undefined, one).Meaning).toBe('right after (arriving)');
+    expect(givenFields(moon, undefined, one).ContextLabels).toBeUndefined();
+    expect(queuedMeaning(moon, one)).toBe('right after (arriving)');
+  });
+
+  it('numbers several senses, one to a line, each with its own sentence and label', () => {
     const fields = givenFields(moon, undefined, senses);
     expect(fields.Meaning).toBe('1. moon<br>2. month');
     expect(fields.Context).toBe('<b>月</b>がきれいだ。<br>来<b>月</b>&lt;行く&gt;。');
@@ -117,17 +125,11 @@ describe('a word with different senses', () => {
     expect(fields.ContextLabels).toBe('moon<br>month');
   });
 
-  it('keeps glosses of one sense on its line, in the order sorted', () => {
-    const three = { ...moon, meanings: [...moon.meanings, { meaning: 'Lunar Month', primary: false, accepted: true }] };
-    expect(givenFields(three, undefined, { glosses: [[1, 2], [0]], sentences: [1, 0], labels: ['month', 'moon'] }).Meaning)
-      .toBe('1. month; lunar month<br>2. moon');
-  });
-
-  it("writes one line of glosses when the senses don't fit the word", () => {
+  it("writes WaniKani's glosses when the answer doesn't fit the word", () => {
     for (const bad of [
-      { ...senses, glosses: [[0, 1]], sentences: [0], labels: ['moon'] },
-      { ...senses, glosses: [[0], [0]] },
-      { ...senses, glosses: [[0], [1], []], sentences: [0, 1, 0], labels: ['a', 'b', 'c'] },
+      { ...senses, meanings: [] },
+      { ...senses, meanings: ['moon', ' '] },
+      { ...senses, meanings: ['a', 'b', 'c', 'd'] },
       { ...senses, sentences: [0, 0] },
       { ...senses, sentences: [0, 5] },
       { ...senses, labels: ['moon', ' '] },

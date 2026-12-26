@@ -12,7 +12,7 @@ from test_generator import FakeClient, finish, response
 from franki_reader import store
 from franki_reader.app import create_app
 from franki_reader.engine import Engine
-from franki_reader.generator import Usage
+from franki_reader.generator import MODEL, Usage
 from franki_reader.wanikani_senses import (
     Senses,
     SensesFailed,
@@ -23,7 +23,7 @@ from franki_reader.wanikani_senses import (
     request_message,
 )
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-haiku-5-5")
+COST = Usage(1_000_000, 0, 0, 0, MODEL)
 MOON = Word(
     2542,
     "月",
@@ -49,8 +49,11 @@ BODY = {
 }
 
 
-def sense(glosses: list[int], sentence: int, label: str = "moon") -> dict[str, Any]:
-    return {"glosses": glosses, "sentence": sentence, "label": label}
+def sense(meaning: str, sentence: int = 0, label: str = "") -> dict[str, Any]:
+    return {"meaning": meaning, "sentence": sentence, "label": label}
+
+
+TWO = [sense("moon", 1, "moon"), sense("month", 2, "month")]
 
 
 def client(sort: Any = None) -> tuple[TestClient, Any]:
@@ -78,23 +81,32 @@ def test_the_message_numbers_words_glosses_and_sentences_from_one() -> None:
 
 
 def test_a_passing_answer_comes_back_with_indexes_from_zero() -> None:
-    answer = {"words": [{"id": 1, "senses": [sense([1], 1, " Moon "), sense([2], 2, "month")]}]}
-    assert check(answer, [MOON]) == [Senses(2542, [[0], [1]], [0, 1], ["moon", "month"])]
+    answer = {
+        "words": [{"id": 1, "senses": [sense("moon", 1, " Moon "), sense("month", 2, "month")]}]
+    }
+    assert check(answer, [MOON]) == [Senses(2542, ["moon", "month"], [0, 1], ["moon", "month"])]
+
+
+def test_one_sense_needs_no_sentence_or_label() -> None:
+    answer = {"words": [{"id": 1, "senses": [sense(" to  return; to go back ")]}]}
+    assert check(answer, [RETURN]) == [Senses(9, ["to return; to go back"], [], [])]
 
 
 @pytest.mark.parametrize(
     "senses",
     [
-        [sense([1, 2], 1)],  # one sense is no split
-        [sense([1], 1), sense([1], 2)],  # gloss 2 left out, gloss 1 twice
-        [sense([1], 1), sense([2], 1)],  # both senses on one sentence
-        [sense([1], 1), sense([2], 3)],  # no sentence 3
-        [sense([1], 1), sense([3], 2)],  # no gloss 3
-        [sense([1], 1), sense([2], 2, "")],
-        [sense([1], 1), sense([2], 2, "a label far too long to show on a card")],
-        [sense([1], 1), sense([2], 2, "month|year")],
-        [sense([1], 1), sense([], 2)],
-        [sense([1], 1), "junk"],
+        [],
+        [sense("")],
+        [sense("1. moon")],
+        [sense("moon/month")],
+        [sense("x" * 61)],
+        [sense("moon", 1, "moon"), sense("moon", 2, "month")],  # the same line twice
+        [sense("moon", 1, "moon"), sense("month", 1, "month")],  # both senses on one sentence
+        [sense("moon", 1, "moon"), sense("month", 3, "month")],  # no sentence 3
+        [sense("moon", 1, "moon"), sense("month", 2, "")],
+        [sense("moon", 1, "moon"), sense("month", 2, "a label far too long to show on a card")],
+        [sense("moon", 1, "moon"), "junk"],
+        [sense("a"), sense("b"), sense("c"), sense("d")],
     ],
 )
 def test_an_answer_that_does_not_fit_the_word_leaves_it_out(senses: list[Any]) -> None:
@@ -102,27 +114,26 @@ def test_an_answer_that_does_not_fit_the_word_leaves_it_out(senses: list[Any]) -
 
 
 def test_unknown_or_repeated_words_are_dropped_and_the_order_asked_is_kept() -> None:
-    two = [sense([1], 1), sense([2], 2, "month")]
     answer = {
         "words": [
-            {"id": 2, "senses": two},
-            {"id": 2, "senses": [sense([2], 2), sense([1], 1)]},
-            {"id": 7, "senses": two},
+            {"id": 2, "senses": TWO},
+            {"id": 2, "senses": [sense("later")]},
+            {"id": 7, "senses": TWO},
             "junk",
         ]
     }
     assert [s.id for s in check(answer, [RETURN, MOON])] == [2542]
-    assert check(answer, [RETURN, MOON])[0].glosses == [[0], [1]]
+    assert check(answer, [RETURN, MOON])[0].meanings == ["moon", "month"]
     assert check({"words": "no"}, [MOON]) == []
 
 
-def test_asks_haiku_with_the_schema() -> None:
-    reply = {"words": [{"id": 1, "senses": [sense([1], 1), sense([2], 2, "month")]}]}
+def test_asks_the_writing_model_with_the_schema() -> None:
+    reply = {"words": [{"id": 1, "senses": TWO}]}
     fake = FakeClient(response("end_turn", json.dumps(reply)))
     senses, used = finish(claude_senses(fake)([MOON]))  # type: ignore[arg-type]
     assert [s.id for s in senses] == [2542]
     assert used.cost_usd() > 0
-    assert fake.calls[0]["model"] == "claude-haiku-5-5"
+    assert fake.calls[0]["model"] == MODEL
     assert fake.calls[0]["output_config"]["format"]["type"] == "json_schema"
 
 
@@ -153,39 +164,44 @@ def test_the_route_returns_the_senses_and_keeps_the_cost() -> None:
 
     async def sort(words: list[Word]) -> tuple[list[Senses], Usage]:
         seen.append(words)
-        return [Senses(2542, [[0], [1]], [0, 1], ["moon", "month"])], COST
+        return [Senses(2542, ["moon", "month"], [0, 1], ["moon", "month"])], COST
 
     c, conn = client(sort)
-    answer = c.post("/api/wanikani-senses", json=BODY, headers=AUTH)
+    answer = c.post("/api/wanikani-meanings", json=BODY, headers=AUTH)
     assert answer.status_code == 200
     assert answer.json() == {
         "words": [
-            {"id": 2542, "glosses": [[0], [1]], "sentences": [0, 1], "labels": ["moon", "month"]}
+            {
+                "id": 2542,
+                "meanings": ["moon", "month"],
+                "sentences": [0, 1],
+                "labels": ["moon", "month"],
+            }
         ]
     }
     assert seen[0] == [MOON]
     assert costs(conn) == [("wanikani_senses", "ja")]
 
 
-def test_a_word_with_one_gloss_is_refused() -> None:
+def test_a_word_with_no_gloss_is_refused() -> None:
     c, _ = client(None)
-    body = {"words": [{**BODY["words"][0], "glosses": ["moon"]}]}
-    assert c.post("/api/wanikani-senses", json=body, headers=AUTH).status_code == 422
+    body = {"words": [{**BODY["words"][0], "glosses": []}]}
+    assert c.post("/api/wanikani-meanings", json=body, headers=AUTH).status_code == 422
 
 
 def test_a_failed_call_that_was_billed_is_kept_and_503() -> None:
     async def sort(words: list[Word]) -> tuple[list[Senses], Usage]:
-        raise SensesFailed("Claude didn't sort the meanings.", COST)
+        raise SensesFailed("Claude didn't write the meanings.", COST)
 
     c, conn = client(sort)
-    answer = c.post("/api/wanikani-senses", json=BODY, headers=AUTH)
+    answer = c.post("/api/wanikani-meanings", json=BODY, headers=AUTH)
     assert answer.status_code == 503
-    assert answer.json()["detail"] == "Claude didn't sort the meanings."
+    assert answer.json()["detail"] == "Claude didn't write the meanings."
     assert costs(conn) == [("wanikani_senses", "ja")]
 
 
 def test_without_claude_it_says_how_to_turn_it_on() -> None:
     c, _ = client(None)
-    answer = c.post("/api/wanikani-senses", json=BODY, headers=AUTH)
+    answer = c.post("/api/wanikani-meanings", json=BODY, headers=AUTH)
     assert answer.status_code == 503
     assert "ANTHROPIC_API_KEY" in answer.json()["detail"]
