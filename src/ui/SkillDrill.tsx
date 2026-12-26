@@ -19,7 +19,7 @@ import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import type { Table } from '../tools/conjugationTables';
 import { ConjugationTable } from './ConjugationTable';
-import { grammarCue, grammarPoint } from '../core/grammar';
+import { grammarCue, grammarPoint, grammarPointForForms } from '../core/grammar';
 import { drillMissedMonths, drillMissedSentences, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth, noteDrillSentence } from '../tools/drillSeenStorage';
 import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
 import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
@@ -849,13 +849,28 @@ function TableSection({ skill }: { skill: SkillDrillState }) {
   );
 }
 
-/** What a tense card shows while its table waits to be practiced: it has no lesson of its own. */
+/**
+ * What a tense card shows while its table waits to be practiced: the catalog's explanation of the tense (the grammar
+ * point its Forms group belongs to, where there is one), then a verb of the deck's own in it.
+ */
 function TenseLesson({ skill }: { skill: SkillDrillState }) {
   const c = useTheme();
-  if (!skill.drill) return null;
+  const { drill } = skill;
+  const glossing = useLessonGlossing(drill?.language);
+  if (!drill?.table) return null;
+  const point = grammarPointForForms(drill.language, drill.table.tense);
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
-      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{skill.drill.step.title}</Text>
+      <View style={{ flexDirection: 'row' }}>
+        <Tag text={`${LANGUAGES[drill.language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} />
+      </View>
+      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
+      {point ? (
+        <>
+          <SectionTitle>How it works</SectionTitle>
+          <GrammarExplanation language={drill.language} explanation={point.explanation} page={point.id} glossing={glossing} />
+        </>
+      ) : null}
       <TableSection skill={skill} />
     </View>
   );
