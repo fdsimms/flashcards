@@ -1,7 +1,7 @@
-import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
+import { ADJECTIVE_FORM_LABELS, FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
 
 /** Each form a sentence can ask for, so no word is left out for want of one. */
-const forms = (text: string, roman: string) => Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `${roman}-${label}` }]));
+const forms = (text: string, roman: string) => Object.fromEntries([...JAPANESE_FORM_LABELS, ...ADJECTIVE_FORM_LABELS.ja!, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `${roman}-${label}` }]));
 
 const VERBS: readonly [string, boolean][] = [['to push', true], ['to pull', true], ['to read', true], ['to travel', false], ['to cook', false], ['to write', false], ['to swim', false], ['to move', false], ['to wait', false], ['to leave', false], ['to arrive', false], ['to fall', false], ['to forget', false]];
 
@@ -9,7 +9,7 @@ const VERBS: readonly [string, boolean][] = [['to push', true], ['to pull', true
 export const EVERY_FRAME_FILLERS: FrameFiller[] = [
   ...['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ', 'โชค', 'สุขภาพ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: ['luck', 'health'][i - 6] ?? `word ${i}`, noun: i < 4 ? 'count' as const : i < 6 ? 'name' as const : 'mass' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: forms(text, `w${i}`) })),
   // People, things and places with the facts the sentences about liking and closeness ask for (nounFacts.ts).
-  ...([['mother', 'person'], ['father', 'person'], ['older brother', 'person'], ['boss', 'person'], ['phone', 'thing'], ['bike', 'thing'], ['city', 'place'], ['house', 'place']] as const).map(([meaning, category], i) => ({ id: meaning, text: meaning, roman: meaning, meaning, noun: 'count' as const, categories: [category], gender: (['m', 'f', 'n'] as const)[i % 3], classifier: { text: 'อัน', roman: 'an' }, forms: forms(meaning, meaning) })),
+  ...([['mother', 'person'], ['father', 'person'], ['older brother', 'person'], ['boss', 'person'], ['phone', 'thing'], ['bike', 'thing'], ['bag', 'thing'], ['city', 'place'], ['house', 'place']] as const).map(([meaning, category], i) => ({ id: meaning, text: meaning, roman: meaning, meaning, noun: 'count' as const, categories: [category], gender: (['m', 'f', 'n'] as const)[i % 3], classifier: { text: 'อัน', roman: 'an' }, forms: forms(meaning, meaning) })),
   // What there can be none of ("There's no {}.").
   ...['milk', 'rice', 'bread'].map((meaning) => ({ id: meaning, text: meaning, roman: meaning, meaning, noun: 'mass' as const, categories: ['food'] as FrameCategory[], gender: 'm' as const, forms: forms(meaning, meaning) })),
   // Between them they have every fact a sentence asks for (verbFacts.ts), and each is there in both aspects.
@@ -30,5 +30,7 @@ export const EVERY_FRAME_FILLERS: FrameFiller[] = [
   ...([['mandag', 'Monday', 'name'], ['tirsdag', 'Tuesday', 'name'], ['onsdag', 'Wednesday', 'name'], ['uke', 'week', 'count'], ['måned', 'month', 'count'], ['helg', 'weekend', 'count']] as const).map(([text, meaning, noun]) => ({ id: text, text, roman: text, meaning, noun, categories: ['time'] as FrameCategory[], gender: 'm' as const, forms: forms(text, text) })),
   ...([['legge seg', 'to go to bed'], ['kle på seg', 'to get dressed'], ['vaske seg', 'to wash up'], ['barbere seg', 'to shave'], ['sette seg', 'to sit down']] as const).map(([text, meaning]) => ({ id: text, text, roman: text, meaning, transitive: false, categories: ['action'] as FrameCategory[], forms: forms(text, text) })),
   ...[['หัว', 'head'], ['มือ', 'hand'], ['ตา', 'eye'], ['ฟัน', 'tooth'], ['หมา', 'dog'], ['แมงมุม', 'spider']].map(([text, meaning], i) => ({ id: meaning, text, roman: meaning, meaning, noun: 'count' as const, categories: ['thing'] as FrameCategory[], gender: (['m', 'f'] as const)[i % 2], forms: forms(meaning, meaning) })),
-  ...['slow', 'fast', 'cheap'].map((meaning, i) => ({ id: `q${i}`, text: `q${i}`, roman: `q${i}`, meaning, categories: ['quality'] as FrameCategory[] })),
+  // The weather, the only describing words Japanese says of today.
+  ...([['暑い', 'hot (weather)'], ['寒い', 'cold (weather)'], ['涼しい', 'cool']] as const).map(([text, meaning]) => ({ id: text, text, roman: text, meaning, categories: ['quality'] as FrameCategory[], forms: forms(text, text) })),
+  ...['slow', 'fast', 'cheap'].map((meaning, i) => ({ id: `q${i}`, text: `q${i}`, roman: `q${i}`, meaning, categories: ['quality'] as FrameCategory[], forms: forms(`q${i}`, `q${i}`) })),
 ];

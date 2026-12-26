@@ -116,7 +116,9 @@ describe('each course', () => {
     expect(coursePointOrder('fr')).toEqual(byLevel('fr'));
     expect(coursePointOrder('ru')).toEqual(byLevel('ru').filter((id) => id !== 'ru.gerund'));
     expect(coursePointOrder('th')).toHaveLength(47);
-    expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
+    // Keigo is for reading, as Russian's verbal adverbs are.
+    expect(coursePointOrder('ja')).toEqual(byLevel('ja').filter((id) => id !== 'ja.keigo'));
+    for (const l of NO_COURSE) expect(coursePointOrder(l), l).toEqual([]);
   });
 });
 
@@ -128,7 +130,7 @@ describe('the unit a card belongs to', () => {
     expect(courseUnitOf('pl', frameStepId('pl', frame))).toBe(unit);
     // A drill no unit teaches, and a language with no course.
     expect(courseUnitOf('pl', 'tense-pl-present')).toBeUndefined();
-    expect(courseUnitOf('ja', 'grammar-ja.tai')).toBeUndefined();
+    for (const l of NO_COURSE) expect(courseUnitOf(l, 'grammar-pl.present'), l).toBeUndefined();
   });
 });
 
@@ -271,12 +273,12 @@ describe('progress, read from the cards', () => {
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
     for (const l of NO_COURSE) expect(coursesIn([omniNote({ Language: LANGUAGES[l].name })], [], NEVER), l).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['de', 'el', 'es', 'fr', 'nb', 'pl', 'ru', 'th']);
+    expect(Object.keys(COURSES)).toEqual(['de', 'el', 'es', 'fr', 'ja', 'nb', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {
     const source = readFileSync(new URL('../../server/reader/src/franki_reader/languages.py', import.meta.url), 'utf8');
-    const listed = /COURSE_LANGUAGES[^=]*= frozenset\(\{([^}]*)\}\)/.exec(source)?.[1];
+    const listed = /COURSE_LANGUAGES[^=]*= frozenset\(\s*\{([^}]*)\}\s*\)/.exec(source)?.[1];
     expect(listed?.match(/"(\w+)"/g)?.map((l) => l.slice(1, -1)).sort()).toEqual(Object.keys(COURSES).sort());
   });
 });

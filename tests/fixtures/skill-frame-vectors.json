@@ -5152,6 +5152,66 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Japanese · Grammar: は and です (this is, I am)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>私は___です</b> (わたしは___です)</div><div><b>これは___です</b> (これは___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.desu",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: か (asking a question)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>これは___ですか</b> (これは___ですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ka",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: の (my, whose, my mother's)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>誰の___ですか</b> (だれの___ですか)</div><div><b>これは私の___です</b> (これはわたしの___です)</div><div><b>___の本です</b> (___のほんです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.no",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: がいます (I have a brother)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___がいます</b> (___がいます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.imasu",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: と (with someone)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___と行きます</b> (___といきます)</div><div><b>___と住んでいます</b> (___とすんでいます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.to",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: を (what the verb is done to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___をください</b> (___をください)</div><div><b>___を待っています</b> (___をまっています)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.wo",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: Polite ます form</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -5162,21 +5222,31 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>もう___</b> (もう___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Grammar: が好きです (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___が好きです</b> (___がすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-ja.past",
+         "skill::drill::grammar-ja.suki",
          "skill::lang::ja"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Grammar: てください</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Grammar: この, その, あの (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>この___をください</b> (この___をください)</div><div><b>その___はいくらですか</b> (その___はいくらですか)</div><div><b>あの___はいくらですか</b> (あの___はいくらですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-ja.te_kudasai",
+         "skill::drill::grammar-ja.kono",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 一つ, 二つ, 五つ (counting things)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___を一つください</b> (___をひとつください)</div><div><b>___を二つください</b> (___をふたつください)</div><div><b>___を五つください</b> (___をいつつください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.counters",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5192,11 +5262,111 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Japanese · Grammar: があります (there is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___がありません</b> (___がありません)</div><div><b>ここに___があります</b> (ここに___があります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.arimasu",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: の中, の上, の下 (in, on, under)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___の中にあります</b> (___のなかにあります)</div><div><b>___はテーブルの上にあります</b> (___はテーブルのうえにあります)</div><div><b>___はテーブルの下にあります</b> (___はテーブルのしたにあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.naka_ue_shita",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>もう___</b> (もう___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.past",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 何, いつ, どこ (what, when, where)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>何を___か</b> (なにを___か)</div><div><b>いつ___か</b> (いつ___か)</div><div><b>どこで___か</b> (どこで___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.question_words",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: に行きます (going somewhere)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___に行きたいです</b> (___にいきたいです)</div><div><b>毎日___に歩いて行きます</b> (まいにち___にあるいていきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ni_iku",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: の隣, の前, の後ろ (next to, in front of, behind)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___の隣にあります</b> (___のとなりにあります)</div><div><b>___の前にあります</b> (___のまえにあります)</div><div><b>___の後ろにあります</b> (___のうしろにあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.tonari",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てください</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_kudasai",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: から and まで (from, until)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___までどのくらいかかりますか</b> (___までどのくらいかかりますか)</div><div><b>___からです</b> (___からです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.kara_made",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: ている</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___います</b> (___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ja.te_iru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: で (where you do something, how you get there)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___で働いています</b> (___ではたらいています)</div><div><b>車で___に行きます</b> (くるまで___にいきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.de",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: も (too, also)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>私も___</b> (わたしも___)</div><div><b>___もください</b> (___もください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.mo",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5212,8 +5382,278 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Japanese · Grammar: ませんか (do you want to?)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>時間があれば、___か</b> (じかんがあれば、___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.masenka",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: のが好きです (I like to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___のが好きです</b> (___のがすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.no_ga_suki",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: くないです, じゃないです (it's not expensive)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>あまり___</b> (あまり___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.adjective_negative",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: A describing word before a noun (高い店, 静かな店)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>もっと___のはありますか</b> (もっと___のはありますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.adjective_noun",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: すぎます (too big, too expensive)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___すぎます</b> (___すぎます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.sugiru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ね (isn't it?)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>今日は___ですね</b> (きょうは___ですね)</div><div><b>___ですね</b> (___ですね)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ne",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: でしょう (probably)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>多分___でしょう</b> (たぶん___でしょう)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.deshou",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: It was hot, it was quiet (暑かったです, 静かでした)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.adjective_past",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てから (first one thing, then another)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___から、行きます</b> (___から、いきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_kara",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 前に (before doing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>寝る前に___</b> (ねるまえに___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.mae_ni",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: もう and まだ (already, not yet)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>もう___か</b> (もう___か)</div><div><b>まだ___いません</b> (まだ___いません)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.mou_mada",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てみる (try and see)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___みてください</b> (___みてください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_miru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 方 (how to do something)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___方を知っています</b> (___かたをしっています)</div><div><b>___方を知っていますか</b> (___かたをしっていますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.kata",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ことがあります (have done before)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___に行ったことがありますか</b> (___にいったことがありますか)</div><div><b>___ことがあります</b> (___ことがあります)</div><div><b>___ことがありますか</b> (___ことがありますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ta_koto",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 一番 (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___が一番好きです</b> (___がいちばんすきです)</div><div><b>これが一番___です</b> (これがいちばん___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ichiban",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ほうがいいです (you should)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ほうがいいです</b> (___ほうがいいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.hou_ga_ii",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: なければなりません, なくてもいいです (have to, don't have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___なければなりません</b> (___なければなりません)</div><div><b>___なくてもいいです</b> (___なくてもいいです)</div><div><b>___なければなりませんか</b> (___なければなりませんか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.nakereba",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てもいいです, てはいけません (may, must not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ここで___もいいです</b> (ここで___もいいです)</div><div><b>ここで___はいけません</b> (ここで___はいけません)</div><div><b>ここで___もいいですか</b> (ここで___もいいですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_mo_ii",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: から and ので (because, so)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___から</b> (___から)</div><div><b>___なければならないので、家にいます</b> (___なければならないので、いえにいます)</div><div><b>___から、疲れました</b> (___から、つかれました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.kara_node",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: そうです (you look happy)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___そうですね</b> (___そうですね)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.sou",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: より and のほうが (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>こちらのほうが___です</b> (こちらのほうが___です)</div><div><b>コーヒーより___のほうが好きです</b> (コーヒーより___のほうがすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.yori",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: A noun with a sentence before it (私が好きな店)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>私が好きな___</b> (わたしがすきな___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.relative",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: つもりです (planning to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___つもりです</b> (___つもりです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.tsumori",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: と思います (I think)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___と思います</b> (___とおもいます)</div><div><b>___だと思います</b> (___だとおもいます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.to_omou",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ために (in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ために貯金しています</b> (___ためにちょきんしています)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.tame_ni",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てあげる, てくれる, てもらう (doing things for people)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___もらえますか</b> (___もらえますか)</div><div><b>___あげます</b> (___あげます)</div><div><b>___くれてありがとうございます</b> (___くれてありがとうございます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_ageru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ことができます (can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ことができます</b> (___ことができます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.koto_ga_dekiru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: Conditionals (たら, ば)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___、教えます</b> (___、おしえます)</div><div><b>___わかります</b> (___わかります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___、教えます</b> (___、おしえます)</div><div><b>___分かります</b> (___わかります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ja.conditional",
@@ -5227,6 +5667,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-ja.te_shimau",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 時に (when, while)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___いる時に電話がありました</b> (___いるときにでんわがありました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.toki",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5254,16 +5704,6 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-do-you-have",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___をください</b> (___をください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-can-i-have",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5336,16 +5776,6 @@
       "title": "Sentence frames: Getting around",
       "notes": [
        {
-        "front": "<div><b>Japanese · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
-        "back": "<div><b>___に行きたいです</b> (___にいきたいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-go-to",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
         "back": "<div><b>___はどこですか</b> (___はどこですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -5384,6 +5814,16 @@
          "skill::lang::ja"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>このバスは___に行きますか</b> (このバスは___にいきますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-bus-goes-to",
+         "skill::lang::ja"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -5403,21 +5843,31 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___もらえますか</b> (___もらえますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>「___」はどういう意味ですか</b> (「___」はどういういみですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ja-could-you",
+         "skill::drill::frames-ja-what-means",
          "skill::lang::ja"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Have you ___ yet?</b></div><div>Say it aloud with three different task words from your deck.</div>",
-        "back": "<div><b>もう___か</b> (もう___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Sentence frames: Can I borrow ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>___を借りてもいいですか</b> (___をかりてもいいですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ja-done-yet",
+         "skill::drill::frames-ja-borrow",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: Could you ___ again?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>もう一度___もらえますか</b> (もういちど___もらえますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-again",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5429,26 +5879,6 @@
       "id": "frames-people",
       "title": "Sentence frames: People and feelings",
       "notes": [
-       {
-        "front": "<div><b>Japanese · Sentence frames: I like ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___が好きです</b> (___がすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-like",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___が一番好きです</b> (___がいちばんすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-favorite",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
        {
         "front": "<div><b>Japanese · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
         "back": "<div><b>___に会いに行きます</b> (___にあいにいきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -5550,16 +5980,6 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: I don't like ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___が好きではありません</b> (___がすきではありません)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-dont-like",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: I'm sick of ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
         "back": "<div><b>___に飽きました</b> (___にあきました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -5600,11 +6020,21 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___くれてありがとうございます</b> (___くれてありがとうございます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>私の名前は___です</b> (わたしのなまえは___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ja-thanks-for",
+         "skill::drill::frames-ja-my-name-is",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>___から来ました</b> (___からきました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-im-from",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5648,6 +6078,16 @@
          "skill::lang::ja"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: My ___ hurts.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>___が痛いです</b> (___がいたいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-hurts",
+         "skill::lang::ja"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -5670,6 +6110,33 @@
       "words": []
      },
      {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Japanese · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>じゃあ、また___</b> (じゃあ、また___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-see-you",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: I ___ every day.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>毎日___</b> (まいにち___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-every-day",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -5679,26 +6146,6 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-just",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___つもりです</b> (___つもりです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-planning",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ことができます</b> (___ことができます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-can",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -5739,26 +6186,6 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-still",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I've ___ before.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ことがあります</b> (___ことがあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-before",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ほうがいいです</b> (___ほうがいいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-should",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -13563,6 +13990,66 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Japanese · Grammar: は and です (this is, I am)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>私は___です</b> (わたしは___です)</div><div><b>これは___です</b> (これは___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.desu",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: か (asking a question)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>これは___ですか</b> (これは___ですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ka",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: の (my, whose, my mother's)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>誰の___ですか</b> (だれの___ですか)</div><div><b>これは私の___です</b> (これはわたしの___です)</div><div><b>___の本です</b> (___のほんです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.no",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: がいます (I have a brother)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___がいます</b> (___がいます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.imasu",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: と (with someone)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___と行きます</b> (___といきます)</div><div><b>___と住んでいます</b> (___とすんでいます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.to",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: を (what the verb is done to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___をください</b> (___をください)</div><div><b>___を待っています</b> (___をまっています)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.wo",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: Polite ます form</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -13573,21 +14060,31 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>もう___</b> (もう___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Grammar: が好きです (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___が好きです</b> (___がすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-ja.past",
+         "skill::drill::grammar-ja.suki",
          "skill::lang::ja"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Grammar: てください</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Grammar: この, その, あの (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>この___をください</b> (この___をください)</div><div><b>その___はいくらですか</b> (その___はいくらですか)</div><div><b>あの___はいくらですか</b> (あの___はいくらですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-ja.te_kudasai",
+         "skill::drill::grammar-ja.kono",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 一つ, 二つ, 五つ (counting things)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___を一つください</b> (___をひとつください)</div><div><b>___を二つください</b> (___をふたつください)</div><div><b>___を五つください</b> (___をいつつください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.counters",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -13603,11 +14100,111 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Japanese · Grammar: があります (there is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___がありません</b> (___がありません)</div><div><b>ここに___があります</b> (ここに___があります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.arimasu",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: の中, の上, の下 (in, on, under)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___の中にあります</b> (___のなかにあります)</div><div><b>___はテーブルの上にあります</b> (___はテーブルのうえにあります)</div><div><b>___はテーブルの下にあります</b> (___はテーブルのしたにあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.naka_ue_shita",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>もう___</b> (もう___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.past",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 何, いつ, どこ (what, when, where)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>何を___か</b> (なにを___か)</div><div><b>いつ___か</b> (いつ___か)</div><div><b>どこで___か</b> (どこで___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.question_words",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: に行きます (going somewhere)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___に行きたいです</b> (___にいきたいです)</div><div><b>毎日___に歩いて行きます</b> (まいにち___にあるいていきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ni_iku",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: の隣, の前, の後ろ (next to, in front of, behind)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___の隣にあります</b> (___のとなりにあります)</div><div><b>___の前にあります</b> (___のまえにあります)</div><div><b>___の後ろにあります</b> (___のうしろにあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.tonari",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てください</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_kudasai",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: から and まで (from, until)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___までどのくらいかかりますか</b> (___までどのくらいかかりますか)</div><div><b>___からです</b> (___からです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.kara_made",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: ている</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___います</b> (___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ja.te_iru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: で (where you do something, how you get there)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___で働いています</b> (___ではたらいています)</div><div><b>車で___に行きます</b> (くるまで___にいきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.de",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: も (too, also)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>私も___</b> (わたしも___)</div><div><b>___もください</b> (___もください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.mo",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -13623,8 +14220,278 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Japanese · Grammar: ませんか (do you want to?)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>時間があれば、___か</b> (じかんがあれば、___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.masenka",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: のが好きです (I like to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___のが好きです</b> (___のがすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.no_ga_suki",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: くないです, じゃないです (it's not expensive)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>あまり___</b> (あまり___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.adjective_negative",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: A describing word before a noun (高い店, 静かな店)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>もっと___のはありますか</b> (もっと___のはありますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.adjective_noun",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: すぎます (too big, too expensive)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___すぎます</b> (___すぎます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.sugiru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ね (isn't it?)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>今日は___ですね</b> (きょうは___ですね)</div><div><b>___ですね</b> (___ですね)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ne",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: でしょう (probably)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>多分___でしょう</b> (たぶん___でしょう)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.deshou",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: It was hot, it was quiet (暑かったです, 静かでした)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.adjective_past",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てから (first one thing, then another)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___から、行きます</b> (___から、いきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_kara",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 前に (before doing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>寝る前に___</b> (ねるまえに___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.mae_ni",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: もう and まだ (already, not yet)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>もう___か</b> (もう___か)</div><div><b>まだ___いません</b> (まだ___いません)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.mou_mada",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てみる (try and see)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___みてください</b> (___みてください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_miru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 方 (how to do something)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___方を知っています</b> (___かたをしっています)</div><div><b>___方を知っていますか</b> (___かたをしっていますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.kata",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ことがあります (have done before)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___に行ったことがありますか</b> (___にいったことがありますか)</div><div><b>___ことがあります</b> (___ことがあります)</div><div><b>___ことがありますか</b> (___ことがありますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ta_koto",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 一番 (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___が一番好きです</b> (___がいちばんすきです)</div><div><b>これが一番___です</b> (これがいちばん___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.ichiban",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ほうがいいです (you should)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ほうがいいです</b> (___ほうがいいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.hou_ga_ii",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: なければなりません, なくてもいいです (have to, don't have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___なければなりません</b> (___なければなりません)</div><div><b>___なくてもいいです</b> (___なくてもいいです)</div><div><b>___なければなりませんか</b> (___なければなりませんか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.nakereba",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てもいいです, てはいけません (may, must not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ここで___もいいです</b> (ここで___もいいです)</div><div><b>ここで___はいけません</b> (ここで___はいけません)</div><div><b>ここで___もいいですか</b> (ここで___もいいですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_mo_ii",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: から and ので (because, so)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___から</b> (___から)</div><div><b>___なければならないので、家にいます</b> (___なければならないので、いえにいます)</div><div><b>___から、疲れました</b> (___から、つかれました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.kara_node",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: そうです (you look happy)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___そうですね</b> (___そうですね)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.sou",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: より and のほうが (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>こちらのほうが___です</b> (こちらのほうが___です)</div><div><b>コーヒーより___のほうが好きです</b> (コーヒーより___のほうがすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.yori",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: A noun with a sentence before it (私が好きな店)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>私が好きな___</b> (わたしがすきな___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.relative",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: つもりです (planning to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___つもりです</b> (___つもりです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.tsumori",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: と思います (I think)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___と思います</b> (___とおもいます)</div><div><b>___だと思います</b> (___だとおもいます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.to_omou",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ために (in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ために貯金しています</b> (___ためにちょきんしています)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.tame_ni",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: てあげる, てくれる, てもらう (doing things for people)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___もらえますか</b> (___もらえますか)</div><div><b>___あげます</b> (___あげます)</div><div><b>___くれてありがとうございます</b> (___くれてありがとうございます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.te_ageru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: ことができます (can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ことができます</b> (___ことができます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.koto_ga_dekiru",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: Conditionals (たら, ば)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___、教えます</b> (___、おしえます)</div><div><b>___わかります</b> (___わかります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___、教えます</b> (___、おしえます)</div><div><b>___分かります</b> (___わかります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ja.conditional",
@@ -13638,6 +14505,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-ja.te_shimau",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: 時に (when, while)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___いる時に電話がありました</b> (___いるときにでんわがありました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.toki",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -13665,16 +14542,6 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-do-you-have",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___をください</b> (___をください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-can-i-have",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -13747,16 +14614,6 @@
       "title": "Sentence frames: Getting around",
       "notes": [
        {
-        "front": "<div><b>Japanese · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
-        "back": "<div><b>___に行きたいです</b> (___にいきたいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-go-to",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
         "back": "<div><b>___はどこですか</b> (___はどこですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -13795,6 +14652,16 @@
          "skill::lang::ja"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>このバスは___に行きますか</b> (このバスは___にいきますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-bus-goes-to",
+         "skill::lang::ja"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -13814,21 +14681,31 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___もらえますか</b> (___もらえますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>「___」はどういう意味ですか</b> (「___」はどういういみですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ja-could-you",
+         "skill::drill::frames-ja-what-means",
          "skill::lang::ja"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Have you ___ yet?</b></div><div>Say it aloud with three different task words from your deck.</div>",
-        "back": "<div><b>もう___か</b> (もう___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Sentence frames: Can I borrow ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>___を借りてもいいですか</b> (___をかりてもいいですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ja-done-yet",
+         "skill::drill::frames-ja-borrow",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: Could you ___ again?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>もう一度___もらえますか</b> (もういちど___もらえますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-again",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -13840,26 +14717,6 @@
       "id": "frames-people",
       "title": "Sentence frames: People and feelings",
       "notes": [
-       {
-        "front": "<div><b>Japanese · Sentence frames: I like ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___が好きです</b> (___がすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-like",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___が一番好きです</b> (___がいちばんすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-favorite",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
        {
         "front": "<div><b>Japanese · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
         "back": "<div><b>___に会いに行きます</b> (___にあいにいきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -13961,16 +14818,6 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: I don't like ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>___が好きではありません</b> (___がすきではありません)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-dont-like",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: I'm sick of ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
         "back": "<div><b>___に飽きました</b> (___にあきました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -14011,11 +14858,21 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___くれてありがとうございます</b> (___くれてありがとうございます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Japanese · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>私の名前は___です</b> (わたしのなまえは___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ja-thanks-for",
+         "skill::drill::frames-ja-my-name-is",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>___から来ました</b> (___からきました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-im-from",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -14059,6 +14916,16 @@
          "skill::lang::ja"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: My ___ hurts.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>___が痛いです</b> (___がいたいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-hurts",
+         "skill::lang::ja"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -14081,6 +14948,33 @@
       "words": []
      },
      {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Japanese · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>じゃあ、また___</b> (じゃあ、また___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-see-you",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: I ___ every day.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>毎日___</b> (まいにち___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-every-day",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -14090,26 +14984,6 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-just",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___つもりです</b> (___つもりです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-planning",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ことができます</b> (___ことができます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-can",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -14150,26 +15024,6 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-still",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I've ___ before.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ことがあります</b> (___ことがあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-before",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ほうがいいです</b> (___ほうがいいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-should",
          "skill::lang::ja"
         ],
         "suspended": true

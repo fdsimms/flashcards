@@ -70,7 +70,7 @@ describe('a noun in an English sentence', () => {
     const japan = word('Japan', 'place', 'name');
     for (const frame of ['opens', 'closes', 'looking-for', 'that-i-like', 'how-long']) {
       expect(english(frame, japan), frame).toBeNull();
-      expect(english(frame, word('bank', 'place', 'count')), frame).toContain('bank');
+      expect(english(frame, word('café', 'place', 'count')), frame).toContain('café');
     }
     expect(english('go-to', japan)).toBe('I want to go to Japan.');
     expect(english('im-from', japan)).toBe("I'm from Japan.");
@@ -117,6 +117,7 @@ describe('where someone is from', () => {
 
   it('gives a country the "the" its name has', () => {
     expect(said("I'm from {}.", 'United States', 'name')).toBe('the United States');
+    expect(said("I'm afraid of {}.", 'future', 'mass')).toBe('the future');
     expect(said('Have you ever been to {}?', 'Netherlands', 'name')).toBe('the Netherlands');
     expect(said('Have you ever been to {}?', 'Poland', 'name')).toBe('Poland');
   });

@@ -36,7 +36,10 @@
    "causative · plain",
    "desire · negative",
    "desire · past",
-   "causative · polite"
+   "causative · polite",
+   "volitional · plain",
+   "polite · stem",
+   "negative · stem"
   ],
   "es": [
    "present · yo",
@@ -288,6 +291,10 @@
  "adjectiveFormLabels": {
   "el": [
    "nominative · neuter"
+  ],
+  "ja": [
+   "before a noun · plain",
+   "adjective · stem"
   ]
  },
  "points": {
@@ -2178,62 +2185,332 @@
   "ja.masu": {
    "language": "ja",
    "name": "Polite ます form",
-   "course": null,
-   "level": 1
+   "course": 6,
+   "level": 7
   },
   "ja.past": {
    "language": "ja",
    "name": "Past tense",
-   "course": null,
-   "level": 2
+   "course": 13,
+   "level": 14
   },
   "ja.te_iru": {
    "language": "ja",
    "name": "ている",
-   "course": null,
-   "level": 5
+   "course": 19,
+   "level": 20
   },
   "ja.tai": {
    "language": "ja",
    "name": "Want to (たい)",
-   "course": null,
-   "level": 4
+   "course": 10,
+   "level": 11
   },
   "ja.te_kudasai": {
    "language": "ja",
    "name": "てください",
-   "course": null,
-   "level": 3
+   "course": 17,
+   "level": 18
   },
   "ja.volitional": {
    "language": "ja",
    "name": "Let's (volitional)",
-   "course": null,
-   "level": 6
+   "course": 22,
+   "level": 23
   },
   "ja.conditional": {
    "language": "ja",
    "name": "Conditionals (たら, ば)",
-   "course": null,
-   "level": 7
+   "course": 50,
+   "level": 51
   },
   "ja.causative": {
    "language": "ja",
    "name": "Causative",
-   "course": null,
-   "level": 9
+   "course": 53,
+   "level": 54
   },
   "ja.te_shimau": {
    "language": "ja",
    "name": "てしまう",
-   "course": null,
-   "level": 8
+   "course": 51,
+   "level": 52
   },
   "ja.keigo": {
    "language": "ja",
    "name": "Respectful and humble verbs",
    "course": null,
+   "level": 55
+  },
+  "ja.desu": {
+   "language": "ja",
+   "name": "は and です (this is, I am)",
+   "course": 0,
+   "level": 1
+  },
+  "ja.ka": {
+   "language": "ja",
+   "name": "か (asking a question)",
+   "course": 1,
+   "level": 2
+  },
+  "ja.no": {
+   "language": "ja",
+   "name": "の (my, whose, my mother's)",
+   "course": 2,
+   "level": 3
+  },
+  "ja.imasu": {
+   "language": "ja",
+   "name": "がいます (I have a brother)",
+   "course": 3,
+   "level": 4
+  },
+  "ja.to": {
+   "language": "ja",
+   "name": "と (with someone)",
+   "course": 4,
+   "level": 5
+  },
+  "ja.wo": {
+   "language": "ja",
+   "name": "を (what the verb is done to)",
+   "course": 5,
+   "level": 6
+  },
+  "ja.suki": {
+   "language": "ja",
+   "name": "が好きです (I like)",
+   "course": 7,
+   "level": 8
+  },
+  "ja.kono": {
+   "language": "ja",
+   "name": "この, その, あの (this, that)",
+   "course": 8,
+   "level": 9
+  },
+  "ja.counters": {
+   "language": "ja",
+   "name": "一つ, 二つ, 五つ (counting things)",
+   "course": 9,
    "level": 10
+  },
+  "ja.arimasu": {
+   "language": "ja",
+   "name": "があります (there is)",
+   "course": 11,
+   "level": 12
+  },
+  "ja.naka_ue_shita": {
+   "language": "ja",
+   "name": "の中, の上, の下 (in, on, under)",
+   "course": 12,
+   "level": 13
+  },
+  "ja.question_words": {
+   "language": "ja",
+   "name": "何, いつ, どこ (what, when, where)",
+   "course": 14,
+   "level": 15
+  },
+  "ja.ni_iku": {
+   "language": "ja",
+   "name": "に行きます (going somewhere)",
+   "course": 15,
+   "level": 16
+  },
+  "ja.tonari": {
+   "language": "ja",
+   "name": "の隣, の前, の後ろ (next to, in front of, behind)",
+   "course": 16,
+   "level": 17
+  },
+  "ja.kara_made": {
+   "language": "ja",
+   "name": "から and まで (from, until)",
+   "course": 18,
+   "level": 19
+  },
+  "ja.de": {
+   "language": "ja",
+   "name": "で (where you do something, how you get there)",
+   "course": 20,
+   "level": 21
+  },
+  "ja.mo": {
+   "language": "ja",
+   "name": "も (too, also)",
+   "course": 21,
+   "level": 22
+  },
+  "ja.masenka": {
+   "language": "ja",
+   "name": "ませんか (do you want to?)",
+   "course": 23,
+   "level": 24
+  },
+  "ja.no_ga_suki": {
+   "language": "ja",
+   "name": "のが好きです (I like to)",
+   "course": 24,
+   "level": 25
+  },
+  "ja.adjective_negative": {
+   "language": "ja",
+   "name": "くないです, じゃないです (it's not expensive)",
+   "course": 25,
+   "level": 26
+  },
+  "ja.adjective_noun": {
+   "language": "ja",
+   "name": "A describing word before a noun (高い店, 静かな店)",
+   "course": 26,
+   "level": 27
+  },
+  "ja.sugiru": {
+   "language": "ja",
+   "name": "すぎます (too big, too expensive)",
+   "course": 27,
+   "level": 28
+  },
+  "ja.ne": {
+   "language": "ja",
+   "name": "ね (isn't it?)",
+   "course": 28,
+   "level": 29
+  },
+  "ja.deshou": {
+   "language": "ja",
+   "name": "でしょう (probably)",
+   "course": 29,
+   "level": 30
+  },
+  "ja.adjective_past": {
+   "language": "ja",
+   "name": "It was hot, it was quiet (暑かったです, 静かでした)",
+   "course": 30,
+   "level": 31
+  },
+  "ja.te_kara": {
+   "language": "ja",
+   "name": "てから (first one thing, then another)",
+   "course": 31,
+   "level": 32
+  },
+  "ja.mae_ni": {
+   "language": "ja",
+   "name": "前に (before doing)",
+   "course": 32,
+   "level": 33
+  },
+  "ja.mou_mada": {
+   "language": "ja",
+   "name": "もう and まだ (already, not yet)",
+   "course": 33,
+   "level": 34
+  },
+  "ja.te_miru": {
+   "language": "ja",
+   "name": "てみる (try and see)",
+   "course": 34,
+   "level": 35
+  },
+  "ja.kata": {
+   "language": "ja",
+   "name": "方 (how to do something)",
+   "course": 35,
+   "level": 36
+  },
+  "ja.ta_koto": {
+   "language": "ja",
+   "name": "ことがあります (have done before)",
+   "course": 36,
+   "level": 37
+  },
+  "ja.ichiban": {
+   "language": "ja",
+   "name": "一番 (the most)",
+   "course": 37,
+   "level": 38
+  },
+  "ja.hou_ga_ii": {
+   "language": "ja",
+   "name": "ほうがいいです (you should)",
+   "course": 38,
+   "level": 39
+  },
+  "ja.nakereba": {
+   "language": "ja",
+   "name": "なければなりません, なくてもいいです (have to, don't have to)",
+   "course": 39,
+   "level": 40
+  },
+  "ja.te_mo_ii": {
+   "language": "ja",
+   "name": "てもいいです, てはいけません (may, must not)",
+   "course": 40,
+   "level": 41
+  },
+  "ja.kara_node": {
+   "language": "ja",
+   "name": "から and ので (because, so)",
+   "course": 41,
+   "level": 42
+  },
+  "ja.sou": {
+   "language": "ja",
+   "name": "そうです (you look happy)",
+   "course": 42,
+   "level": 43
+  },
+  "ja.yori": {
+   "language": "ja",
+   "name": "より and のほうが (more than)",
+   "course": 43,
+   "level": 44
+  },
+  "ja.relative": {
+   "language": "ja",
+   "name": "A noun with a sentence before it (私が好きな店)",
+   "course": 44,
+   "level": 45
+  },
+  "ja.tsumori": {
+   "language": "ja",
+   "name": "つもりです (planning to)",
+   "course": 45,
+   "level": 46
+  },
+  "ja.to_omou": {
+   "language": "ja",
+   "name": "と思います (I think)",
+   "course": 46,
+   "level": 47
+  },
+  "ja.tame_ni": {
+   "language": "ja",
+   "name": "ために (in order to)",
+   "course": 47,
+   "level": 48
+  },
+  "ja.te_ageru": {
+   "language": "ja",
+   "name": "てあげる, てくれる, てもらう (doing things for people)",
+   "course": 48,
+   "level": 49
+  },
+  "ja.koto_ga_dekiru": {
+   "language": "ja",
+   "name": "ことができます (can)",
+   "course": 49,
+   "level": 50
+  },
+  "ja.toki": {
+   "language": "ja",
+   "name": "時に (when, while)",
+   "course": 52,
+   "level": 53
   }
  },
  "themes": [
@@ -4850,6 +5127,15 @@
    ],
    "kind": "statement",
    "verb": true
+  },
+  {
+   "id": "it-was",
+   "theme": "grammar",
+   "english": "It was {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
   }
  ],
  "patterns": {
@@ -5849,8 +6135,8 @@
   "ja": {
    "go-to": {
     "text": "_に行きたいです",
-    "lesson": "**に** marks where you are going. **行きたいです** means \"want to go\": **駅に行きたいです**.",
-    "roman": "_にいきたいです"
+    "roman": "_にいきたいです",
+    "point": "ja.ni_iku"
    },
    "where-is": {
     "text": "_はどこですか",
@@ -5859,13 +6145,14 @@
    },
    "do-you-have": {
     "text": "_はありますか",
+    "inanimate": true,
     "lesson": "**ありますか** asks whether something exists or is available: **水はありますか**.",
     "roman": "_はありますか"
    },
    "can-i-have": {
     "text": "_をください",
-    "lesson": "**をください** is a polite request for something. **を** marks the thing you want: **水をください**.",
-    "roman": "_をください"
+    "roman": "_をください",
+    "point": "ja.wo"
    },
    "how-much": {
     "text": "_はいくらですか",
@@ -5885,13 +6172,20 @@
    },
    "like": {
     "text": "_が好きです",
-    "lesson": "The thing you like takes **が**: **犬が好きです**.",
-    "roman": "_がすきです"
+    "nouns": [
+     "count",
+     "mass",
+     "plural",
+     "group",
+     "name"
+    ],
+    "roman": "_がすきです",
+    "point": "ja.suki"
    },
    "favorite": {
     "text": "_が一番好きです",
-    "lesson": "**一番** means \"number one\", so **が一番好きです** means \"like it the most\": **コーヒーが一番好きです**.",
-    "roman": "_がいちばんすきです"
+    "roman": "_がいちばんすきです",
+    "point": "ja.ichiban"
    },
    "get-to": {
     "text": "_にはどうやって行きますか",
@@ -5913,6 +6207,40 @@
     "slot": [
      "food"
     ],
+    "skip": [
+     "水",
+     "お水",
+     "お茶",
+     "コーヒー",
+     "ジュース",
+     "ビール",
+     "ワイン",
+     "お酒",
+     "ケーキ",
+     "アイスクリーム",
+     "サンドイッチ",
+     "サラダ",
+     "ラーメン",
+     "カレー",
+     "寿司",
+     "お寿司",
+     "ご飯",
+     "パン",
+     "おにぎり",
+     "弁当",
+     "お弁当",
+     "料理",
+     "食べ物",
+     "スープ",
+     "果物",
+     "お菓子",
+     "りんご",
+     "みかん",
+     "バナナ",
+     "朝ご飯",
+     "昼ご飯",
+     "晩ご飯"
+    ],
     "lesson": "**抜きで** means \"without\". **お願いします** makes it a polite request: **わさび抜きでお願いします**.",
     "roman": "_ぬきでおねがいします"
    },
@@ -5923,6 +6251,7 @@
    },
    "dont-have": {
     "text": "_はありません",
+    "inanimate": true,
     "lesson": "**はありません** is the negative of **あります**. It says something is not here or not available.",
     "roman": "_はありません"
    },
@@ -5933,6 +6262,10 @@
    },
    "is-it": {
     "text": "_ですか",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "lesson": "**か** at the end of a sentence makes it a question: **犬ですか**.",
     "roman": "_ですか"
    },
@@ -5958,11 +6291,51 @@
     "skip": [
      "行く",
      "来る",
+     "帰る",
      "入る",
      "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "降りる",
+     "座る",
+     "立つ",
+     "止まる",
+     "起きる",
      "落ちる",
+     "転ぶ",
      "生まれる",
-     "汚れる"
+     "死ぬ",
+     "汚れる",
+     "壊れる",
+     "開く",
+     "閉まる",
+     "始まる",
+     "終わる",
+     "届く",
+     "遅れる",
+     "疲れる",
+     "怒る",
+     "知る",
+     "分かる",
+     "覚える",
+     "忘れる",
+     "気がつく",
+     "なくす",
+     "落とす",
+     "持つ",
+     "借りる",
+     "貸す",
+     "もらう",
+     "あげる",
+     "くれる",
+     "予約する",
+     "結婚する",
+     "離婚する",
+     "卒業する",
+     "引っ越す",
+     "辞める",
+     "決める"
     ],
     "point": "ja.te_iru"
    },
@@ -5974,11 +6347,51 @@
     "skip": [
      "行く",
      "来る",
+     "帰る",
      "入る",
      "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "降りる",
+     "座る",
+     "立つ",
+     "止まる",
+     "起きる",
      "落ちる",
+     "転ぶ",
      "生まれる",
-     "汚れる"
+     "死ぬ",
+     "汚れる",
+     "壊れる",
+     "開く",
+     "閉まる",
+     "始まる",
+     "終わる",
+     "届く",
+     "遅れる",
+     "疲れる",
+     "怒る",
+     "知る",
+     "分かる",
+     "覚える",
+     "忘れる",
+     "気がつく",
+     "なくす",
+     "落とす",
+     "持つ",
+     "借りる",
+     "貸す",
+     "もらう",
+     "あげる",
+     "くれる",
+     "予約する",
+     "結婚する",
+     "離婚する",
+     "卒業する",
+     "引っ越す",
+     "辞める",
+     "決める"
     ]
    },
    "just": {
@@ -5996,9 +6409,9 @@
    },
    "before": {
     "text": "_ことがあります",
-    "lesson": "After a verb in the **た**-form, **ことがあります** means \"have done it before\": **食べたことがあります**.",
     "roman": "_ことがあります",
-    "form": "past · plain"
+    "form": "past · plain",
+    "point": "ja.ta_koto"
    },
    "want-to": {
     "text": "_です",
@@ -6008,27 +6421,39 @@
    },
    "should": {
     "text": "_ほうがいいです",
-    "lesson": "After a verb in the **た**-form, **ほうがいいです** means \"you should\": **休んだほうがいいです**.",
+    "skip": [
+     "分かる"
+    ],
     "roman": "_ほうがいいです",
-    "form": "past · plain"
+    "form": "past · plain",
+    "point": "ja.hou_ga_ii"
    },
    "please-do": {
     "text": "_ください",
+    "skip": [
+     "終わる",
+     "結婚する"
+    ],
     "roman": "_ください",
     "form": "te-form · plain",
     "point": "ja.te_kudasai"
    },
    "could-you": {
     "text": "_もらえますか",
-    "lesson": "After a verb in the **て**-form, **もらえますか** asks someone to do something for you: **手伝ってもらえますか**.",
+    "skip": [
+     "引っ越す",
+     "泊まる",
+     "終わる"
+    ],
     "roman": "_もらえますか",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "point": "ja.te_ageru"
    },
    "done-yet": {
     "text": "もう_か",
-    "lesson": "**もう** plus a polite past verb asks \"have you done it yet?\": **もう食べましたか**.",
     "roman": "もう_か",
-    "form": "polite · past"
+    "form": "polite · past",
+    "point": "ja.mou_mada"
    },
    "myself": {
     "text": "自分で_",
@@ -6038,13 +6463,16 @@
    },
    "planning": {
     "text": "_つもりです",
-    "lesson": "After a verb in its dictionary form, **つもりです** means \"I plan to\": **行くつもりです**.",
-    "roman": "_つもりです"
+    "roman": "_つもりです",
+    "point": "ja.tsumori"
    },
    "can": {
     "text": "_ことができます",
-    "lesson": "After a verb in its dictionary form, **ことができます** means \"can\": **泳ぐことができます**.",
-    "roman": "_ことができます"
+    "skip": [
+     "分かる"
+    ],
+    "roman": "_ことができます",
+    "point": "ja.koto_ga_dekiru"
    },
    "need-to": {
     "text": "_必要があります",
@@ -6110,11 +6538,51 @@
     "skip": [
      "行く",
      "来る",
+     "帰る",
      "入る",
      "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "降りる",
+     "座る",
+     "立つ",
+     "止まる",
+     "起きる",
      "落ちる",
+     "転ぶ",
      "生まれる",
-     "汚れる"
+     "死ぬ",
+     "汚れる",
+     "壊れる",
+     "開く",
+     "閉まる",
+     "始まる",
+     "終わる",
+     "届く",
+     "遅れる",
+     "疲れる",
+     "怒る",
+     "知る",
+     "分かる",
+     "覚える",
+     "忘れる",
+     "気がつく",
+     "なくす",
+     "落とす",
+     "持つ",
+     "借りる",
+     "貸す",
+     "もらう",
+     "あげる",
+     "くれる",
+     "予約する",
+     "結婚する",
+     "離婚する",
+     "卒業する",
+     "引っ越す",
+     "辞める",
+     "決める"
     ],
     "point": "ja.te_iru",
     "later": true
@@ -6150,7 +6618,7 @@
     "point": "ja.conditional"
    },
    "if-understand": {
-    "text": "_わかります",
+    "text": "_分かります",
     "roman": "_わかります",
     "form": "conditional · ば",
     "point": "ja.conditional"
@@ -6168,11 +6636,51 @@
     "skip": [
      "行く",
      "来る",
+     "帰る",
      "入る",
      "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "降りる",
+     "座る",
+     "立つ",
+     "止まる",
+     "起きる",
      "落ちる",
+     "転ぶ",
      "生まれる",
-     "汚れる"
+     "死ぬ",
+     "汚れる",
+     "壊れる",
+     "開く",
+     "閉まる",
+     "始まる",
+     "終わる",
+     "届く",
+     "遅れる",
+     "疲れる",
+     "怒る",
+     "知る",
+     "分かる",
+     "覚える",
+     "忘れる",
+     "気がつく",
+     "なくす",
+     "落とす",
+     "持つ",
+     "借りる",
+     "貸す",
+     "もらう",
+     "あげる",
+     "くれる",
+     "予約する",
+     "結婚する",
+     "離婚する",
+     "卒業する",
+     "引っ越す",
+     "辞める",
+     "決める"
     ],
     "point": "ja.te_iru",
     "later": true
@@ -6209,26 +6717,62 @@
    },
    "hate": {
     "text": "_が大嫌いです",
+    "nouns": [
+     "count",
+     "mass",
+     "plural",
+     "group",
+     "name"
+    ],
     "lesson": "**大** makes **嫌い** stronger. The thing you hate takes **が**: **虫が大嫌いです**.",
     "roman": "_がだいきらいです"
    },
    "dont-like": {
     "text": "_が好きではありません",
-    "lesson": "**が好きではありません** is the negative of **が好きです**: **犬が好きではありません**.",
-    "roman": "_がすきではありません"
+    "nouns": [
+     "count",
+     "mass",
+     "plural",
+     "group",
+     "name"
+    ],
+    "roman": "_がすきではありません",
+    "point": "ja.suki",
+    "later": true
    },
    "sick-of": {
     "text": "_に飽きました",
+    "nouns": [
+     "count",
+     "mass",
+     "plural",
+     "group",
+     "name"
+    ],
     "lesson": "**に** marks what you are tired of. The past form says you have reached that point: **ゲームに飽きました**.",
     "roman": "_にあきました"
    },
    "interested-in": {
     "text": "_に興味があります",
+    "nouns": [
+     "count",
+     "mass",
+     "plural",
+     "group",
+     "name"
+    ],
     "lesson": "**に** marks what you are interested in: **音楽に興味があります**.",
     "roman": "_にきょうみがあります"
    },
    "hooked-on": {
     "text": "_にはまっています",
+    "nouns": [
+     "count",
+     "mass",
+     "plural",
+     "group",
+     "name"
+    ],
     "lesson": "**に** marks what you are into. **〜ています** shows it is going on now: **ゲームにはまっています**.",
     "roman": "_にはまっています"
    },
@@ -6239,9 +6783,14 @@
    },
    "thanks-for": {
     "text": "_くれてありがとうございます",
-    "lesson": "After a verb in the **て**-form, **くれてありがとうございます** thanks someone for doing something: **手伝ってくれてありがとうございます**.",
+    "skip": [
+     "引っ越す",
+     "泊まる",
+     "終わる"
+    ],
     "roman": "_くれてありがとうございます",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "point": "ja.te_ageru"
    },
    "very": {
     "text": "とても_です",
@@ -6262,6 +6811,916 @@
     "text": "まだ_ですか",
     "lesson": "**まだ** before the feeling asks \"still?\": **まだ眠いですか**.",
     "roman": "まだ_ですか"
+   },
+   "i-am-a": {
+    "text": "私は_です",
+    "roman": "わたしは_です",
+    "point": "ja.desu",
+    "names": [
+     {
+      "text": "学生",
+      "roman": "がくせい",
+      "english": "student",
+      "noun": "count"
+     },
+     {
+      "text": "会社員",
+      "roman": "かいしゃいん",
+      "english": "office worker",
+      "noun": "count"
+     },
+     {
+      "text": "医者",
+      "roman": "いしゃ",
+      "english": "doctor",
+      "noun": "count"
+     },
+     {
+      "text": "看護師",
+      "roman": "かんごし",
+      "english": "nurse",
+      "noun": "count"
+     },
+     {
+      "text": "エンジニア",
+      "roman": "エンジニア",
+      "english": "engineer",
+      "noun": "count"
+     }
+    ]
+   },
+   "this-is": {
+    "text": "これは_です",
+    "english": "This is {}.",
+    "roman": "これは_です",
+    "point": "ja.desu"
+   },
+   "my-name-is": {
+    "text": "私の名前は_です",
+    "names": [
+     {
+      "text": "田中",
+      "roman": "たなか",
+      "english": "Tanaka"
+     },
+     {
+      "text": "佐藤",
+      "roman": "さとう",
+      "english": "Sato"
+     },
+     {
+      "text": "鈴木",
+      "roman": "すずき",
+      "english": "Suzuki"
+     },
+     {
+      "text": "山本",
+      "roman": "やまもと",
+      "english": "Yamamoto"
+     },
+     {
+      "text": "小林",
+      "roman": "こばやし",
+      "english": "Kobayashi"
+     }
+    ],
+    "lesson": "**私の名前は** means \"my name\". It is the full way to say it. Most people say only their name and **です**: **田中です**.\n\nThe names here are examples. Say your own too.",
+    "roman": "わたしのなまえは_です"
+   },
+   "im-from": {
+    "text": "_から来ました",
+    "nouns": [
+     "name"
+    ],
+    "lesson": "**から** means \"from\", and **来ました** is \"came\": **カナダから来ました**.\n\nTo ask, say **どこから来ましたか**, or more politely **どちらから来ましたか**.",
+    "roman": "_からきました"
+   },
+   "is-this": {
+    "text": "これは_ですか",
+    "roman": "これは_ですか",
+    "point": "ja.ka"
+   },
+   "this-is-my": {
+    "text": "これは私の_です",
+    "slot": [
+     "thing"
+    ],
+    "roman": "これはわたしの_です",
+    "point": "ja.no"
+   },
+   "book-of": {
+    "text": "_の本です",
+    "english": "It's my {}'s book.",
+    "roman": "_のほんです",
+    "point": "ja.no"
+   },
+   "whose": {
+    "text": "誰の_ですか",
+    "roman": "だれの_ですか",
+    "point": "ja.no"
+   },
+   "i-have-a": {
+    "text": "_がいます",
+    "slot": [
+     "person"
+    ],
+    "skip": [
+     "父",
+     "母",
+     "お父さん",
+     "お母さん",
+     "両親"
+    ],
+    "roman": "_がいます",
+    "point": "ja.imasu"
+   },
+   "live-with": {
+    "text": "_と住んでいます",
+    "roman": "_とすんでいます",
+    "point": "ja.to"
+   },
+   "go-with": {
+    "text": "_と行きます",
+    "roman": "_といきます",
+    "point": "ja.to"
+   },
+   "waiting-for": {
+    "text": "_を待っています",
+    "roman": "_をまっています",
+    "point": "ja.wo"
+   },
+   "take-this": {
+    "text": "この_をください",
+    "roman": "この_をください",
+    "point": "ja.kono"
+   },
+   "how-much-that": {
+    "text": "その_はいくらですか",
+    "roman": "その_はいくらですか",
+    "point": "ja.kono"
+   },
+   "how-much-over-there": {
+    "text": "あの_はいくらですか",
+    "roman": "あの_はいくらですか",
+    "point": "ja.kono"
+   },
+   "a-please": {
+    "text": "_を一つください",
+    "slot": [
+     "food"
+    ],
+    "skip": [
+     "魚",
+     "えび",
+     "エビ",
+     "海老",
+     "鶏",
+     "バナナ",
+     "にんじん",
+     "人参",
+     "きゅうり",
+     "胡瓜",
+     "大根",
+     "なす",
+     "茄子",
+     "ネギ",
+     "ねぎ",
+     "パン",
+     "肉",
+     "野菜",
+     "果物",
+     "料理",
+     "食べ物",
+     "飲み物",
+     "お菓子",
+     "クッキー",
+     "ピザ",
+     "箸"
+    ],
+    "roman": "_をひとつください",
+    "point": "ja.counters"
+   },
+   "two-of": {
+    "text": "_を二つください",
+    "slot": [
+     "food"
+    ],
+    "skip": [
+     "魚",
+     "えび",
+     "エビ",
+     "海老",
+     "鶏",
+     "バナナ",
+     "にんじん",
+     "人参",
+     "きゅうり",
+     "胡瓜",
+     "大根",
+     "なす",
+     "茄子",
+     "ネギ",
+     "ねぎ",
+     "パン",
+     "肉",
+     "野菜",
+     "果物",
+     "料理",
+     "食べ物",
+     "飲み物",
+     "お菓子",
+     "クッキー",
+     "ピザ",
+     "箸"
+    ],
+    "roman": "_をふたつください",
+    "point": "ja.counters"
+   },
+   "five-of": {
+    "text": "_を五つください",
+    "slot": [
+     "food"
+    ],
+    "skip": [
+     "魚",
+     "えび",
+     "エビ",
+     "海老",
+     "鶏",
+     "バナナ",
+     "にんじん",
+     "人参",
+     "きゅうり",
+     "胡瓜",
+     "大根",
+     "なす",
+     "茄子",
+     "ネギ",
+     "ねぎ",
+     "パン",
+     "肉",
+     "野菜",
+     "果物",
+     "料理",
+     "食べ物",
+     "飲み物",
+     "お菓子",
+     "クッキー",
+     "ピザ",
+     "箸"
+    ],
+    "roman": "_をいつつください",
+    "point": "ja.counters"
+   },
+   "there-is-a": {
+    "text": "ここに_があります",
+    "inanimate": true,
+    "roman": "ここに_があります",
+    "point": "ja.arimasu"
+   },
+   "there-is-no": {
+    "text": "_がありません",
+    "inanimate": true,
+    "skip": [
+     "太陽",
+     "雨",
+     "雪",
+     "雲",
+     "台風",
+     "星",
+     "月",
+     "空"
+    ],
+    "roman": "_がありません",
+    "point": "ja.arimasu"
+   },
+   "its-in": {
+    "text": "_の中にあります",
+    "slot": [
+     "thing"
+    ],
+    "skip": [
+     "本",
+     "辞書",
+     "ノート",
+     "教科書",
+     "新聞",
+     "雑誌",
+     "手紙",
+     "書類",
+     "メニュー",
+     "メール",
+     "電話",
+     "携帯電話",
+     "スマホ",
+     "パソコン",
+     "コンピューター",
+     "棚",
+     "本棚"
+    ],
+    "roman": "_のなかにあります",
+    "point": "ja.naka_ue_shita"
+   },
+   "on-the-table": {
+    "text": "_はテーブルの上にあります",
+    "skip": [
+     "テーブル"
+    ],
+    "roman": "_はテーブルのうえにあります",
+    "point": "ja.naka_ue_shita"
+   },
+   "under-the-table": {
+    "text": "_はテーブルの下にあります",
+    "skip": [
+     "テーブル"
+    ],
+    "roman": "_はテーブルのしたにあります",
+    "point": "ja.naka_ue_shita"
+   },
+   "next-to": {
+    "text": "_の隣にあります",
+    "roman": "_のとなりにあります",
+    "point": "ja.tonari"
+   },
+   "in-front-of": {
+    "text": "_の前にあります",
+    "commonNouns": true,
+    "roman": "_のまえにあります",
+    "point": "ja.tonari"
+   },
+   "behind": {
+    "text": "_の後ろにあります",
+    "commonNouns": true,
+    "roman": "_のうしろにあります",
+    "point": "ja.tonari"
+   },
+   "i-did": {
+    "text": "_",
+    "roman": "_",
+    "form": "polite · past",
+    "point": "ja.past",
+    "later": true
+   },
+   "what-will": {
+    "text": "何を_か",
+    "skip": [
+     "答える",
+     "助ける"
+    ],
+    "roman": "なにを_か",
+    "form": "polite · present",
+    "point": "ja.question_words"
+   },
+   "when-will": {
+    "text": "いつ_か",
+    "roman": "いつ_か",
+    "form": "polite · present",
+    "point": "ja.question_words"
+   },
+   "where-do-you": {
+    "text": "どこで_か",
+    "roman": "どこで_か",
+    "form": "polite · present",
+    "skip": [
+     "行く",
+     "来る",
+     "帰る",
+     "入る",
+     "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "座る",
+     "立つ",
+     "住む",
+     "泊まる",
+     "登る",
+     "並ぶ",
+     "曲がる",
+     "歩く",
+     "運転する",
+     "旅行する",
+     "留学する",
+     "引っ越す",
+     "書く",
+     "置く",
+     "入れる",
+     "捨てる",
+     "飾る",
+     "駐車する",
+     "働く"
+    ],
+    "point": "ja.question_words"
+   },
+   "see-you": {
+    "text": "じゃあ、また_",
+    "skip": [
+     "今日",
+     "今夜",
+     "今晩"
+    ],
+    "lesson": "**じゃあ、また** is \"well, see you again\", and the day comes after it: **じゃあ、また明日**.\n\n**来週** works as well: **じゃあ、また来週**. With no day it is only **じゃあ、また**.",
+    "roman": "じゃあ、また_"
+   },
+   "walk-every-day": {
+    "text": "毎日_に歩いて行きます",
+    "commonNouns": true,
+    "roman": "まいにち_にあるいていきます",
+    "point": "ja.ni_iku"
+   },
+   "bus-goes-to": {
+    "text": "このバスは_に行きますか",
+    "lesson": "**このバス** is \"this bus\". **に** marks where it goes, and **行きますか** asks whether it does: **このバスは駅に行きますか**.",
+    "roman": "このバスは_にいきますか"
+   },
+   "since": {
+    "text": "_からです",
+    "roman": "_からです",
+    "point": "ja.kara_made"
+   },
+   "how-long": {
+    "text": "_までどのくらいかかりますか",
+    "roman": "_までどのくらいかかりますか",
+    "point": "ja.kara_made"
+   },
+   "work-at": {
+    "text": "_で働いています",
+    "roman": "_ではたらいています",
+    "point": "ja.de"
+   },
+   "drive-to": {
+    "text": "車で_に行きます",
+    "skip": [
+     "日本",
+     "アメリカ",
+     "カナダ",
+     "イギリス",
+     "オーストラリア",
+     "中国",
+     "韓国",
+     "外国"
+    ],
+    "roman": "くるまで_にいきます",
+    "point": "ja.de"
+   },
+   "add-too": {
+    "text": "_もください",
+    "roman": "_もください",
+    "point": "ja.mo"
+   },
+   "also": {
+    "text": "私も_",
+    "roman": "わたしも_",
+    "form": "polite · present",
+    "point": "ja.mo"
+   },
+   "if-time": {
+    "text": "時間があれば、_か",
+    "english": "If you have time, do you want to {}?",
+    "kind": "question",
+    "roman": "じかんがあれば、_か",
+    "form": "polite · negative",
+    "point": "ja.masenka"
+   },
+   "like-to": {
+    "text": "_のが好きです",
+    "roman": "_のがすきです",
+    "point": "ja.no_ga_suki"
+   },
+   "its-not": {
+    "text": "_",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "_",
+    "form": "polite · negative",
+    "point": "ja.adjective_negative"
+   },
+   "not-very": {
+    "text": "あまり_",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "あまり_",
+    "form": "polite · negative",
+    "point": "ja.adjective_negative"
+   },
+   "one-thats": {
+    "text": "もっと_のはありますか",
+    "skip": [
+     "背が高い",
+     "背が低い",
+     "暑い",
+     "寒い"
+    ],
+    "roman": "もっと_のはありますか",
+    "form": "before a noun · plain",
+    "point": "ja.adjective_noun"
+   },
+   "too": {
+    "text": "_すぎます",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "_すぎます",
+    "form": "adjective · stem",
+    "point": "ja.sugiru"
+   },
+   "isnt-it": {
+    "text": "_ですね",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "_ですね",
+    "point": "ja.ne"
+   },
+   "its-today": {
+    "text": "今日は_ですね",
+    "english": "It's {} today, isn't it?",
+    "kind": "question",
+    "only": [
+     "暑い",
+     "寒い",
+     "暖かい",
+     "涼しい",
+     "蒸し暑い",
+     "静か",
+     "忙しい"
+    ],
+    "roman": "きょうは_ですね",
+    "point": "ja.ne"
+   },
+   "probably": {
+    "text": "多分_でしょう",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "たぶん_でしょう",
+    "point": "ja.deshou"
+   },
+   "it-was": {
+    "text": "_",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "_",
+    "form": "polite · past",
+    "point": "ja.adjective_past"
+   },
+   "first-then-go": {
+    "text": "_から、行きます",
+    "roman": "_から、いきます",
+    "form": "te-form · plain",
+    "point": "ja.te_kara"
+   },
+   "before-bed": {
+    "text": "寝る前に_",
+    "roman": "ねるまえに_",
+    "form": "polite · present",
+    "point": "ja.mae_ni"
+   },
+   "not-yet": {
+    "text": "まだ_いません",
+    "roman": "まだ_いません",
+    "form": "te-form · plain",
+    "point": "ja.mou_mada"
+   },
+   "every-day": {
+    "text": "毎日_",
+    "lesson": "**毎日** is \"every day\", and it needs no small word after it: **毎日勉強します**.\n\n**毎朝** is \"every morning\" and **毎晩** \"every night\", used the same way.",
+    "roman": "まいにち_",
+    "form": "polite · present"
+   },
+   "try-it": {
+    "text": "_みてください",
+    "roman": "_みてください",
+    "form": "te-form · plain",
+    "point": "ja.te_miru"
+   },
+   "know-how": {
+    "text": "_方を知っています",
+    "roman": "_かたをしっています",
+    "form": "polite · stem",
+    "point": "ja.kata"
+   },
+   "know-how-q": {
+    "text": "_方を知っていますか",
+    "roman": "_かたをしっていますか",
+    "form": "polite · stem",
+    "point": "ja.kata"
+   },
+   "ever": {
+    "text": "_ことがありますか",
+    "roman": "_ことがありますか",
+    "form": "past · plain",
+    "point": "ja.ta_koto"
+   },
+   "been-to": {
+    "text": "_に行ったことがありますか",
+    "roman": "_にいったことがありますか",
+    "point": "ja.ta_koto"
+   },
+   "most": {
+    "text": "これが一番_です",
+    "skip": [
+     "背が高い",
+     "背が低い",
+     "暑い",
+     "寒い"
+    ],
+    "english": "This one is the {}.",
+    "roman": "これがいちばん_です",
+    "point": "ja.ichiban"
+   },
+   "one-must": {
+    "text": "_なければなりません",
+    "skip": [
+     "分かる"
+    ],
+    "english": "I have to {}.",
+    "roman": "_なければなりません",
+    "form": "negative · stem",
+    "point": "ja.nakereba"
+   },
+   "do-i-have-to": {
+    "text": "_なければなりませんか",
+    "roman": "_なければなりませんか",
+    "form": "negative · stem",
+    "point": "ja.nakereba"
+   },
+   "dont-have-to": {
+    "text": "_なくてもいいです",
+    "roman": "_なくてもいいです",
+    "form": "negative · stem",
+    "point": "ja.nakereba"
+   },
+   "hurts": {
+    "text": "_が痛いです",
+    "lesson": "**痛い** is a describing word, \"painful\", so what hurts takes **が**: **頭が痛いです**. There is no word for \"my\".\n\nTo say it to a doctor, **ここが痛いです** and pointing is enough.",
+    "roman": "_がいたいです"
+   },
+   "can-i-here": {
+    "text": "ここで_もいいですか",
+    "skip": [
+     "行く",
+     "来る",
+     "帰る",
+     "入る",
+     "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "座る",
+     "立つ",
+     "住む",
+     "泊まる",
+     "登る",
+     "並ぶ",
+     "曲がる",
+     "歩く",
+     "運転する",
+     "旅行する",
+     "留学する",
+     "引っ越す",
+     "書く",
+     "置く",
+     "入れる",
+     "捨てる",
+     "飾る",
+     "駐車する"
+    ],
+    "roman": "ここで_もいいですか",
+    "form": "te-form · plain",
+    "point": "ja.te_mo_ii"
+   },
+   "can-here": {
+    "text": "ここで_もいいです",
+    "skip": [
+     "行く",
+     "来る",
+     "帰る",
+     "入る",
+     "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "座る",
+     "立つ",
+     "住む",
+     "泊まる",
+     "登る",
+     "並ぶ",
+     "曲がる",
+     "歩く",
+     "運転する",
+     "旅行する",
+     "留学する",
+     "引っ越す",
+     "書く",
+     "置く",
+     "入れる",
+     "捨てる",
+     "飾る",
+     "駐車する"
+    ],
+    "roman": "ここで_もいいです",
+    "form": "te-form · plain",
+    "point": "ja.te_mo_ii"
+   },
+   "cant-here": {
+    "text": "ここで_はいけません",
+    "skip": [
+     "行く",
+     "来る",
+     "帰る",
+     "入る",
+     "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "座る",
+     "立つ",
+     "住む",
+     "泊まる",
+     "登る",
+     "並ぶ",
+     "曲がる",
+     "歩く",
+     "運転する",
+     "旅行する",
+     "留学する",
+     "引っ越す",
+     "書く",
+     "置く",
+     "入れる",
+     "捨てる",
+     "飾る",
+     "駐車する"
+    ],
+    "roman": "ここで_はいけません",
+    "form": "te-form · plain",
+    "point": "ja.te_mo_ii"
+   },
+   "because-its": {
+    "text": "_から",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
+    "roman": "_から",
+    "form": "polite · present",
+    "point": "ja.kara_node"
+   },
+   "tired-because": {
+    "text": "_から、疲れました",
+    "roman": "_から、つかれました",
+    "form": "past · plain",
+    "point": "ja.kara_node"
+   },
+   "since-must": {
+    "text": "_なければならないので、家にいます",
+    "roman": "_なければならないので、いえにいます",
+    "form": "negative · stem",
+    "point": "ja.kara_node"
+   },
+   "you-look": {
+    "text": "_そうですね",
+    "skip": [
+     "暇"
+    ],
+    "roman": "_そうですね",
+    "form": "adjective · stem",
+    "point": "ja.sou"
+   },
+   "more": {
+    "text": "こちらのほうが_です",
+    "skip": [
+     "背が高い",
+     "背が低い",
+     "暑い",
+     "寒い"
+    ],
+    "english": "This one is {}.",
+    "roman": "こちらのほうが_です",
+    "point": "ja.yori"
+   },
+   "like-more": {
+    "text": "コーヒーより_のほうが好きです",
+    "roman": "コーヒーより_のほうがすきです",
+    "point": "ja.yori"
+   },
+   "that-i-like": {
+    "text": "私が好きな_",
+    "roman": "わたしがすきな_",
+    "point": "ja.relative"
+   },
+   "think-ill": {
+    "text": "_と思います",
+    "roman": "_とおもいます",
+    "form": "volitional · plain",
+    "point": "ja.to_omou"
+   },
+   "think-its": {
+    "text": "_だと思います",
+    "roman": "_だとおもいます",
+    "point": "ja.to_omou"
+   },
+   "so-i-can": {
+    "text": "_ために貯金しています",
+    "roman": "_ためにちょきんしています",
+    "point": "ja.tame_ni"
+   },
+   "for-you": {
+    "text": "_あげます",
+    "roman": "_あげます",
+    "form": "te-form · plain",
+    "point": "ja.te_ageru"
+   },
+   "cannot": {
+    "text": "_ことができません",
+    "skip": [
+     "分かる"
+    ],
+    "roman": "_ことができません",
+    "point": "ja.koto_ga_dekiru",
+    "later": true
+   },
+   "what-means": {
+    "text": "「_」はどういう意味ですか",
+    "lesson": "**どういう意味ですか** asks what something means, word for word \"what kind of meaning is it?\" Japanese puts the word it asks about in **「」**: **「桜」はどういう意味ですか**.\n\nTo ask how to say something, use **何と言いますか**: **「thank you」は日本語で何と言いますか**.",
+    "roman": "「_」はどういういみですか"
+   },
+   "again": {
+    "text": "もう一度_もらえますか",
+    "lesson": "**もう一度** means \"once more\" and goes before the verb: **もう一度言ってもらえますか**.\n\nWith **ください** in place of **もらえますか**, it is \"please\" and a little more direct: **もう一度言ってください**.",
+    "roman": "もういちど_もらえますか",
+    "form": "te-form · plain"
+   },
+   "borrow": {
+    "text": "_を借りてもいいですか",
+    "lesson": "**借りて** is from **借りる**, \"to borrow\", and **てもいいですか** asks if it is all right: **傘を借りてもいいですか**.\n\n**貸す** is \"to lend\", so asking the other way around is **傘を貸してもらえますか**, \"Could you lend me the umbrella?\"",
+    "roman": "_をかりてもいいですか"
+   },
+   "while-i": {
+    "text": "_いる時に電話がありました",
+    "skip": [
+     "行く",
+     "来る",
+     "帰る",
+     "入る",
+     "出る",
+     "出かける",
+     "着く",
+     "乗る",
+     "降りる",
+     "座る",
+     "立つ",
+     "止まる",
+     "起きる",
+     "落ちる",
+     "転ぶ",
+     "生まれる",
+     "死ぬ",
+     "汚れる",
+     "壊れる",
+     "開く",
+     "閉まる",
+     "始まる",
+     "終わる",
+     "届く",
+     "遅れる",
+     "疲れる",
+     "怒る",
+     "知る",
+     "分かる",
+     "覚える",
+     "忘れる",
+     "気がつく",
+     "なくす",
+     "落とす",
+     "持つ",
+     "借りる",
+     "貸す",
+     "もらう",
+     "あげる",
+     "くれる",
+     "予約する",
+     "結婚する",
+     "離婚する",
+     "卒業する",
+     "引っ越す",
+     "辞める",
+     "決める"
+    ],
+    "roman": "_いるときにでんわがありました",
+    "form": "te-form · plain",
+    "point": "ja.toki"
    }
   },
   "es": {
