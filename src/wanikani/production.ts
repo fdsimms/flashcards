@@ -89,58 +89,72 @@ function withWordBold(sentence: string, characters: string): string {
   return escape(sentence.slice(0, at)) + '<b>' + escape(word) + '</b>' + escape(sentence.slice(at + word.length));
 }
 
-/** The glosses the note's Meaning lists: WaniKani's primary meaning and the next two it accepts, lowercased. */
+/** WaniKani's accepted meanings, the primary one first, lowercased. */
 function glossesOf(s: Subject): string[] {
-  return [primaryMeaning(s), ...otherMeanings(s)].slice(0, 3).map(lowerGloss);
+  return [primaryMeaning(s), ...otherMeanings(s)].map(lowerGloss);
+}
+
+/** The glosses a note lists as they are, when Claude wrote no meaning for the word: WaniKani's first three. */
+function plainGlosses(s: Subject): string[] {
+  return glossesOf(s).slice(0, 3);
 }
 
 /**
- * Which of a word's glosses are different senses, as Read & Listen's server sorted them
- * (server/reader/src/franki_reader/wanikani_senses.py): each sense's glosses and its example
- * sentence, as indexes into the word's glosses and `contextSentences`, and a label for each.
+ * A word's meaning as Read & Listen's server wrote it from WaniKani's glosses
+ * (server/reader/src/franki_reader/wanikani_senses.py): one line per sense, and, with more than one,
+ * each sense's example sentence (an index into `contextSentences`) and label.
  */
 export interface Senses {
-  glosses: number[][];
+  meanings: string[];
   sentences: number[];
   labels: string[];
 }
 
-/** What the server is asked about a word: only one with two or more glosses has senses to sort. */
+/** The most glosses the server is sent for one word. */
+const MAX_GLOSSES_ASKED = 8;
+
+/** What the server is asked about a word. */
 export function sensesAsked(s: Subject): { id: number; characters: string; glosses: string[]; sentences: { ja: string; en: string }[] } | undefined {
-  const glosses = glossesOf(s);
-  if (glosses.length < 2 || !s.characters) return undefined;
-  return { id: s.id, characters: s.characters, glosses, sentences: s.contextSentences.slice(0, 3) };
+  if (!s.characters) return undefined;
+  return { id: s.id, characters: s.characters, glosses: glossesOf(s).slice(0, MAX_GLOSSES_ASKED), sentences: s.contextSentences.slice(0, 3) };
 }
 
-/** Senses that still fit the word: two or three, every gloss in exactly one, each with a sentence of its own and a label. */
-function fits(s: Subject, glosses: string[], senses: Senses): boolean {
-  const n = senses.glosses.length;
-  if (n < 2 || n > 3 || senses.sentences.length !== n || senses.labels.length !== n) return false;
-  const used = senses.glosses.flat().sort((a, b) => a - b);
-  if (used.length !== glosses.length || used.some((g, i) => g !== i)) return false;
-  if (senses.glosses.some((g) => !g.length)) return false;
+/** Senses that still fit the word: one to three lines, and with more than one, each with a sentence of its own and a label. */
+function fits(s: Subject, senses: Senses): boolean {
+  const n = senses.meanings.length;
+  if (n < 1 || n > 3 || senses.meanings.some((m) => !m.trim())) return false;
+  if (n === 1) return true;
+  if (senses.sentences.length !== n || senses.labels.length !== n) return false;
   if (new Set(senses.sentences).size !== n || senses.sentences.some((i) => !s.contextSentences[i])) return false;
   return senses.labels.every((l) => !!l.trim());
 }
 
+/** The note's meaning lines: Claude's where they fit the word, else WaniKani's glosses on one line. */
+function meaningsOf(s: Subject, senses?: Senses): string[] {
+  return senses && fits(s, senses) ? senses.meanings : [plainGlosses(s).join('; ')];
+}
+
 /**
- * What WaniKani gives a handed-off word, which the server keeps over what Claude writes (only these
+ * What a handed-off word brings, which the server keeps over what Claude writes later (only these
  * field names: `WANIKANI_GIVEN` in server/reader/.../routes/note_queue.py): its meanings (lowercase,
  * joined with "; "), its reading, a sentence with the word in bold, its part of speech, and the
  * recording when there is one. Which cards it gets, its register and the rest are Claude's.
  *
+ * The meanings alone aren't WaniKani's own: Claude words them from its glosses (`senses`), and they're
+ * the glosses as they are only when it didn't.
+ *
  * The reading WaniKani asks for comes first, the other accepted ones after a 、: the server writes the
  * IPA from the first, so it says what the recording says (a counter-day guessed by Sudachi, 四日 as
- * よんにち rather than よっか, was a different word). Given `senses` that fit, the meanings are numbered,
+ * よんにち rather than よっか, was a different word). Given `senses` with more than one line, the meanings are numbered,
  * one sense to a line, each with its own sentence and label, as the house style writes a word with
  * different senses (月: "1. moon<br>2. month"); senses that don't fit are ignored.
  */
 export function givenFields(s: Subject, audioFile?: string, senses?: Senses): Record<string, string> {
-  const glosses = glossesOf(s);
+  const meanings = meaningsOf(s, senses).map(escape);
   const accepted = s.readings.filter((r) => r.accepted);
   const readings = [...accepted.filter((r) => r.primary), ...accepted.filter((r) => !r.primary)].map((r) => r.reading);
   const sentence = s.contextSentences[0];
-  const split = senses && fits(s, glosses, senses) ? senses : undefined;
+  const split = senses && meanings.length > 1 ? senses : undefined;
   const examples: Record<string, string> = split
     ? {
         Context: split.sentences.map((i) => withWordBold(s.contextSentences[i].ja, s.characters ?? '')).join('<br>'),
@@ -149,9 +163,7 @@ export function givenFields(s: Subject, audioFile?: string, senses?: Senses): Re
       }
     : sentence ? { Context: withWordBold(sentence.ja, s.characters ?? ''), ContextTranslation: escape(sentence.en) } : {};
   return {
-    Meaning: split
-      ? split.glosses.map((g, i) => `${i + 1}. ${g.map((j) => escape(glosses[j])).join('; ')}`).join('<br>')
-      : escape(glosses.join('; ')),
+    Meaning: split ? meanings.map((m, i) => `${i + 1}. ${m}`).join('<br>') : meanings[0],
     ...(readings.length ? { KanaReading: escape(readings.join('、')) } : {}),
     ...examples,
     ...partOfSpeech(s.partsOfSpeech),
@@ -159,9 +171,9 @@ export function givenFields(s: Subject, audioFile?: string, senses?: Senses): Re
   };
 }
 
-/** The meaning a handed-off word is queued with: its glosses on one line, so Claude repeats it and offers no other word. */
-export function queuedMeaning(s: Subject): string {
-  return glossesOf(s).join('; ');
+/** The meaning a handed-off word is queued with: the note's, on one line, so Claude repeats it and offers no other word. */
+export function queuedMeaning(s: Subject, senses?: Senses): string {
+  return meaningsOf(s, senses).join('; ');
 }
 
 export function productionTags(subjectId: number): string[] {

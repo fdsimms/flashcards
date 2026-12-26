@@ -1956,7 +1956,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/wanikani-senses": {
+    "/api/wanikani-meanings": {
         parameters: {
             query?: never;
             header?: never;
@@ -1966,7 +1966,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Wanikani Senses Route */
-        post: operations["wanikani_senses_route_api_wanikani_senses_post"];
+        post: operations["wanikani_senses_route_api_wanikani_meanings_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5132,8 +5132,8 @@ export interface components {
         SensesWordOut: {
             /** Id */
             id: number;
-            /** Glosses */
-            glosses: number[][];
+            /** Meanings */
+            meanings: string[];
             /** Sentences */
             sentences: number[];
             /** Labels */
@@ -10030,7 +10030,7 @@ export interface operations {
             };
         };
     };
-    wanikani_senses_route_api_wanikani_senses_post: {
+    wanikani_senses_route_api_wanikani_meanings_post: {
         parameters: {
             query?: never;
             header?: {

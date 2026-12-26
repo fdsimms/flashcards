@@ -140,7 +140,7 @@ class SenseWordIn(BaseModel):
     id: int
     characters: str = Field(min_length=1, max_length=40)
     # The glosses as a handed-off word's Meaning would list them.
-    glosses: list[str] = Field(min_length=2, max_length=wanikani_senses.MAX_GLOSSES)
+    glosses: list[str] = Field(min_length=1, max_length=wanikani_senses.MAX_GLOSSES)
     sentences: list[SenseSentenceIn] = Field(max_length=wanikani_senses.MAX_SENTENCES)
 
 
@@ -150,14 +150,15 @@ class SensesIn(BaseModel):
 
 class SensesWordOut(BaseModel):
     id: int
-    # Each sense's glosses and example, as indexes into the word's glosses and sentences.
-    glosses: list[list[int]]
+    # One meaning line per sense; with more than one, each sense's example (an index into the word's
+    # sentences) and label.
+    meanings: list[str]
     sentences: list[int]
     labels: list[str]
 
 
 class SensesOut(BaseModel):
-    # Only the words with more than one sense.
+    # Only the words whose answer passed.
     words: list[SensesWordOut]
 
 
@@ -299,12 +300,12 @@ def router(ctx: AppContext) -> APIRouter:
         store.save_call_cost(engine.conn, "fix_card", language, engine.clock(), used.cost_usd())
         return {"changes": fix.changes, "explanation": fix.explanation}
 
-    @routes.post("/api/wanikani-senses", dependencies=authed, response_model=SensesOut)
+    @routes.post("/api/wanikani-meanings", dependencies=authed, response_model=SensesOut)
     async def wanikani_senses_route(body: SensesIn) -> SensesOut:
         if sort_senses is None:
             raise HTTPException(
                 503,
-                "Claude isn't set up on the server, so it can't sort WaniKani's meanings"
+                "Claude isn't set up on the server, so it can't write WaniKani's meanings"
                 " (ANTHROPIC_API_KEY in server/.env turns it on).",
             )
         words = [
@@ -325,7 +326,7 @@ def router(ctx: AppContext) -> APIRouter:
         store.save_call_cost(engine.conn, "wanikani_senses", "ja", engine.clock(), used.cost_usd())
         return SensesOut(
             words=[
-                SensesWordOut(id=s.id, glosses=s.glosses, sentences=s.sentences, labels=s.labels)
+                SensesWordOut(id=s.id, meanings=s.meanings, sentences=s.sentences, labels=s.labels)
                 for s in senses
             ]
         )
