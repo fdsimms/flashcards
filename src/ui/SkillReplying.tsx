@@ -17,6 +17,7 @@ import type { useAnswerScroll } from './useAnswerScroll';
 import type { SkillTalk } from './useSkillTalk';
 import { useGlossAhead } from './useSentenceGloss';
 import { useSpokenAnswer } from './useSpokenAnswer';
+import { answerSpeech } from '../core/speaking';
 import { space, type, useTheme } from './theme';
 
 /**
@@ -132,7 +133,7 @@ export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: 
   const input = useRef<TextInputInstance>(null);
   const language = skill.drill?.language;
   const speech = language ? LANGUAGES[language].speech : undefined;
-  const spoken = useSpokenAnswer(speech, { onHeard: () => undefined, onSaid: (said) => void talk.send(said, true), onBeforeListen: talk.quietDown });
+  const spoken = useSpokenAnswer(answerSpeech(speech), { onHeard: () => undefined, onSaid: (said) => void talk.send(said, true), onBeforeListen: talk.quietDown });
   useEffect(() => { talk.onHearing(spoken.listening); }, [spoken.listening]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!language || talk.asked?.kind !== 'replying') return null;
   if (talk.checking) return <FootButton label="Checking your reply" busy busyLabel="Checking your reply" onPress={() => undefined} />;

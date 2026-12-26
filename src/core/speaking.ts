@@ -32,6 +32,15 @@ export function recognitionLocale(tag: string | undefined, locales: readonly str
 }
 
 /**
+ * The language a card or drill can be answered aloud in: none for English, the owner's own language,
+ * so it has no Say it (the owner's choice). Recognizing English itself stays, for Say it in English
+ * in a scene (useHandsFree).
+ */
+export function answerSpeech(tag: string | undefined): string | undefined {
+  return tag && norm(tag).split('-')[0] !== 'en' ? tag : undefined;
+}
+
+/**
  * What was heard, from the recognizer's guesses (best first): with an expected answer, the guess
  * closest to it (or to any of them: a Japanese word or its reading, which the recognizer may write
  * in kana), since telling apart two words that sound the same is the recognizer's job, not the

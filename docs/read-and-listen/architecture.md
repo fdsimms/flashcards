@@ -1170,6 +1170,8 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   Tap to start, stopping by itself on a pause (Review's Type it, Sentences); hold to
   talk in Situations. What's heard fills the box and is compared like typing, the recognizer's guess
   closest to the answer taken (`bestHeard`).
+- **No Say it on English cards or drills** (the owner's choice, 26 December 2026; `answerSpeech`): English is
+  the owner's own language. Say it in English in a scene still listens in English.
 - **Answer before you see it** (22 December 2026, the owner, from a mock; `src/ui/ReviewAsk.tsx`). On an Omnilanguage card
   that shows the English, Say it is the main button, with Show answer a quieter one beside it and Type it a keyboard
   icon: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. (Show
