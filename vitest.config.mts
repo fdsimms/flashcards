@@ -10,5 +10,8 @@ export default defineConfig({
     // shuffled, which turns a leak into a failure.
     isolate: false,
     restoreMocks: true,
+    // A limit is only here to end a hang. At vitest's own 5 seconds, a busy machine failed tests that
+    // pass: CI's, or this one while `npm run verify` runs two suites and tsc at once.
+    testTimeout: 30_000,
   },
 });

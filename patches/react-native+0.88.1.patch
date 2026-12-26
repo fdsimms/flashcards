@@ -1,0 +1,89 @@
+diff --git a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js
+index 615eb91..e9b37e2 100644
+--- a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js
++++ b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js
+@@ -1307,7 +1307,7 @@ __DEV__ &&
+           (_enableNativeEventTargetEventDispatching =
+             "function" === typeof event && event()));
+         if (_enableNativeEventTargetEventDispatching)
+-          null != eventTarget &&
++          // Patched (patches/ in the app), as React Native 0.89 does: eventTarget is null for a touch whose view is gone.
+             reactPrivateInterface.dispatchNativeEvent(
+               eventTarget,
+               topLevelType,
+diff --git a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js
+index bf3cacd..e975947 100644
+--- a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js
++++ b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js
+@@ -1338,7 +1338,7 @@ function dispatchEvent(target, topLevelType, nativeEventParam) {
+       (_enableNativeEventTargetEventDispatching =
+         "function" === typeof event && event()));
+     if (_enableNativeEventTargetEventDispatching)
+-      null != eventTarget &&
++      // Patched (patches/ in the app), as React Native 0.89 does: eventTarget is null for a touch whose view is gone.
+         reactPrivateInterface.dispatchNativeEvent(
+           eventTarget,
+           topLevelType,
+diff --git a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js
+index 1934f48..4d6efb3 100644
+--- a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js
++++ b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js
+@@ -1405,7 +1405,7 @@ function dispatchEvent(target, topLevelType, nativeEventParam) {
+       (_enableNativeEventTargetEventDispatching =
+         "function" === typeof event && event()));
+     if (_enableNativeEventTargetEventDispatching)
+-      null != eventTarget &&
++      // Patched (patches/ in the app), as React Native 0.89 does: eventTarget is null for a touch whose view is gone.
+         reactPrivateInterface.dispatchNativeEvent(
+           eventTarget,
+           topLevelType,
+diff --git a/node_modules/react-native/src/private/renderer/events/ReactNativeResponder.js b/node_modules/react-native/src/private/renderer/events/ReactNativeResponder.js
+index 1323f08..9bad973 100644
+--- a/node_modules/react-native/src/private/renderer/events/ReactNativeResponder.js
++++ b/node_modules/react-native/src/private/renderer/events/ReactNativeResponder.js
+@@ -604,7 +604,17 @@ export function processResponderEvent(
+   }
+ 
+   // Track touch count
+-  if (isStartish(topLevelType)) {
++  // Patched (patches/ in the app): the touches native says are left, not one more
++  // or less per event. One cancel can end two fingers, and a count left above zero
++  // gave every text field the responder as it was typed in, so the next tap
++  // anywhere else did nothing.
++  const touchesNow = nativeEvent.touches;
++  if (
++    Array.isArray(touchesNow) &&
++    (isStartish(topLevelType) || isEndish(topLevelType))
++  ) {
++    trackedTouchCount = touchesNow.length;
++  } else if (isStartish(topLevelType)) {
+     trackedTouchCount += 1;
+   } else if (isEndish(topLevelType)) {
+     if (trackedTouchCount >= 0) {
+diff --git a/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js b/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js
+index f733308..3953e80 100644
+--- a/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js
++++ b/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js
+@@ -37,7 +37,7 @@ import {
+  * enableNativeEventTargetEventDispatching is enabled.
+  */
+ export default function dispatchNativeEvent(
+-  target: EventTarget,
++  target: EventTarget | null,
+   type: string,
+   payload: {[string]: unknown},
+ ): void {
+@@ -45,6 +45,13 @@ export default function dispatchNativeEvent(
+   processResponderEvent(type, target, payload);
+ 
+   try {
++    // Patched (patches/ in the app), as React Native 0.89 does: the target is
++    // missing when its view unmounted during the touch, so only the responder
++    // step above applies.
++    if (target == null) {
++      return;
++    }
++
+     // Normal EventTarget dispatch
+     const bubbleConfig = customBubblingEventTypes[type];
+     const directConfig = customDirectEventTypes[type];

@@ -9,7 +9,8 @@ import { noteWithExample } from '../core/grammar';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
-import { formLead, formNote } from '../tools/formAsk';
+import { formLead, formNote, taughtName } from '../tools/formAsk';
+import { formBand } from '../tools/formBand';
 import { pageOpens } from '../tools/grammarBook/book';
 import { formLabel, formPills } from '../tools/personLabels';
 import { checkTense, tenseGiven, tenseNudge, type Asked } from '../tools/tenseCards';
@@ -18,6 +19,7 @@ import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
 import { EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
 import { AnswerReading } from './AnswerReading';
+import { FormBand } from './FormBand';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { keyboardPadding } from './useKeyboardInset';
@@ -115,7 +117,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const picking = (mode === 'pick' || !!prompt?.pickOnly) && !!prompt?.choices;
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
   // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
-  // Applied in one frame, as WaniKani's: a button under an animated footer can miss its first tap.
+  // Applied in one frame, as WaniKani's.
   const keyboard = useReservedKeyboard(prompt && !picking && !current ? String(index) : '', prompt?.say?.lang, false);
   // Pick or Type, in the header's menu. A form that can only be picked (a gender) dims Type without changing the saved choice.
   const toolbar = useAnswerModeToolbar(!typeOnly && !prompts && !loadError ? 'loading' : typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
@@ -256,6 +258,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
 
   if (!prompt) return null;
   const last = index === prompts.length - 1;
+  const band = formBand(languageOf(prompt), prompt.group, prompt.label);
   const footer = (
     <PickFooter
       answered={!!current}
@@ -304,6 +307,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         questionKey={String(index)}
         cardKey={`${index}|${current ? 'answered' : 'open'}`}
         swipe={false}
+        band={band ? <FormBand band={band} /> : undefined}
         motion={motion}
         onMark={() => {}}
         onPlay={current && prompt.say ? () => play(prompt) : undefined}
@@ -344,7 +348,11 @@ function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: strin
   const c = useTheme();
   const sentenceLanguage = languageOf(prompt);
   // Which kind of form, then which one of it ("present", "yo (I)"): a pill each.
-  const asked = formPills(sentenceLanguage, prompt);
+  const pills = formPills(sentenceLanguage, prompt);
+  // The card's band already names the tense or case, so its pill is left out; the blank takes its color.
+  const band = formBand(sentenceLanguage, prompt.group, prompt.label);
+  const asked = band && pills[0] === taughtName(sentenceLanguage, prompt.group, prompt.label) ? pills.slice(1) : pills;
+  const blank = band ? c.formInks[band.hue] : c.accent;
   useGlossAhead(sentenceLanguage, prompt.sentence ? `${prompt.sentence.before}${prompt.answers[0]}${prompt.sentence.after}` : '', prompt.sentence?.translation ?? '');
   // The meaning is hidden until asked for: it can give the word away. The question is remounted for each prompt, so it hides again.
   const [showMeaning, setShowMeaning] = useState(false);
@@ -356,7 +364,7 @@ function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: strin
           accessibilityLanguage={prompt.say?.lang}
           style={{ ...type.cardFront, color: c.text, textAlign: 'center' }}
         >
-          <Text style={{ color: c.accent, textDecorationLine: 'underline' }}>{reveal ?? '___'}</Text>
+          <Text style={{ color: blank, textDecorationLine: 'underline' }}>{reveal ?? '___'}</Text>
           {` ${prompt.headword}`}
         </Text>
       ) : (
@@ -373,10 +381,10 @@ function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: strin
       {prompt.sentence ? (
         <View style={{ alignItems: 'center', gap: space.xs, marginTop: space.l }}>
           {reveal && sentenceLanguage ? (
-            <TapSentence language={sentenceLanguage} english={prompt.sentence.translation ?? ''} style={{ ...type.title, fontWeight: '600', color: c.text }} markStyle={{ color: c.accent, textDecorationLine: 'underline' }} center segments={[{ text: prompt.sentence.before, marked: false }, { text: reveal, marked: true }, { text: prompt.sentence.after, marked: false }]}>
+            <TapSentence language={sentenceLanguage} english={prompt.sentence.translation ?? ''} style={{ ...type.title, fontWeight: '600', color: c.text }} markStyle={{ color: blank, textDecorationLine: 'underline' }} center segments={[{ text: prompt.sentence.before, marked: false }, { text: reveal, marked: true }, { text: prompt.sentence.after, marked: false }]}>
               <Text accessibilityLanguage={prompt.say?.lang} style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}>
                 {prompt.sentence.before}
-                <Text style={{ color: c.accent, textDecorationLine: 'underline' }}>{reveal}</Text>
+                <Text style={{ color: blank, textDecorationLine: 'underline' }}>{reveal}</Text>
                 {prompt.sentence.after}
               </Text>
             </TapSentence>
@@ -388,7 +396,7 @@ function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: strin
               style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
             >
               {prompt.sentence.before}
-              <Text style={{ color: c.accent, textDecorationLine: 'underline' }}>{reveal ?? '_____'}</Text>
+              <Text style={{ color: blank, textDecorationLine: 'underline' }}>{reveal ?? '_____'}</Text>
               {prompt.sentence.after}
             </Text>
           )}

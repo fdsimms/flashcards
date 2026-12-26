@@ -44,7 +44,7 @@ describe('study day', () => {
         expect((end.getTime() - start.getTime()) / 3600000, at).toBeLessThanOrEqual(25);
       }
     }
-  }, 20_000); // Over 50,000 moments: past the usual limit when `npm run verify` has the machine busy.
+  });
 });
 
 describe('studyDayNumber', () => {
