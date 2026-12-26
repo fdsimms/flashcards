@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEADWORD_MOST, headwordSize, widthInEms } from '../../src/core/headwordSize';
+import { HEADWORD_MOST, headwordSize, keptOnOneLine, widthInEms } from '../../src/core/headwordSize';
 
 const ROOM = 310; // a card's line on a 390-point phone
 const LEAST = 34;
@@ -42,5 +42,19 @@ describe("a card's word on the table", () => {
   it('counts a kanji or a Korean syllable as a full square', () => {
     expect(widthInEms('漢字')).toBeGreaterThan(widthInEms('ab'));
     expect(widthInEms('한국')).toBeCloseTo(widthInEms('漢字'));
+  });
+});
+
+describe('keptOnOneLine', () => {
+  it('holds a word to one line, even one a little too long for the smallest size', () => {
+    expect(keptOnOneLine('δεκαεφτά', ROOM, 1, LEAST)).toBe(true);
+    expect(keptOnOneLine('Geschwindigkeit', ROOM, 1.3, LEAST)).toBe(true);
+  });
+
+  it('lets a phrase, a sentence or a very long unspaced text wrap', () => {
+    expect(keptOnOneLine('Czy mogę prosić o rachunek?', ROOM, 1, LEAST)).toBe(false);
+    expect(keptOnOneLine('ฉันอยากจะไปเที่ยวประเทศญี่ปุ่นกับครอบครัวของฉัน', ROOM, 1, LEAST)).toBe(false);
+    expect(keptOnOneLine('kot\nkota', ROOM, 1, LEAST)).toBe(false);
+    expect(keptOnOneLine('', ROOM, 1, LEAST)).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ import { DEFAULT_THAI_TEXT_SIZE, hasCyrillic, hasThai,japaneseFont, thaiTextStyl
 import { toneSpans, type Tone } from '../core/toneColors';
 import type { ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
-import { headwordSize } from '../core/headwordSize';
+import { headwordSize, keptOnOneLine, ONE_LINE_MIN_SCALE } from '../core/headwordSize';
 import { registerLook } from '../core/register';
 import type { RenderedSide } from '../core/types';
 import { COUNTS_ITSELF } from '../core/thaiCounting';
@@ -249,9 +249,14 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
   const { width, fontScale } = useWindowDimensions();
   const grow = useCardTextScale() * fontScale;
   const wordRoom = Math.min(width - 2 * (space.l + space.xl), READABLE_WIDTH - 2 * space.xl);
+  const wordLine = (b: Block) => `${b.prefix ? `${b.prefix} ` : ''}${b.text}${b.extras ?? ''}${b.toneMark ?? ''}`;
   const wordType = (b: Block) => (c.cards
-    ? { ...type.cardFront, fontSize: headwordSize(`${b.prefix ? `${b.prefix} ` : ''}${b.text}${b.extras ?? ''}${b.toneMark ?? ''}`, wordRoom, grow, type.cardFront.fontSize) }
+    ? { ...type.cardFront, fontSize: headwordSize(wordLine(b), wordRoom, grow, type.cardFront.fontSize) }
     : type.cardFront);
+  // The estimate can run narrow in a wide font, so iOS measures the word and shrinks it before it would break.
+  const wordFit = (b: Block) => (b.role !== 'meaning' && keptOnOneLine(wordLine(b), wordRoom, grow, type.cardFront.fontSize)
+    ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: ONE_LINE_MIN_SCALE }
+    : null);
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField
@@ -572,7 +577,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
                   </View>
                 ) : <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(word, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
-                <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : word, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
+                <Text {...wordFit(b)} style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : word, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
                   {b.prefix ? <Text style={{ color: b.extrasCounted ? c.accentInk : b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{!b.extrasCounted && withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
                   <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
                   {/* A count after the word (nounAnswer.ts), lighter than the word itself. */}
