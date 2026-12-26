@@ -1,55 +1,121 @@
 import { describe, expect, it } from 'vitest';
-import type { Card, Note } from '../../src/core/types';
-import { afterMixed, cellAsk, cellKey, conjugationTable, mixedPrompts, stemLength, tableLead, tableShape, tableTense, tableTitle, tableVerb } from '../../src/tools/conjugationTables';
+import { afterMixed, besideThatFit, cellAsk, cellKey, changedPart, endingPart, fillPages, groupLesson, lastTaught, mixedPrompts, shownPart, tenseUse, type Part } from '../../src/tools/conjugationTables';
 import { checkTense } from '../../src/tools/tenseCards';
-import { DRILL_STEPS } from '../../src/tools/skills';
+import { verbGroup } from '../../src/tools/verbGroups';
+import { shapeLabels, tableVerb } from '../../src/tools/verbTables';
+import { groupKey, teachingIn } from '../../src/tools/verbTeaching';
+import type { Language } from '../../src/reader/api';
+import type { Note } from '../../src/core/types';
+import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
-const past = (stem: string) => [`past · ja (m): ${stem}łem`, `past · ja (f): ${stem}łam`, `past · on: ${stem}ł`, `past · ona: ${stem}ła`, `past · oni: ${stem}li`, `past · one: ${stem}ły`].join('<br>');
-const note = (id: string, entry: string, forms: string, verbClass = '-ać'): Note => ({
-  id, type: 'Omnilanguage', deck: 'Polski', tags: [], fields: { Entry: entry, Meaning: 'to do', Forms: forms, VerbClass: verbClass },
-} as unknown as Note);
-const card = (noteId: string, state = 2): Pick<Card, 'noteId' | 'suspended' | 'retired' | 'sched'> => ({ noteId, suspended: false, retired: false, sched: { state } as Card['sched'] });
+const lessonOf = (language: Language, tense: string, id: string, notes: readonly Note[], done: readonly string[] = []) => {
+  const group = verbGroup(language, tense, id)!;
+  const keys = done.map((d) => groupKey(language, tense, verbGroup(language, tense, d)!));
+  return groupLesson(teachingIn(language, notes.map(verbOf), keys), tense, group)!;
+};
+const spanish = Object.values(SPANISH);
+const picked = (form: string, part: Part) => `${form.slice(0, part.start)}[${form.slice(part.start, part.end)}]${form.slice(part.end)}`;
+/** The first verb a lesson shows, with what's picked out in it. */
+const shown = (language: Language, lesson: ReturnType<typeof lessonOf>, index = 0) =>
+  shapeLabels(lesson.shape).map((label) => picked(lesson.shown[index].cells[label][0], shownPart(language, lesson, index, label))).join(' ');
 
-describe('conjugation tables', () => {
-  it('makes the Polish past the Forms field leaves out', () => {
-    const verb = tableVerb(note('1', 'grać', past('gra')), 'pl', 'past')!;
-    expect(verb.cells['ty (m)']).toEqual(['grałeś']);
-    expect(verb.cells['ty (f)']).toEqual(['grałaś']);
-    expect(verb.cells['my (m)']).toEqual(['graliśmy']);
-    expect(verb.cells['wy (f)']).toEqual(['grałyście']);
-    expect(stemLength(verb)).toBe(3);
+describe("a group's lesson", () => {
+  it('shows its verb beside one of each group known already', () => {
+    const lesson = lessonOf('es', 'present', 'ir', spanish, ['ar', 'er']);
+    expect(lesson.beside.map((v) => v.entry)).toEqual(['hablar', 'comer']);
+    expect(lesson.shown.map((v) => v.entry)).toEqual(['vivir']);
+    expect(lesson.fill.map((v) => v.entry)).toEqual(['subir']);
+    expect(lesson.known.map((g) => g.map((v) => v.entry))).toEqual([['cantar', 'lavar'], ['barrer', 'correr']]);
   });
 
-  it('takes no verb with a cell missing', () => {
-    expect(tableVerb(note('1', 'grać', 'past · on: grał'), 'pl', 'past')).toBeUndefined();
+  it('shows the first group alone', () => {
+    expect(lessonOf('es', 'present', 'ar', spanish)).toMatchObject({ beside: [], known: [] });
   });
 
-  it('has a table only where persons differ', () => {
-    expect(tableShape('es', 'present')!.rows).toHaveLength(6);
-    expect(tableShape('ru', 'past')!.rows).toHaveLength(4);
-    expect(tableShape('es', 'perfect')).toBeUndefined();
-    expect(tableShape('nb', 'present')).toBeUndefined();
-    expect(tableShape('ja', 'polite')).toBeUndefined();
+  it('sets a verb that changes beside the plain one it would be', () => {
+    const lesson = lessonOf('es', 'present', 'ie', spanish, ['ar', 'er', 'ir']);
+    expect(lesson.beside.map((v) => v.entry)).toEqual(['hablar']);
+    expect(shown('es', lesson)).toBe('p[ie]nso p[ie]nsas p[ie]nsa []pensamos []pensáis p[ie]nsan');
   });
 
-  it('shows one studied regular verb of the commonest pattern and fills another', () => {
-    const notes = [
-      note('1', 'iść', past('sz'), '-ść'), note('2', 'grać', past('gra')), note('3', 'czytać', past('czyta')), note('4', 'pytać', past('pyta')),
-      note('5', 'mieć', past('mia').replace('past · on: miał', 'past · on: <span class="irregular">miał</span>')),
-    ];
-    const table = conjugationTable(notes, notes.map((n) => card(n.id, n.id === '2' ? 0 : 2)), 'Polski', 'pl', 'past')!;
-    expect([table.example, ...table.fill].map((v) => v.entry)).toEqual(['czytać', 'pytać']);
-    const prompts = mixedPrompts('pl', 'past', table, new Set(), () => 0.5);
-    expect(prompts).toHaveLength(6);
-    expect(prompts.every(({ verb, asked }) => verb.entry !== 'czytać' && asked.otherForms.length > 0 && !asked.otherForms.some((o) => o.text === asked.answers[0]))).toBe(true);
+  it('never shows the verb it has filled in', () => {
+    const lesson = lessonOf('es', 'present', 'ir', [verbNote('es', 'vivir', { present: 'vivo vives vive vivimos vivís viven' })]);
+    expect(lesson.fill.map((v) => v.entry)).toEqual(['vivir']);
+    expect(lesson.shown.map((v) => v.entry)).not.toContain('vivir');
+  });
 
-    // Every cell missed in the table is asked, even past the usual number.
-    const verb = table.fill[0];
-    const missed = table.shape.rows.flatMap((r) => r.labels).map((label) => cellKey(verb, label));
-    expect(mixedPrompts('pl', 'past', table, new Set(missed), () => 0.5, 2)).toHaveLength(missed.length);
-    const one = cellAsk('pl', 'past', verb, table.shape.rows[0].labels[0]).answers[0];
+  it('is none for a group the deck has no verb of', () => {
+    expect(groupLesson(teachingIn('es', [verbOf(SPANISH.cantar)], []), 'present', verbGroup('es', 'present', 'ir')!)).toBeUndefined();
+  });
+
+  it('picks out the ending the rule adds', () => {
+    expect(shown('es', lessonOf('es', 'present', 'ir', spanish))).toBe('viv[o] viv[es] viv[e] viv[imos] viv[ís] viv[en]');
+    expect(shown('pl', lessonOf('pl', 'present', 'uje', [verbNote('pl', 'gotować', { present: 'gotuję gotujesz gotuje gotujemy gotujecie gotują' })]))).toBe('prac[uję] prac[ujesz] prac[uje] prac[ujemy] prac[ujecie] prac[ują]');
+    const past = lessonOf('nb', 'past', 'te', [verbNote('nb', 'lese', { past: 'leste' }), verbNote('nb', 'reise', { past: 'reiste' })]);
+    // Spise first: it ends like lese, which is filled in.
+    expect(past.shown.map((_, i) => shown('nb', past, i))).toEqual(['spis[te]', 'kjøp[te]', 'begyn[te]']);
+  });
+
+  it('finds the ending of a verb of no group by what its forms share', () => {
+    const verb = tableVerb(verbOf(SPANISH.cantar), 'es', 'present')!;
+    expect(picked('cantamos', endingPart(verb, 'nosotros'))).toBe('cant[amos]');
+    expect(picked('pienso', changedPart('pienso', 'penso'))).toBe('p[ie]nso');
+    expect(changedPart('pensamos', 'pensamos')).toEqual({ start: 0, end: 0 });
+    expect(changedPart('pensamos', undefined)).toEqual({ start: 0, end: 0 });
+  });
+
+  it('drops the verbs beside it that leave no room, the last taught first', () => {
+    const lesson = lessonOf('es', 'present', 'ir', spanish, ['ar', 'er']);
+    expect([40, 24, 12].map((room) => besideThatFit(lesson, room).map((v) => v.entry))).toEqual([['hablar', 'comer'], ['hablar'], []]);
+  });
+});
+
+describe('what a tense is for', () => {
+  it("opens its first group's lesson only", () => {
+    const use = (id: string) => tenseUse(lessonOf('es', 'present', id, spanish), 'es');
+    expect(use('ar')).toMatchObject({ page: 'es.present' });
+    expect(use('ar')!.text).toContain('Hablo inglés');
+    expect(use('er')).toBeUndefined();
+  });
+});
+
+describe('the lesson opened again', () => {
+  it('is the last plain group practiced', () => {
+    const t = (done: string[]) => lastTaught(teachingIn('es', spanish.map(verbOf), done.map((d) => `es|present|${d}`)), 'present')?.id;
+    expect([t([]), t(['ar']), t(['ar', 'er']), t(['ar', 'er', 'ir', 'ie'])]).toEqual([undefined, 'ar', 'er', 'ir']);
+  });
+});
+
+describe('the practice', () => {
+  it('has a verb filled in, or a few with a row each where everyone says it the same', () => {
+    const page = fillPages(lessonOf('es', 'present', 'ir', spanish));
+    expect(page).toHaveLength(1);
+    expect(page[0].verb?.entry).toBe('subir');
+    expect(page[0].rows.map((r) => r.head)).toContain('nosotros (we)');
+    const [rows] = fillPages(lessonOf('nb', 'past', 'te', [verbNote('nb', 'lese', { past: 'leste' }), verbNote('nb', 'reise', { past: 'reiste' })]));
+    expect(rows.verb).toBeUndefined();
+    expect(rows.rows.map((r) => [r.head, r.cells.length])).toEqual([['lese', 1], ['reise', 1]]);
+  });
+
+  it('mixes the new group half and half with those known, a verb of each', () => {
+    const lesson = lessonOf('es', 'present', 'ir', spanish, ['ar', 'er']);
     for (const random of [() => 0, () => 0.5, () => 0.99]) {
-      expect(mixedPrompts('pl', 'past', table, new Set([missed[0]]), random, 1).map((p) => p.asked.answers[0])).toEqual([one]);
+      const verbs = mixedPrompts('es', lesson, new Set(), random).map((p) => p.verb.entry);
+      expect(verbs).toHaveLength(6);
+      expect(verbs.filter((v) => v === 'subir')).toHaveLength(3);
+      expect(verbs.some((v) => ['cantar', 'lavar'].includes(v)) && verbs.some((v) => ['barrer', 'correr'].includes(v))).toBe(true);
+    }
+    // With nothing known yet, it's all the new group's.
+    expect(new Set(mixedPrompts('es', lessonOf('es', 'present', 'ar', spanish)).map((p) => p.verb.entry))).toEqual(new Set(['cantar', 'lavar']));
+  });
+
+  it('asks every form missed while filling it in, past the usual number too', () => {
+    const lesson = lessonOf('es', 'present', 'ir', spanish, ['ar', 'er']);
+    const missed = shapeLabels(lesson.shape).map((label) => cellKey(lesson.fill[0], label));
+    const asked = mixedPrompts('es', lesson, new Set(missed), () => 0.5, 2).map((p) => cellKey(p.verb, p.label));
+    expect(asked).toEqual(expect.arrayContaining(missed));
+    for (const random of [() => 0, () => 0.5, () => 0.99]) {
+      expect(mixedPrompts('es', lesson, new Set([missed[3]]), random, 1).map((p) => cellKey(p.verb, p.label))).toEqual([missed[3]]);
     }
   });
 
@@ -58,16 +124,15 @@ describe('conjugation tables', () => {
     expect(afterMixed(['a', 'b'], true)).toEqual(['b']);
     expect(afterMixed(['a'], false)).toEqual(['a']);
   });
+});
 
-  it('prints θα before each blank, and takes the verb with it or without', () => {
-    const persons = { εγώ: 'μετανιώσω', εσύ: 'μετανιώσεις', αυτός: 'μετανιώσει', εμείς: 'μετανιώσουμε', εσείς: 'μετανιώσετε', αυτοί: 'μετανιώσουν' };
-    const forms = ['past · εγώ: μετάνιωσα', ...Object.entries(persons).map(([who, form]) => `future · ${who}: θα ${form}`)].join('<br>');
-    const verb = tableVerb(note('1', 'μετανιώνω', forms), 'el', 'future')!;
-    expect(tableTitle('el', 'future')).toBe('Future with θα');
-    expect(tableLead('el', 'future')).toBe('θα');
-    expect(tableShape('el', 'future')!.rows[0].person).toBe('εγώ (I)');
+describe('a cell', () => {
+  it('prints θα before the blank, and takes the verb with it or without', () => {
+    const verb = tableVerb(verbOf(verbNote('el', 'μετανιώνω', {
+      past: 'μετάνιωσα μετάνιωσες μετάνιωσε μετανιώσαμε μετανιώσατε μετάνιωσαν',
+      future: 'θα μετανιώσω, θα μετανιώσεις, θα μετανιώσει, θα μετανιώσουμε, θα μετανιώσετε, θα μετανιώσουν',
+    })), 'el', 'future')!;
     expect(verb.base).toEqual({ name: 'Simple past', form: 'μετάνιωσα' });
-    expect(verb.note).toBeUndefined();
     const asked = cellAsk('el', 'future', verb, 'εγώ');
     for (const typed of ['μετανιώσω', 'θα μετανιώσω', 'εγώ θα μετανιώσω']) expect(checkTense(typed, asked), typed).toBe('right');
     expect(checkTense('μετανιωσω', asked)).toBe('almost');
@@ -75,26 +140,7 @@ describe('conjugation tables', () => {
   });
 
   it('puts que in the row, and takes the person typed too', () => {
-    const forms = ['hable', 'hables', 'hable', 'hablemos', 'habléis', 'hablen'];
-    const who = ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos'];
-    const verb = tableVerb(note('1', 'hablar', ['present · yo: hablo', ...forms.map((f, i) => `present subjunctive · ${who[i]}: ${f}`)].join('<br>')), 'es', 'present subjunctive')!;
-    expect(tableShape('es', 'present subjunctive')!.rows[2].person).toBe('que él (he)');
-    expect(tableLead('es', 'present subjunctive')).toBeUndefined();
-    expect(verb.base).toEqual({ name: 'Present with yo', form: 'hablo' });
-    for (const typed of ['hable', 'que hable', 'él hable', 'que él hable']) expect(checkTense(typed, cellAsk('es', 'present subjunctive', verb, 'él')), typed).toBe('right');
-  });
-
-  it('holds nothing back with fewer than two verbs', () => {
-    expect(conjugationTable([note('1', 'grać', past('gra'))], [card('1')], 'Polski', 'pl', 'past')).toBeUndefined();
-  });
-
-  it('knows which cards ask a tense with a table', () => {
-    const step = (id: string) => DRILL_STEPS.find((s) => s.id === id)!;
-    expect(tableTense(step('grammar-pl.past'), 'pl')).toBe('past');
-    expect(tableTense(step('tense-es-present'), 'es')).toBe('present');
-    // θα and να each open with their own forms, before a sentence asks for one.
-    expect(tableTense(step('grammar-el.tha'), 'el')).toBe('future');
-    expect(tableTense(step('grammar-el.na'), 'el')).toBe('subjunctive');
-    expect(tableTense(step('tense-es-perfect'), 'es')).toBeUndefined();
+    const verb = tableVerb(verbOf(verbNote('es', 'cantar', { 'present subjunctive': 'cante cantes cante cantemos cantéis canten' })), 'es', 'present subjunctive')!;
+    for (const typed of ['cante', 'que cante', 'él cante', 'que él cante']) expect(checkTense(typed, cellAsk('es', 'present subjunctive', verb, 'él')), typed).toBe('right');
   });
 });

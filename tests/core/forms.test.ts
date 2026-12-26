@@ -68,6 +68,12 @@ describe('formsOf', () => {
     ]);
     expect(unreadable).toEqual(['no colon here', ': lonely']);
   });
+  it('takes each form a comma separates as an answer, without the footnotes and brackets a Greek table leaves', () => {
+    const { forms } = formsOf(omniNote({ Entry: 'μισώ', Forms: 'present · αυτοί: μισούν, μισούνε<br>present · εσείς: αποδέχεστε, αποδεχόσαστε1<br>imperfect · εσείς: [αρνούσασταν, [‑ούσαστε]' }));
+    expect(forms.map((f) => f.answers)).toEqual([['μισούν', 'μισούνε'], ['αποδέχεστε', 'αποδεχόσαστε'], ['αρνούσασταν']]);
+    expect(checkAnswer('μισούν', forms[0].answers)).toBe('right');
+  });
+
   it("adds Omnilanguage's one-form fields, the gender as the language's article", () => {
     const tisch = omniNote({ Entry: 'der Tisch', Meaning: 'table', Language: 'german', Gender: 'm', Plural: 'die Tische' });
     const { forms } = formsOf(tisch);

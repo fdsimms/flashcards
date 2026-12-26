@@ -8,6 +8,7 @@ import {
 } from '../../src/tools/tenseCards';
 import { isReflexive } from '../../src/tools/formAsk';
 import type { Language } from '../../src/reader/api';
+import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
 /** A seeded random, so shuffles are the same every run. */
 function seeded(seed = 1) {
@@ -112,6 +113,21 @@ describe('tenseQuestions', () => {
     const history = [rec('poder', 'preterite · ellos', false, 10)];
     const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], history, 4, seeded(), 4, ['poder|preterite · yo']);
     expect(qs.some((q) => q.noteId === 'poder' && q.key === 'preterite · ellos')).toBe(true);
+  });
+  it('asks a verb from each group, however few a group has', () => {
+    const many = ['cantar', 'lavar', 'bailar', 'nadar', 'cocinar', 'saltar', 'ayudar', 'dibujar'].map((entry) => {
+      const stem = entry.slice(0, -2);
+      return verbOf(verbNote('es', entry, { present: ['o', 'as', 'a', 'amos', 'áis', 'an'].map((e) => stem + e).join(' ') }));
+    });
+    for (let seed = 1; seed < 30; seed++) {
+      const asked = tenseQuestions('es', 'present', [...many, verbOf(SPANISH.barrer), verbOf(SPANISH.subir)], [], 4, seeded(seed)).map((q) => q.noteId);
+      expect(asked, `seed ${seed}`).toEqual(expect.arrayContaining(['barrer', 'subir']));
+    }
+  });
+  it('never asks a tense a verb hasn\'t been taught in', () => {
+    const waiting = { ...hablar, untaught: new Set(['preterite']) };
+    expect(tenseQuestions('es', 'preterite', [waiting], [], 4, seeded())).toEqual([]);
+    expect(askedForms(waiting, 'present')).toHaveLength(1);
   });
   it('asks a second form of a verb when fewer verbs are known, and fewer questions when there are fewer forms', () => {
     const qs = tenseQuestions('es', 'preterite', [hablar], [], 4, seeded());

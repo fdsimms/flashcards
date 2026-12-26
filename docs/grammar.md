@@ -96,21 +96,43 @@ below, the owner's choice from a mock), but it is a skill card: a Basic note tha
 point it is, whose face in Review is a few new sentences to say each time. So the card schedules the
 point with FSRS, and what it asks is using the point, never recalling a rule.
 
-## Conjugation tables
+## Verb groups
 
-Before a card first asks for a tense's forms (a grammar point's card, a frame whose pattern takes a
-verb form, a tense card), it shows one verb's whole table and waits for the learner to practice it:
-one more verb's table filled in, then six of its forms mixed (`src/tools/conjugationTables.ts`,
-`ConjugationPractice.tsx`; the owner chose from a mock, 23 December 2026, after being asked to
-conjugate in sentences with hardly any practice making the forms). Once per language and tense, cards
-already in Review included, and never a rating. The verbs are studied, regular ones of the deck's
-commonest pattern, so the practice never asks for a new word; with fewer than two, nothing waits. Only
-tenses whose forms differ by person (or, for a past in Russian or Polish, by gender) have a table, so
-Japanese and Norwegian have none. The lesson keeps the table, with Practice the forms under it.
+A language's verbs are taught as a textbook does, one way of making a tense at a time: Spanish's -ar
+verbs, then -er, then -ir, then the ones that change their stem (pienso). The owner asked for it on 26
+December 2026, after the Polish present asked for "interesujemy" with nothing ever having taught
+-ować verbs: "we should teach separate conjugation paradigms separately should we not?"
 
-**One new table a day** (`heldForTables`, `src/tools/tableHolds.ts`; 26 December 2026, the owner: "WAY
-too much verb conjugation in one review session", after two tables of 22 forms each). Every other card
-waiting on a table stays out of reviews until a later day, and Not now puts today's off.
+**A group is a rule, and a verb is in the first group whose rule gives every form its note has**
+(`src/tools/verbGroups.ts`; each language's rules are `src/tools/<language>/verbGroups.ts`, in the order
+they're taught). So nothing is tagged by hand, and a verb the rules don't cover (tener, iść) can't be taken
+for one of a group. A new rule's forms go in `tests/fixtures/verb-group-models.txt`, read through by
+somebody who knows the language, since the test only checks the rule against that file.
+
+**No card asks a verb whose group hasn't been practiced** (`src/tools/verbTeaching.ts`, `verbLessons.ts`),
+whether it's a tense card, a grammar point, a frame, a verb card or the weekly test, and cards already in
+Review are included. A card with nothing left to ask waits, and opens with its group's lesson: the rule, then
+the new verb whole beside one of each group known already, its column tinted (the owner's choice from a mock,
+26 December 2026, over a table of endings alone). A card that can ask something goes on, and teaches the next
+group first when it comes up. A tense's first group opens with what the tense is for.
+
+**The practice** (`src/tools/conjugationTables.ts`, `ConjugationPractice.tsx`; the owner chose it from a mock,
+23 December 2026, after being asked to conjugate in sentences with hardly any practice making the forms) fills
+in one of the deck's studied verbs, then asks six forms mixed: half of the new group, half of the groups
+known. An answer made the way another group makes it says so ("You used the -ir ending. barrer is an -er
+verb: -emos, not -imos.", `src/tools/groupMiss.ts`), there and on the cards. It is never a rating.
+
+**A verb of no group is met on its own** (`src/tools/verbOnItsOwn.ts`): once the tense's groups are done, a card
+brings in one new one at a time, and shows its table, the forms the usual endings don't give in gold, before the
+first question about it. A verb whose forms were typed before counts as met.
+
+**One new group a day, whatever the language** (`heldForTables`, `src/tools/tableHolds.ts`; 26 December 2026, the
+owner: "WAY too much verb conjugation in one review session", after two tables of 22 forms each). Every other card
+with nothing to ask stays out of reviews until a later day, and Not now puts today's off. A tense practiced
+before it had groups counts as its first one.
+
+A tense whose verbs are all made one way (Spanish's future) is one group, and one with nothing to learn verb by
+verb has none. Nouns' and adjectives' cases aren't in groups.
 
 ## A course for each language
 

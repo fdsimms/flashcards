@@ -1,37 +1,74 @@
 import { useMemo, useRef } from 'react';
-import type { Note } from '../core/types';
+import type { PracticeRecord } from '../core/forms';
+import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
-import { conjugationTable, tableKey, tableTense } from '../tools/conjugationTables';
+import { groupLesson, lastTaught, type GroupLesson } from '../tools/conjugationTables';
 import { skillLanguageDeck } from '../tools/skills';
 import type { TableState } from '../tools/tableHolds';
+import { cardLesson } from '../tools/verbLessons';
+import { ownVerb, type OwnVerb } from '../tools/verbOnItsOwn';
+import { groupKey, ownKey, stepTenses, studiedVerbs, teachingIn } from '../tools/verbTeaching';
 import type { Drill, EarDrill } from './SkillDrill';
 
-/**
- * The card's drill with its tense's conjugation table, when it asks a tense that has one (conjugationTables.ts): the card
- * waits for the table to be practiced, or is put off until tomorrow.
- */
-export function useConjugationGate(
-  tables: TableState | undefined,
-  drill: Drill | EarDrill | undefined,
-  deck: string | undefined,
-  notes: Map<string, Note>,
-  cards: Parameters<typeof conjugationTable>[1] | null | undefined,
-  onPractice: ((language: Language, tense: string, deck: string) => void) | undefined,
-  onPutOff: () => void,
-): Drill | EarDrill | undefined {
-  // Kept in a ref: the route passes a new function each render, which mustn't rebuild the table each time.
-  const openRef = useRef(onPractice);
-  openRef.current = onPractice;
-  const canPractice = !!onPractice;
-  const putOffRef = useRef(onPutOff);
-  putOffRef.current = onPutOff;
+/** What a card that asks verbs has to do with their lessons (verbTeaching.ts). */
+export interface CardVerbs {
+  /** The group the card waits for, or with none to wait for, the one practiced last, for its lesson opened again. */
+  lesson?: GroupLesson;
+  /** The card shows `lesson` and asks nothing until it has been practiced, or put off until tomorrow. */
+  waiting: boolean;
+  open: (lesson: GroupLesson) => void;
+  putOff: () => void;
+  /** A verb of no group whose table is still to be shown before its first question. */
+  own: (noteId: string, tense: string) => OwnVerb | undefined;
+  /** Its table was shown. */
+  shown: (verbs: readonly { noteId: string; tense: string }[]) => void;
+}
+
+/** The card's drill asking only the forms taught so far, with the lesson it waits for. */
+export function useConjugationGate({ tables, shown, pick, drill, deck, notes, cards, practice, onPractice, onPutOff, onShown }: {
+  tables: TableState | null | undefined;
+  /** The verbs on their own already shown (`ownKey`). */
+  shown: readonly string[];
+  /** The group a card teaches today (`heldForLessons`). */
+  pick: string | undefined;
+  drill: Drill | EarDrill | undefined;
+  deck: string | undefined;
+  notes: Map<string, Note>;
+  cards: readonly Card[] | null | undefined;
+  practice: readonly PracticeRecord[];
+  onPractice: ((language: Language, tense: string, group: string, deck: string) => void) | undefined;
+  onPutOff: () => void;
+  onShown: (keys: readonly string[]) => void;
+}): Drill | EarDrill | undefined {
+  // Kept in a ref: the route passes new functions each render, which mustn't work the lesson out again each time.
+  const acts = useRef({ onPractice, onPutOff, onShown });
+  acts.current = { onPractice, onPutOff, onShown };
+  const from = deck && skillLanguageDeck(deck);
+  // Only a card that asks verbs needs the deck's, which are read from every note.
+  const asksVerbs = !!onPractice && !!drill?.language && (drill.step.group === 'verbs' || stepTenses(drill.step, drill.language).length > 0);
+  const studied = useMemo(() => (asksVerbs && from && cards ? studiedVerbs(notes.values(), cards, from) : undefined), [asksVerbs, from, notes, cards]);
   return useMemo(() => {
-    if (!drill?.language || !tables || !deck || !cards || !canPractice) return drill;
-    const tense = tableTense(drill.step, drill.language);
-    if (!tense) return drill;
-    const from = skillLanguageDeck(deck);
-    const table = conjugationTable(notes.values(), cards, from, drill.language, tense);
-    if (!table) return drill;
-    return { ...drill, table: { tense, table, waiting: !tables.done.includes(tableKey(drill.language, tense)), open: () => openRef.current?.(drill.language, tense, from), putOff: () => putOffRef.current() } };
-  }, [drill, tables, deck, notes, cards, canPractice]);
+    if (!drill?.language || !tables || !from || !studied) return drill;
+    const { language } = drill;
+    const teaching = teachingIn(language, studied, [...tables.done, ...shown], practice);
+    const found = cardLesson(drill, teaching);
+    if (!found) return drill;
+    const { next } = found;
+    const waits = !!next && (found.blocked || pick === groupKey(language, next.tense, next.group));
+    const taught = found.tenses.flatMap((tense) => { const group = lastTaught(teaching, tense); return group ? [{ tense, group }] : []; })[0];
+    const toShow = waits ? next : taught;
+    const lesson = toShow && groupLesson(teaching, toShow.tense, toShow.group);
+    const lessons: CardVerbs = {
+      lesson,
+      waiting: waits && !!lesson,
+      open: ({ tense, group }) => acts.current.onPractice?.(language, tense, group.id, from),
+      putOff: () => acts.current.onPutOff(),
+      own: (noteId, tense) => {
+        const verb = drill.verbs?.find((v) => v.noteId === noteId) ?? teaching.verb(noteId);
+        return verb && ownVerb(teaching, verb, tense);
+      },
+      shown: (list) => acts.current.onShown(list.map((v) => ownKey(language, v.tense, v.noteId))),
+    };
+    return { ...found.drill, lessons };
+  }, [drill, tables, shown, pick, from, studied, practice]);
 }

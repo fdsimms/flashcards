@@ -197,8 +197,14 @@ function lines(field: string | undefined): string[] {
   return htmlToText((field ?? '').replace(IRREGULAR_MARK, IRREGULAR)).split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
-function answersOf(text: string): string[] {
-  return text.split('/').map((a) => a.trim()).filter(Boolean);
+/**
+ * The accepted answers a line lists, split on slashes and commas: the Greek fill writes "μισούν, μισούνε", either of which is
+ * right. Its tables also leave footnote numbers (αποδεχόσαστε1), brackets and bare endings (‑ούσαστε) behind, which nobody types.
+ */
+export function answersOf(text: string): string[] {
+  const all = text.split(/[/,]/).map((a) => a.replace(/[[\]]/g, '').trim().replace(/(?<=\p{L})\d+$/u, '')).filter(Boolean);
+  const whole = all.filter((a) => !/^[-‑]/.test(a));
+  return whole.length ? whole : all;
 }
 
 /** A form as written plus, when it starts with an article, the form without it. */

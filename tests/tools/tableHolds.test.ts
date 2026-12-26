@@ -3,34 +3,54 @@ import { DRILL_STEPS } from '../../src/tools/skills';
 import { heldForGrammar, heldForLessons, heldForTables } from '../../src/tools/tableHolds';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import type { Card, Note } from '../../src/core/types';
+import { verbNote, wordCard } from '../support/verbs';
 
 const now = new Date(2026, 10, 11, 12);
-const past = (stem: string) => [`past · ja (m): ${stem}łem`, `past · ja (f): ${stem}łam`, `past · on: ${stem}ł`, `past · ona: ${stem}ła`, `past · oni: ${stem}li`, `past · one: ${stem}ły`].join('<br>');
-const present = (stem: string) => ['ja', 'ty', 'on', 'my', 'wy', 'oni'].map((p) => `present · ${p}: ${stem}${p}`).join('<br>');
-const word = (id: string): Note => ({ id, type: 'Omnilanguage', deck: 'Polski', tags: [], fields: { Entry: id, Forms: `${past(id)}<br>${present(id)}`, VerbClass: '-ać' } } as unknown as Note);
+const verbs = [
+  verbNote('pl', 'pytać', { present: 'pytam pytasz pyta pytamy pytacie pytają', past: 'pytałem pytałam pytał pytała pytali pytały' }, 'Polski'),
+  verbNote('pl', 'szukać', { present: 'szukam szukasz szuka szukamy szukacie szukają', past: 'szukałem szukałam szukał szukała szukali szukały' }, 'Polski'),
+];
 const drill = (stepId: string): Note => {
   expect(DRILL_STEPS.some((s) => s.id === stepId), stepId).toBe(true);
   return { id: stepId, type: 'Basic', deck: 'Polski::Skills', tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${stepId.replace(/^(grammar|tense)-/, "").slice(0, 2)}`], fields: {} } as unknown as Note;
 };
-const card = (noteId: string, state = 2, days = 1): Card => ({ id: `c-${noteId}`, noteId, kind: 'forward', sched: { state, scheduledDays: days, due: new Date(2026, 10, 10, 12).toISOString() } } as unknown as Card);
-const notes = new Map([word('grać'), word('pytać'), drill('tense-pl-present'), drill('tense-pl-past')].map((n) => [n.id, n]));
-const cards = [card('grać'), card('pytać'), card('tense-pl-present'), card('tense-pl-past')];
+const card = (noteId: string, state = 2, days = 1, due?: Date) => wordCard(noteId, state, days, due);
+const notes = new Map([...verbs, drill('tense-pl-present'), drill('tense-pl-past')].map((n) => [n.id, n]));
+const words = [card('pytać', 2, 30), card('szukać', 2, 30)];
+const cards = [...words, card('tense-pl-present'), card('tense-pl-past')];
+/** The holds with what's been practiced. */
+const holds = (done: string[], over: { cards?: Card[]; notes?: Map<string, Note>; day?: string; at?: Date } = {}) =>
+  heldForTables(over.cards ?? cards, over.notes ?? notes, { done, day: over.day }, over.at ?? now, 4);
 
-describe('one new table a day', () => {
-  it('lets one table through and holds the other', () => {
-    expect(heldForTables(cards, notes, { done: [] }, now, 4).size).toBe(1);
+describe('one new verb group a day', () => {
+  it('lets the card that teaches it through and holds the other', () => {
+    const { held, pick } = holds([]);
+    expect(pick).toBe('pl|past|all');
+    expect([...held]).toEqual(['c-tense-pl-present']);
   });
 
-  it('holds every waiting card once today\'s table is used, until the next study day', () => {
-    const state = { done: [], day: '2026-11-11' };
-    expect(heldForTables(cards, notes, state, now, 4).size).toBe(2);
-    expect(heldForTables(cards, notes, state, new Date(2026, 10, 12, 12), 4).size).toBe(1);
+  it("holds every card with nothing to ask once today's lesson is used, until the next study day", () => {
+    expect(holds([], { day: '2026-11-11' })).toMatchObject({ held: new Set(['c-tense-pl-present', 'c-tense-pl-past']), pick: undefined });
+    expect(holds([], { day: '2026-11-11', at: new Date(2026, 10, 12, 12) }).held.size).toBe(1);
   });
 
-  it('holds nothing for practiced tables, or with too few studied verbs', () => {
-    expect(heldForTables(cards, notes, { done: ['pl|present', 'pl|past'] }, now, 4).size).toBe(0);
-    const unstudied = [card('grać'), card('pytać', 0), card('tense-pl-present'), card('tense-pl-past')];
-    expect(heldForTables(unstudied, notes, { done: [], day: '2026-11-11' }, now, 4).size).toBe(0);
+  it('holds nothing with every group practiced, or too few studied verbs', () => {
+    expect(holds(['pl|present|am', 'pl|past|all'])).toEqual({ held: new Set(), pick: undefined });
+    // Practiced before verbs were in groups.
+    expect(holds(['pl|present', 'pl|past']).held.size).toBe(0);
+    expect(holds([], { cards: [words[0], card('szukać', 0), ...cards.slice(2)], day: '2026-11-11' }).held.size).toBe(0);
+  });
+
+  it('never holds a card with something to ask, whose next group comes once none is waiting', () => {
+    const more = [verbNote('pl', 'gotować', { present: 'gotuję gotujesz gotuje gotujemy gotujecie gotują' }, 'Polski'), ...verbs];
+    const at = { notes: new Map([...more, drill('tense-pl-present'), drill('tense-pl-past')].map((n) => [n.id, n])), cards: [card('gotować', 2, 30), ...cards] };
+    expect(holds(['pl|present|am'], at)).toEqual({ held: new Set(), pick: 'pl|past|all' });
+    expect(holds(['pl|present|am', 'pl|past|all'], at)).toEqual({ held: new Set(), pick: 'pl|present|uje' });
+    expect(holds(['pl|present|am', 'pl|past|all'], { ...at, day: '2026-11-11' })).toEqual({ held: new Set(), pick: undefined });
+  });
+
+  it('teaches with a card already started before a new one', () => {
+    expect(holds([], { cards: [...words, card('tense-pl-present'), card('tense-pl-past', 0)] }).pick).toBe('pl|present|am');
   });
 });
 
@@ -49,6 +69,6 @@ describe('a grammar card started too early', () => {
   });
 
   it('is held whether or not the tables have been read', () => {
-    expect([...heldForLessons([card('grammar-el.past'), card('grammar-el.tha')], points, undefined, now, 4)]).toEqual([tha]);
+    expect([...heldForLessons([card('grammar-el.past'), card('grammar-el.tha')], points, undefined, now, 4).held]).toEqual([tha]);
   });
 });

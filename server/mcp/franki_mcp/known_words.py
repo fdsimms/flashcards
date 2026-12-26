@@ -55,6 +55,7 @@ ARTICLES: Mapping[str, frozenset[str]] = {
 ELIDED = re.compile(r"^(?:l|d|qu)['’]", re.IGNORECASE)  # French l'homme, d'accord
 STRESS = re.compile("[̀́]")  # a Russian stress mark, written over the vowel
 BRACKET = re.compile(r"\s*[(\[（].*?[)\]）]")
+FORM_BREAK = re.compile(r"[/,]")
 # KeyForms lines that describe a word rather than give one of its forms.
 NOT_A_FORM = frozenset({"pattern", "takes"})
 
@@ -106,13 +107,13 @@ def keys(text: str, language: str) -> set[str]:
 
 
 def _form_values(line: str) -> list[str]:
-    """The forms one "label: form" line gives (several when joined by "/"), without a bracket."""
+    """The forms one "label: form" line gives (several when joined by "/" or, in Greek's, by a comma), without a bracket."""
     label, sep, value = line.partition(":")
     if not sep:
         value = label
     elif label.strip().lower() in NOT_A_FORM:
         return []
-    return [v for v in (BRACKET.sub("", part).strip() for part in value.split("/")) if v]
+    return [v for v in (part.strip() for part in FORM_BREAK.split(BRACKET.sub("", value))) if v]
 
 
 def note_forms(fields: Mapping[str, str]) -> tuple[list[str], list[str]]:

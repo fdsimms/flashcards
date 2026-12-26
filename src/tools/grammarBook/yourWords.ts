@@ -5,7 +5,8 @@ import { splitForm } from '../../core/nounAnswer';
 import { SKILL_TAG } from '../../core/skillTag';
 import type { Note } from '../../core/types';
 import type { Language } from '../../reader/api';
-import { tableShape, tableVerb, type TableShape, type TableVerb } from '../conjugationTables';
+import { tenseVerbOf } from '../tenseCards';
+import { completeVerb, shapeLabels, tableShape, type TableShape, type TableVerb } from '../verbTables';
 import type { CaseGuide, CaseName } from './types';
 
 /**
@@ -144,16 +145,20 @@ export function adjectiveTable(word: BookWord, cases: readonly CaseGuide[]): Adj
   return rows.map((r) => ({ case: r.case, cells: r.cells.map((c) => ({ stem: c.stem.slice(0, n), ending: c.stem.slice(n) })) }));
 }
 
+/** Fewer than this isn't a table of persons: a participle, a command to one person, Norwegian's one form. */
+const MIN_PERSONS = 4;
+
 /**
  * A tense's table and the learner's verbs to show it on: the ones being studied first, and in each the regular ones, whose
  * table is the pattern. Undefined for a tense with no table of persons, and with no verb that has the whole of it.
  */
 export function verbTables(notes: Iterable<Note>, studied: ReadonlySet<string>, language: Language, tense: string): { shape: TableShape; verbs: TableVerb[] } | undefined {
   const shape = tableShape(language, tense);
-  if (!shape) return undefined;
+  if (!shape || shape.rows.length < MIN_PERSONS || language === 'ja') return undefined;
+  const labels = new Set(shapeLabels(shape).map((l) => `${tense} · ${l}`));
   const found = [...notes]
     .filter((n) => isOmnilanguage(n) && speechLangFor(n)?.split('-')[0] === language)
-    .flatMap((n) => tableVerb(n, language, tense) ?? [])
-    .map((verb) => ({ verb, rank: (studied.has(verb.noteId) ? 0 : 2) + (verb.regular ? 0 : 1) }));
+    .flatMap((n) => { const verb = tenseVerbOf(n); return (verb && completeVerb(verb, language, tense)) ?? []; })
+    .map((verb) => ({ verb, rank: (studied.has(verb.noteId) ? 0 : 2) + (verb.forms.some((f) => f.irregular && labels.has(f.key)) ? 1 : 0) }));
   return found.length ? { shape, verbs: found.sort((a, b) => a.rank - b.rank).map((f) => f.verb) } : undefined;
 }

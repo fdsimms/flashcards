@@ -7,10 +7,10 @@ import { leaveScreen } from '../ui/leaveScreen';
 import { OnTable } from '../ui/look';
 import { PRACTICE_PATH } from '../ui/tabPaths';
 
-/** Practicing the conjugation table of one tense (`language`, `tense`) with the verbs of `deck`, from Review. */
+/** Practicing one verb group (`group`) of a tense with the verbs of `deck`, from Review. */
 export default function ConjugationRoute() {
   const router = useRouter();
   const { repo } = useApp();
-  const { language, tense, deck } = useLocalSearchParams<{ language: Language; tense: string; deck: string }>();
-  return <OnTable><ConjugationPractice repo={repo} language={language} tense={tense} deck={deck} onDone={() => leaveScreen(router, PRACTICE_PATH)} /></OnTable>;
+  const { language, tense, group, deck } = useLocalSearchParams<{ language: Language; tense: string; group: string; deck: string }>();
+  return <OnTable><ConjugationPractice repo={repo} language={language} tense={tense} group={group} deck={deck} onDone={() => leaveScreen(router, PRACTICE_PATH)} /></OnTable>;
 }
