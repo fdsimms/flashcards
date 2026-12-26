@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
@@ -674,9 +675,10 @@ function TakesFace({ question, language, shown, heard, say, mark }: { /** Scroll
 /** The round speaker button under a drill's answer and beside a lesson's sentence. */
 function RoundPlay({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useTheme();
+  const quiet = useQuietPlay();
   return (
-    <Tappable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
-      <Icon name="speaker.wave.2.fill" size={20} color={c.accentInk} />
+    <Tappable onPress={quiet ?? (() => { haptic.select(); onPress(); })} accessibilityRole="button" accessibilityLabel={quiet ? QUIET_PLAY_LABEL : label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? c.fill : c.accentFill }}>
+      <Icon name={quiet ? QUIET_ICON : 'speaker.wave.2.fill'} size={20} color={quiet ? c.textSecondary : c.accentInk} />
     </Tappable>
   );
 }
