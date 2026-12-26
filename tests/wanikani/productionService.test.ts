@@ -97,17 +97,15 @@ describe('handing words off at Guru', () => {
   });
 });
 
-describe('numbering the senses of a word', () => {
-  const twoSenses = { glosses: [[0], [1]], sentences: [0, 0], labels: ['adult', 'grown up'] };
-
-  it('asks once for the batch, only about words with two or more glosses, and keeps one line when the answer does not fit', async () => {
+describe("the meanings Claude writes", () => {
+  it('asks once for the batch, and queues each word with the meaning it wrote', async () => {
     const { deps, queued } = setup();
     const asked: unknown[] = [];
-    // One sentence can't show two senses, so this answer doesn't fit: the word keeps its one line.
-    deps.senses = async (body) => { asked.push(body); return { words: [{ id: 2467, ...twoSenses }] }; };
+    deps.senses = async (body) => { asked.push(body); return { words: [{ id: 2467, meanings: ['adult; grown-up'], sentences: [], labels: [] }] }; };
     await run(deps);
-    expect(asked).toEqual([{ words: [expect.objectContaining({ id: 2467, glosses: ['adult', 'grown up'] })] }]);
-    expect(queued[0][0].wanikani?.given.Meaning).toBe('adult; grown up');
+    expect(asked).toHaveLength(1);
+    expect(queued[0][0].wanikani?.given.Meaning).toBe('adult; grown-up');
+    expect(queued[0][0].meaning).toBe('adult; grown-up');
   });
 
   it('sends the words as one line of glosses when the server fails', async () => {

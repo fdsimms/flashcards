@@ -39,6 +39,14 @@ function contrast(a: string, b: string): number {
 describe.each(['light', 'dark'] as const)('theme contrast, %s', (mode) => {
   const t = tokens(mode);
 
+  it('shows a button on the paper inside a box filled with `fill`', () => {
+    const paper = tokens(mode === 'light' ? 'paperLight' : 'paperDark');
+    const button = over(paper.controlWash, paper.fill);
+    // The bug was an opaque button the very color of the box. 1.08 is about what a box is against the paper.
+    expect(contrast(button, paper.fill)).toBeGreaterThanOrEqual(1.08);
+    expect(contrast(paper.text, button)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('reads the tokens it checks', () => {
     for (const name of ['bg', 'surface', 'text', 'textTertiary', 'accent', 'onAccent', 'again', 'hard', 'onHard']) {
       expect(t[name], name).toMatch(/^#[0-9a-f]{6}$/i);

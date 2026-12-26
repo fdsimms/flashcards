@@ -9,7 +9,7 @@ import { AnswerChoice, answerStateOf, useChoiceGap } from '../AnswerChoice';
 import { Icon, Tappable, Text } from '../kit';
 import { TapSentence } from '../TapSentence';
 import { useGlossAhead } from '../useSentenceGloss';
-import { radius, smooth, space, type, useTheme } from '../theme';
+import { controlFill, radius, smooth, space, type, useTheme } from '../theme';
 import { RuleLine, Status } from './ToolScreen';
 import { RomanizationButton, useRomanShown } from '../Romanization';
 
@@ -62,7 +62,7 @@ export function ContrastSentenceView({ shown, answered, verdict, language }: { s
           accessibilityRole="button"
           accessibilityLabel="Show English"
           scaleTo={0.96}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.m + 2, paddingVertical: space.xs + 2, borderRadius: radius.pill, backgroundColor: c.fill }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.m + 2, paddingVertical: space.xs + 2, borderRadius: radius.pill, backgroundColor: controlFill(c) }}
         >
           <Icon name="eye" size={14} color={c.textSecondary} />
           <Text style={{ ...type.subhead, fontWeight: '500', color: c.textSecondary }}>Show English</Text>

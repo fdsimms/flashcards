@@ -485,13 +485,12 @@ marked words, ideas) is in the current language, the `language` setting.
                                       writes nothing: the app applies it when the owner taps Apply. Asked
                                       only on Fix with Claude now or Change the card. 503 without Claude. Its
                                       cost is kept in `call_costs` (feature "fix_card")
-    POST  /api/wanikani-senses        {words: [{id, characters, glosses, sentences: [{ja, en}]}]} which of a
-                                      WaniKani word's glosses are different senses, asked by the app
+    POST  /api/wanikani-meanings      {words: [{id, characters, glosses, sentences: [{ja, en}]}]} the meaning
+                                      lines of WaniKani words' notes, written by Claude, asked by the app
                                       before it queues a batch of words handed off at Guru (wanikani_senses.py):
-                                      {words: [{id, glosses: [[index]], sentences: [index], labels}]},
-                                      only the words with two or three senses. It writes nothing. 503
-                                      without Claude. Its cost is kept in `call_costs` (feature
-                                      "wanikani_senses")
+                                      {words: [{id, meanings, sentences: [index], labels}]}, only the words
+                                      whose answer passed. It writes nothing. 503 without Claude. Its cost
+                                      is kept in `call_costs` (feature "wanikani_senses")
     POST  /api/aspect-pair            {language, word, line?} a Russian or Polish verb's aspect and its aspect
                                       partner, written by Claude for the note editor to check, asked
                                       only on Add to deck: {aspect, partner, partner_meaning,
