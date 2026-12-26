@@ -54,6 +54,8 @@ import { checkTense, leadInAnswer, tenseGiven, tenseNudge, tenseQuestions, tense
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
+import { earRight } from '../tools/earTraining/questions';
+import { heardOf } from '../tools/hearingCards';
 import { HeardFace, HeardFooter, OrderFooter, OrderNames } from './SkillSequenceParts';
 import type { EarDrillStep } from '../tools/earTraining/cards';
 import { EarCard, EarFooter } from './SkillEar';
@@ -315,8 +317,20 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     if (question.kind === 'date' && right !== undefined) noteDrillMonth(drill.language, drill.step.id, question.date.month, right);
     if (question.kind === 'frame') noteDrillSentence(drill.language, drill.step.id, questionKey(question), right && instead ? undefined : right, studyDayKey(new Date(), dayStartsAtHour));
   };
+  // Whether the answer showing is right, where that's known without the learner saying: what Next marks, and the strip's segment fills with it at once.
+  const checked = ((): boolean | undefined => {
+    if (!live?.shown) return undefined;
+    const q = live.question;
+    if (q.kind === 'tense' || q.kind === 'heard') return live.typed ? !!live.typed.counted || live.typed.verdict !== 'wrong' : undefined;
+    if (q.kind === 'contrast') return live.picked === (contrastOf(q)?.set.sentences[q.index]?.answer ?? 0);
+    if (q.kind === 'sound') return live.picked === heardOf(q)?.target;
+    return q.kind === 'ear' ? earRight(q, live.given ?? []) : undefined;
+  })();
   return {
     drill,
+    checked,
+    /** `results` with the answer showing, once it's checked: the progress strip. */
+    strip: !live ? [] : checked === undefined ? live.results : [...live.results, checked],
     /** What changes at each step of the drill, for timing each one on its own (useAnswerClock.ts). */
     steps: [state, lessonState] as const,
     /** An ear training card's step; `drill` is a language's. */
@@ -675,7 +689,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
       ) : (
         // Not keyed to the question: a remount dropped the whole face (text and progress bar) to opacity 0 on every Next, which read as a flicker. It fades in once, when the drill opens.
         <Reveal rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
-          {skill.single ? null : <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.results} total={skill.total} at={skill.results.length} /></View>}
+          {skill.single ? null : <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.strip} total={skill.total} at={skill.results.length} /></View>}
           <RomanizationProvider always={romanShown} face={`${questionKey(question)} ${skill.results.length}`}>
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} autoSay={autoSay} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
@@ -1130,10 +1144,9 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
   if (question.kind === 'contrast') {
     const found = contrastOf(question);
     if (!found) return null;
-    const answer = found.set.sentences[question.index]?.answer ?? 0;
     return (
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        {skill.shown ? <Button label="Next" style={{ flex: 1 }} onPress={() => { haptic.select(); if (skill.mark(skill.picked === answer)) onFinished(); }} /> : null}
+        {skill.shown ? <Button label="Next" style={{ flex: 1 }} onPress={() => { haptic.select(); if (skill.mark(!!skill.checked)) onFinished(); }} /> : null}
       </View>
     );
   }
@@ -1202,7 +1215,7 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
     haptic.select();
     setText('');
     // Marked correct counts in the score too, not only in the rating outlined.
-    if (skill.mark(!!skill.typed?.counted || skill.typed?.verdict !== 'wrong')) onFinished();
+    if (skill.mark(skill.checked ?? true)) onFinished();
   };
   // The last question's answer drops the keyboard: what follows is the score and a rating.
   if (skill.shown && last) {

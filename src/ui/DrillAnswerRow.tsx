@@ -1,6 +1,6 @@
 import { View, type KeyboardTypeOptions, type TextInputInstance } from 'react-native';
 import { Button, Field } from './kit';
-import { MIN_TAP, space } from './theme';
+import { space } from './theme';
 
 /**
  * A typed drill question's footer: the answer box, with Check or Next beside it. The one box stays
@@ -32,6 +32,7 @@ export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, 
           ref={input}
           label={label}
           compact={compact}
+          besideButton={!!button}
           placeholder={placeholder}
           value={value}
           onChangeText={onChangeText}
@@ -50,7 +51,7 @@ export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, 
           submitBehavior="submit"
         />
       </View>
-      {button ? <Button label={button.label} disabled={button.disabled} onPress={button.onPress} style={{ minHeight: MIN_TAP }} /> : null}
+      {button ? <Button label={button.label} disabled={button.disabled} onPress={button.onPress} /> : null}
     </View>
   );
 }
