@@ -88,9 +88,11 @@ describe('planSkillRelease', () => {
     expect(needs(cards(reviewed(3), { suspended: true })).get('c-tha')).toEqual(['el.past']);
     expect(plan(notes, cards(reviewed(3), { suspended: true }))).toBeUndefined();
     expect(ids(plan(notes, cards(reviewed(7), { suspended: true }))!.release)).toEqual(['c-tha']);
-    // Once started it stays, whatever happens to the simple past.
+    // Once started it isn't suspended. Not yet settled, it's held out of reviews (`heldForGrammar`) and Skill cards says why.
     expect(plan(notes, cards(reviewed(2), { suspended: false, ...reviewed(2) }))).toBeUndefined();
-    expect(needs(cards(reviewed(2), { suspended: false, ...reviewed(2) })).size).toBe(0);
+    expect(needs(cards(reviewed(2), { suspended: false, ...reviewed(2) })).get('c-tha')).toEqual(['el.past']);
+    // Settled itself, forgetting the simple past doesn't take it away.
+    expect(needs(cards(reviewed(2), { suspended: false, ...reviewed(8) })).size).toBe(0);
   });
 
   it('holds back a lesson never started until each word its sentences are said with has been answered once', () => {

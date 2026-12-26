@@ -147,6 +147,9 @@ export interface Repo {
   /** The tenses whose conjugation tables have been practiced, as `language|tense` (conjugationTables.ts). */
   formTablesDone(): Promise<string[]>;
   saveFormTableDone(key: string): Promise<void>;
+  /** The study day a new table was last practiced or put off (tableHolds.ts). */
+  formTableDay(): Promise<string | undefined>;
+  saveFormTableDay(day: string): Promise<void>;
   /** The text-to-speech voice and speed chosen for each language. This phone's own: a backup doesn't carry it. */
   voiceSettings(): Promise<VoiceSettings>;
   saveVoiceSettings(settings: VoiceSettings): Promise<void>;
@@ -373,6 +376,9 @@ export class MemoryRepo implements Repo {
   formTablesDoneSetting: string[] = [];
   async formTablesDone() { return [...this.formTablesDoneSetting]; }
   async saveFormTableDone(key: string) { if (!this.formTablesDoneSetting.includes(key)) this.formTablesDoneSetting.push(key); }
+  formTableDaySetting: string | undefined;
+  async formTableDay() { return this.formTableDaySetting; }
+  async saveFormTableDay(day: string) { this.formTableDaySetting = day; }
   async grammarHintsDismissed() { return { ...this.grammarHintsDismissedSetting }; }
   async saveGrammarHintsDismissed(dismissed: Record<string, string>) { this.grammarHintsDismissedSetting = { ...dismissed }; }
   // Kept as JSON text, as the SQLite repo keeps it, so a read never hands back the saved object itself.

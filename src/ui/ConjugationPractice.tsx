@@ -4,12 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import type { Verdict } from '../core/forms';
+import { studyDayKey } from '../core/day';
 import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import { checkCell, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableShape, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
+import { tenseTitle } from '../tools/tenseCards';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
@@ -21,7 +23,7 @@ import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { useHeaderInset } from './useHeaderInset';
 
 /**
- * A tense's conjugation practice (conjugationTables.ts): two verbs' tables filled in, then their forms in mixed order.
+ * A tense's conjugation practice (conjugationTables.ts): a verb's table filled in, then its forms in mixed order.
  * Finishing lets the cards that ask the tense go on. Wrong answers are shown and don't hold anything up.
  */
 export function ConjugationPractice({ repo, language, tense, deck, onDone }: { repo: Repo; language: Language; tense: string; deck: string; onDone: () => void }) {
@@ -45,8 +47,15 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
     return () => { live = false; };
   }, [repo, deck, language, tense, loads]);
 
+  // A table practiced for the first time is today's one new table (tableHolds.ts); practicing one again isn't.
+  const save = async () => {
+    const key = tableKey(language, tense);
+    const [done, collection] = await Promise.all([repo.formTablesDone(), repo.collectionSettings()]);
+    if (!done.includes(key)) await repo.saveFormTableDay(studyDayKey(new Date(), collection.dayStartsAtHour));
+    await repo.saveFormTableDone(key);
+  };
   const finish = () => {
-    repo.saveFormTableDone(tableKey(language, tense))
+    save()
       .then(() => { setStep((n) => n + 1); })
       .catch((e) => setError(failureText(e, { what: "Couldn't save that you practiced this.", next: 'Try again.' })));
   };
@@ -56,14 +65,14 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const shape = tableShape(language, tense);
   if (table === undefined && shape && !error) {
     const verb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {} };
-    return <FillTable key="loading" loading title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
+    return <FillTable key="loading" loading title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} tense={tense} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
   }
   if (!table) {
     return (
       <Screen title={title} largeTitle={false}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           {table === null
-            ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs in this deck with their forms filled in." />
+            ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs you've studied in this deck, with their forms filled in." />
             : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
         </ScrollView>
       </Screen>
@@ -74,9 +83,9 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const progress = step < verbs ? (step + 1) / (verbs * 3) : step === verbs ? 2 / 3 : 1;
   const bar = <ProgressBar value={progress} />;
   if (step < verbs) {
-    return <FillTable key={step} title={title} bar={bar} language={language} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
+    return <FillTable key={step} title={title} bar={bar} language={language} tense={tense} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
   }
-  if (step === verbs) return <Mixed title={title} bar={bar} language={language} prompts={prompts} error={error} onFinish={finish} />;
+  if (step === verbs) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onFinish={finish} />;
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
@@ -95,7 +104,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
 interface Cell { text: string; verdict?: Verdict }
 
 /** One verb's table, filled in in any order. Return checks a field and goes to the next empty one. */
-function FillTable({ loading = false, title, bar, language, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
+function FillTable({ loading = false, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
   const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
   const [cells, setCells] = useState<Record<string, Cell>>({});
@@ -128,6 +137,7 @@ function FillTable({ loading = false, title, bar, language, table, verb, last, o
             <Form loading={loading} gap={space.s}>
               <Unread>
                 <PageTitle>{verb.entry}</PageTitle>
+                <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
                 {verb.meaning ? <Help>{verb.meaning}</Help> : null}
               </Unread>
             </Form>
@@ -177,8 +187,8 @@ function FillTable({ loading = false, title, bar, language, table, verb, last, o
   );
 }
 
-/** The forms of both verbs, one at a time in no order. */
-function Mixed({ title, bar, language, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
+/** The filled verbs' forms, one at a time in no order. */
+function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
   const header = useHeaderInset();
@@ -256,6 +266,7 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
+              <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
               <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.entry}</Text>
               {prompt.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.meaning}</Text> : null}

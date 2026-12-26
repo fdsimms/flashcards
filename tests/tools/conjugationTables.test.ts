@@ -31,15 +31,15 @@ describe('conjugation tables', () => {
     expect(tableShape('ja', 'polite')).toBeUndefined();
   });
 
-  it('shows one studied regular verb of the commonest pattern and fills two others', () => {
+  it('shows one studied regular verb of the commonest pattern and fills another', () => {
     const notes = [
       note('1', 'iść', past('sz'), '-ść'), note('2', 'grać', past('gra')), note('3', 'czytać', past('czyta')), note('4', 'pytać', past('pyta')),
       note('5', 'mieć', past('mia').replace('past · on: miał', 'past · on: <span class="irregular">miał</span>')),
     ];
     const table = conjugationTable(notes, notes.map((n) => card(n.id, n.id === '2' ? 0 : 2)), 'Polski', 'pl', 'past')!;
-    expect([table.example, ...table.fill].map((v) => v.entry)).toEqual(['czytać', 'pytać', 'grać']);
+    expect([table.example, ...table.fill].map((v) => v.entry)).toEqual(['czytać', 'pytać']);
     const prompts = mixedPrompts(table, () => 0.5);
-    expect(prompts).toHaveLength(10);
+    expect(prompts).toHaveLength(6);
     expect(prompts.every((p) => p.entry !== 'czytać' && p.others.length > 0 && !p.others.includes(p.answers[0]))).toBe(true);
   });
 

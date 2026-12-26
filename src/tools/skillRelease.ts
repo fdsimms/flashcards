@@ -59,11 +59,11 @@ function* skillCardStatesSteps(a: SkillCardsInput): Generator<void, SkillCardOf[
   return out;
 }
 
-/** The points each unstarted grammar card still waits for, by card id (`neededPoints`): what Skill cards says a locked one waits for, as the next session decides it. */
+/** The points each grammar card not yet settled still waits for, by card id (`neededPoints`): what Skill cards says a locked one waits for, as the next session decides it. */
 export function neededByCard(states: readonly { state: SkillCardState }[]): Map<string, string[]> {
   const all = states.map((s) => s.state);
   return new Map(all.flatMap((state): [string, string[]][] => {
-    const needs = state.fresh ? neededPoints(state, all) : [];
+    const needs = state.settled ? [] : neededPoints(state, all);
     return needs.length ? [[state.id, needs]] : [];
   }));
 }

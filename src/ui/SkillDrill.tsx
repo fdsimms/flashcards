@@ -95,7 +95,7 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   talks?: TalksOnCard;
   practice?: readonly PracticeRecord[];
   /** The conjugation table of the tense this card asks verbs in (useConjugationGate.ts). While `waiting`, the card shows it and asks nothing until the table has been practiced. */
-  table?: { tense: string; table: Table; waiting: boolean; open: () => void };
+  table?: { tense: string; table: Table; waiting: boolean; open: () => void; putOff: () => void };
   onPractice?: (record: PracticeRecord) => void;
   /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
   onMark?: (record: PracticeRecord, correct: boolean) => void;
@@ -1027,7 +1027,12 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
   if (!drill || !question) return null;
   if (skill.lesson) {
     const table = drill.table;
-    if (table?.waiting) return <Button label="Practice the forms" onPress={() => { haptic.select(); table.open(); }} />;
+    if (table?.waiting) return (
+      <View style={{ gap: space.m }}>
+        <Button label="Practice the forms" onPress={() => { haptic.select(); table.open(); }} />
+        <Button variant="secondary" label="Not now" onPress={() => { haptic.select(); table.putOff(); }} />
+      </View>
+    );
     if (drill.step.group !== 'grammar' && drill.step.group !== 'frames') return <Button label="Continue" onPress={() => { haptic.select(); skill.startPractice(); }} />;
     // A frame's lesson ends with Got it before the card, or Back to the card when it was opened from the menu.
     if (drill.step.group === 'frames') return <Button label={skill.lesson === 'again' ? 'Back to the card' : 'Got it'} onPress={() => { haptic.select(); if (skill.lesson === 'again') skill.closeLesson(); else skill.startPractice(); }} />;
