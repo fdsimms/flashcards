@@ -55,7 +55,7 @@ import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
 import { wordFormTable } from '../tools/wordForms';
-import { checkTense, leadInAnswer, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import { checkTense, compareTense, leadInAnswer, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
@@ -79,6 +79,7 @@ const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group ===
 import { answerReading, otherAnswers, type PracticeRecord, type Verdict } from '../core/forms';
 import { FIXED_NOTE, settle, type Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
+import { AnswerCompare } from './AnswerCompare';
 import { AnswerReading } from './AnswerReading';
 
 /**
@@ -1060,7 +1061,9 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
   const ink = band ? c.formInks[band.hue] : undefined;
   const typed = skill.typed;
   const reading = answerReading(q.answers);
-  const others = otherAnswers(q.answers);
+  // A typed miss, or one marked correct, is drawn against the answer (`AnswerCompare`).
+  const compared = typed && typed.verdict !== 'right' && !typed.fixed ? compareTense(typed.given, q, speech) : undefined;
+  const others = compared ? compared.also : otherAnswers(q.answers);
   const { forms } = skill;
   // A miss's buttons: Show forms, where there's a table, beside Mark correct.
   const missButtons = (
@@ -1098,9 +1101,8 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
             </>
           ) : typed.counted ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Marked correct: ${q.answers[0]}`}</Text>
-              <AnswerReading reading={reading} />
-              <Help>{`You typed ${typed.given}`}</Help>
+              <Text style={{ ...type.headline, color: c.goodInk }}>Marked correct</Text>
+              {compared ? <AnswerCompare compared={compared} speech={speech} /> : null}
               <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
           ) : typed.fixed ? (
@@ -1112,10 +1114,9 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
             </>
           ) : (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{`${typed.verdict === 'almost' ? 'Almost' : 'Not quite'}: ${q.answers[0]}`}</Text>
-              <AnswerReading reading={reading} />
+              <Text style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{typed.verdict === 'almost' ? 'Almost' : 'Not quite'}</Text>
+              {compared ? <AnswerCompare compared={compared} speech={speech} /> : null}
               {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
-              {typed.verdict === 'wrong' && (q.takes || !skill.typedForm) ? <Help>{`You typed ${typed.given}`}</Help> : null}
               {typed.verdict === 'wrong' && q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : typed.verdict === 'wrong' && skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
               {typed.verdict === 'wrong' && q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
               {missButtons}
@@ -1133,11 +1134,11 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
 function MissedForm({ language, question, given }: { language: Language; question: DrillQuestion; given: string }) {
   const c = useTheme();
   if (question.kind !== 'tense') return null;
+  const speech = LANGUAGES[language].speech;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
-      <Text selectable style={{ ...type.body, color: c.text }}>{`${questionText(question, language)}: `}<Text style={{ fontWeight: '700' }}>{question.answers[0]}</Text></Text>
-      <AnswerReading reading={answerReading(question.answers)} />
-      <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`You typed ${given}`}</Text>
+      <Text selectable style={{ ...type.body, color: c.text }}>{questionText(question, language)}</Text>
+      <AnswerCompare compared={compareTense(given, question, speech)} speech={speech} />
     </View>
   );
 }

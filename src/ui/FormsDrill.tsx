@@ -13,11 +13,12 @@ import { formLead, formNote, taughtName } from '../tools/formAsk';
 import { formBand } from '../tools/formBand';
 import { pageOpens } from '../tools/grammarBook/book';
 import { formLabel, formPills } from '../tools/personLabels';
-import { checkTense, tenseGiven, tenseNudge, type Asked } from '../tools/tenseCards';
+import { checkTense, compareTense, tenseGiven, tenseNudge, type Asked } from '../tools/tenseCards';
 import { ghostWords, nothing } from '../core/ghost';
 import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
 import { EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
+import { AnswerCompare } from './AnswerCompare';
 import { AnswerReading } from './AnswerReading';
 import { FormBand } from './FormBand';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
@@ -445,7 +446,10 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   // Which of the word's forms a wrong answer was, so the contrast being drilled is named.
   const given = answered.verdict === 'wrong' ? formLabel(languageOf(answered.prompt), tenseGiven(answered.given, askedOf(answered.prompt))) : undefined;
   const reading = <AnswerReading reading={answerReading(answered.prompt.answers)} center />;
-  const others = otherAnswers(answered.prompt.answers);
+  // A typed miss, or one marked correct, is drawn against the answer (`AnswerCompare`); a picked one is named.
+  const speech = answered.prompt.say?.lang;
+  const compared = !picked && answered.verdict !== 'right' && !answered.fixed ? compareTense(answered.given, askedOf(answered.prompt), speech) : undefined;
+  const others = compared ? compared.also : otherAnswers(answered.prompt.answers);
   const grammar = <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />;
   if (answered.verdict === 'right') {
     return (
@@ -459,8 +463,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   if (answered.counted) {
     return (
       <View style={{ gap: space.s }}>
-        <View style={{ alignItems: 'center' }}><Status tone="good">{`Marked correct: ${answer}`}</Status></View>
-        {reading}
+        <View style={{ alignItems: 'center' }}><Status tone="good">{compared ? 'Marked correct' : `Marked correct: ${answer}`}</Status></View>
+        {compared ? <AnswerCompare compared={compared} speech={speech} /> : reading}
         <MarkCorrect marked onMark={onMark} />
         {grammar}
       </View>
@@ -480,8 +484,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   if (answered.verdict === 'almost') {
     return (
       <View style={{ gap: space.s }}>
-        <View style={{ alignItems: 'center' }}><Status tone="warn">{`Almost: ${answer}`}</Status></View>
-        {reading}
+        <View style={{ alignItems: 'center' }}><Status tone="warn">{compared ? 'Almost' : `Almost: ${answer}`}</Status></View>
+        {compared ? <AnswerCompare compared={compared} speech={speech} /> : reading}
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
         <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
@@ -490,9 +494,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   }
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ alignItems: 'center' }}><Status tone="bad">{`Not quite. It's ${answer}.`}</Status></View>
-      {reading}
-      {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
+      <View style={{ alignItems: 'center' }}><Status tone="bad">{compared ? 'Not quite' : `Not quite. It's ${answer}.`}</Status></View>
+      {compared ? <AnswerCompare compared={compared} speech={speech} /> : reading}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
       {picked ? null : <MarkCorrect marked={false} onMark={onMark} />}
