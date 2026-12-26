@@ -200,7 +200,6 @@ function DigitsField({ question, label, typed, onType, onSubmit, checked }: {
         locked={!!checked}
         onSubmitEditing={onSubmit}
         keyboardType="number-pad"
-        returnKeyType="done"
       error={!!checked && !checked.right}
     />
   );
