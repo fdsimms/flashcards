@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
+import { Modal, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { repositionProblem } from '../core/browseActions';
 import { Button, Group, Help, InLine, SheetHeader, SwitchRow, Text } from './kit';

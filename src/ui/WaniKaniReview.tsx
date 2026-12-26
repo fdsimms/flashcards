@@ -35,7 +35,7 @@ import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { cardMargins, useAnswerFlash } from './SwipeCard';
 import type { WaniKaniState } from './useWaniKani';
 import { WaniKaniUpcoming } from './WaniKaniUpcoming';
-import { buttonShape, hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
+import { buttonShape, hairline, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 
 /** The room a note over the question band takes (up to two lines), kept clear under what's on the card. */

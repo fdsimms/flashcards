@@ -4,7 +4,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 
 const STEPS = [
-  { name: 'tsc --noEmit', command: 'tsc --noEmit' },
+  { name: 'typecheck', command: 'node scripts/typecheck.mjs' },
   { name: 'vitest run', command: 'vitest run' },
   { name: 'vitest run in UTC+14', command: 'vitest run', env: { TZ: 'Pacific/Kiritimati' } },
 ];

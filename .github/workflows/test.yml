@@ -36,7 +36,7 @@ jobs:
       # which needs SQLite's headers; tests/support/unicase.ts fails the run in CI without them.
       - name: SQLite headers for the unicase extension
         run: test -f /usr/include/sqlite3ext.h || (sudo apt-get update && sudo apt-get install -y libsqlite3-dev)
-      - run: npx tsc --noEmit
+      - run: npm run typecheck
       # In UTC+14 rather than the runner's UTC, because UTC is the one zone where a UTC/local
       # mix-up (a day key cut out of toISOString(), a `...Z` fixture read back as a local date)
       # cannot fail. Local runs already cover UTC; `npm run test:tz` covers two more zones.
