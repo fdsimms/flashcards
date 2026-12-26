@@ -62,11 +62,11 @@ def test_settings_are_read_as_the_app_reads_them():
     assert skills._settings_of("junk") == skills.Settings() == skills._settings_of(None)
 
 
-def test_every_frames_theme_can_be_switched_off_in_a_language_the_app_has_few_frames_for():
-    # Greek has frames of the app's own in one theme, but the learner can write some in any, and Franki shows each theme's switch.
-    assert "el" in skills.FRAME_LANGUAGES
-    assert len([g for g in skills._groups("el", NO_FRAMES) if g["id"].startswith("frames-")]) == 1
-    assert set(skills.FRAME_GROUPS) <= skills.skill_ids("el", NO_FRAMES)
+def test_every_frames_theme_can_be_switched_off_in_a_language_the_app_has_no_frames_for_in_one():
+    # A language can have none of the app's own in a theme, but the learner can write some in any, and Franki shows each theme's switch.
+    own = {lang: {g["id"] for g in skills._groups(lang, NO_FRAMES)} for lang in skills.FRAME_LANGUAGES}
+    assert any(set(skills.FRAME_GROUPS) - ids for ids in own.values())
+    assert all(set(skills.FRAME_GROUPS) <= skills.skill_ids(lang, NO_FRAMES) for lang in own)
     assert skills._settings_of({"off": ["frames-go"]}).off == ("frames-go",)
 
 

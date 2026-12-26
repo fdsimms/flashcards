@@ -4291,8 +4291,138 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Greek · Grammar: Είμαι, είσαι (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είμαι ___</b> (Íme ___)</div><div><b>Είσαι από τον ___;</b> (Íse apó ton ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.eimai",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Κι εγώ ___</b> (Ki egó ___)</div><div><b>Τώρα ___</b> (Tóra ___)</div><div><b>___ πολύ;</b> (___ polí?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.present",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Formal and informal you (μιλάς, μιλάτε)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Συγγνώμη, ___;</b> (Singnómi, ___?)</div><div><b>Γεια σου, ___;</b> (Yia sou, ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.esis",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Ο, η, το, ένας, μια, ένα (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Αυτό είναι ένας ___;</b> (Aftó íne énas ___?)</div><div><b>Αυτός είναι ο ___</b> (Aftós íne o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.articles",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Μου, σου, μας (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Αυτός είναι ο ___ μου</b> (Aftós íne o ___ mou)</div><div><b>Αυτός είναι ο ___ σου;</b> (Aftós íne o ___ sou?)</div><div><b>Αυτός είναι ο ___ μας</b> (Aftós íne o ___ mas)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.possessive",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Έχω, έχεις (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Έχεις ___;</b> (Éhis ___?)</div><div><b>Έχω έναν ___</b> (Ého énan ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.echo",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Accusative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Έναν ___, παρακαλώ</b> (Énan ___, parakaló)</div><div><b>Θέλεις τον ___;</b> (Thélis ton ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.accusative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Μου αρέσει, μου αρέσουν (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Μου αρέσει ο ___</b> (Mou arési o ___)</div><div><b>Μου αρέσει να ___</b> (Mou arési na ___)</div><div><b>Μου αρέσουν πολύ οι ___</b> (Mou arésoun polí i ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.mou_aresei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Δεν (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Δεν ___ τώρα</b> (Den ___ tóra)</div><div><b>Δεν είναι ο ___</b> (Den íne o ___)</div><div><b>Δεν μου αρέσει ο ___</b> (Den mou arési o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.den",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Plural nouns (καφέδες, πατάτες, μήλα)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Δύο ___, παρακαλώ</b> (Dío ___, parakaló)</div><div><b>Πέντε ___, παρακαλώ</b> (Pénde ___, parakaló)</div><div><b>Είναι ___</b> (Íne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.plural",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Υπάρχει (there is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Δεν υπάρχει ___</b> (Den ipárhi ___)</div><div><b>Υπάρχει ένας ___ εδώ</b> (Ipárhi énas ___ edó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.yparchei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Στον, στην, στο (in the, on the, at the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι στον ___</b> (Íne ston ___)</div><div><b>Ο ___ είναι στο τραπέζι</b> (O ___ íne sto trapézi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.se",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Καινούργιος, καινούργια, καινούργιο (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ο ___ είναι καινούργιος</b> (O ___ íne kenoúryios)</div><div><b>Έχω έναν καινούργιο ___</b> (Ého énan kenoúryio ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.adjectives",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Greek · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.past",
@@ -4301,17 +4431,7 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div><b>Θα ___ όλη μέρα</b> (Tha ___ óli méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::grammar-el.tha",
-         "skill::lang::el"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Greek · Grammar: να (to, so that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "front": "<div><b>Greek · Grammar: να (to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Θέλω να ___ κάθε μέρα</b> (Thélo na ___ káthe méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
@@ -4321,21 +4441,191 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Greek · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div><b>___</b> (___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Greek · Grammar: Μπορώ να (I can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Μπορώ ___</b> (Boró ___)</div><div><b>Μπορώ ___ εδώ;</b> (Boró ___ edó?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-el.imperfect",
+         "skill::drill::grammar-el.boro_na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Πρέπει να (I have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Πρέπει ___</b> (Prépi ___)</div><div><b>Πρέπει ___</b> (Prépi ___)</div><div><b>Πρέπει ___;</b> (Prépi ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.prepei_na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Νομίζω ότι (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Νομίζω ότι πρέπει ___</b> (Nomízo óti prépi ___)</div><div><b>Νομίζω ότι είναι ο ___</b> (Nomízo óti íne o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.oti",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Genitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι το βιβλίο του ___ μου</b> (Íne to vivlío tou ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.genitive",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Calling someone (φίλε, γιατρέ)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ευχαριστώ, ___!</b> (Efharistó, ___!)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.vocative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Αυτός, εκείνος (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Παίρνω αυτόν τον ___</b> (Pérno aftón ton ___)</div><div><b>Πόσο κάνει εκείνος ο ___;</b> (Póso káni ekínos o ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.demonstratives",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Τον, την, το (him, her, it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ο ___; Τον παίρνω</b> (O ___? Ton pérno)</div><div><b>Ο ___; Δεν τον έχω</b> (O ___? Den ton ého)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.object_pronouns",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Κάνει (it's cold, it's hot)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Σήμερα ___</b> (Símera ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.kanei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Κρυώνω, πεινάω (I'm cold, I'm hungry)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Δεν ___</b> (Den ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.kryono",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Verbs in -μαι (σηκώνομαι)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ νωρίς</b> (___ norís)</div><div><b>___ νωρίς;</b> (___ norís?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.reflexive",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Commands (περίμενε, μη φύγεις)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Μην ___</b> (Min ___)</div><div><b>___, παρακαλώ</b> (___, parakaló)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.imperative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: θα (will)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Θα ___ όλη μέρα</b> (Tha ___ óli méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.tha",
          "skill::lang::el"
         ],
         "suspended": true
        },
        {
         "front": "<div><b>Greek · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___ ποτέ;</b> (___ poté?)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.perfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Το πιο (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι το πιο ___</b> (Íne to pio ___)</div><div><b>Πιο πολύ μου αρέσει ο ___</b> (Pio polí mou arési o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.superlative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Με πονάει, με πονάνε (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Με πονάνε οι ___</b> (Me ponáne i ___)</div><div><b>Με πονάει ο ___</b> (Me ponái o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.ponaei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Που (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ο ___ που μου αρέσει</b> (O ___ pou mou arési)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.pou",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Γιατί, επειδή (why, because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θα μείνω επειδή πρέπει ___</b> (Tha míno epidí prépi ___)</div><div><b>Γιατί είναι ___;</b> (Yiatí íne ___?)</div><div><b>Δεν μπορώ να πάω γιατί πρέπει ___</b> (Den boró na páo yiatí prépi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.giati",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Πιο από (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι πιο ___ από μένα</b> (Íne pio ___ apó ména)</div><div><b>Μου αρέσει πιο πολύ ο ___ από τον καφέ</b> (Mou arési pio polí o ___ apó ton kafé)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.comparative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Παλιά ___</b> (Paliá ___)</div><div><b>Παλιά ___</b> (Paliá ___)</div><div><b>Κάποιος τηλεφώνησε ενώ ___</b> (Kápios tilefónise enó ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.imperfect",
          "skill::lang::el"
         ],
         "suspended": true
@@ -4349,6 +4639,197 @@
          "skill::lang::el"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Θέλω να έρθεις (I want you to come)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Ελπίζω ___</b> (Elpízo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.allos_na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Would (θα ήθελα, θα έπαιρνα)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θα ___</b> (Tha ___)</div><div><b>Θα ήθελα ___</b> (Tha íthela ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.tha_imperfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Αν (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Αν ___, θα σου πω</b> (An ___, tha sou po)</div><div><b>Αν ___, θα καταλάβεις</b> (An ___, tha katalávis)</div><div><b>Αν έχεις χρόνο, μπορούμε ___</b> (An éhis hróno, boroúme ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.an",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Μου φέρνετε τον ___, παρακαλώ;</b> (Mou férnete ton ___, parakaló?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-can-i-have",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Πόσο κάνει ο ___;</b> (Póso káni o ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-how-much",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Χρειάζομαι τον ___</b> (Hriázome ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-need",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: No ___, please.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Χωρίς ___, παρακαλώ</b> (Horís ___, parakaló)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-without",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Έχω αλλεργία στους ___</b> (Ého alleryía stous ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-allergic",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Θέλω να πάω στον ___</b> (Thélo na páo ston ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-go-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Πού είναι ο ___;</b> (Poú íne o ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-where-is",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Πώς πάω στον ___;</b> (Pós páo ston ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-get-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Πόση ώρα είναι μέχρι τον ___;</b> (Pósi óra íne méhri ton ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-how-long",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Έχεις πάει ποτέ στον ___;</b> (Éhis pái poté ston ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-been-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Αυτό το λεωφορείο πάει στον ___;</b> (Aftó to leoforío pái ston ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-bus-goes-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Μην ξεχάσεις τον ___</b> (Min xehásis ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-dont-forget",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Μπορείτε ___;</b> (Boríte ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-could-you",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Τι σημαίνει «___»;</b> (Ti siméni «___»?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-what-means",
+         "skill::lang::el"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -4359,10 +4840,304 @@
       "notes": [
        {
         "front": "<div><b>Greek · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>Ο ___ είναι ο αγαπημένος μου</b> (O ___ íne o agapiménos mu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ο ___ είναι ο αγαπημένος μου</b> (O ___ íne o agapiménos mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-el-favorite",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ανησυχώ για τον ___ μου</b> (Anisihó yia ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-worried",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Μου λείπει ο ___ μου</b> (Mou lípi o ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-miss",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Δουλεύω σε έναν ___</b> (Doulévo se énan ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-work-at",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: He's proud of his ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Είναι περήφανος για τον ___ του</b> (Íne perífanos yia ton ___ tou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-proud-of",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Εμπιστεύομαι τον ___ μου</b> (Embistévome ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-trust",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Φοβάμαι τους ___</b> (Fováme tous ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-afraid-of",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Μισώ τους ___</b> (Misó tous ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-hate",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm craving ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Έχω όρεξη για ___</b> (Ého órexi yia ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-craving",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Με λένε ___</b> (Me léne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-my-name-is",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Είμαι από τον ___</b> (Íme apó ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-im-from",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Σου εύχομαι ___</b> (Sou éfhome ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-wish-you",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Είναι πολύ ___</b> (Íne polí ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-very",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Μένω με τον ___ μου</b> (Méno me ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-live-with",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Τον περασμένο ___</b> (Ton perasméno ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-last",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Τα λέμε τον ___</b> (Ta léme ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-see-you",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I ___ every day.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>___ κάθε μέρα</b> (___ káthe méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-every-day",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-grammar",
+      "title": "Sentence frames: Grammar words",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Μόλις ___</b> (Mólis ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-just",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Σκοπεύω ___</b> (Skopévo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-planning",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Θα έπρεπε ___</b> (Tha éprepe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-should",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Shall we ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>___;</b> (___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-shall-we",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Πάω με τον ___ μου</b> (Páo me ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-go-with",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Από τον ___</b> (Apó ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-since",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Δεν είναι πολύ ___</b> (Den íne polí ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-not-very",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Είναι τόσο ___!</b> (Íne tóso ___!)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-so",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Είναι υπερβολικά ___</b> (Íne ipervoliká ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-too",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ξέρω να ___</b> (Xéro na ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-know-how",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Δεν χρειάζεται ___</b> (Den hriázete ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-dont-have-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ξέχασα ___</b> (Xéhasa ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-forgot-to",
          "skill::lang::el"
         ],
         "suspended": true
@@ -11908,8 +12683,138 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Greek · Grammar: Είμαι, είσαι (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είμαι ___</b> (Íme ___)</div><div><b>Είσαι από τον ___;</b> (Íse apó ton ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.eimai",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Κι εγώ ___</b> (Ki egó ___)</div><div><b>Τώρα ___</b> (Tóra ___)</div><div><b>___ πολύ;</b> (___ polí?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.present",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Formal and informal you (μιλάς, μιλάτε)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Συγγνώμη, ___;</b> (Singnómi, ___?)</div><div><b>Γεια σου, ___;</b> (Yia sou, ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.esis",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Ο, η, το, ένας, μια, ένα (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Αυτό είναι ένας ___;</b> (Aftó íne énas ___?)</div><div><b>Αυτός είναι ο ___</b> (Aftós íne o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.articles",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Μου, σου, μας (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Αυτός είναι ο ___ μου</b> (Aftós íne o ___ mou)</div><div><b>Αυτός είναι ο ___ σου;</b> (Aftós íne o ___ sou?)</div><div><b>Αυτός είναι ο ___ μας</b> (Aftós íne o ___ mas)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.possessive",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Έχω, έχεις (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Έχεις ___;</b> (Éhis ___?)</div><div><b>Έχω έναν ___</b> (Ého énan ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.echo",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Accusative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Έναν ___, παρακαλώ</b> (Énan ___, parakaló)</div><div><b>Θέλεις τον ___;</b> (Thélis ton ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.accusative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Μου αρέσει, μου αρέσουν (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Μου αρέσει ο ___</b> (Mou arési o ___)</div><div><b>Μου αρέσει να ___</b> (Mou arési na ___)</div><div><b>Μου αρέσουν πολύ οι ___</b> (Mou arésoun polí i ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.mou_aresei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Δεν (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Δεν ___ τώρα</b> (Den ___ tóra)</div><div><b>Δεν είναι ο ___</b> (Den íne o ___)</div><div><b>Δεν μου αρέσει ο ___</b> (Den mou arési o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.den",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Plural nouns (καφέδες, πατάτες, μήλα)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Δύο ___, παρακαλώ</b> (Dío ___, parakaló)</div><div><b>Πέντε ___, παρακαλώ</b> (Pénde ___, parakaló)</div><div><b>Είναι ___</b> (Íne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.plural",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Υπάρχει (there is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Δεν υπάρχει ___</b> (Den ipárhi ___)</div><div><b>Υπάρχει ένας ___ εδώ</b> (Ipárhi énas ___ edó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.yparchei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Στον, στην, στο (in the, on the, at the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι στον ___</b> (Íne ston ___)</div><div><b>Ο ___ είναι στο τραπέζι</b> (O ___ íne sto trapézi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.se",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Καινούργιος, καινούργια, καινούργιο (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ο ___ είναι καινούργιος</b> (O ___ íne kenoúryios)</div><div><b>Έχω έναν καινούργιο ___</b> (Ého énan kenoúryio ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.adjectives",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Greek · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.past",
@@ -11918,17 +12823,7 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div><b>Θα ___ όλη μέρα</b> (Tha ___ óli méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::grammar-el.tha",
-         "skill::lang::el"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Greek · Grammar: να (to, so that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "front": "<div><b>Greek · Grammar: να (to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Θέλω να ___ κάθε μέρα</b> (Thélo na ___ káthe méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
@@ -11938,21 +12833,191 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Greek · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div><b>___</b> (___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Greek · Grammar: Μπορώ να (I can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Μπορώ ___</b> (Boró ___)</div><div><b>Μπορώ ___ εδώ;</b> (Boró ___ edó?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-el.imperfect",
+         "skill::drill::grammar-el.boro_na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Πρέπει να (I have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Πρέπει ___</b> (Prépi ___)</div><div><b>Πρέπει ___</b> (Prépi ___)</div><div><b>Πρέπει ___;</b> (Prépi ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.prepei_na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Νομίζω ότι (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Νομίζω ότι πρέπει ___</b> (Nomízo óti prépi ___)</div><div><b>Νομίζω ότι είναι ο ___</b> (Nomízo óti íne o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.oti",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Genitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι το βιβλίο του ___ μου</b> (Íne to vivlío tou ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.genitive",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Calling someone (φίλε, γιατρέ)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ευχαριστώ, ___!</b> (Efharistó, ___!)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.vocative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Αυτός, εκείνος (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Παίρνω αυτόν τον ___</b> (Pérno aftón ton ___)</div><div><b>Πόσο κάνει εκείνος ο ___;</b> (Póso káni ekínos o ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.demonstratives",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Τον, την, το (him, her, it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ο ___; Τον παίρνω</b> (O ___? Ton pérno)</div><div><b>Ο ___; Δεν τον έχω</b> (O ___? Den ton ého)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.object_pronouns",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Κάνει (it's cold, it's hot)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Σήμερα ___</b> (Símera ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.kanei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Κρυώνω, πεινάω (I'm cold, I'm hungry)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Δεν ___</b> (Den ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.kryono",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Verbs in -μαι (σηκώνομαι)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ νωρίς</b> (___ norís)</div><div><b>___ νωρίς;</b> (___ norís?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.reflexive",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Commands (περίμενε, μη φύγεις)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Μην ___</b> (Min ___)</div><div><b>___, παρακαλώ</b> (___, parakaló)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.imperative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: θα (will)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Θα ___ όλη μέρα</b> (Tha ___ óli méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.tha",
          "skill::lang::el"
         ],
         "suspended": true
        },
        {
         "front": "<div><b>Greek · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___ ποτέ;</b> (___ poté?)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.perfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Το πιο (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι το πιο ___</b> (Íne to pio ___)</div><div><b>Πιο πολύ μου αρέσει ο ___</b> (Pio polí mou arési o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.superlative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Με πονάει, με πονάνε (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Με πονάνε οι ___</b> (Me ponáne i ___)</div><div><b>Με πονάει ο ___</b> (Me ponái o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.ponaei",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Που (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ο ___ που μου αρέσει</b> (O ___ pou mou arési)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.pou",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Γιατί, επειδή (why, because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θα μείνω επειδή πρέπει ___</b> (Tha míno epidí prépi ___)</div><div><b>Γιατί είναι ___;</b> (Yiatí íne ___?)</div><div><b>Δεν μπορώ να πάω γιατί πρέπει ___</b> (Den boró na páo yiatí prépi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.giati",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Πιο από (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Είναι πιο ___ από μένα</b> (Íne pio ___ apó ména)</div><div><b>Μου αρέσει πιο πολύ ο ___ από τον καφέ</b> (Mou arési pio polí o ___ apó ton kafé)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.comparative",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Παλιά ___</b> (Paliá ___)</div><div><b>Παλιά ___</b> (Paliá ___)</div><div><b>Κάποιος τηλεφώνησε ενώ ___</b> (Kápios tilefónise enó ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.imperfect",
          "skill::lang::el"
         ],
         "suspended": true
@@ -11966,6 +13031,197 @@
          "skill::lang::el"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Θέλω να έρθεις (I want you to come)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Ελπίζω ___</b> (Elpízo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.allos_na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Would (θα ήθελα, θα έπαιρνα)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θα ___</b> (Tha ___)</div><div><b>Θα ήθελα ___</b> (Tha íthela ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.tha_imperfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Αν (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Αν ___, θα σου πω</b> (An ___, tha sou po)</div><div><b>Αν ___, θα καταλάβεις</b> (An ___, tha katalávis)</div><div><b>Αν έχεις χρόνο, μπορούμε ___</b> (An éhis hróno, boroúme ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.an",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Μου φέρνετε τον ___, παρακαλώ;</b> (Mou férnete ton ___, parakaló?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-can-i-have",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Πόσο κάνει ο ___;</b> (Póso káni o ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-how-much",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Χρειάζομαι τον ___</b> (Hriázome ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-need",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: No ___, please.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Χωρίς ___, παρακαλώ</b> (Horís ___, parakaló)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-without",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Έχω αλλεργία στους ___</b> (Ého alleryía stous ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-allergic",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Θέλω να πάω στον ___</b> (Thélo na páo ston ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-go-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Πού είναι ο ___;</b> (Poú íne o ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-where-is",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Πώς πάω στον ___;</b> (Pós páo ston ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-get-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Πόση ώρα είναι μέχρι τον ___;</b> (Pósi óra íne méhri ton ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-how-long",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Έχεις πάει ποτέ στον ___;</b> (Éhis pái poté ston ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-been-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Αυτό το λεωφορείο πάει στον ___;</b> (Aftó to leoforío pái ston ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-bus-goes-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Μην ξεχάσεις τον ___</b> (Min xehásis ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-dont-forget",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Μπορείτε ___;</b> (Boríte ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-could-you",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Τι σημαίνει «___»;</b> (Ti siméni «___»?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-what-means",
+         "skill::lang::el"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -11976,10 +13232,304 @@
       "notes": [
        {
         "front": "<div><b>Greek · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
-        "back": "<div><b>Ο ___ είναι ο αγαπημένος μου</b> (O ___ íne o agapiménos mu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ο ___ είναι ο αγαπημένος μου</b> (O ___ íne o agapiménos mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-el-favorite",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ανησυχώ για τον ___ μου</b> (Anisihó yia ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-worried",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Μου λείπει ο ___ μου</b> (Mou lípi o ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-miss",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Δουλεύω σε έναν ___</b> (Doulévo se énan ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-work-at",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: He's proud of his ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Είναι περήφανος για τον ___ του</b> (Íne perífanos yia ton ___ tou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-proud-of",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Εμπιστεύομαι τον ___ μου</b> (Embistévome ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-trust",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Φοβάμαι τους ___</b> (Fováme tous ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-afraid-of",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Μισώ τους ___</b> (Misó tous ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-hate",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm craving ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Έχω όρεξη για ___</b> (Ého órexi yia ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-craving",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Με λένε ___</b> (Me léne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-my-name-is",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Είμαι από τον ___</b> (Íme apó ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-im-from",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Σου εύχομαι ___</b> (Sou éfhome ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-wish-you",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Είναι πολύ ___</b> (Íne polí ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-very",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Μένω με τον ___ μου</b> (Méno me ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-live-with",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Τον περασμένο ___</b> (Ton perasméno ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-last",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Τα λέμε τον ___</b> (Ta léme ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-see-you",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I ___ every day.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>___ κάθε μέρα</b> (___ káthe méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-every-day",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-grammar",
+      "title": "Sentence frames: Grammar words",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Μόλις ___</b> (Mólis ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-just",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Σκοπεύω ___</b> (Skopévo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-planning",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Θα έπρεπε ___</b> (Tha éprepe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-should",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Shall we ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>___;</b> (___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-shall-we",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Πάω με τον ___ μου</b> (Páo me ton ___ mou)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-go-with",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Από τον ___</b> (Apó ton ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-since",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Δεν είναι πολύ ___</b> (Den íne polí ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-not-very",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Είναι τόσο ___!</b> (Íne tóso ___!)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-so",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Είναι υπερβολικά ___</b> (Íne ipervoliká ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-too",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ξέρω να ___</b> (Xéro na ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-know-how",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Δεν χρειάζεται ___</b> (Den hriázete ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-dont-have-to",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ξέχασα ___</b> (Xéhasa ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-forgot-to",
          "skill::lang::el"
         ],
         "suspended": true

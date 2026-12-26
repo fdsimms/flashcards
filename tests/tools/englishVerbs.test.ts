@@ -86,7 +86,7 @@ describe('the plural', () => {
 
   it.each([
     ['policeman', 'policemen'], ['businesswoman', 'businesswomen'], ['Frenchman', 'Frenchmen'], ['grandchild', 'grandchildren'], ['knife', 'knives'],
-    ['housewife', 'housewives'], ['leaf', 'leaves'], ['bookshelf', 'bookshelves'], ['thief', 'thieves'], ['wolf', 'wolves'], ['hero', 'heroes'], ['shrimp', 'shrimp'],
+    ['housewife', 'housewives'], ['moose', 'moose'], ['leaf', 'leaves'], ['bookshelf', 'bookshelves'], ['thief', 'thieves'], ['wolf', 'wolves'], ['hero', 'heroes'], ['shrimp', 'shrimp'], ['souvlaki', 'souvlaki'],
     ['mother-in-law', 'mothers-in-law'], ['series', 'series'],
   ])('of %s is %s', (one, many) => expect(pluralOf(one)).toBe(many));
 

@@ -16,6 +16,8 @@ import type { Language } from '../reader/api';
  *   Otherwise в and с take an о before consonants that are hard to say after them: во before в or ф with another consonant,
  *   and before двор (во вторник, во Франции, во дворе); со before с, з, ш or ж with another consonant, щ, and вт, вс and
  *   the like (со студентом, со вторника). О is об before а, э, и, о and у (об урагане).
+ * - Greek την, στην and μην lose their ν before β, γ, δ, ζ, θ, λ, μ, ν, ρ, σ, φ and χ (τη Δευτέρα, μη φύγεις), and keep it
+ *   before a vowel, κ, π, τ, ξ, ψ and the pairs μπ, ντ and γκ. Τον, έναν and δεν always keep theirs.
  * - Norwegian i is på before a place that takes it (på kjøkkenet, på en skole, på Island), with or without its article. Learned
  *   place by place too, so they are listed.
  */
@@ -24,6 +26,7 @@ export function beforeWord(language: Language, before: string, word: string): st
   if (language === 'es') return STRESSED_A.test(word) ? spanishBefore(before) : before;
   if (language === 'pl' && /(?:^|\s)z $/i.test(before) && takesZe(word)) return before.replace(/(z) $/i, '$1e ');
   if (language === 'ru') return russianBefore(before, word);
+  if (language === 'el') return LOSES_NU.test(word) ? before.replace(/(^|\s)(τη|στη|μη)ν $/i, '$1$2 ') : before;
   if (language === 'nb') return SAID_WITH_PAA.test(word) && !/vondt i $/.test(before) ? before.replace(/(^|\s)(i|I) ((?:en |ei |et )?)$/, (_, space, i, article) => `${space}${i === 'I' ? 'På' : 'på'} ${article}`) : before;
   if (language === 'pl' && /(?:^|\s)w $/i.test(before) && /^[wf][^aeiouyąęó]/i.test(word)) return before.replace(/(w) $/i, '$1e ');
   return before;
@@ -83,4 +86,37 @@ function russianBefore(before: string, word: string): string {
   if (/(?:^|\s)с $/i.test(before) && HARD_AFTER_S.test(word)) return before.replace(/(с) $/i, '$1о ');
   if (/(?:^|\s)о $/i.test(before) && /^[аэиоу]/i.test(word)) return before.replace(/(о) $/i, '$1б ');
   return before;
+}
+
+/** The start of a Greek word before which την, στην and μην drop their ν. */
+const LOSES_NU = /^(?:[βδζθλρσφχ]|γ(?!κ)|μ(?!π)|ν(?!τ))/i;
+
+/**
+ * The slot's word, spelled for the words around it. Only Greek's changes:
+ *
+ * - A verb's form is written with its particle (να γράψω, θα γράψω), which goes in once: a sentence that says να, θα, μην, αν
+ *   or ας itself, with or without a pronoun after it ("Θέλω να το _"), takes the form without its own.
+ * - A word stressed on its third syllable from the end has a second accent before a possessive (το τηλέφωνό μου).
+ */
+export function wordAsSaid(language: Language, before: string, word: string, after: string): string {
+  if (language !== 'el') return word;
+  const verb = /(?:^|\s)(?:να|θα|μην|αν|ας)(?: (?:το|τον|την))? $/i.test(before) ? word.replace(/^(?:να|θα) /, '') : word;
+  return /^ (?:μου|σου|του|της|μας|σας|τους)(?![\p{L}])/u.test(after) ? withSecondAccent(verb) : verb;
+}
+
+/** A Greek vowel sound: two letters read as one, or one letter. An accent on the first of two letters keeps them apart (ρολόι). */
+const GREEK_VOWEL = /α[ιίυύ]|ε[ιίυύ]|ο[ιίυύ]|υ[ιί]|[αάεέηήιίϊΐοόυύϋΰωώ]/gi;
+const ACCENTED = /[άέήίΐόύΰώ]/i;
+const ACCENT: Readonly<Record<string, string>> = { α: 'ά', ε: 'έ', η: 'ή', ι: 'ί', ο: 'ό', υ: 'ύ', ω: 'ώ' };
+/** Words whose ι isn't a syllable of its own though it's written as one, so they are stressed on the second from the end: a feminine in -ια (αρρώστια), and a few more. */
+const ONE_SYLLABLE_IA = /[βγδζθκλμνξπρστφχψ]ια$|^(?:ήλι(?:ος|ου?|ε)|έγνοια|φτώχεια)$/i;
+
+/** A Greek word as it is before a possessive: with an accent on its last syllable as well, when the first is on the third from the end. */
+export function withSecondAccent(word: string): string {
+  const start = word.lastIndexOf(' ') + 1;
+  const vowels = [...word.slice(start).matchAll(GREEK_VOWEL)];
+  const last = vowels[vowels.length - 1];
+  if (vowels.length < 3 || !ACCENTED.test(vowels[vowels.length - 3][0]) || ONE_SYLLABLE_IA.test(word.slice(start))) return word;
+  const at = start + last.index + last[0].length - 1;
+  return word.slice(0, at) + (ACCENT[word[at]] ?? word[at]) + word.slice(at + 1);
 }

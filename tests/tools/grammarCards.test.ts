@@ -75,7 +75,7 @@ describe('every language with patterns of its own', () => {
 
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
-    // Thai, Spanish, French, German, Norwegian, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
+    // Thai, Spanish, French, German, Greek, Norwegian, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
     expect(points('th')).toEqual(coursePointOrder('th'));
     expect(points('es')).toEqual(coursePointOrder('es'));
     // Three of German's tell its forms apart in a text (modals, the passive, the genitive) and have no card.
@@ -84,7 +84,7 @@ describe('every language with patterns of its own', () => {
     expect(points('pl')).toEqual(coursePointOrder('pl'));
     expect(points('ru')).toEqual(coursePointOrder('ru'));
     expect(points('nb')).toEqual(coursePointOrder('nb'));
-    expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.imperfect', 'el.perfect', 'el.pluperfect']);
+    expect(points('el')).toEqual(coursePointOrder('el'));
   });
 
   it("asks a Polish noun's genitive after nie, and leaves out a word that has none", () => {

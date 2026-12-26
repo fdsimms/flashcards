@@ -17,7 +17,7 @@ import { SAID_AS } from '../support/saidAs';
 const MOST_WORDS = 3;
 
 /** Lessons whose names give an example ("Calling someone (mamo, Aniu)", "il est parti"), which any other word shows as well, or the ending of the word in the gap (ます). */
-const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'de.plural', 'de.separable', 'de.reflexive', 'nb.reflexive', 'nb.double_definite', 'ja.masu', 'ja.te_iru', 'ja.tai'];
+const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'de.plural', 'de.separable', 'de.reflexive', 'nb.reflexive', 'nb.double_definite', 'ja.masu', 'ja.te_iru', 'ja.tai', 'el.reflexive', 'el.vocative'];
 
 /** What every Thai sentence ends with, added to each as it's asked, so no pattern has it. */
 const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
@@ -37,7 +37,7 @@ function said(point: GrammarPointInfo): string {
   const language = point.language as Language;
   return lower(framesOfPoint(language, point.id, true).flatMap((id) => {
     const { pattern, form } = frameSaying(language, id)!;
-    return [form, pattern.text, pattern.counted?.text, ...(pattern.names ?? []).map((n) => n.text), ...Object.values(pattern.genders ?? {}).map((g) => g?.text), ...Object.values(pattern.speakers ?? {}).map((s) => s?.text)];
+    return [form, pattern.text, pattern.withObject?.text, pattern.counted?.text, ...(pattern.names ?? []).map((n) => n.text), ...Object.values(pattern.genders ?? {}).map((g) => g?.text), ...Object.values(pattern.speakers ?? {}).map((s) => s?.text)];
   }).join(' ; '));
 }
 
@@ -55,7 +55,7 @@ function namedWords(point: GrammarPointInfo): string[] {
 const explainedOnly = (point: GrammarPointInfo): string[] =>
   [...new Set([...point.explanation.matchAll(/\*\*([^*]+)\*\* \([^)]+\)/g)].map((m) => lower(m[1])))].filter((w) => !says(said(point), w, point.language));
 
-type CourseLanguage = 'de' | 'es' | 'fr' | 'nb' | 'pl' | 'ru' | 'th';
+type CourseLanguage = 'de' | 'el' | 'es' | 'fr' | 'nb' | 'pl' | 'ru' | 'th';
 
 /**
  * Small words no unit teaches: grammar, learned from the lesson that is for them. Not a place for a word with a meaning of
@@ -63,6 +63,9 @@ type CourseLanguage = 'de' | 'es' | 'fr' | 'nb' | 'pl' | 'ru' | 'th';
  */
 const SMALL_WORDS: Readonly<Record<CourseLanguage, readonly string[]>> = {
   de: ['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 'einem', 'einer', 'im', 'zum', 'zur', 'würde', 'hatte'],
+  el: [
+    'ο', 'η', 'το', 'οι', 'τα', 'τον', 'την', 'του', 'της', 'τους', 'τις', 'ένας', 'μια', 'ένα', 'έναν', 'στον', 'στην', 'στο', 'μου', 'σου', 'μας', 'με', 'να', 'θα', 'δεν', 'μην',
+  ],
   es: ['el', 'la', 'un', 'una', 'los', 'las', 'me', 'te', 'se', 'lo', 'al', 'del', 'aquel', 'he', 'has', 'había'],
   // Before a vowel they are l', n', c' and qu'. "Elle est déjà _e" leaves an e of its own.
   fr: ['le', 'l', 'la', 'les', 'un', 'des', 'du', 'au', 'aux', 'ne', 'n', 'pas', 'y', 'en', 'ce', 'c', 'qu', 'e'],
@@ -89,6 +92,8 @@ const FORMS: Readonly<Record<string, string>> = {
   меня: 'я', мне: 'я', тебя: 'ты', тебе: 'ты', вас: 'вы', нас: 'мы', люблю: 'любить', говорим: 'говорить', думаю: 'думать', иду: 'идти', еду: 'ехать', хожу: 'ходить', езжу: 'ездить', работаю: 'работать',
   интересуюсь: 'интересоваться', помогаю: 'помогать', звоню: 'звонить', скучаю: 'скучать', возьму: 'взять', стоит: 'стоить', буду: 'быть', будет: 'быть', болит: 'болеть', болят: 'болеть',
   остаюсь: 'оставаться', коплю: 'копить', можем: 'мочь',
+  είσαι: 'είμαι', είναι: 'είμαι', έχεις: 'έχω', κι: 'και', αρέσουν: 'μου αρέσει', θέλεις: 'θέλω', κάνει: 'κάνω', αυτό: 'αυτός', αυτόν: 'αυτός', καινούργιο: 'καινούργιος', μπορούμε: 'μπορώ', μείνω: 'μένω',
+  πονάει: 'πονάω', πονάνε: 'πονάω', μένα: 'εγώ', καφέ: 'καφές', τηλεφώνησε: 'τηλεφωνώ', πω: 'λέω', καταλάβεις: 'καταλαβαίνω', χρόνο: 'χρόνος',
 };
 
 /** French's, kept apart since several are spelled like another course's words (a, es, ma). */
