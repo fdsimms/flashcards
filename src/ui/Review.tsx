@@ -202,6 +202,7 @@ import { SessionSummary } from './ReviewSessionSummary';
 import { useDrillSound } from './useDrillSound';
 import { useSkillHearing } from './SkillHearing';
 import { useReviewSound } from './useReviewSound';
+import { QuietPlayProvider } from './quietPlay';
 import { drillClip } from './drillClips';
 import { withHeardSentence } from '../reader/heardSentence';
 import { JustTheWordChip } from './JustTheWordChip';
@@ -897,7 +898,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     try {
       const i = JSON.parse(data)?.tts;
       const tag = typeof i === 'number' ? pageAudio?.tts[i] : undefined;
-      if (tag) readAloud([tag]);
+      // A tap on the card's own speak button: in Quiet mode it opens the choices, as every play button does.
+      if (tag) { if (quiet.active) chooseQuiet(); else readAloud([tag]); }
     } catch { /* not a message of ours */ }
   };
 
@@ -1608,7 +1610,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // renders this screen several times. Refs here, ahead of the returns below; filled where each toolbar is drawn.
   const doneToolbar = useRef<SteadyCache<React.ReactNode>>({});
   const cardToolbar = useRef<SteadyCache<React.ReactNode>>({});
-  if (!cards) return <ReviewSkeleton title={title} error={loadError} onRetry={() => setReloads((n) => n + 1)} />;
+  if (!cards) return <ReviewSkeleton header={header} title={title} error={loadError} onRetry={() => setReloads((n) => n + 1)} />;
 
   // Undo takes back the latest thing done, an answer or a menu action, as Anki's does.
   const undoNext = nextUndo(history.length, actions);
@@ -2201,6 +2203,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   return (
     <>
     <OnPaper>{sheetHost}</OnPaper>
+    <QuietPlayProvider active={quiet.active} onChoose={chooseQuiet}>
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
@@ -2345,11 +2348,11 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <SwipeCard waiting={cardsUnder} edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
-          <ScrollView {...cardJump.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: asked && !cardLanguage ? space.xl : space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: asked ? space.s : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+          <ScrollView {...cardJump.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed))} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: asked && !cardLanguage ? space.xl : space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: asked ? space.s : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
+              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
               {asked ? null : <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />}
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
@@ -2365,7 +2368,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
                   <RecordYourself rec={self} label="Record" size="card" />
                 </View>
               ) : null}
-              {heard && !quiet.active ? <JustTheWordChip onPlay={() => speak(wordPlayback(rendered, revealed))} /> : null}
+              {heard ? <JustTheWordChip onPlay={() => speak(wordPlayback(rendered, revealed))} /> : null}
               {isListeningCard(current) && !quiet.active && !revealed ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null}
               <ReviewPitchLine rec={self} recordingUri={recordingUri} speechLang={speechLang} note={note} />
             </Reveal>
@@ -2373,7 +2376,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. The small question (AskedAgain) needs no line under it. */}
                 <View {...answerScroll.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardBack key={current.id} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
+                <CardBack key={current.id} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>
@@ -2385,7 +2388,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           {boardLayer}
         </SwipeCard>
         {/* Fixed in the card's bottom right corner, so it's under the thumb whatever the card's length. */}
-        {playbackFor(rendered, revealed) && !quiet.active ? (
+        {playbackFor(rendered, revealed) ? (
           <PlayButton
             lift={typing ? 0 : aspectCheck.bandHeight}
             onPlay={() => speak(playbackFor(rendered, revealed))}
@@ -2398,6 +2401,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     </Screen>
     {missCover.shown ? <MissMnemonicCover shown={missCover.shown} onContinue={() => { shownAt.current = Date.now(); missCover.hide(); }} /> : null}
     </View>
+    </QuietPlayProvider>
     </>
   );
 }

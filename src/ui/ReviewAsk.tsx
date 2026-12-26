@@ -31,10 +31,10 @@ export function AskButtons({ spoken, canSay, recordMic, onType, onShow }: { spok
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       {canSay ? <TypeItButton small onPress={onType} /> : recordMic}
-      <Button label="Show answer" variant="secondary" onPress={onShow} style={quiet} />
+      <Button label="Show answer" variant="key" onPress={onShow} style={quiet} />
       {!canSay ? <Button label="Type it" icon="keyboard" onPress={onType} style={main} />
         : spoken.listening ? <Button label="Stop" icon="stop.fill" variant="destructive" accessibilityLabel="Stop listening" onPress={spoken.stop} style={{ ...main, backgroundColor: c.dangerFill, borderColor: 'transparent' }} />
-          : <Button label="Say it" icon="mic.fill" onPress={() => void spoken.start()} style={main} />}
+          : <Button label="Say it" variant="speak" icon="mic.fill" onPress={() => void spoken.start()} style={main} />}
     </View>
   );
 }

@@ -28,9 +28,14 @@ export interface PitchOptions {
   keep: number;
   /** A frame quieter than this share of the loudest frame is silence (or breath), not voice. */
   quiet: number;
+  /**
+   * A frame under this loudness (RMS, full scale 1) is silence however it compares with the rest:
+   * with nothing said, the loudest frame is the room's noise, and a steady hum has a pitch.
+   */
+  floor: number;
 }
 
-export const PITCH_DEFAULTS: PitchOptions = { minHz: 70, maxHz: 450, frameSeconds: 0.04, hopSeconds: 0.01, threshold: 0.15, keep: 0.6, quiet: 0.1 };
+export const PITCH_DEFAULTS: PitchOptions = { minHz: 70, maxHz: 450, frameSeconds: 0.04, hopSeconds: 0.01, threshold: 0.15, keep: 0.6, quiet: 0.1, floor: 0.008 };
 
 /** The furthest the pitch moves from one step to the next on the same line, as a share of its period (about 1.4 semitones in 10 ms). */
 const STEP = 0.08;
@@ -81,10 +86,10 @@ export function trackPitch(samples: ArrayLike<number>, sampleRate: number, optio
     return Math.sqrt(sum / window);
   });
   const loudest = Math.max(...rms);
-  if (loudest === 0) return starts.map(() => null);
+  const gate = Math.max(o.floor, o.quiet * loudest);
 
   const dips = starts.map((s, f) => {
-    if (rms[f] < o.quiet * loudest) return null;
+    if (rms[f] < gate) return null;
     const d = new Float64Array(tauMax + 1);
     for (let tau = 1; tau <= tauMax; tau++) {
       let sum = 0;

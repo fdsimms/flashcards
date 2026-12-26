@@ -83,6 +83,10 @@ const light = {
   /** A screen's main button and its label. The accent, except on the table, where gold on gold wouldn't show. */
   button: '#876a1e',
   onButton: '#ffffff',
+  /** A button that asks you to speak (Say it, Hold to talk, the big microphone): violet, so it's told from a gold one at a glance. `speakEdge` is its thick bottom edge on the table. */
+  speak: '#7a4fb5',
+  onSpeak: '#ffffff',
+  speakEdge: '#4f2f7d',
   danger: '#b3443b',
   warning: '#99651a',
   countNew: '#2f6db5',
@@ -269,6 +273,9 @@ const dark: typeof light = {
   onAccent: '#1b1407',
   button: '#d4b46a',
   onButton: '#1b1407',
+  speak: '#7a4fb5',
+  onSpeak: '#ffffff',
+  speakEdge: '#4f2f7d',
   danger: '#e0766c',
   warning: '#e0a85a',
   countNew: '#6fa8ec',

@@ -5,6 +5,8 @@ import type { Language } from '../reader/api';
 import { Text } from './kit';
 import { FootButton } from './tools/PracticeCard';
 import { PlayDot } from './PlayCircle';
+import { useQuietPlay } from './quietPlay';
+import { QuietDot } from './QuietDot';
 import { TapSentence } from './TapSentence';
 import type { SkillTalk } from './useSkillTalk';
 import type { TalksOnCard } from './useUnitTalks';
@@ -21,8 +23,10 @@ export function SaidLine({ text, english, language, style, center }: { text: str
   return english ? <TapSentence language={language} segments={[{ text, marked: false }]} english={english} style={look} center={center}>{plain}</TapSentence> : plain;
 }
 
-/** A small play button of the card's; none in Quiet mode. */
+/** A small play button of the card's; in Quiet mode, the crossed-out speaker (quietPlay.tsx). */
 export function TalkPlay({ talk, sound, label }: { talk: SkillTalk; sound: Parameters<SkillTalk['button']>[0]; label: string }) {
+  const quiet = useQuietPlay();
+  if (quiet) return <QuietDot onPress={quiet} />;
   if (!talk.audible) return null;
   return <PlayDot label={label} {...talk.button(sound)} />;
 }

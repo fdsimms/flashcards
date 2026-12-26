@@ -9,7 +9,7 @@ import { AspectChip } from '../AspectChip';
 import { ghostWords, nothing } from '../../core/ghost';
 import { Ghost, Real } from '../Ghost';
 import { haptic } from '../haptics';
-import { Button, Field, Icon, Meter, Screen, Text, TextButton } from '../kit';
+import { Button, Field, Icon, Meter, Screen, Tag, Text, TextButton } from '../kit';
 import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
 import { SwipeCard, type CardMotion } from '../SwipeCard';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
@@ -197,7 +197,12 @@ function Question({ q, language, typed, given, onType, onAnswer, onPlay, onOpenP
           </Text>
         ) : null}
         {q.lines?.map((line, i) => <Text key={i} style={{ ...(i === 0 ? type.heroLong : type.body), color: i === 0 ? c.text : c.textSecondary }}>{line}</Text>)}
-        {q.aspect ? <View style={{ alignSelf: 'flex-start' }}><AspectChip aspect={q.aspect} /></View> : null}
+        {q.cue || q.aspect ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
+            {q.cue ? <Tag text={q.cue} color={c.violetInk} fill={c.violetFill} icon="text.book.closed" /> : null}
+            {q.aspect ? <AspectChip aspect={q.aspect} /> : null}
+          </View>
+        ) : null}
         {q.speak && onPlay ? <PlayAgain onPlay={() => onPlay(q.speak!)} /> : null}
         {translation}
       </View>

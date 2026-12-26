@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { useWindowDimensions, View, type TextStyle } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { GENDER_WORDS, SHOW_MEANING } from '../core/cards';
@@ -206,6 +207,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
   senseMarking?: SenseMarking;
 }) {
   const c = useTheme();
+  const quiet = useQuietPlay();
   const thai = thaiTextStyle(thaiSize);
   const font = useFont();
   const ja = (text: string) => japaneseFont(text, speechLang, font);
@@ -361,12 +363,12 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
                 {sentence && speakSentence ? (
                   <Tappable
                     accessibilityRole="button"
-                    accessibilityLabel={sentenceBlock?.source !== undefined ? 'Play the line' : 'Read the example sentence aloud'}
-                    onPress={() => { haptic.tap(); speakSentence(sentence, sentenceBlock?.source !== undefined); }}
+                    accessibilityLabel={quiet ? QUIET_PLAY_LABEL : sentenceBlock?.source !== undefined ? 'Play the line' : 'Read the example sentence aloud'}
+                    onPress={quiet ?? (() => { haptic.tap(); speakSentence(sentence, sentenceBlock?.source !== undefined); })}
                     hitSlop={(MIN_TAP - 18) / 2}
                     scaleTo={0.9}
                   >
-                    <Icon name="speaker.wave.2.fill" size={18} color={c.accent} />
+                    <Icon name={quiet ? QUIET_ICON : 'speaker.wave.2.fill'} size={18} color={quiet ? c.textSecondary : c.accent} />
                   </Tappable>
                 ) : null}
               </View>
