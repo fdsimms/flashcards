@@ -15,8 +15,8 @@ const PRONOUNS: Partial<Record<Language, { found: RegExp; said: Record<Doer, str
   nb: { found: /(?<= )seg(?= |$)/, said: { I: 'meg', you: 'deg', we: 'oss' } },
 };
 
-/** German reflexives whose sich is dative, since they have an object of their own (Ich will mir das merken). */
-const GERMAN_DATIVE = /^sich (?:\S+ )*(?:merken|leisten|überlegen|einbilden|vorstellen|ansehen|anhören|wünschen)$/;
+/** German reflexives whose sich is dative, since they have an object of their own (Ich will mir das merken, mir die Hände waschen, mir Sorgen machen). */
+const GERMAN_DATIVE = /^sich (?:(?:\S+ )*(?:merken|leisten|überlegen|einbilden|vorstellen|ansehen|anhören|wünschen)|(?:die|den|das|eine?|einen) .+|Sorgen machen)$/;
 
 /** Who does the verb in a sentence, by its English: "I want to {}." is I, "You should {}." and "Could you {}?" are you, "Shall we {}?" is we. */
 export function doerOf(english: string): Doer | undefined {

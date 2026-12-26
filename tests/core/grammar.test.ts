@@ -67,9 +67,9 @@ describe("the words a point's sentences are said with", () => {
     for (const p of GRAMMAR_POINTS) for (const w of p.words) {
       // A pattern with words of its own ("Мне холодно") says those too.
       const said = framesOfPoint(p.language as Language, p.id, false).flatMap((f) => { const { pattern } = frameSaying(p.language as Language, f)!; return [pattern.text, ...(pattern.names ?? []).map((n) => n.text)]; });
-      expect(said.some((t) => t.toLowerCase().includes(SAID_AS[w] ?? w)), `${p.id} ${w}`).toBe(true);
+      expect(said.some((t) => t.toLowerCase().includes((SAID_AS[w] ?? w).toLowerCase())), `${p.id} ${w}`).toBe(true);
       const shown = [...p.explanation.toLowerCase().matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
-      expect(shown.some((t) => t.includes(w)), `${p.id} ${w}`).toBe(true);
+      expect(shown.some((t) => t.includes(w.toLowerCase())), `${p.id} ${w}`).toBe(true);
     }
     expect(grammarPoint('th.location')!.words).toEqual(['ใน', 'บน', 'ใต้']);
     expect(grammarPoint('th.to_be')!.words).toEqual([]);

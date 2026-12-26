@@ -6,6 +6,7 @@ import { hasSettled } from '../core/progress';
 import { SKILL_WORDS_TAG } from '../core/priority';
 import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { FRENCH_COURSE } from './courses/french';
+import { GERMAN_COURSE } from './courses/german';
 import { POLISH_COURSE } from './courses/polish';
 import { RUSSIAN_COURSE } from './courses/russian';
 import { SPANISH_COURSE } from './courses/spanish';
@@ -61,7 +62,7 @@ export interface CourseTool {
   group?: string;
 }
 
-export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { es: SPANISH_COURSE, fr: FRENCH_COURSE, pl: POLISH_COURSE, ru: RUSSIAN_COURSE, th: THAI_COURSE };
+export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { de: GERMAN_COURSE, es: SPANISH_COURSE, fr: FRENCH_COURSE, pl: POLISH_COURSE, ru: RUSSIAN_COURSE, th: THAI_COURSE };
 
 /** Share of a unit's words that must be answered before the course moves on (`unitMet`), and settled before it is done (WaniKani's rule for a level). */
 export const COURSE_DONE_SHARE = 0.9;

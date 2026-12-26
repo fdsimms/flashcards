@@ -805,68 +805,272 @@
   "de.perfect": {
    "language": "de",
    "name": "Perfect",
-   "course": null,
-   "level": 2
+   "course": 14,
+   "level": 16
   },
   "de.past": {
    "language": "de",
    "name": "Simple past",
-   "course": null,
-   "level": 3
+   "course": 35,
+   "level": 37
   },
   "de.pluperfect": {
    "language": "de",
    "name": "Pluperfect",
-   "course": null,
-   "level": 7
+   "course": 36,
+   "level": 38
   },
   "de.future": {
    "language": "de",
    "name": "Future",
-   "course": null,
-   "level": 5
+   "course": 39,
+   "level": 43
   },
   "de.subjunctive": {
    "language": "de",
    "name": "Subjunctive II",
-   "course": null,
-   "level": 8
+   "course": 40,
+   "level": 44
   },
   "de.passive": {
    "language": "de",
    "name": "Passive",
    "course": null,
-   "level": 6
+   "level": 41
   },
   "de.modals": {
    "language": "de",
    "name": "Modal verbs",
    "course": null,
-   "level": 1
+   "level": 10
   },
   "de.subordinate": {
    "language": "de",
-   "name": "Verb last after weil, dass, obwohl",
-   "course": null,
-   "level": 4
+   "name": "Verb last after weil and obwohl",
+   "course": 33,
+   "level": 35
   },
   "de.accusative": {
    "language": "de",
    "name": "Accusative",
-   "course": null,
-   "level": 9
+   "course": 6,
+   "level": 7
   },
   "de.dative": {
    "language": "de",
    "name": "Dative",
-   "course": null,
-   "level": 10
+   "course": 19,
+   "level": 21
   },
   "de.genitive": {
    "language": "de",
    "name": "Genitive",
    "course": null,
+   "level": 42
+  },
+  "de.sein": {
+   "language": "de",
+   "name": "Ich bin, du bist (I am, you are)",
+   "course": 0,
+   "level": 1
+  },
+  "de.present": {
+   "language": "de",
+   "name": "Present tense",
+   "course": 1,
+   "level": 2
+  },
+  "de.du_sie": {
+   "language": "de",
+   "name": "Du and Sie (you)",
+   "course": 2,
+   "level": 3
+  },
+  "de.articles": {
+   "language": "de",
+   "name": "Der, die, das, ein (the, a)",
+   "course": 3,
+   "level": 4
+  },
+  "de.possessive": {
+   "language": "de",
+   "name": "Mein, dein, unser (my, your, our)",
+   "course": 4,
+   "level": 5
+  },
+  "de.haben": {
+   "language": "de",
+   "name": "Ich habe, du hast (I have, you have)",
+   "course": 5,
+   "level": 6
+  },
+  "de.moegen": {
+   "language": "de",
+   "name": "Ich mag (I like)",
+   "course": 7,
+   "level": 8
+  },
+  "de.nicht": {
+   "language": "de",
+   "name": "Nicht (not)",
+   "course": 8,
+   "level": 9
+  },
+  "de.plural": {
+   "language": "de",
+   "name": "Plural nouns (Äpfel, Eier, Tomaten)",
+   "course": 9,
    "level": 11
+  },
+  "de.kein": {
+   "language": "de",
+   "name": "Kein (no, not any)",
+   "course": 10,
+   "level": 12
+  },
+  "de.es_gibt": {
+   "language": "de",
+   "name": "Es gibt (there is, there are)",
+   "course": 11,
+   "level": 13
+  },
+  "de.place": {
+   "language": "de",
+   "name": "Im, in der, auf dem (in, on)",
+   "course": 12,
+   "level": 14
+  },
+  "de.adjectives": {
+   "language": "de",
+   "name": "Neu, neue, neues (describing words)",
+   "course": 13,
+   "level": 15
+  },
+  "de.zum_zur": {
+   "language": "de",
+   "name": "Zum, zur (to the)",
+   "course": 15,
+   "level": 17
+  },
+  "de.gerade": {
+   "language": "de",
+   "name": "Gerade (right now)",
+   "course": 16,
+   "level": 18
+  },
+  "de.gern": {
+   "language": "de",
+   "name": "Gern (to like doing something)",
+   "course": 17,
+   "level": 19
+  },
+  "de.dass": {
+   "language": "de",
+   "name": "Ich glaube, dass (I think that)",
+   "course": 18,
+   "level": 20
+  },
+  "de.dieser": {
+   "language": "de",
+   "name": "Dieser, diese, dieses (this)",
+   "course": 20,
+   "level": 22
+  },
+  "de.ihn_sie_es": {
+   "language": "de",
+   "name": "Ihn, sie, es (it)",
+   "course": 21,
+   "level": 23
+  },
+  "de.es_ist": {
+   "language": "de",
+   "name": "Es ist (it is, for the weather)",
+   "course": 22,
+   "level": 24
+  },
+  "de.mir_ist": {
+   "language": "de",
+   "name": "Mir ist kalt (I'm cold)",
+   "course": 23,
+   "level": 25
+  },
+  "de.separable": {
+   "language": "de",
+   "name": "Verbs that split (ich stehe auf)",
+   "course": 24,
+   "level": 26
+  },
+  "de.reflexive": {
+   "language": "de",
+   "name": "Verbs with mich and dich (ich wasche mich)",
+   "course": 25,
+   "level": 27
+  },
+  "de.imperative": {
+   "language": "de",
+   "name": "Commands",
+   "course": 26,
+   "level": 28
+  },
+  "de.man_kann": {
+   "language": "de",
+   "name": "Man kann, man darf nicht (you can, you can't)",
+   "course": 27,
+   "level": 29
+  },
+  "de.fuer": {
+   "language": "de",
+   "name": "Für, ohne (for, without)",
+   "course": 28,
+   "level": 30
+  },
+  "de.um_zu": {
+   "language": "de",
+   "name": "Um zu (in order to)",
+   "course": 29,
+   "level": 31
+  },
+  "de.superlative": {
+   "language": "de",
+   "name": "Der größte, am besten (the biggest, best of all)",
+   "course": 30,
+   "level": 32
+  },
+  "de.tut_weh": {
+   "language": "de",
+   "name": "Tut weh, tun weh (it hurts, they hurt)",
+   "course": 31,
+   "level": 33
+  },
+  "de.relative": {
+   "language": "de",
+   "name": "Der, die, das (that, which, who)",
+   "course": 32,
+   "level": 34
+  },
+  "de.comparative": {
+   "language": "de",
+   "name": "Größer als (bigger than)",
+   "course": 34,
+   "level": 36
+  },
+  "de.zu_infinitive": {
+   "language": "de",
+   "name": "Zu (to do something)",
+   "course": 37,
+   "level": 39
+  },
+  "de.hoffe_dass": {
+   "language": "de",
+   "name": "Ich hoffe, dass du (I hope you)",
+   "course": 38,
+   "level": 40
+  },
+  "de.wenn": {
+   "language": "de",
+   "name": "Wenn (if, when)",
+   "course": 41,
+   "level": 45
   },
   "fr.passe_compose": {
    "language": "fr",
@@ -2754,6 +2958,17 @@
     "thing"
    ],
    "kind": "statement"
+  },
+  {
+   "id": "like-to",
+   "theme": "grammar",
+   "english": "I like to {}.",
+   "slot": [
+    "activity",
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
   },
   {
    "id": "like-many",
@@ -7209,13 +7424,6 @@
     "commonNouns": true,
     "form": "plural",
     "inflect": "plural",
-    "skip": [
-     "soleil",
-     "ciel",
-     "lune",
-     "terre",
-     "monde"
-    ],
     "point": "fr.aimer"
    },
    "dont-like": {
@@ -7297,13 +7505,6 @@
     "commonNouns": true,
     "form": "plural",
     "inflect": "plural",
-    "skip": [
-     "soleil",
-     "ciel",
-     "lune",
-     "terre",
-     "monde"
-    ],
     "point": "fr.plural"
    },
    "add-too": {
@@ -8169,11 +8370,6 @@
     "form": "plural",
     "inflect": "plural",
     "skip": [
-     "soleil",
-     "ciel",
-     "lune",
-     "terre",
-     "monde",
      "rhume"
     ],
     "lesson": "**Je suis allergique à** is \"I'm allergic to\", the same for a man and a woman. What you are allergic to takes its article, and **à** and **les** join into **aux**: **Je suis allergique aux noix**.\n\nFor something you don't count, it is **au** or **à la**: **Je suis allergique au lait**."
@@ -8396,13 +8592,6 @@
     "commonNouns": true,
     "form": "plural",
     "inflect": "plural",
-    "skip": [
-     "soleil",
-     "ciel",
-     "lune",
-     "terre",
-     "monde"
-    ],
     "point": "fr.avoir_mal"
    },
    "since": {
@@ -8468,13 +8657,6 @@
     "commonNouns": true,
     "form": "plural",
     "inflect": "plural",
-    "skip": [
-     "soleil",
-     "ciel",
-     "lune",
-     "terre",
-     "monde"
-    ],
     "slot": [
      "thing"
     ],
@@ -8485,13 +8667,6 @@
     "commonNouns": true,
     "form": "plural",
     "inflect": "plural",
-    "skip": [
-     "soleil",
-     "ciel",
-     "lune",
-     "terre",
-     "monde"
-    ],
     "slot": [
      "food",
      "thing"
@@ -8817,11 +8992,407 @@
    }
   },
   "de": {
-   "going-to": {
-    "text": "Ich werde _",
-    "point": "de.future",
+   "my-name-is": {
+    "text": "Ich heiße _",
+    "lesson": "**Ich heiße** gives your name: **Ich heiße Anna**. **Mein Name ist Anna** is the same, a little more formal.\n\nTo ask, say **Wie heißt du?** to someone your own age, or **Wie heißen Sie?**\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Anna"
+     },
+     {
+      "text": "Lukas"
+     },
+     {
+      "text": "Lena"
+     },
+     {
+      "text": "Jonas"
+     },
+     {
+      "text": "Marie"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Ich komme aus _",
+    "skip": [
+     "Schweiz",
+     "die Schweiz",
+     "Türkei",
+     "die Türkei",
+     "USA",
+     "die USA",
+     "Niederlande",
+     "die Niederlande",
+     "Ukraine",
+     "die Ukraine",
+     "Slowakei",
+     "die Slowakei",
+     "Vereinigten Staaten",
+     "die Vereinigten Staaten",
+     "Vereinigte Staaten",
+     "die Vereinigte Staaten",
+     "Mongolei",
+     "die Mongolei",
+     "Philippinen",
+     "die Philippinen"
+    ],
+    "lesson": "**Ich komme aus** says where you are from: **Ich komme aus Kanada**. **Aus** is \"from\" or \"out of\".\n\nThe name of a country usually has no article. A few do, and it changes after **aus**: **Ich komme aus der Schweiz**, **Ich komme aus den USA**.\n\nTo ask, say **Woher kommst du?**"
+   },
+   "are-you": {
+    "text": "Bist du aus _?",
+    "english": "Are you from {}?",
+    "slot": [
+     "place"
+    ],
+    "skip": [
+     "Schweiz",
+     "die Schweiz",
+     "Türkei",
+     "die Türkei",
+     "USA",
+     "die USA",
+     "Niederlande",
+     "die Niederlande",
+     "Ukraine",
+     "die Ukraine",
+     "Slowakei",
+     "die Slowakei",
+     "Vereinigten Staaten",
+     "die Vereinigten Staaten",
+     "Vereinigte Staaten",
+     "die Vereinigte Staaten",
+     "Mongolei",
+     "die Mongolei",
+     "Philippinen",
+     "die Philippinen"
+    ],
+    "point": "de.sein"
+   },
+   "i-am-a": {
+    "text": "Ich bin auch _",
+    "english": "I'm {} too.",
+    "slot": [
+     "feeling"
+    ],
+    "point": "de.sein",
+    "names": [
+     {
+      "text": "müde",
+      "english": "tired"
+     },
+     {
+      "text": "krank",
+      "english": "sick"
+     },
+     {
+      "text": "allein",
+      "english": "alone"
+     },
+     {
+      "text": "verheiratet",
+      "english": "married"
+     }
+    ]
+   },
+   "i-am-doing": {
+    "text": "Ich _",
+    "form": "present · ich",
+    "point": "de.present",
     "withObject": {
-     "text": "Ich werde es _"
+     "text": "Ich _ es"
+    }
+   },
+   "also": {
+    "text": "Ich _ auch",
+    "form": "present · ich",
+    "point": "de.present",
+    "withObject": {
+     "text": "Ich _ es auch"
+    }
+   },
+   "do-you-often": {
+    "text": "_ du oft?",
+    "form": "present · du",
+    "point": "de.present",
+    "withObject": {
+     "text": "_ du es oft?"
+    }
+   },
+   "do-you-stranger": {
+    "text": "Entschuldigung, _ Sie hier?",
+    "english": "Excuse me, do you {} here?",
+    "form": "present · sie",
+    "skip": [
+     "reisen",
+     "fahren"
+    ],
+    "point": "de.du_sie"
+   },
+   "do-you-friend": {
+    "text": "Hallo, _ du hier?",
+    "english": "Hi, do you {} here?",
+    "form": "present · du",
+    "skip": [
+     "reisen",
+     "fahren"
+    ],
+    "point": "de.du_sie"
+   },
+   "this-is": {
+    "text": "Das ist der _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Das ist der _"
+     },
+     "f": {
+      "text": "Das ist die _"
+     },
+     "n": {
+      "text": "Das ist das _"
+     }
+    },
+    "point": "de.articles"
+   },
+   "is-this": {
+    "text": "Ist das ein _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ist das ein _?"
+     },
+     "f": {
+      "text": "Ist das eine _?"
+     },
+     "n": {
+      "text": "Ist das ein _?"
+     }
+    },
+    "english": "Is this a {}?",
+    "skip": [
+     "Welt",
+     "Himmel",
+     "Sonne"
+    ],
+    "point": "de.articles"
+   },
+   "this-is-my": {
+    "text": "Das ist mein _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Das ist mein _"
+     },
+     "f": {
+      "text": "Das ist meine _"
+     },
+     "n": {
+      "text": "Das ist mein _"
+     }
+    },
+    "point": "de.possessive"
+   },
+   "this-is-your": {
+    "text": "Ist das dein _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ist das dein _?"
+     },
+     "f": {
+      "text": "Ist das deine _?"
+     },
+     "n": {
+      "text": "Ist das dein _?"
+     }
+    },
+    "english": "Is this your {}?",
+    "kind": "question",
+    "point": "de.possessive"
+   },
+   "this-is-our": {
+    "text": "Das ist unser _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Das ist unser _"
+     },
+     "f": {
+      "text": "Das ist unsere _"
+     },
+     "n": {
+      "text": "Das ist unser _"
+     }
+    },
+    "point": "de.possessive"
+   },
+   "i-have-a": {
+    "text": "Ich habe einen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich habe einen _"
+     },
+     "f": {
+      "text": "Ich habe eine _"
+     },
+     "n": {
+      "text": "Ich habe ein _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.haben"
+   },
+   "do-you-have": {
+    "text": "Hast du einen _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Hast du einen _?"
+     },
+     "f": {
+      "text": "Hast du eine _?"
+     },
+     "n": {
+      "text": "Hast du ein _?"
+     }
+    },
+    "form": "accusative · singular",
+    "english": "Do you have a {}?",
+    "slot": [
+     "thing"
+    ],
+    "point": "de.haben"
+   },
+   "a-please": {
+    "text": "Einen _, bitte",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Einen _, bitte"
+     },
+     "f": {
+      "text": "Eine _, bitte"
+     },
+     "n": {
+      "text": "Ein _, bitte"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.accusative"
+   },
+   "want-thing": {
+    "text": "Möchtest du den _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Möchtest du den _?"
+     },
+     "f": {
+      "text": "Möchtest du die _?"
+     },
+     "n": {
+      "text": "Möchtest du das _?"
+     }
+    },
+    "form": "accusative · singular",
+    "slot": [
+     "thing",
+     "food"
+    ],
+    "point": "de.accusative"
+   },
+   "like": {
+    "text": "Ich mag _",
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "Frühstück",
+     "Mittagessen",
+     "Abendessen"
+    ],
+    "point": "de.moegen"
+   },
+   "like-many": {
+    "text": "Ich mag _ sehr",
+    "commonNouns": true,
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "point": "de.moegen"
+   },
+   "not-want-to": {
+    "text": "Ich möchte nicht _",
+    "point": "de.nicht",
+    "withObject": {
+     "text": "Ich möchte es nicht _"
+    }
+   },
+   "dont-like": {
+    "text": "Ich mag den _ nicht",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich mag den _ nicht"
+     },
+     "f": {
+      "text": "Ich mag die _ nicht"
+     },
+     "n": {
+      "text": "Ich mag das _ nicht"
+     }
+    },
+    "form": "accusative · singular",
+    "english": "I don't like the {}.",
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "skip": [
+     "Frieden",
+     "Erkältung"
+    ],
+    "point": "de.nicht"
+   },
+   "its-not-the": {
+    "text": "Das ist nicht der _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Das ist nicht der _"
+     },
+     "f": {
+      "text": "Das ist nicht die _"
+     },
+     "n": {
+      "text": "Das ist nicht das _"
+     }
+    },
+    "point": "de.nicht"
+   },
+   "can-i-have": {
+    "text": "Kann ich den _ haben?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Kann ich den _ haben?"
+     },
+     "f": {
+      "text": "Kann ich die _ haben?"
+     },
+     "n": {
+      "text": "Kann ich das _ haben?"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Kann ich ... haben?** politely asks for something, and **haben** goes to the end: **Kann ich die Karte haben?**\n\nTo order, name it with **einen**, **eine** or **ein**: **Kann ich einen Kaffee haben?** People also say **Ich hätte gern einen Kaffee**, \"I'd like a coffee\"."
+   },
+   "want-to": {
+    "text": "Ich möchte _",
+    "lesson": "**Ich möchte** means \"I would like\", more polite than **ich will** (\"I want\"). The second verb goes last, in its infinitive (**Ich möchte essen**).",
+    "withObject": {
+     "text": "Ich möchte es _"
     }
    },
    "can": {
@@ -8831,45 +9402,240 @@
      "text": "Ich kann es _"
     }
    },
-   "need-to": {
-    "text": "Ich muss _",
-    "lesson": "The second verb goes last, in its infinitive (**Ich muss gehen**).\n\n**Müssen** changes with who is speaking: **du musst**, **wir müssen**.",
-    "withObject": {
-     "text": "Ich muss es _"
-    }
+   "two-of": {
+    "text": "Zwei _, bitte",
+    "commonNouns": true,
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "point": "de.plural"
    },
-   "might": {
-    "text": "Ich könnte _",
-    "lesson": "**Ich könnte** means \"I could\" or \"I might\". The second verb goes last, in its infinitive (**Ich könnte kommen**).",
-    "withObject": {
-     "text": "Ich könnte es _"
-    }
+   "five-of": {
+    "text": "Fünf _, bitte",
+    "commonNouns": true,
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "point": "de.plural"
    },
-   "want-to": {
-    "text": "Ich möchte _",
-    "lesson": "**Ich möchte** means \"I would like\", more polite than **ich will** (\"I want\"). The second verb goes last, in its infinitive (**Ich möchte essen**).",
-    "withObject": {
-     "text": "Ich möchte es _"
-    }
+   "these-are": {
+    "text": "Das sind _",
+    "commonNouns": true,
+    "form": "nominative · plural",
+    "inflect": "plural",
+    "point": "de.plural"
    },
-   "should": {
-    "text": "Du solltest _",
-    "lesson": "**Du solltest** means \"you should\". The second verb goes last, in its infinitive (**Du solltest schlafen**). To someone you address as **Sie**, say **Sie sollten**.",
-    "withObject": {
-     "text": "Du solltest es _"
-    }
+   "i-have-no": {
+    "text": "Ich habe keinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich habe keinen _"
+     },
+     "f": {
+      "text": "Ich habe keine _"
+     },
+     "n": {
+      "text": "Ich habe kein _"
+     }
+    },
+    "form": "accusative · singular",
+    "skip": [
+     "Fieber",
+     "Husten",
+     "Grippe",
+     "Schnupfen"
+    ],
+    "point": "de.kein"
    },
-   "would": {
-    "text": "Ich würde _",
-    "point": "de.subjunctive",
-    "withObject": {
-     "text": "Ich würde es _"
-    }
+   "dont-have": {
+    "text": "Wir haben keinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Wir haben keinen _"
+     },
+     "f": {
+      "text": "Wir haben keine _"
+     },
+     "n": {
+      "text": "Wir haben kein _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.kein"
    },
-   "i-did": {
-    "text": "Ich _",
-    "form": "past · ich",
-    "point": "de.past"
+   "there-is-a": {
+    "text": "Es gibt hier einen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Es gibt hier einen _"
+     },
+     "f": {
+      "text": "Es gibt hier eine _"
+     },
+     "n": {
+      "text": "Es gibt hier ein _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.es_gibt"
+   },
+   "there-is-no": {
+    "text": "Es gibt keinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Es gibt keinen _"
+     },
+     "f": {
+      "text": "Es gibt keine _"
+     },
+     "n": {
+      "text": "Es gibt kein _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.es_gibt"
+   },
+   "how-much": {
+    "text": "Wie viel kostet der _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Wie viel kostet der _?"
+     },
+     "f": {
+      "text": "Wie viel kostet die _?"
+     },
+     "n": {
+      "text": "Wie viel kostet das _?"
+     }
+    },
+    "lesson": "**Wie viel kostet...?** asks what one thing costs: **Wie viel kostet der Käse?**, **Wie viel kostet die Milch?** People also say **Was kostet...?**\n\nFor more than one, **kostet** becomes **kosten**: **Wie viel kosten die Eier?**"
+   },
+   "need": {
+    "text": "Ich brauche den _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich brauche den _"
+     },
+     "f": {
+      "text": "Ich brauche die _"
+     },
+     "n": {
+      "text": "Ich brauche das _"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Ich brauche** is \"I need\", and what you need follows it: **Ich brauche die Rechnung**, **Ich brauche den Schlüssel**.\n\nIt is only for things and people. For something you need to do, say **Ich muss**: **Ich muss bezahlen**."
+   },
+   "its-in": {
+    "text": "Es ist im _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Es ist im _"
+     },
+     "f": {
+      "text": "Es ist in der _"
+     },
+     "n": {
+      "text": "Es ist im _"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Markt",
+     "Platz",
+     "Straße",
+     "Insel",
+     "Strand",
+     "Berg",
+     "Meer",
+     "See",
+     "Haltestelle",
+     "Bushaltestelle",
+     "Gleis",
+     "Bahnsteig",
+     "Eingang",
+     "Ausgang",
+     "Boden",
+     "Balkon",
+     "Weg",
+     "Feld",
+     "Ecke",
+     "Toilette",
+     "Parkplatz",
+     "Bauernhof",
+     "Welt"
+    ],
+    "point": "de.place"
+   },
+   "on-the-table": {
+    "text": "Der _ ist auf dem Tisch",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _ ist auf dem Tisch"
+     },
+     "f": {
+      "text": "Die _ ist auf dem Tisch"
+     },
+     "n": {
+      "text": "Das _ ist auf dem Tisch"
+     }
+    },
+    "point": "de.place"
+   },
+   "under-the-table": {
+    "text": "Der _ ist unter dem Tisch",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _ ist unter dem Tisch"
+     },
+     "f": {
+      "text": "Die _ ist unter dem Tisch"
+     },
+     "n": {
+      "text": "Das _ ist unter dem Tisch"
+     }
+    },
+    "point": "de.place"
+   },
+   "the-is-new": {
+    "text": "Der _ ist neu",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _ ist neu"
+     },
+     "f": {
+      "text": "Die _ ist neu"
+     },
+     "n": {
+      "text": "Das _ ist neu"
+     }
+    },
+    "point": "de.adjectives"
+   },
+   "have-a-new": {
+    "text": "Ich habe einen neuen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich habe einen neuen _"
+     },
+     "f": {
+      "text": "Ich habe eine neue _"
+     },
+     "n": {
+      "text": "Ich habe ein neues _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.adjectives"
    },
    "i-have": {
     "text": "Ich habe _",
@@ -8903,11 +9669,1255 @@
      "folgen",
      "begegnen",
      "gelingen",
-     "verblassen"
+     "verblassen",
+     "ausgehen",
+     "spazieren gehen",
+     "zurückkommen",
+     "mitkommen",
+     "einsteigen",
+     "aussteigen",
+     "umsteigen",
+     "abbiegen",
+     "abfahren",
+     "losgehen",
+     "losfahren",
+     "hinfallen",
+     "weglaufen",
+     "ins Bett gehen",
+     "nach Hause gehen"
     ],
     "point": "de.perfect",
     "withObject": {
      "text": "Ich habe es _"
+    }
+   },
+   "have-done": {
+    "text": "Ich habe schon _",
+    "form": "perfect · participle",
+    "skip": [
+     "gehen",
+     "kommen",
+     "fahren",
+     "fliegen",
+     "laufen",
+     "rennen",
+     "reisen",
+     "bleiben",
+     "sein",
+     "werden",
+     "fallen",
+     "sterben",
+     "wachsen",
+     "passieren",
+     "geschehen",
+     "landen",
+     "aufstehen",
+     "einschlafen",
+     "aufwachen",
+     "ankommen",
+     "umziehen",
+     "verschwinden",
+     "steigen",
+     "springen",
+     "schwimmen",
+     "folgen",
+     "begegnen",
+     "gelingen",
+     "verblassen",
+     "ausgehen",
+     "spazieren gehen",
+     "zurückkommen",
+     "mitkommen",
+     "einsteigen",
+     "aussteigen",
+     "umsteigen",
+     "abbiegen",
+     "abfahren",
+     "losgehen",
+     "losfahren",
+     "hinfallen",
+     "weglaufen",
+     "ins Bett gehen",
+     "nach Hause gehen"
+    ],
+    "point": "de.perfect",
+    "withObject": {
+     "text": "Ich habe es schon _"
+    }
+   },
+   "didnt-yesterday": {
+    "text": "Ich habe gestern nicht _",
+    "form": "perfect · participle",
+    "skip": [
+     "gehen",
+     "kommen",
+     "fahren",
+     "fliegen",
+     "laufen",
+     "rennen",
+     "reisen",
+     "bleiben",
+     "sein",
+     "werden",
+     "fallen",
+     "sterben",
+     "wachsen",
+     "passieren",
+     "geschehen",
+     "landen",
+     "aufstehen",
+     "einschlafen",
+     "aufwachen",
+     "ankommen",
+     "umziehen",
+     "verschwinden",
+     "steigen",
+     "springen",
+     "schwimmen",
+     "folgen",
+     "begegnen",
+     "gelingen",
+     "verblassen",
+     "ausgehen",
+     "spazieren gehen",
+     "zurückkommen",
+     "mitkommen",
+     "einsteigen",
+     "aussteigen",
+     "umsteigen",
+     "abbiegen",
+     "abfahren",
+     "losgehen",
+     "losfahren",
+     "hinfallen",
+     "weglaufen",
+     "ins Bett gehen",
+     "nach Hause gehen"
+    ],
+    "point": "de.perfect",
+    "withObject": {
+     "text": "Ich habe es gestern nicht _"
+    }
+   },
+   "last": {
+    "text": "Letzten _",
+    "genders": {
+     "m": {
+      "text": "Letzten _"
+     },
+     "f": {
+      "text": "Letzte _"
+     },
+     "n": {
+      "text": "Letztes _"
+     }
+    },
+    "form": "accusative · singular",
+    "skip": [
+     "Abend",
+     "Morgen",
+     "Nachmittag",
+     "Tag",
+     "Stunde",
+     "Minute"
+    ],
+    "lesson": "**Letzte** (\"last\") goes before the word and matches it: **letzten Montag**, **letzte Woche**, **letztes Jahr**. A time like this needs no word for \"on\" or \"in\".\n\nAfter it the verb comes next: **Letzte Woche habe ich gearbeitet**, \"I worked last week\". Last night, in the evening, is **gestern Abend**."
+   },
+   "see-you": {
+    "text": "Bis _",
+    "only": [
+     "Montag",
+     "Dienstag",
+     "Mittwoch",
+     "Donnerstag",
+     "Freitag",
+     "Samstag",
+     "Sonnabend",
+     "Sonntag"
+    ],
+    "lesson": "**Bis** is \"until\", and it says goodbye until you meet again: **Bis Montag**, \"See you Monday\". A day of the week has no word for \"on\" here.\n\nIt works with other times too: **Bis morgen**, **Bis später**, **Bis bald**."
+   },
+   "go-to": {
+    "text": "Ich möchte zum _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich möchte zum _"
+     },
+     "f": {
+      "text": "Ich möchte zur _"
+     },
+     "n": {
+      "text": "Ich möchte zum _"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Stadt",
+     "Welt",
+     "Boden",
+     "Ecke",
+     "Weg",
+     "Zimmer",
+     "Wohnzimmer",
+     "Schlafzimmer",
+     "Bad",
+     "Küche",
+     "Garten",
+     "Balkon",
+     "Keller",
+     "Meer"
+    ],
+    "point": "de.zum_zur"
+   },
+   "drive-to": {
+    "text": "Ich fahre zum _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich fahre zum _"
+     },
+     "f": {
+      "text": "Ich fahre zur _"
+     },
+     "n": {
+      "text": "Ich fahre zum _"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Stadt",
+     "Welt",
+     "Boden",
+     "Ecke",
+     "Weg",
+     "Zimmer",
+     "Wohnzimmer",
+     "Schlafzimmer",
+     "Bad",
+     "Küche",
+     "Garten",
+     "Balkon",
+     "Keller",
+     "Meer"
+    ],
+    "point": "de.zum_zur"
+   },
+   "where-is": {
+    "text": "Wo ist der _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Wo ist der _?"
+     },
+     "f": {
+      "text": "Wo ist die _?"
+     },
+     "n": {
+      "text": "Wo ist das _?"
+     }
+    },
+    "lesson": "**Wo ist...?** asks where something is: **Wo ist der Bahnhof?**, **Wo ist die Post?**\n\nFor more than one, say **Wo sind...?**: **Wo sind die Schlüssel?** To a stranger, start with **Entschuldigung**."
+   },
+   "get-to": {
+    "text": "Wie komme ich zum _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Wie komme ich zum _?"
+     },
+     "f": {
+      "text": "Wie komme ich zur _?"
+     },
+     "n": {
+      "text": "Wie komme ich zum _?"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Stadt",
+     "Welt",
+     "Boden",
+     "Ecke",
+     "Weg",
+     "Zimmer",
+     "Wohnzimmer",
+     "Schlafzimmer",
+     "Bad",
+     "Küche",
+     "Garten",
+     "Balkon",
+     "Keller",
+     "Meer"
+    ],
+    "lesson": "**Wie komme ich zu...?** asks the way, word for word \"how do I come to?\" **Zu** joins with the article: **Wie komme ich zum Bahnhof?**, but **Wie komme ich zur Post?**\n\nTo a city, it is **nach**: **Wie komme ich nach Köln?**"
+   },
+   "right-now": {
+    "text": "Ich _ gerade",
+    "form": "present · ich",
+    "point": "de.gerade",
+    "withObject": {
+     "text": "Ich _ es gerade"
+    }
+   },
+   "not-right-now": {
+    "text": "Ich _ gerade nicht",
+    "form": "present · ich",
+    "point": "de.gerade",
+    "later": true,
+    "withObject": {
+     "text": "Ich _ es gerade nicht"
+    }
+   },
+   "need-to": {
+    "text": "Ich muss _",
+    "lesson": "The second verb goes last, in its infinitive (**Ich muss gehen**).\n\n**Müssen** changes with who is speaking: **du musst**, **wir müssen**.",
+    "withObject": {
+     "text": "Ich muss es _"
+    }
+   },
+   "work-at": {
+    "text": "Ich arbeite in einem _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich arbeite in einem _"
+     },
+     "f": {
+      "text": "Ich arbeite in einer _"
+     },
+     "n": {
+      "text": "Ich arbeite in einem _"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Markt",
+     "Platz",
+     "Straße",
+     "Insel",
+     "Strand",
+     "Berg",
+     "Meer",
+     "See",
+     "Haltestelle",
+     "Bushaltestelle",
+     "Gleis",
+     "Bahnsteig",
+     "Eingang",
+     "Ausgang",
+     "Boden",
+     "Balkon",
+     "Weg",
+     "Feld",
+     "Ecke",
+     "Toilette",
+     "Parkplatz",
+     "Bauernhof",
+     "Welt",
+     "Post",
+     "Bahnhof",
+     "Flughafen"
+    ],
+    "lesson": "**Ich arbeite in** says where you work, and **ein** changes after it: **Ich arbeite in einem Büro**, **Ich arbeite in einer Schule**.\n\nFor a company by name, use **bei**: **Ich arbeite bei Siemens**. To say what you do, use **sein** with no article: **Ich bin Lehrer**."
+   },
+   "like-to": {
+    "text": "Ich _ gern",
+    "form": "present · ich",
+    "point": "de.gern",
+    "withObject": {
+     "text": "Ich _ es gern"
+    }
+   },
+   "think-its": {
+    "text": "Ich glaube, dass das der _ ist",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich glaube, dass das der _ ist"
+     },
+     "f": {
+      "text": "Ich glaube, dass das die _ ist"
+     },
+     "n": {
+      "text": "Ich glaube, dass das das _ ist"
+     }
+    },
+    "point": "de.dass"
+   },
+   "think-must": {
+    "text": "Ich glaube, dass ich _ muss",
+    "point": "de.dass",
+    "withObject": {
+     "text": "Ich glaube, dass ich es _ muss"
+    }
+   },
+   "shall-we": {
+    "text": "Wollen wir _?",
+    "lesson": "**Wollen wir...?** suggests doing something together: **Wollen wir tanzen?**, \"Shall we dance?\" The second verb goes last, in its infinitive.\n\nWithout the question, the verb comes first: **Tanzen wir!** or **Lass uns tanzen!**, \"Let's dance!\"",
+    "withObject": {
+     "text": "Wollen wir es _?"
+    }
+   },
+   "helping": {
+    "text": "Ich helfe meinem _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich helfe meinem _"
+     },
+     "f": {
+      "text": "Ich helfe meiner _"
+     },
+     "n": {
+      "text": "Ich helfe meinem _"
+     }
+    },
+    "form": "dative · singular",
+    "english": "I'm helping my {}.",
+    "point": "de.dative"
+   },
+   "go-with": {
+    "text": "Ich gehe mit meinem _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich gehe mit meinem _"
+     },
+     "f": {
+      "text": "Ich gehe mit meiner _"
+     },
+     "n": {
+      "text": "Ich gehe mit meinem _"
+     }
+    },
+    "form": "dative · singular",
+    "english": "I'm going with my {}.",
+    "point": "de.dative"
+   },
+   "visit": {
+    "text": "Ich besuche meinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich besuche meinen _"
+     },
+     "f": {
+      "text": "Ich besuche meine _"
+     },
+     "n": {
+      "text": "Ich besuche mein _"
+     }
+    },
+    "form": "accusative · singular",
+    "english": "I'm visiting my {}.",
+    "lesson": "**Besuchen** is \"to visit\": **Ich besuche meine Oma**. Only a masculine word changes **mein** to **meinen**: **Ich besuche meinen Bruder**.\n\nTo be on a visit is **zu Besuch**: **Ich bin bei meiner Oma zu Besuch**."
+   },
+   "miss": {
+    "text": "Ich vermisse meinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich vermisse meinen _"
+     },
+     "f": {
+      "text": "Ich vermisse meine _"
+     },
+     "n": {
+      "text": "Ich vermisse mein _"
+     }
+    },
+    "form": "accusative · singular",
+    "english": "I miss my {}.",
+    "lesson": "**Vermissen** is \"to miss\" someone: **Ich vermisse meinen Vater**, **Ich vermisse dich**.\n\nIt isn't for a bus or a train. Missing one of those is **verpassen**: **Ich habe den Bus verpasst**."
+   },
+   "live-with": {
+    "text": "Ich wohne mit meinem _ zusammen",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich wohne mit meinem _ zusammen"
+     },
+     "f": {
+      "text": "Ich wohne mit meiner _ zusammen"
+     },
+     "n": {
+      "text": "Ich wohne mit meinem _ zusammen"
+     }
+    },
+    "form": "dative · singular",
+    "english": "I live with my {}.",
+    "lesson": "**Mit ... zusammen** says who you live with, and **zusammen** goes to the end: **Ich wohne mit meiner Schwester zusammen**.\n\nWith your parents, say **bei**: **Ich wohne bei meinen Eltern**. To live alone is **allein**: **Ich wohne allein**."
+   },
+   "take-this": {
+    "text": "Ich nehme diesen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich nehme diesen _"
+     },
+     "f": {
+      "text": "Ich nehme diese _"
+     },
+     "n": {
+      "text": "Ich nehme dieses _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.dieser"
+   },
+   "how-much-that": {
+    "text": "Wie viel kostet dieser _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Wie viel kostet dieser _?"
+     },
+     "f": {
+      "text": "Wie viel kostet diese _?"
+     },
+     "n": {
+      "text": "Wie viel kostet dieses _?"
+     }
+    },
+    "english": "How much is this {}?",
+    "point": "de.dieser"
+   },
+   "ill-take-it": {
+    "text": "Der _? Ich nehme ihn",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _? Ich nehme ihn"
+     },
+     "f": {
+      "text": "Die _? Ich nehme sie"
+     },
+     "n": {
+      "text": "Das _? Ich nehme es"
+     }
+    },
+    "point": "de.ihn_sie_es"
+   },
+   "dont-have-it": {
+    "text": "Der _? Ich habe ihn nicht",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _? Ich habe ihn nicht"
+     },
+     "f": {
+      "text": "Die _? Ich habe sie nicht"
+     },
+     "n": {
+      "text": "Das _? Ich habe es nicht"
+     }
+    },
+    "point": "de.ihn_sie_es"
+   },
+   "favorite": {
+    "text": "Der _ ist mein Favorit",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _ ist mein Favorit"
+     },
+     "f": {
+      "text": "Die _ ist mein Favorit"
+     },
+     "n": {
+      "text": "Das _ ist mein Favorit"
+     }
+    },
+    "lesson": "**Der**, **Die** and **Das** match the word's gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same."
+   },
+   "too": {
+    "text": "Das ist zu _",
+    "skip": [
+     "ausgezeichnet",
+     "perfekt",
+     "furchtbar",
+     "schrecklich",
+     "wunderbar",
+     "fantastisch",
+     "toll",
+     "jung",
+     "schüchtern",
+     "verheiratet",
+     "allein",
+     "reich",
+     "schlank",
+     "dick",
+     "gut aussehend",
+     "blond"
+    ],
+    "lesson": "**Zu** before a describing word is \"too\": **Das ist zu teuer**. The word after it doesn't change.\n\nFor something to wear, name it: **Die Jacke ist mir zu groß**, \"The jacket is too big for me\"."
+   },
+   "its-today": {
+    "text": "Heute ist es _",
+    "point": "de.es_ist",
+    "names": [
+     {
+      "text": "kalt",
+      "english": "cold"
+     },
+     {
+      "text": "warm"
+     },
+     {
+      "text": "heiß",
+      "english": "hot"
+     },
+     {
+      "text": "sonnig",
+      "english": "sunny"
+     },
+     {
+      "text": "windig",
+      "english": "windy"
+     }
+    ]
+   },
+   "feel": {
+    "text": "Mir ist _",
+    "point": "de.mir_ist",
+    "names": [
+     {
+      "text": "kalt",
+      "english": "cold"
+     },
+     {
+      "text": "warm"
+     },
+     {
+      "text": "heiß",
+      "english": "hot"
+     },
+     {
+      "text": "schlecht",
+      "english": "sick"
+     }
+    ]
+   },
+   "not-feeling": {
+    "text": "Mir ist nicht _",
+    "point": "de.mir_ist",
+    "names": [
+     {
+      "text": "kalt",
+      "english": "cold"
+     },
+     {
+      "text": "warm"
+     },
+     {
+      "text": "heiß",
+      "english": "hot"
+     }
+    ]
+   },
+   "so": {
+    "text": "Es ist so _!",
+    "skip": [
+     "jung",
+     "schüchtern",
+     "verheiratet",
+     "allein",
+     "reich",
+     "schlank",
+     "dick",
+     "gut aussehend",
+     "blond"
+    ],
+    "lesson": "**So** before a describing word is \"so\", as in English: **Es ist so kalt!**\n\n**Echt** and **total** are stronger, and casual: **Es ist echt kalt!** \"How nice!\" is **Wie schön!**"
+   },
+   "i-early": {
+    "text": "Ich _ früh",
+    "form": "present · ich",
+    "only": [
+     "aufstehen",
+     "aufwachen",
+     "ausgehen",
+     "zurückkommen",
+     "einkaufen",
+     "anfangen",
+     "einschlafen",
+     "ankommen",
+     "losgehen",
+     "losfahren",
+     "abfahren"
+    ],
+    "point": "de.separable"
+   },
+   "do-you-early": {
+    "text": "_ du früh?",
+    "form": "present · du",
+    "only": [
+     "aufstehen",
+     "aufwachen",
+     "ausgehen",
+     "zurückkommen",
+     "einkaufen",
+     "anfangen",
+     "einschlafen",
+     "ankommen",
+     "losgehen",
+     "losfahren",
+     "abfahren"
+    ],
+    "point": "de.separable"
+   },
+   "every-day": {
+    "text": "Ich _ jeden Tag",
+    "form": "present · ich",
+    "only": [
+     "sich waschen",
+     "sich anziehen",
+     "sich beeilen",
+     "sich ausruhen",
+     "sich hinlegen",
+     "sich duschen",
+     "sich rasieren",
+     "sich umziehen",
+     "sich schminken"
+    ],
+    "point": "de.reflexive"
+   },
+   "first": {
+    "text": "Zuerst _ ich",
+    "form": "present · ich",
+    "only": [
+     "sich waschen",
+     "sich anziehen",
+     "sich beeilen",
+     "sich ausruhen",
+     "sich hinlegen",
+     "sich duschen",
+     "sich rasieren",
+     "sich umziehen",
+     "sich schminken"
+    ],
+    "point": "de.reflexive"
+   },
+   "dont-have-to": {
+    "text": "Du musst nicht _",
+    "lesson": "**Du musst nicht** is \"you don't have to\", and the second verb goes last, in its infinitive: **Du musst nicht warten**.\n\nIt doesn't forbid anything. \"You mustn't\" is **Du darfst nicht**: **Du darfst nicht rauchen**.",
+    "withObject": {
+     "text": "Du musst es nicht _"
+    }
+   },
+   "please-do": {
+    "text": "_ bitte",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · du",
+    "point": "de.imperative",
+    "withObject": {
+     "text": "_ es bitte"
+    }
+   },
+   "dont": {
+    "text": "_ nicht!",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · du",
+    "point": "de.imperative",
+    "withObject": {
+     "text": "_ es nicht!"
+    }
+   },
+   "can-here": {
+    "text": "Hier kann man _",
+    "impersonal": "se",
+    "point": "de.man_kann",
+    "withObject": {
+     "text": "Hier kann man es _"
+    }
+   },
+   "cant-here": {
+    "text": "Hier darf man nicht _",
+    "impersonal": "se",
+    "point": "de.man_kann",
+    "withObject": {
+     "text": "Hier darf man es nicht _"
+    }
+   },
+   "one-must": {
+    "text": "Man muss _",
+    "impersonal": "se",
+    "point": "de.man_kann",
+    "withObject": {
+     "text": "Man muss es _"
+    }
+   },
+   "craving": {
+    "text": "Ich habe Lust auf einen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich habe Lust auf einen _"
+     },
+     "f": {
+      "text": "Ich habe Lust auf eine _"
+     },
+     "n": {
+      "text": "Ich habe Lust auf ein _"
+     }
+    },
+    "form": "accusative · singular",
+    "nouns": [
+     "count"
+    ],
+    "english": "I'm craving a {}.",
+    "lesson": "**Ich habe Lust auf** is \"I feel like having\": **Ich habe Lust auf eine Suppe**. **Lust** on its own is \"desire\".\n\nSomething you can't count has no article: **Ich habe Lust auf Kaffee**. For something you feel like doing, use **zu**: **Ich habe Lust zu tanzen**."
+   },
+   "allergic": {
+    "text": "Ich bin allergisch gegen _",
+    "commonNouns": true,
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "lesson": "**Allergisch gegen** is \"allergic to\", word for word \"allergic against\": **Ich bin allergisch gegen Nüsse**, **Ich bin allergisch gegen Milch**.\n\nYou can also name what you have: **Ich habe eine Nussallergie**."
+   },
+   "thanks-for-the": {
+    "text": "Danke für den _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Danke für den _"
+     },
+     "f": {
+      "text": "Danke für die _"
+     },
+     "n": {
+      "text": "Danke für das _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "de.fuer"
+   },
+   "without": {
+    "text": "Ohne _, bitte",
+    "nouns": [
+     "mass"
+    ],
+    "point": "de.fuer"
+   },
+   "so-i-can": {
+    "text": "Ich spare, um zu _",
+    "point": "de.um_zu",
+    "withObject": {
+     "text": "Ich spare, um es zu _"
+    }
+   },
+   "how-long": {
+    "text": "Wie lange dauert es bis zum _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Wie lange dauert es bis zum _?"
+     },
+     "f": {
+      "text": "Wie lange dauert es bis zur _?"
+     },
+     "n": {
+      "text": "Wie lange dauert es bis zum _?"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Stadt",
+     "Welt",
+     "Boden",
+     "Ecke",
+     "Weg",
+     "Zimmer",
+     "Wohnzimmer",
+     "Schlafzimmer",
+     "Bad",
+     "Küche",
+     "Garten",
+     "Balkon",
+     "Keller",
+     "Meer"
+    ],
+    "lesson": "**Wie lange dauert es?** asks how long something takes, and **bis zu** adds where to: **Wie lange dauert es bis zum Flughafen?**\n\nThe answer is **Es dauert eine Stunde**."
+   },
+   "dont-forget": {
+    "text": "Vergiss den _ nicht",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Vergiss den _ nicht"
+     },
+     "f": {
+      "text": "Vergiss die _ nicht"
+     },
+     "n": {
+      "text": "Vergiss das _ nicht"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Vergiss ... nicht** tells a friend not to forget something, and **nicht** goes last: **Vergiss den Pass nicht**. To someone you call **Sie**, say **Vergessen Sie**.\n\nBefore a verb, it takes **zu**: **Vergiss nicht, anzurufen**."
+   },
+   "bus-goes-to": {
+    "text": "Fährt dieser Bus zum _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Fährt dieser Bus zum _?"
+     },
+     "f": {
+      "text": "Fährt dieser Bus zur _?"
+     },
+     "n": {
+      "text": "Fährt dieser Bus zum _?"
+     }
+    },
+    "form": "dative · singular",
+    "skip": [
+     "Stadt",
+     "Welt",
+     "Boden",
+     "Ecke",
+     "Weg",
+     "Zimmer",
+     "Wohnzimmer",
+     "Schlafzimmer",
+     "Bad",
+     "Küche",
+     "Garten",
+     "Balkon",
+     "Keller",
+     "Meer"
+    ],
+    "lesson": "**Fährt dieser Bus zu...?** checks where a bus is going: **Fährt dieser Bus zum Bahnhof?**\n\nTo another city, it is **nach**: **Fährt dieser Zug nach Hamburg?**"
+   },
+   "most": {
+    "text": "Das ist die _ Insel",
+    "english": "That's the {} island.",
+    "point": "de.superlative",
+    "names": [
+     {
+      "text": "größte",
+      "english": "big"
+     },
+     {
+      "text": "kleinste",
+      "english": "small"
+     },
+     {
+      "text": "schönste",
+      "english": "beautiful"
+     },
+     {
+      "text": "berühmteste",
+      "english": "famous"
+     },
+     {
+      "text": "beste",
+      "english": "good"
+     }
+    ]
+   },
+   "like-most": {
+    "text": "Am besten gefällt mir der _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Am besten gefällt mir der _"
+     },
+     "f": {
+      "text": "Am besten gefällt mir die _"
+     },
+     "n": {
+      "text": "Am besten gefällt mir das _"
+     }
+    },
+    "slot": [
+     "place",
+     "thing"
+    ],
+    "point": "de.superlative"
+   },
+   "been-to": {
+    "text": "Warst du schon mal in _?",
+    "nouns": [
+     "name"
+    ],
+    "skip": [
+     "Schweiz",
+     "die Schweiz",
+     "Türkei",
+     "die Türkei",
+     "USA",
+     "die USA",
+     "Niederlande",
+     "die Niederlande",
+     "Ukraine",
+     "die Ukraine",
+     "Slowakei",
+     "die Slowakei",
+     "Vereinigten Staaten",
+     "die Vereinigten Staaten",
+     "Vereinigte Staaten",
+     "die Vereinigte Staaten",
+     "Mongolei",
+     "die Mongolei",
+     "Philippinen",
+     "die Philippinen"
+    ],
+    "lesson": "**Warst du schon mal in...?** asks whether someone has ever been to a place: **Warst du schon mal in Wien?** **Warst** is the past of **sein**: **ich war**, **du warst**, **er war**, **wir waren**.\n\nTo answer, say **Ja, zweimal** or **Nein, noch nie**."
+   },
+   "hurts": {
+    "text": "Mein _ tut weh",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Mein _ tut weh"
+     },
+     "f": {
+      "text": "Meine _ tut weh"
+     },
+     "n": {
+      "text": "Mein _ tut weh"
+     }
+    },
+    "point": "de.tut_weh"
+   },
+   "hurt-many": {
+    "text": "Meine _ tun weh",
+    "commonNouns": true,
+    "form": "nominative · plural",
+    "inflect": "plural",
+    "point": "de.tut_weh"
+   },
+   "since": {
+    "text": "Seit _",
+    "only": [
+     "Montag",
+     "Dienstag",
+     "Mittwoch",
+     "Donnerstag",
+     "Freitag",
+     "Samstag",
+     "Sonnabend",
+     "Sonntag"
+    ],
+    "lesson": "**Seit** says since when: **Seit Montag**, **Seit gestern**.\n\nIt is also \"for\" with how long something has gone on, and the verb is in the present: **Ich bin seit zwei Tagen krank**, \"I've been sick for two days\"."
+   },
+   "should": {
+    "text": "Du solltest _",
+    "lesson": "**Du solltest** means \"you should\". The second verb goes last, in its infinitive (**Du solltest schlafen**). To someone you address as **Sie**, say **Sie sollten**.",
+    "withObject": {
+     "text": "Du solltest es _"
+    }
+   },
+   "that-i-like": {
+    "text": "Der _, den ich mag",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Der _, den ich mag"
+     },
+     "f": {
+      "text": "Die _, die ich mag"
+     },
+     "n": {
+      "text": "Das _, das ich mag"
+     }
+    },
+    "point": "de.relative"
+   },
+   "afraid-of": {
+    "text": "Ich habe Angst vor _",
+    "commonNouns": true,
+    "form": "dative · plural",
+    "inflect": "plural",
+    "slot": [
+     "thing"
+    ],
+    "lesson": "**Ich habe Angst vor** is \"I'm afraid of\", word for word \"I have fear before\": **Ich habe Angst vor Spinnen**.\n\nFor one thing, **der** and **das** become **dem**, and **die** becomes **der**: **Ich habe Angst vor dem Hund**, **vor der Schlange**. On its own, **Ich habe Angst** is \"I'm afraid\"."
+   },
+   "hate": {
+    "text": "Ich hasse _",
+    "commonNouns": true,
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "lesson": "**Ich hasse** is \"I hate\", with no article for a thing in general: **Ich hasse Mücken**, **Ich hasse Zwiebeln**.\n\nIt is a strong word. For something milder, say **Ich mag keine Mücken**."
+   },
+   "because-must": {
+    "text": "Ich bleibe, weil ich _ muss",
+    "point": "de.subordinate",
+    "withObject": {
+     "text": "Ich bleibe, weil ich es _ muss"
+    }
+   },
+   "even-though": {
+    "text": "Ich komme, obwohl ich _ muss",
+    "point": "de.subordinate",
+    "withObject": {
+     "text": "Ich komme, obwohl ich es _ muss"
+    }
+   },
+   "very": {
+    "text": "Ich bin sehr _",
+    "skip": [
+     "ausgezeichnet",
+     "perfekt",
+     "furchtbar",
+     "schrecklich",
+     "wunderbar",
+     "fantastisch",
+     "toll"
+    ],
+    "lesson": "**Sehr** is \"very\", before a describing word: **Ich bin sehr müde**. The word after it doesn't change.\n\nIt also goes with a verb, for \"a lot\": **Ich freue mich sehr**, \"I'm very glad\"."
+   },
+   "worried": {
+    "text": "Ich mache mir Sorgen um meinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich mache mir Sorgen um meinen _"
+     },
+     "f": {
+      "text": "Ich mache mir Sorgen um meine _"
+     },
+     "n": {
+      "text": "Ich mache mir Sorgen um mein _"
+     }
+    },
+    "form": "accusative · singular",
+    "english": "I'm worried about my {}.",
+    "lesson": "**Sich Sorgen machen um** is \"to worry about\", word for word \"to make yourself worries\": **Ich mache mir Sorgen um meine Mutter**.\n\nTo tell someone not to, say **Mach dir keine Sorgen**, \"Don't worry\"."
+   },
+   "proud-of": {
+    "text": "Ich bin stolz auf meinen _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich bin stolz auf meinen _"
+     },
+     "f": {
+      "text": "Ich bin stolz auf meine _"
+     },
+     "n": {
+      "text": "Ich bin stolz auf mein _"
+     }
+    },
+    "form": "accusative · singular",
+    "english": "I'm proud of my {}.",
+    "lesson": "**Stolz auf** is \"proud of\", word for word \"proud on\": **Ich bin stolz auf meinen Sohn**, **Ich bin stolz auf dich**.\n\nFor something someone did, start a new part with **dass**: **Ich bin stolz, dass du es geschafft hast**."
+   },
+   "more": {
+    "text": "Er ist _ als ich",
+    "english": "He's {} than me.",
+    "point": "de.comparative",
+    "names": [
+     {
+      "text": "größer",
+      "english": "tall"
+     },
+     {
+      "text": "kleiner",
+      "english": "short"
+     },
+     {
+      "text": "älter",
+      "english": "old"
+     },
+     {
+      "text": "jünger",
+      "english": "young"
+     },
+     {
+      "text": "stärker",
+      "english": "strong"
+     }
+    ]
+   },
+   "like-more": {
+    "text": "Ich mag _ lieber als Kaffee",
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "Kaffee",
+     "Frühstück",
+     "Mittagessen",
+     "Abendessen"
+    ],
+    "point": "de.comparative"
+   },
+   "not-very": {
+    "text": "Das ist nicht sehr _",
+    "skip": [
+     "ausgezeichnet",
+     "perfekt",
+     "furchtbar",
+     "schrecklich",
+     "wunderbar",
+     "fantastisch",
+     "toll",
+     "jung",
+     "schüchtern",
+     "verheiratet",
+     "allein",
+     "reich",
+     "schlank",
+     "dick",
+     "gut aussehend",
+     "blond"
+    ],
+    "lesson": "**Nicht sehr** is a softer way to say something isn't: **Das ist nicht sehr interessant**.\n\nOf a person, use **er** or **sie**: **Er ist nicht sehr höflich**. In conversation, people also say **nicht so**: **Das ist nicht so gut**."
+   },
+   "trust": {
+    "text": "Ich vertraue meinem _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ich vertraue meinem _"
+     },
+     "f": {
+      "text": "Ich vertraue meiner _"
+     },
+     "n": {
+      "text": "Ich vertraue meinem _"
+     }
+    },
+    "form": "dative · singular",
+    "english": "I trust my {}.",
+    "lesson": "**Vertrauen** is \"to trust\", and the person takes **meinem** or **meiner**: **Ich vertraue meinem Bruder**, **Ich vertraue meiner Freundin**.\n\nWith you, it is **Ich vertraue dir**."
+   },
+   "i-did": {
+    "text": "Ich _",
+    "form": "past · ich",
+    "point": "de.past",
+    "withObject": {
+     "text": "Ich _ es"
+    }
+   },
+   "used-to": {
+    "text": "Früher _ ich",
+    "form": "past · ich",
+    "point": "de.past",
+    "withObject": {
+     "text": "Früher _ ich es"
+    }
+   },
+   "while-i": {
+    "text": "Jemand rief an, während ich _",
+    "form": "past · ich",
+    "point": "de.past",
+    "withObject": {
+     "text": "Jemand rief an, während ich es _"
     }
    },
    "i-had": {
@@ -8942,49 +10952,215 @@
      "folgen",
      "begegnen",
      "gelingen",
-     "verblassen"
+     "verblassen",
+     "ausgehen",
+     "spazieren gehen",
+     "zurückkommen",
+     "mitkommen",
+     "einsteigen",
+     "aussteigen",
+     "umsteigen",
+     "abbiegen",
+     "abfahren",
+     "losgehen",
+     "losfahren",
+     "hinfallen",
+     "weglaufen",
+     "ins Bett gehen",
+     "nach Hause gehen"
     ],
     "point": "de.pluperfect",
     "withObject": {
      "text": "Ich hatte es _"
     }
    },
-   "because-must": {
-    "text": "Ich bleibe, weil ich _ muss",
-    "point": "de.subordinate",
+   "forgot-to": {
+    "text": "Ich habe vergessen, zu _",
+    "point": "de.zu_infinitive",
     "withObject": {
-     "text": "Ich bleibe, weil ich es _ muss"
+     "text": "Ich habe vergessen, es zu _"
     }
    },
-   "think-must": {
-    "text": "Ich glaube, dass ich _ muss",
-    "point": "de.subordinate",
+   "afraid-to": {
+    "text": "Ich habe Angst, zu _",
+    "point": "de.zu_infinitive",
     "withObject": {
-     "text": "Ich glaube, dass ich es _ muss"
+     "text": "Ich habe Angst, es zu _"
     }
    },
-   "even-though": {
-    "text": "Ich komme, obwohl ich _ muss",
-    "point": "de.subordinate",
+   "just": {
+    "text": "Ich habe gerade _",
+    "form": "perfect · participle",
+    "skip": [
+     "gehen",
+     "kommen",
+     "fahren",
+     "fliegen",
+     "laufen",
+     "rennen",
+     "reisen",
+     "bleiben",
+     "sein",
+     "werden",
+     "fallen",
+     "sterben",
+     "wachsen",
+     "passieren",
+     "geschehen",
+     "landen",
+     "aufstehen",
+     "einschlafen",
+     "aufwachen",
+     "ankommen",
+     "umziehen",
+     "verschwinden",
+     "steigen",
+     "springen",
+     "schwimmen",
+     "folgen",
+     "begegnen",
+     "gelingen",
+     "verblassen",
+     "ausgehen",
+     "spazieren gehen",
+     "zurückkommen",
+     "mitkommen",
+     "einsteigen",
+     "aussteigen",
+     "umsteigen",
+     "abbiegen",
+     "abfahren",
+     "losgehen",
+     "losfahren",
+     "hinfallen",
+     "weglaufen",
+     "ins Bett gehen",
+     "nach Hause gehen"
+    ],
+    "lesson": "**Gerade** with the perfect is \"just\": **Ich habe gerade gegessen**, \"I've just eaten\". The participle goes last.\n\nWith the present, the same word is \"right now\": **Ich esse gerade**. A verb of going takes **bin**: **Ich bin gerade gekommen**.",
     "withObject": {
-     "text": "Ich komme, obwohl ich es _ muss"
+     "text": "Ich habe es gerade _"
     }
    },
-   "favorite": {
-    "text": "Der _ ist mein Favorit",
-    "commonNouns": true,
-    "lesson": "**Der**, **Die** and **Das** match the word's gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.",
-    "genders": {
-     "m": {
-      "text": "Der _ ist mein Favorit"
-     },
-     "f": {
-      "text": "Die _ ist mein Favorit"
-     },
-     "n": {
-      "text": "Das _ ist mein Favorit"
-     }
+   "hope-you": {
+    "text": "Ich hoffe, dass du _",
+    "form": "present · du",
+    "point": "de.hoffe_dass",
+    "withObject": {
+     "text": "Ich hoffe, dass du es _"
     }
+   },
+   "want-you-to": {
+    "text": "Ich möchte, dass du _",
+    "form": "present · du",
+    "point": "de.hoffe_dass",
+    "withObject": {
+     "text": "Ich möchte, dass du es _"
+    }
+   },
+   "thanks-for": {
+    "text": "Danke, dass du _",
+    "form": "present · du",
+    "skip": [
+     "sich waschen",
+     "umsteigen"
+    ],
+    "point": "de.hoffe_dass",
+    "withObject": {
+     "text": "Danke, dass du es _"
+    }
+   },
+   "wish-you": {
+    "text": "Ich wünsche dir _",
+    "nouns": [
+     "mass"
+    ],
+    "lesson": "**Ich wünsche dir** wishes a friend something, with no article: **Ich wünsche dir Glück**, **Ich wünsche dir viel Erfolg**.\n\nTo someone you call **Sie**, it is **Ich wünsche Ihnen**."
+   },
+   "going-to": {
+    "text": "Ich werde _",
+    "point": "de.future",
+    "withObject": {
+     "text": "Ich werde es _"
+    }
+   },
+   "wont": {
+    "text": "Ich werde nicht _",
+    "point": "de.future",
+    "later": true,
+    "withObject": {
+     "text": "Ich werde es nicht _"
+    }
+   },
+   "would": {
+    "text": "Ich würde _",
+    "point": "de.subjunctive",
+    "withObject": {
+     "text": "Ich würde es _"
+    }
+   },
+   "id-like-to": {
+    "text": "Ich würde gern _",
+    "point": "de.subjunctive",
+    "withObject": {
+     "text": "Ich würde es gern _"
+    }
+   },
+   "if-time": {
+    "text": "Wenn du Zeit hast, können wir _",
+    "point": "de.wenn",
+    "withObject": {
+     "text": "Wenn du Zeit hast, können wir es _"
+    }
+   },
+   "if-tell": {
+    "text": "Wenn ich _, sage ich Bescheid",
+    "form": "present · ich",
+    "point": "de.wenn",
+    "withObject": {
+     "text": "Wenn ich es _, sage ich Bescheid"
+    }
+   },
+   "planning": {
+    "text": "Ich habe vor, zu _",
+    "lesson": "**Vorhaben** is \"to plan\", and it splits: **Ich habe vor, zu reisen**. What you plan goes after a comma, with **zu** before the last verb.\n\nTo ask about someone's plans, say **Was hast du vor?**",
+    "withObject": {
+     "text": "Ich habe vor, es zu _"
+    }
+   },
+   "might": {
+    "text": "Ich könnte _",
+    "lesson": "**Ich könnte** means \"I could\" or \"I might\". The second verb goes last, in its infinitive (**Ich könnte kommen**).",
+    "withObject": {
+     "text": "Ich könnte es _"
+    }
+   },
+   "could-you": {
+    "text": "Könntest du _?",
+    "skip": [
+     "sich waschen",
+     "umsteigen"
+    ],
+    "lesson": "**Könntest du...?** politely asks a friend to do something, and the second verb goes last, in its infinitive: **Könntest du das wiederholen?**\n\nTo someone you call **Sie**, say **Könnten Sie...?**",
+    "withObject": {
+     "text": "Könntest du es _?"
+    }
+   },
+   "know-how": {
+    "text": "Ich weiß, wie man _",
+    "form": "present · er",
+    "skip": [
+     "sich waschen",
+     "umsteigen"
+    ],
+    "lesson": "**Wie man** is \"how to\", word for word \"how one does it\", and the verb goes to the end: **Ich weiß, wie man kocht**, \"I know how to cook\".\n\nFor a skill you have, people mostly just say **Ich kann**: **Ich kann schwimmen**, **Ich kann Deutsch**.",
+    "withObject": {
+     "text": "Ich weiß, wie man es _"
+    }
+   },
+   "what-means": {
+    "text": "Was bedeutet „_“?",
+    "lesson": "**Was bedeutet...?** asks what a word means: **Was bedeutet „Feierabend“?** German puts its opening quotation mark at the bottom.\n\nTo ask how to say something, use **Wie sagt man?**: **Wie sagt man „thank you“ auf Deutsch?**"
    }
   },
   "pl": {
