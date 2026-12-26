@@ -412,6 +412,7 @@ export function SubjectCard({ kind, waiting, noteRoom = 0, onPlay, onMnemonics, 
 }) {
   const c = useTheme();
   const ghost = useGhost();
+  // The whole card is this color, not a band of it (the owner, from a mock, 24 December 2026).
   const fill = subjectColor(c, content.subject.type);
   const tools = !content.compact && !!(onPlay || onMnemonics) ? TOOLS_ROOM : 0;
   return (
