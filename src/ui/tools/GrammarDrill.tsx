@@ -3,6 +3,8 @@ import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import { checkAnswer } from '../../core/forms';
+import { FIXED_NOTE, nudgeFor, settle } from '../../core/secondTry';
+import { RetryNote, useSecondTry } from '../useSecondTry';
 import { grammarPoint, noteWithExample } from '../../core/grammar';
 import { DRILL_QUESTIONS, drillPrompts, missingNote, type DrillPrompt, type GrammarAnswer } from '../../core/grammarDrills';
 import { MarkCorrect } from '../MarkCorrect';
@@ -43,6 +45,8 @@ interface Answered {
   /** Typed with only an accent or a mark off: shown, but counted wrong, since that can be another form. */
   almost: boolean;
   picked: boolean;
+  /** Spelled right on the second try: still a miss. */
+  fixed?: boolean;
 }
 
 /**
@@ -67,6 +71,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [typed, setTyped] = useState('');
+  const retry = useSecondTry();
   // One answer box serves every typed prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
   const input = useRef<TextInputInstance>(null);
   useEffect(() => { input.current?.focus(); }, [index]);
@@ -185,16 +190,18 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
 
   // The whole sentence with its answer in, so it isn't read before the question is answered.
   const say = (p: DrillPrompt) => voice.say(wholeSentence(p), promptSpeech(p), { word: true });
-  const answer = async (given: string, picked: boolean) => {
+  const answer = async (sent: string, picked: boolean, show = false) => {
     if (current || busy.current || answeredIndex.current === index) return;
     busy.current = true;
     try {
-      const verdict = picked ? (given === prompt.answer ? 'right' : 'wrong') : checkAnswer(given, [prompt.answer]);
+      const found = picked ? (sent === prompt.answer ? 'right' : 'wrong') : checkAnswer(sent, [prompt.answer]);
+      if (!picked && !show && retry.hold(sent, nudgeFor(sent, found, [prompt.answer], prompt.choices.filter((choice) => choice !== prompt.answer), promptSpeech(prompt)))) return;
+      const { given, verdict, fixed } = picked ? { given: sent, verdict: found, fixed: undefined } : settle(retry.tried, sent, found);
       const right = verdict === 'right';
       const logged: GrammarAnswer = { pointId: prompt.pointId, drillId: drillId.current, kind: prompt.kind, correct: right, answeredAt: new Date().toISOString() };
       await repo.addGrammarAnswer(logged);
       if (right) haptic.right(); else haptic.wrong();
-      setAnswered((a) => [...a, { prompt, given, right, logged, almost: verdict === 'almost', picked }]);
+      setAnswered((a) => [...a, { prompt, given, right, logged, almost: verdict === 'almost', fixed, picked }]);
       answeredIndex.current = index;
       say(prompt);
     } catch (e) {
@@ -216,7 +223,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       busy.current = false;
     }
   };
-  const next = () => { setTyped(''); setIndex((i) => i + 1); };
+  const next = () => { retry.clear(); setTyped(''); setIndex((i) => i + 1); };
   const state = (choice: string): ChoiceState => (!current ? 'open' : choice === prompt.answer ? 'right' : choice === current.given ? 'wrongPick' : 'other');
   const point = grammarPoint(prompt.pointId);
 
@@ -224,7 +231,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
     <Field
       ref={input}
       label="Your answer"
-      value={current ? current.given : typed}
+      value={current && !current.fixed ? current.given : typed}
       onChangeText={setTyped}
       locked={!!current}
       autoCapitalize="none"
@@ -235,7 +242,8 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       keyboardLanguage={promptSpeech(prompt)}
       onSubmitEditing={() => { if (current) next(); else if (typed.trim()) answer(typed, false); }}
       submitBehavior="submit"
-      error={!!current && !current.right}
+      error={!!current && !current.right && !current.fixed}
+      warn={!current && !!retry.tried}
     />
   );
   const footer = (
@@ -244,7 +252,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       next={index === prompts.length - 1 ? 'See how you did' : 'Next'}
       onNext={next}
       giveUp={{ label: "I don't know", onPress: () => answer('', true) }}
-      check={picking ? undefined : <FootButton label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} />}
+      check={picking ? undefined : <FootButton label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim() || typed.trim() === retry.tried?.given} />}
     >
       {picking ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: choiceGap }}>
@@ -252,7 +260,12 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
             <ChoiceButton key={choice} speech={promptSpeech(prompt)} label={choice} state={state(choice)} onPress={() => answer(choice, true)} />
           ))}
         </View>
-      ) : field}
+      ) : (
+        <>
+          {field}
+          {!current && retry.tried ? <RetryNote tried={retry.tried} language={promptSpeech(prompt)} onShow={() => answer(retry.tried!.given, false, true)} /> : null}
+        </>
+      )}
     </PickFooter>
   );
 
@@ -311,11 +324,14 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
         )}
         back={current ? (
           <View style={{ gap: space.s }}>
+            {current.fixed && !current.marked ? <Help>{FIXED_NOTE}</Help> : null}
             <View style={{ alignItems: 'center' }}>
               {current.marked
                 ? <Status tone="good">{`Marked correct: ${prompt.answer}`}</Status>
                 : current.right
                   ? <Status tone="good">Right.</Status>
+                  : current.fixed
+                  ? <Status tone="warn">{`Right on the second try: ${prompt.answer}`}</Status>
                   : <Status tone="bad">{`${current.almost ? 'Almost' : 'Not quite'}. It's ${prompt.answer}.`}</Status>}
             </View>
             {current.picked || (current.right && !current.marked) ? null : <MarkCorrect marked={!!current.marked} onMark={markCorrect} />}

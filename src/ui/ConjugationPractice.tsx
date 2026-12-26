@@ -3,8 +3,10 @@ import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
-import type { Verdict } from '../core/forms';
+import { cleanAnswer, type Verdict } from '../core/forms';
 import { studyDayKey } from '../core/day';
+import { nudgeFor, type Tried } from '../core/secondTry';
+import { RetryNote, useSecondTry } from './useSecondTry';
 import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
@@ -104,7 +106,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   );
 }
 
-interface Cell { text: string; verdict?: Verdict }
+interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 
 /**
  * One verb's table, filled in in any order. Return checks a field and goes to the next empty one. The verb stays put
@@ -116,13 +118,23 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
   const at = (label: string): Cell => cells[label] ?? { text: '' };
-  const marked = (label: string, cell: Cell): Cell => ({ ...cell, verdict: checkCell(cell.text, verb.cells[label], Object.values(verb.cells).flatMap((a) => (a[0] === verb.cells[label][0] ? [] : [...a]))) });
-  const check = (label: string) => {
+  // A near miss is held for a second try the first time; after that the field is marked as it stands.
+  const marked = (label: string, cell: Cell): Cell => {
+    const others = Object.values(verb.cells).flatMap((a) => (a[0] === verb.cells[label][0] ? [] : [...a]));
+    const verdict = checkCell(cell.text, verb.cells[label], others);
+    const nudge = cell.tried ? undefined : nudgeFor(cell.text, verdict, verb.cells[label], others, language);
+    return nudge ? { ...cell, tried: { given: cell.text, nudge } } : { ...cell, verdict };
+  };
+  /** True when the field stays open for another try. */
+  const check = (label: string): boolean => {
     const cell = at(label);
-    if (cell.verdict || !cell.text.trim()) return;
+    if (cell.verdict || !cell.text.trim()) return false;
+    // Leaving a held field as it was isn't the second try.
+    if (cell.tried && cleanAnswer(cell.text) === cleanAnswer(cell.tried.given)) return false;
     const next = marked(label, cell);
-    if (next.verdict === 'wrong') haptic.wrong(); else haptic.right();
+    if (next.verdict && next.verdict !== 'wrong') haptic.right(); else haptic.wrong();
     setCells((all) => ({ ...all, [label]: next }));
+    return !next.verdict;
   };
   const checked = labels.every((l) => at(l).verdict);
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
@@ -153,7 +165,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
               {row.labels.map((label, column) => {
                 const cell = at(label);
                 const wrong = cell.verdict === 'wrong';
-                const color = !cell.verdict ? c.controlEdge : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
+                const color = !cell.verdict ? (cell.tried ? c.warning : c.controlEdge) : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
                 return (
                   <View key={label} style={{ flex: 1, gap: space.xs }}>
                     <TextInput
@@ -161,10 +173,10 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                       accessibilityLabel={`${row.person}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
                       value={cell.text}
                       editable={!cell.verdict && !loading}
-                      onChangeText={(text) => setCells((all) => ({ ...all, [label]: { text } }))}
+                      onChangeText={(text) => setCells((all) => ({ ...all, [label]: { ...all[label], text } }))}
                       onBlur={() => check(label)}
                       onSubmitEditing={() => {
-                        check(label);
+                        if (check(label)) return;
                         const from = labels.indexOf(label);
                         const next = [...labels.slice(from + 1), ...labels.slice(0, from)].find((l) => !at(l).verdict && !at(l).text.trim());
                         if (next) fields.current[next]?.focus();
@@ -179,6 +191,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                       style={{ ...type.body, color: c.text, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: color, backgroundColor: c.surface }}
                     />
                     {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color }}>{verb.cells[label][0]}</Text> : null}
+                    {!cell.verdict && cell.tried ? <Text style={{ ...type.footnote, color: c.warningInk }}>{cell.tried.nudge === 'mark' ? 'Check the mark' : 'Check spelling'}</Text> : null}
                   </View>
                 );
               })}
@@ -228,10 +241,15 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   const keyboard = useReservedKeyboard(verdict ? '' : String(index), LANGUAGES[language].speech, false);
   const prompt = prompts[index];
   const last = index === prompts.length - 1;
-  const check = () => {
-    if (verdict || !text.trim()) return;
-    const next = checkCell(text, prompt.answers, prompt.others);
+  const retry = useSecondTry();
+  const speech = LANGUAGES[language].speech;
+  const check = (sent = text, show = false) => {
+    if (verdict || !sent.trim()) return;
+    const next = checkCell(sent, prompt.answers, prompt.others);
+    if (!show && retry.hold(sent, nudgeFor(sent, next, prompt.answers, prompt.others, language))) return;
     if (next === 'wrong') haptic.wrong(); else haptic.right();
+    // Show answer marks the first answer, so the box and the result say that one.
+    setText(sent);
     setVerdict(next);
   };
   const next = () => {
@@ -240,6 +258,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
     haptic.select();
     if (last) { setSaving(true); onFinish(); return; }
     setIndex(index + 1);
+    retry.clear();
     setText('');
     setVerdict(undefined);
   };
@@ -254,7 +273,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           next={last ? 'Finish' : 'Next'}
           busy={saving}
           onNext={next}
-          check={<FootButton label="Check" disabled={!text.trim()} onPress={check} />}
+          check={<FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
         >
           <Field
             ref={input}
@@ -262,7 +281,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             value={text}
             onChangeText={setText}
             locked={!!verdict}
-            onSubmitEditing={verdict ? next : check}
+            onSubmitEditing={verdict ? next : () => check()}
             keyboardLanguage={LANGUAGES[language].speech}
             autoFocus
             autoCapitalize="none"
@@ -271,7 +290,9 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             returnKeyType="done"
             submitBehavior="submit"
             tone={verdict ? TONES[verdict] : undefined}
+            warn={!verdict && !!retry.tried}
           />
+          {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
         </PickFooter>
       )}
     >

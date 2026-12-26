@@ -309,7 +309,7 @@ export type Verdict = 'right' | 'almost' | 'wrong';
  * a keyboard decides rather than the speller, as the Practice tools' check folds them (tools/answer.ts):
  * σ for a final ς, ss for ß, and a curly apostrophe for a straight one ("j’espère").
  */
-const clean = (s: string) =>
+export const cleanAnswer = (s: string) =>
   foldYo(canonicalText(s).trim().replace(/\s+/g, ' ').replace(/[.!?¡¿]+$/u, '').toLocaleLowerCase())
     .replace(/ς/g, 'σ').replace(/ß/g, 'ss').replace(/[’‘ʼ]/g, "'");
 /** Without accents and other marks: "esperé" -> "espere", "øl" -> "ol", "łza" -> "lza". */
@@ -321,11 +321,11 @@ const clean = (s: string) =>
  * forms (`others`: pisze for piszę, hablo for habló), it's wrong: the mark is the ending being drilled.
  */
 export function checkAnswer(typed: string, answers: string[], others: string[] = []): Verdict {
-  const t = clean(typed);
+  const t = cleanAnswer(typed);
   if (!t) return 'wrong';
-  const all = answers.map(clean);
+  const all = answers.map(cleanAnswer);
   if (all.includes(t)) return 'right';
-  if (others.some((o) => clean(o) === t)) return 'wrong';
+  if (others.some((o) => cleanAnswer(o) === t)) return 'wrong';
   return all.some((a) => unaccented(a) === unaccented(t)) ? 'almost' : 'wrong';
 }
 
@@ -345,16 +345,16 @@ function rivalForms(asked: WordForm, forms: WordForm[]): WordForm[] {
 
 /** Which of the word's other forms a wrong answer is, if it's one (`rivalForms`). */
 function givenForm(given: string, asked: WordForm, forms: WordForm[]): WordForm | undefined {
-  const t = clean(given);
-  if (!t || asked.answers.some((a) => clean(a) === t)) return undefined;
-  return rivalForms(asked, forms).find((f) => f.answers.some((a) => clean(a) === t));
+  const t = cleanAnswer(given);
+  if (!t || asked.answers.some((a) => cleanAnswer(a) === t)) return undefined;
+  return rivalForms(asked, forms).find((f) => f.answers.some((a) => cleanAnswer(a) === t));
 }
 
 /** The word's other form a wrong answer is, if it's one: "present · on" for pisze asked as piszę. */
 export function formGiven(given: string, prompt: Pick<FormPrompt, 'answers' | 'otherForms'>): string | undefined {
-  const t = clean(given);
-  if (!t || prompt.answers.some((a) => clean(a) === t)) return undefined;
-  return prompt.otherForms?.find((o) => clean(o.text) === t)?.name;
+  const t = cleanAnswer(given);
+  if (!t || prompt.answers.some((a) => cleanAnswer(a) === t)) return undefined;
+  return prompt.otherForms?.find((o) => cleanAnswer(o.text) === t)?.name;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -443,9 +443,9 @@ export function confusions(history: PracticeRecord[], words: PracticeWord[]): Co
   for (const r of history) {
     const forms = formsOfNote.get(r.noteId);
     const asked = forms?.find((f) => f.key === r.key);
-    if (r.correct || !r.given || !forms || !asked || asked.answers.some((a) => clean(a) === clean(r.given!))) continue;
+    if (r.correct || !r.given || !forms || !asked || asked.answers.some((a) => cleanAnswer(a) === cleanAnswer(r.given!))) continue;
     const expected = asked.answers[0];
-    tally(r, 'answer', expected, r.given, `${clean(expected)}\u0000${clean(r.given)}`);
+    tally(r, 'answer', expected, r.given, `${cleanAnswer(expected)}\u0000${cleanAnswer(r.given)}`);
     const other = givenForm(r.given, asked, forms);
     if (other) tally(r, 'form', formName(asked), formName(other), `${formName(asked)}\u0000${formName(other)}`);
   }
@@ -463,12 +463,12 @@ const CONFUSED_FORM = 'form\u0000';
  * confusions, and the names of the forms asked in "form" ones.
  */
 export const confusedAnswers = (list: Confusion[]): Set<string> =>
-  new Set(list.map((c) => (c.kind === 'form' ? CONFUSED_FORM + c.expected : clean(c.expected))));
+  new Set(list.map((c) => (c.kind === 'form' ? CONFUSED_FORM + c.expected : cleanAnswer(c.expected))));
 
 /** Ask order: still owed a run of right answers, then a form often confused, then never asked, then asked. */
 function askRank(f: WordForm, weak: Map<string, number>, asked: boolean, confused: Set<string>, practiced: boolean): number {
   if (weak.has(f.key)) return 0;
-  if (confused.has(clean(f.answers[0])) || confused.has(CONFUSED_FORM + formName(f))) return 1;
+  if (confused.has(cleanAnswer(f.answers[0])) || confused.has(CONFUSED_FORM + formName(f))) return 1;
   if (practiced) return 2;
   return asked ? 4 : 3;
 }
@@ -598,8 +598,8 @@ export function sentenceFor(note: Note, form: WordForm, forms: WordForm[], inSen
   if (form.key === 'field:Gender') return undefined;
   const gap = gapIn(note, form.answers);
   if (!gap || inSentence) return gap?.sentence;
-  const word = clean(gap.answer);
-  const shared = forms.some((f) => f.key !== form.key && !f.key.startsWith('field:') && f.answers.some((a) => clean(a) === word));
+  const word = cleanAnswer(gap.answer);
+  const shared = forms.some((f) => f.key !== form.key && !f.key.startsWith('field:') && f.answers.some((a) => cleanAnswer(a) === word));
   return shared ? undefined : gap.sentence;
 }
 
@@ -616,10 +616,10 @@ export function promptFor(
   inSentence = false,
 ): FormPrompt {
   const own = formsOf(note).forms;
-  const right = new Set(form.answers.map(clean));
+  const right = new Set(form.answers.map(cleanAnswer));
   const wrong: string[] = [];
   const offer = (a: string | undefined) => {
-    if (a && !right.has(clean(a)) && !wrong.some((w) => clean(w) === clean(a))) wrong.push(a);
+    if (a && !right.has(cleanAnswer(a)) && !wrong.some((w) => cleanAnswer(w) === cleanAnswer(a))) wrong.push(a);
   };
   if (form.key === 'field:Gender') {
     for (const g of genderChoices(note, form)) offer(g);
@@ -639,7 +639,7 @@ export function promptFor(
   const word = gender ? genderHeadword(note) : headword(note);
   // In the order `rivalForms` gives, so `formGiven` names the one a wrong answer most likely was.
   const otherForms = rivalForms(form, own)
-    .flatMap((f) => f.answers.filter((a) => !right.has(clean(a))).map((text) => ({ text, name: formName(f) })));
+    .flatMap((f) => f.answers.filter((a) => !right.has(cleanAnswer(a))).map((text) => ({ text, name: formName(f) })));
   const point = formGrammar(note, form);
   const lang = speechLangFor(note);
   // A gender is read with its word ("la mesa"), since an article alone is hard to make out.
@@ -673,7 +673,7 @@ export function mergeSentencePrompts(prompts: FormPrompt[]): FormPrompt[] {
   const merged = new Map<string, { at: number; forms: FormPrompt[] }>();
   for (const p of prompts) {
     if (!p.sentence) { out.push(p); continue; }
-    const answers = [...new Set(p.answers.map(clean))].sort().join('\u0001');
+    const answers = [...new Set(p.answers.map(cleanAnswer))].sort().join('\u0001');
     const id = [p.noteId, p.sentence.before, p.sentence.after, answers].join('\u0000');
     const same = merged.get(id);
     if (same) { same.forms.push(p); continue; }
