@@ -14,8 +14,8 @@ given a line's words, it returns the spans that use the point.
   with another tense aren't counted (hablamos is "we speak" and "we spoke", so it counts as
   neither), and a rare irregular form can be missed.
 - German, French, Russian, Greek, Polish and Norwegian are found the same way, in
-  grammar_europe.py, with the small words of French's course in grammar_french.py and German's
-  points beside its tenses and cases in grammar_german.py.
+  grammar_europe.py, with the small words of French's course in grammar_french.py, and German's
+  and Greek's points beside their tenses and cases in grammar_german.py and grammar_greek.py.
 - Case and aspect: German's and Greek's from the articles and pronouns that show a case
   (grammar_europe.py); Russian's and Polish's from a morphological analyzer, claimed only when
   every reading of a word agrees (grammar_morph.py).
@@ -33,6 +33,7 @@ from franki_reader import (
     grammar_europe,
     grammar_french,
     grammar_german,
+    grammar_greek,
     grammar_japanese,
     grammar_morph,
     grammar_spanish,
@@ -148,6 +149,8 @@ _FINDERS.update(grammar_europe.FINDERS)
 _FINDERS.update(grammar_french.FINDERS)
 # German's small words, verbs that split, commands and the rest (grammar_german.py).
 _FINDERS.update(grammar_german.FINDERS)
+# Greek's, beside its cases, να and the perfects (grammar_greek.py).
+_FINDERS.update(grammar_greek.FINDERS)
 _FINDERS.update(grammar_japanese.FINDERS)
 # Case and aspect in Russian and Polish, from a morphological analyzer (grammar_morph.py).
 _FINDERS.update(grammar_morph.FINDERS)

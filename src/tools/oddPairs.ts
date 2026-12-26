@@ -29,9 +29,9 @@ const NOUNS = {
   trouble: 'problem, trouble, mistake, error, lie, fear, death, war, accident, traffic jam, bill',
   transit: 'bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, vehicle, traffic light, tuk-tuk, bridge, road, street, sign, view, statue, cow, elephant, pig, sheep, bear, monkey, tiger, lion',
   large: 'car, bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, motorbike, motorcycle, tuk-tuk, bicycle, bike, vehicle, seat, bed, wardrobe, closet, table, sofa, couch, desk, refrigerator, fridge, stove, oven, washing machine, bathtub, sink, toilet, shower, air conditioner, air conditioning, tree, horse, cow, elephant, pig, sheep, bear, monkey, tiger, lion, animal, statue, view, reservation, movie, traffic light',
-  animal: 'animal, pet, dog, cat, bird, horse, cow, elephant, pig, sheep, goat, bear, monkey, tiger, lion, snake, mouse, rat, rabbit, frog, insect, spider, mosquito, ant, bee, fly',
+  animal: 'animal, pet, dog, cat, bird, horse, cow, elephant, pig, sheep, goat, bear, monkey, tiger, lion, snake, mouse, rat, rabbit, frog, insect, spider, mosquito, ant, bee, fly, turtle',
   errand: 'check, bill, prescription, medicine, medication, reservation, ticket, message, passport, cash, card, forecast, document, receipt, form, visa, appointment, time, task, answer',
-  seasoning: 'sugar, salt, pepper, oil, butter, onion, garlic, egg, flour, vinegar, sauce, fish sauce, spice, chili, shallot, basil, holy basil, lime, cilantro, soy sauce, oyster sauce, paste, shrimp paste, breakfast',
+  seasoning: 'sugar, salt, pepper, oil, butter, onion, garlic, egg, flour, vinegar, sauce, fish sauce, spice, chili, shallot, basil, holy basil, lime, cilantro, soy sauce, oyster sauce, paste, shrimp paste, oregano, breakfast',
   papers: 'passport, id card, credit card, card, receipt, document, form, visa, homework, address, phone number, license, certificate',
   dull: 'lid, plug, trash can, garbage bag, garbage, trash, sign, receipt, drinking straw, straw, id card, credit card, basket, box, towel, socket, cable, charger',
   station: 'atm, building, workplace, platform, port, accommodation, place to stay',
@@ -79,11 +79,11 @@ const SHORT_TIMES = 'second, minute, hour, day';
 const PART_OF_DAY = 'morning, early morning, late morning, noon, afternoon, evening, night, nighttime, daytime, dawn';
 
 /** What nobody says they have, and who they know through work, whom they do. */
-const NOT_OWNED = words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet), bear, spider, snake, mosquito');
+const NOT_OWNED = words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet), bear, spider, snake, mosquito, bee');
 const MET_AT_WORK = words('customer, client, guest, guide, driver, doctor');
 
 /** What a shop's customer never asks for, though it can be on a counter. */
-const NOT_SOLD = 'bill, check, letter, message, package, parcel, mosquito, spider, email, snake, help';
+const NOT_SOLD = 'bill, check, letter, message, package, parcel, mosquito, spider, bee, email, snake, help';
 
 /** What there is one of, or one each, so never more than one of it: "I like suns a lot." */
 const ONLY_ONE = words('sun, moon, sky, earth, world, life, weather');
@@ -120,7 +120,10 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^There's a \{\} here/, not: ['sky', 'weather', 'body', 'illness', 'measure', 'trait', 'thought'], nor: words('floor, ground') },
   { in: /^The \{\} is new/, not: ['sky', 'weather', 'land', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'], nor: words('breakfast, lunch, dinner, meal, food') },
   { in: /^Whose/, not: NOT_GOODS },
-  { in: /^This is (?:my|your|our) \{\}/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
+  { in: /^This is (?:my|your|our) \{\}/, not: NOT_GOODS, nor: words('animal, bear, snake, spider, mosquito, bee'), who: 'mine' },
+  { in: /^It's my \{\}'s book/, who: 'mine', nor: words('baby') },
+  // Said to someone's face, so not of everyone who is "mine".
+  { in: /^Thank you, \{\}!/, who: 'mine', whoToo: words('sir, madam, doctor, teacher'), nor: words('family, wife, husband, child, baby, boss, coworker, colleague, girlfriend, boyfriend') },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'], nor: words('bear, mosquito, mouse, spider, language, snake') },
   // Liking and disliking.
   { in: /^I like \{\} more than coffee/, not: ['seasoning'], nor: words('coffee, potato, fruit, vegetable') },
@@ -140,7 +143,7 @@ const NOUN_RULES: readonly NounRule[] = [
   // A language with one word for "my" here (Spanish's "a mi _") asks it of the learner's own people, never "my waiter".
   { in: /^(?:I'm going to see|I'm going with|I'm calling|I'm helping|I'm visiting|I trust) my/, who: 'mine', waitsFor: 'words for people in your life (mother, friend, boss)' },
   // What it is and what it's called.
-  { in: /^Is this your/, not: ['body', 'measure', 'trait', 'sky', 'weather', 'land', 'illness', 'building'], nor: words('man, woman, boy, girl, person, people, police, foreigner, tourist, thief, bear, snake, spider, mosquito, world, view, ground, subway, train, plane, climate, forecast, sun, cloud, time, help') },
+  { in: /^Is this your/, not: ['body', 'measure', 'trait', 'sky', 'weather', 'land', 'illness', 'building'], nor: words('man, woman, boy, girl, person, people, police, foreigner, tourist, thief, bear, snake, spider, mosquito, bee, world, view, ground, subway, train, plane, climate, forecast, sun, cloud, time, help') },
   { in: /^(?:Is this|This is|These are|It's (?:not )?the|I think it's the)/, not: ['body', 'measure', 'trait'] },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
   { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
@@ -166,7 +169,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^It's (?:next to|in front of|behind) the/, not: ['sky', 'land'] },
   { in: /^I work at a/, not: ['sky', 'land', 'room', 'station'], nor: words('pier, pyramid') },
   { in: /^What time does the/, not: ['sky', 'land', 'room'], nor: words('atm, building, workplace, place to stay, accommodation') },
-  { in: /^(?:I want to go to|Shall we go to|How do I get to)/, not: ['sky'] },
+  { in: /^(?:I want to go to|Shall we go to|How do I get to)/, not: ['sky'], nor: words('floor') },
   { in: /^(?:I walk|We go) to the \{\} every day/, not: ['sky', 'room', 'building'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^I'm walking to the/, not: ['sky'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^How long does it take/, not: ['sky', 'room', 'building'] },
@@ -193,7 +196,7 @@ const NOUN_RULES: readonly NounRule[] = [
   // A sentence of the learner's own (Thai's ตอน_), which the app has no frame for: "In the morning.", never "In the month." or "In the noon."
   { in: /^In the \{\}\.$/, only: words(`${without(PART_OF_DAY, 'noon, dawn')}, summer, winter, spring, fall, autumn, season`), waitsFor: 'words for a part of the day or a season (morning, evening, summer)' },
   { in: /^See you/, only: words('monday, tuesday, wednesday, thursday, friday, saturday, sunday, today, tonight, tomorrow'), waitsFor: 'words for a day (Monday, tomorrow, tonight)' },
-  { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`), nor: words('rabbit, sheep, goat, change (money back)'), who: 'feared' },
+  { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`), nor: words('rabbit, sheep, goat, turtle, change (money back)'), who: 'feared' },
 ];
 
 /** A verb sentence with its object already in it ("I'll {} it for you."): its word goes in with that "it", so only a verb that takes one fits. */
@@ -256,7 +259,7 @@ const OFTEN: VerbSentence = {
   waitsFor: 'words for something people do often or seldom (swim, travel, eat)',
 };
 /** What is done at an early hour or a late one. */
-const EARLY = { needs: '', only: 'get up, wake up, go to bed, fall asleep, shower, take a shower, take a bath, bathe, get dressed, leave, eat, work, start, finish, arrive', waitsFor: 'words for something you do early (get up, go to bed, leave)' };
+const EARLY = { needs: '', only: 'get up, wake up, go to bed, fall asleep, get ready, wash, come, shower, take a shower, take a bath, bathe, get dressed, leave, eat, work, start, finish, arrive', waitsFor: 'words for something you do early (get up, go to bed, leave)' };
 /** What someone has to get done, at home as well as anywhere. */
 const HAS_TO_GET_DONE = { needs: 'chosen busy chore', also: 'babysit, bake, do, do homework, finish, fix, look after, pack, practice, prepare, repair, take care of, translate', not: 'buy, shop, go shopping, run, jog, drive, walk, move, go, travel, hurry' };
 /** And what keeps someone at home without being work. */
@@ -311,6 +314,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   'I hope you {}.': { needs: 'wished', also: 'arrive, call, come, come back, dance, decide, eat, find, go, have fun, help, learn, rest, sleep, stay, travel, try, visit, write', not: 'find out, cry, forget' },
   "I don't want to {}.": { needs: 'chosen|wished|mishap' },
   'I need to {}.': { needs: 'chosen|wished', also: 'breathe' },
+  'I have to {}.': { needs: 'chosen|wished', also: 'breathe' },
   'You have to {}.': { needs: 'chosen', also: 'understand, remember, know, believe, win, wake up, breathe' },
   'You should {}.': { needs: 'chosen', also: 'understand, remember, know, forget, wake up' },
   'I can {}.': { needs: 'chosen|wished', also: 'breathe', not: 'live, cry, disappear, fall asleep, wake up' },
@@ -322,7 +326,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "Since I have to {}, I'm staying home.": KEEPS_YOU_IN,
   "I'm coming even though I have to {}.": HAS_TO_GET_DONE,
   'I think that I have to {}.': { needs: 'chosen', not: NOT_PLANNED },
-  'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, get undressed, get a haircut, lie down, hurry, park, take a nap' },
+  'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, get undressed, get a haircut, lie down, hurry, park, take a nap, wash, get ready' },
   "I can't {}.": { needs: 'chosen', not: SELDOM_SAID },
   "You don't have to {}.": { needs: 'chosen', also: 'worry, be afraid, know, understand', not: SELDOM_SAID },
   'Do I have to {}?': { needs: 'chosen', not: `${without(NOT_PLANNED, 'hurry, be careful')}, ${SELDOM_SAID}, disagree, complain, hide, yell, whistle` },
@@ -489,6 +493,9 @@ const BY_OPENING: ReadonlyMap<string, VerbRule> = new Map([...VERB_RULES].sort((
  */
 const verbRule = (template: string): VerbRule => VERB_RULES.get(template) ?? BY_OPENING.get(opening(template)) ?? ANY_VERB;
 
+/** The sentences that say what someone does with the verb as it is listed, where "be careful" would be "I be careful too." */
+const AS_LISTED = /^(?:I \{\} (?:too|every day|early|before bed)|If (?:I|you) \{\}|I hope you \{\})/;
+
 /** Every verb sentence with an entry of its own, for the tests. */
 export const LISTED_SENTENCES: ReadonlyMap<string, VerbSentence> = new Map(Object.entries(VERB_SENTENCES));
 
@@ -512,6 +519,7 @@ export function oddVerb(template: string, meaning: string, said: { it: boolean; 
   }
   const rule = verbRule(template);
   const verb = known?.verb ?? plainMeaning(meaning);
+  if (AS_LISTED.test(template) && /^be\b/.test(verb)) return true;
   if (rule.only) return !rule.only.has(verb);
   if (rule.also.has(verb)) return false;
   if (rule.not.has(verb)) return true;

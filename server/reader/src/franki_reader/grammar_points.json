@@ -3459,45 +3459,49 @@
       "id": "el.tha",
       "word_named": true,
       "language": "el",
-      "name": "θα (will, would)",
-      "level": 2,
-      "note": "Future and polite wishes",
-      "example": "θα πάω, I'll go; θα ήθελα, I'd like",
-      "forms": [
-        "future"
-      ],
+      "name": "θα (will)",
+      "level": 27,
+      "note": "The future",
+      "example": "θα πάω, I'll go; δεν θα έρθω, I won't come",
       "needs": [
         "el.past"
       ],
-      "explanation": "**Θα** before a verb makes the future. For one action, use the stem you know from the simple past. Take **έγραψα**, drop the added **έ-**, and end it like the present: **θα γράψω**, \"I'll write\". The stress goes just before the ending: **αγόρασα → θα αγοράσω**.\n\nFor something ongoing or repeated, put **θα** before the present: **θα γράφω**, \"I'll be writing\".\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | θα **γράψ**ω | θα γράφω |\n| έ**παιξ**α | θα **παίξ**ω | θα παίζω |\n| **αγόρασ**α | θα **αγοράσ**ω | θα αγοράζω |\n| **βοήθησ**α | θα **βοηθήσ**ω | θα βοηθάω |\n\n## Which one to use\n\nMost of the time it's one action. Use the ongoing one with words like **κάθε μέρα** (every day), **όλη μέρα** (all day) and **από τώρα και πέρα** (from now on).\n\n## Learn these whole\n\n**θα πάω** (I'll go), **θα έρθω** (I'll come), **θα δω** (I'll see), **θα πω** (I'll say), **θα φάω** (I'll eat), **θα πιω** (I'll drink).\n\nVerbs in **-ομαι** often end in a stressed **-ώ**: **σκέφτηκα → θα σκεφτώ**, \"I'll think\".\n\n**Θα ήθελα** means \"I'd like\". Learn it as a phrase for now.\n\nThe negative comes before θα: **δεν θα έρθω**, \"I won't come\".",
+      "forms": [
+        "future"
+      ],
+      "explanation": "**Θα** before a verb makes the future. For one action, it takes the form you know from **να**, made from the stem of the simple past. Take **έγραψα**, drop the added **έ-**, and end it like the present: **θα γράψω**, \"I'll write\". The stress goes just before the ending: **αγόρασα → θα αγοράσω**.\n\nFor something ongoing or repeated, put **θα** before the present: **θα γράφω**, \"I'll be writing\".\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | θα **γράψ**ω | θα γράφω |\n| έ**παιξ**α | θα **παίξ**ω | θα παίζω |\n| **αγόρασ**α | θα **αγοράσ**ω | θα αγοράζω |\n| **βοήθησ**α | θα **βοηθήσ**ω | θα βοηθάω |\n\n## Which one to use\n\nMost of the time it's one action. Use the ongoing one with words like **κάθε μέρα** (every day), **όλη μέρα** (all day) and **από τώρα και πέρα** (from now on).\n\n## Learn these whole\n\n**θα πάω** (I'll go), **θα έρθω** (I'll come), **θα δω** (I'll see), **θα πω** (I'll say), **θα φάω** (I'll eat), **θα πιω** (I'll drink).\n\nVerbs in **-ομαι** often end in a stressed **-ώ**: **σκέφτηκα → θα σκεφτώ**, \"I'll think\".\n\n**Θα ήθελα** means \"I'd like\". Why is a later lesson, on \"would\".\n\nThe negative comes before θα: **δεν θα έρθω**, \"I won't come\".",
       "related": [
-        "el.na"
+        "el.na",
+        "el.tha_imperfect"
       ]
     },
     {
       "id": "el.na",
       "word_named": true,
       "language": "el",
-      "name": "να (to, so that)",
-      "level": 3,
+      "name": "να (to)",
+      "level": 15,
       "note": "Wanting, needing and purpose",
       "example": "θέλω να πάω, πρέπει να φύγω",
-      "forms": [
-        "subjunctive"
-      ],
       "needs": [
         "el.past"
       ],
-      "explanation": "**Να** plus a verb does the work of the English infinitive, which Greek doesn't have: **θέλω να πάω**, \"I want to go\"; **πρέπει να φύγω**, \"I must leave\".\n\nThe verb after να has its own subject: **θέλω να έρθεις**, \"I want you to come\".\n\nThe verb takes the same forms as after θα. For one action, use the stem from the simple past: **να γράψω**. For something ongoing or repeated, use the present: **να γράφω**.\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | να **γράψ**ω | να γράφω |\n| έ**παιξ**α | να **παίξ**ω | να παίζω |\n| **αγόρασ**α | να **αγοράσ**ω | να αγοράζω |\n| **βοήθησ**α | να **βοηθήσ**ω | να βοηθάω |\n\n**Θέλω να μαγειρέψω** is \"I want to cook\", once. **Θέλω να μαγειρεύω κάθε μέρα** is \"I want to cook every day\".\n\nOn its own it makes a suggestion or a wish: **να πάμε;**, \"shall we go?\" The negative is **να μην**: **να μην αργήσεις**, \"don't be late\".",
+      "forms": [
+        "subjunctive"
+      ],
+      "explanation": "**Να** plus a verb does the work of the English infinitive, which Greek doesn't have: **θέλω να πάω**, \"I want to go\"; **πρέπει να φύγω**, \"I must leave\".\n\nThe verb after να has its own subject: **θέλω να έρθεις**, \"I want you to come\".\n\nFor one action, use the stem from the simple past: **να γράψω**. For something ongoing or repeated, use the present: **να γράφω**.\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | να **γράψ**ω | να γράφω |\n| έ**παιξ**α | να **παίξ**ω | να παίζω |\n| **αγόρασ**α | να **αγοράσ**ω | να αγοράζω |\n| **βοήθησ**α | να **βοηθήσ**ω | να βοηθάω |\n\n**Θέλω να μαγειρέψω** is \"I want to cook\", once. **Θέλω να μαγειρεύω κάθε μέρα** is \"I want to cook every day\".\n\nOn its own it makes a suggestion or a wish: **να πάμε;**, \"shall we go?\" The negative is **να μην**: **να μην αργήσεις**, \"don't be late\".",
       "related": [
-        "el.tha"
+        "el.tha",
+        "el.boro_na",
+        "el.prepei_na",
+        "el.allos_na"
       ]
     },
     {
       "id": "el.past",
       "language": "el",
       "name": "Simple past",
-      "level": 1,
+      "level": 14,
       "note": "Did",
       "example": "έγραψα, πήγαμε, ήταν",
       "forms": [
@@ -3505,6 +3509,7 @@
       ],
       "explanation": "The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\".\n\n## A verb has two stems\n\nOne stem is in the present: **γράφ-**. The other is in the simple past: **γράψ-**. The second one says an action is done once, as a whole. You'll use it again for the future and after \"want to\", so it's worth learning with each verb.\n\n| Present | Simple past | What changes |\n| γράφω | έγρα**ψ**α | φ, β, ευ to ψ |\n| παίζω | έπαι**ξ**α | χ, γ, some ζ to ξ |\n| αγοράζω | αγόρα**σ**α | ζ, ν to σ |\n| βοηθάω | βοήθ**ησ**α | -άω to -ησ- |\n\n## The endings\n\n| | Ending | γράφω |\n| εγώ | **-α** | έγραψ**α** |\n| εσύ | **-ες** | έγραψ**ες** |\n| αυτός | **-ε** | έγραψ**ε** |\n| εμείς | **-αμε** | γράψ**αμε** |\n| εσείς | **-ατε** | γράψ**ατε** |\n| αυτοί | **-αν** | έγραψ**αν** |\n\nThe stress goes three syllables from the end, so a short form adds a stressed **έ-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **αγοράζω → αγόρασα**.\n\nSome common verbs have their own past: **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said), **έφαγα** (I ate), **ήπια** (I drank).",
       "related": [
+        "el.present",
         "el.imperfect",
         "el.perfect"
       ]
@@ -3513,32 +3518,33 @@
       "id": "el.imperfect",
       "language": "el",
       "name": "Imperfect",
-      "level": 4,
+      "level": 34,
       "note": "Was doing, used to do",
       "example": "έγραφα, διάβαζες, μιλούσαμε",
-      "forms": [
-        "imperfect"
-      ],
       "needs": [
         "el.past"
       ],
+      "forms": [
+        "imperfect"
+      ],
       "explanation": "The imperfect says something was going on or used to happen: **έγραφα**, \"I was writing\" or \"I used to write\". The simple past says it happened and finished: **έγραψα**, \"I wrote\".\n\nIt's made from the present stem, with the past endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | γράφω |\n| εγώ | **-α** | έγραφ**α** |\n| εσύ | **-ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραφ**αν** |\n\nVerbs stressed on the last syllable take **-ούσα**: **μιλάω → μιλούσα**.\n\nWords for a habit go with it: **πάντα**, **συχνά**, **κάθε μέρα**. **Κάθε πρωί έπινα καφέ**, \"every morning I drank coffee\".\n\nWith **θα** before it, it means \"would\": **θα έγραφα**, \"I would write\"; **θα πήγαινα**, \"I'd go\". That's where **θα ήθελα**, \"I'd like\", comes from.",
       "related": [
-        "el.past"
+        "el.past",
+        "el.tha_imperfect"
       ]
     },
     {
       "id": "el.perfect",
       "language": "el",
       "name": "Perfect",
-      "level": 5,
+      "level": 28,
       "note": "Have done",
       "example": "έχω γράψει, έχει πάει",
-      "forms": [
-        "perfect"
-      ],
       "needs": [
         "el.tha"
+      ],
+      "forms": [
+        "perfect"
       ],
       "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the one that comes after θα for one action, with αυτός (**θα γράψει**): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\n| | έχω + γράψει |\n| εγώ | **έχω** γράψει |\n| εσύ | **έχεις** γράψει |\n| αυτός | **έχει** γράψει |\n| εμείς | **έχουμε** γράψει |\n| εσείς | **έχετε** γράψει |\n| αυτοί | **έχουν** γράψει |\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
       "related": [
@@ -3550,14 +3556,14 @@
       "id": "el.pluperfect",
       "language": "el",
       "name": "Pluperfect",
-      "level": 6,
+      "level": 35,
       "note": "Had done",
       "example": "είχα γράψει, είχαν φύγει",
-      "forms": [
-        "pluperfect"
-      ],
       "needs": [
         "el.perfect"
+      ],
+      "forms": [
+        "pluperfect"
       ],
       "explanation": "The pluperfect is **είχα** plus the same fixed form as the perfect: **είχα γράψει**, \"I had written\"; **είχαν φύγει**, \"they had left\". The forms are **είχα, είχες, είχε, είχαμε, είχατε, είχαν**.\n\n| | είχα + γράψει |\n| εγώ | **είχα** γράψει |\n| εσύ | **είχες** γράψει |\n| αυτός | **είχε** γράψει |\n| εμείς | **είχαμε** γράψει |\n| εσείς | **είχατε** γράψει |\n| αυτοί | **είχαν** γράψει |\n\nIt puts one past event before another: **όταν έφτασα, είχαν φύγει**, \"when I arrived, they had left\".\n\nWith θα it means \"would have\": **θα είχα έρθει**, \"I would have come\".",
       "related": [
@@ -3574,8 +3580,11 @@
       "forms": [
         "accusative"
       ],
-      "explanation": "The accusative marks the direct object: **βλέπω τον φίλο μου**, \"I see my friend\". Almost every preposition takes it: **σε**, **για**, **με**, **από**, **χωρίς**: **για την Άννα**, \"for Anna\"; **με τον Νίκο**, \"with Nikos\".\n\n**Σε** joins the article: **στο σπίτι**, \"at home\"; **στην Αθήνα**, \"to Athens\" or \"in Athens\"; **στον κήπο**.\n\nThe articles: **τον** (masculine), **την** (feminine), **το** (neuter); plural **τους**, **τις**, **τα**. Masculine nouns drop their **-ς**: **ο φίλος, τον φίλο**. The object pronouns are the same words: **τον ξέρω**, \"I know him\".\n\n| | masculine | feminine | neuter |\n| Nominative | ο φίλος | η φίλη | το παιδί |\n| Accusative | **τον** φίλο | **την** φίλη | **το** παιδί |\n| Plural nominative | οι φίλοι | οι φίλες | τα παιδιά |\n| Plural accusative | **τους** φίλους | **τις** φίλες | **τα** παιδιά |",
+      "explanation": "The accusative marks the direct object: **βλέπω τον φίλο μου**, \"I see my friend\". Almost every preposition takes it: **σε**, **για**, **με**, **από**, **χωρίς**: **για την Άννα**, \"for Anna\"; **με τον Νίκο**, \"with Nikos\".\n\n**Σε** joins the article: **στο σπίτι**, \"at home\"; **στην Αθήνα**, \"to Athens\" or \"in Athens\"; **στον κήπο**.\n\nThe articles: **τον** (masculine), **την** (feminine), **το** (neuter); plural **τους**, **τις**, **τα**. For \"a\", **ένας** becomes **έναν**: **έναν καφέ, παρακαλώ**. Masculine nouns drop their **-ς**: **ο φίλος, τον φίλο**.\n\n**Την** keeps its **ν** before a vowel and before **κ**, **π**, **τ**, **ξ**, **ψ**, **μπ**, **ντ**, **γκ**, **τσ** and **τζ**, and loses it before other consonants: **την πόρτα**, but **τη φίλη**. **Τον** and **έναν** always keep theirs. The object pronouns are the same words: **τον ξέρω**, \"I know him\".\n\n| | masculine | feminine | neuter |\n| Nominative | ο φίλος | η φίλη | το παιδί |\n| Accusative | **τον** φίλο | **τη** φίλη | **το** παιδί |\n| Plural nominative | οι φίλοι | οι φίλες | τα παιδιά |\n| Plural accusative | **τους** φίλους | **τις** φίλες | **τα** παιδιά |",
       "related": [
+        "el.echo",
+        "el.se",
+        "el.object_pronouns",
         "el.genitive"
       ],
       "known": true
@@ -3584,7 +3593,7 @@
       "id": "el.genitive",
       "language": "el",
       "name": "Genitive",
-      "level": 8,
+      "level": 19,
       "note": "Of, whose, and to whom",
       "example": "το σπίτι του φίλου μου, η μητέρα της Άννας",
       "forms": [
@@ -3592,9 +3601,539 @@
       ],
       "explanation": "The genitive says \"of\" or whose: **το σπίτι του φίλου μου**, \"my friend's house\"; **η μητέρα της Άννας**, \"Anna's mother\". The articles are **του** (masculine and neuter), **της** (feminine) and **των** (plural).\n\nThe short pronouns **μου**, **σου**, **του**, **της** are genitives too. After a noun they mean whose: **το σπίτι της**, \"her house\". Before a verb they say to whom: **του είπα**, \"I told him\"; **της έδωσα το βιβλίο**, \"I gave her the book\".\n\nMasculine nouns in **-ος** take **-ου** (**φίλου**); in **-ας** and **-ης** they drop the **-ς** (**του πατέρα**). Feminine nouns add **-ς** (**της μητέρας**).\n\n| | masculine | feminine | neuter |\n| Nominative | ο φίλος | η μητέρα | το παιδί |\n| Genitive | **του** φίλου | **της** μητέρας | **του** παιδιού |\n| Plural genitive | **των** φίλων | **των** μητέρων | **των** παιδιών |",
       "related": [
+        "el.possessive",
+        "el.accusative",
+        "el.vocative"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.eimai",
+      "word_named": true,
+      "language": "el",
+      "name": "Είμαι, είσαι (I am, you are)",
+      "level": 1,
+      "note": "Saying who someone is and where they're from",
+      "example": "Είμαι από την Αμερική. Είσαι φοιτητής;",
+      "words": [
+        "είμαι"
+      ],
+      "explanation": "**Είμαι** is \"to be\": **Είμαι γιατρός**, \"I'm a doctor\"; **Είμαι από την Αμερική**, \"I'm from America\". A job takes no word for \"a\".\n\n|  | είμαι |\n| εγώ | **είμαι** |\n| εσύ | **είσαι** |\n| αυτός, αυτή, αυτό | **είναι** |\n| εμείς | **είμαστε** |\n| εσείς | **είστε** |\n| αυτοί | **είναι** |\n\nThe verb already says who, so **εγώ** and **εσύ** are usually left out. **Είναι** is \"he is\", \"she is\", \"it is\" and \"they are\".\n\nA question has the same words as the statement, with your voice rising. Greek writes its question mark as a semicolon: **Είσαι από την Αγγλία;**, \"Are you from England?\"",
+      "related": [
+        "el.present",
+        "el.articles"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.present",
+      "language": "el",
+      "name": "Present tense",
+      "level": 2,
+      "note": "What is happening or usually happens",
+      "example": "μιλάω, γράφεις, διαβάζει",
+      "forms": [
+        "present"
+      ],
+      "explanation": "Greek has one present for \"I read\" and \"I'm reading\": **Διαβάζω πολύ**, \"I read a lot\"; **Τώρα διαβάζω**, \"I'm reading now\".\n\nThe ending says who, so a word for \"I\" or \"you\" is only added to stress it.\n\n|  | γράφω | μιλάω |\n| εγώ | γράφ**ω** | μιλ**άω** |\n| εσύ | γράφ**εις** | μιλ**άς** |\n| αυτός | γράφ**ει** | μιλ**άει** |\n| εμείς | γράφ**ουμε** | μιλ**άμε** |\n| εσείς | γράφ**ετε** | μιλ**άτε** |\n| αυτοί | γράφ**ουν** | μιλ**άνε** |\n\nA dictionary lists a verb by its \"I\" form, because Greek has no \"to write\".\n\nVerbs in **-άω** also have a shorter form, more often written than said: **μιλώ**, **μιλά**.\n\nThree short verbs are irregular: **τρώω, τρως, τρώει** (eat), **πάω, πας, πάει** (go), **λέω, λες, λέει** (say).",
+      "related": [
+        "el.eimai",
+        "el.past"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.esis",
+      "language": "el",
+      "name": "Formal and informal you (μιλάς, μιλάτε)",
+      "level": 3,
+      "note": "Speaking to a friend or politely to a stranger",
+      "example": "Γεια σου, μιλάς ελληνικά; Συγγνώμη, μιλάτε αγγλικά;",
+      "explanation": "Greek speaks to a friend, a child or family one way (**εσύ**), and to a stranger or an older person another (**εσείς**). The verb's ending says which: **Μιλάς ελληνικά;** to a friend, **Μιλάτε ελληνικά;** to a stranger.\n\n|  | To a friend | Politely |\n| Hello | Γεια **σου** | Γεια **σας** |\n| Do you speak...? | Μιλ**άς**; | Μιλ**άτε**; |\n| How are you? | Τι κάν**εις**; | Τι κάν**ετε**; |\n| Where are you from? | Από πού **είσαι**; | Από πού **είστε**; |\n\n**Εσύ** and **εσείς** themselves are usually left out.\n\nThe polite form is also the one for several people, friends included. When in doubt, start with it: someone who prefers the other will tell you **Μίλα μου στον ενικό**.",
+      "related": [
+        "el.present",
+        "el.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.articles",
+      "word_named": true,
+      "language": "el",
+      "name": "Ο, η, το, ένας, μια, ένα (the, a)",
+      "level": 4,
+      "note": "The words for \"the\" and \"a\"",
+      "example": "ο αδελφός, η κόρη, το παιδί, ένα σπίτι",
+      "explanation": "Every noun is masculine, feminine or neuter, and \"the\" and \"a\" show which. **Ο** and **ένας** go with a masculine word, **η** and **μια** with a feminine one, **το** and **ένα** with a neuter one.\n\n|  | Masculine | Feminine | Neuter |\n| the | **ο** σκύλος | **η** γάτα | **το** σπίτι |\n| a | **ένας** σκύλος | **μια** γάτα | **ένα** σπίτι |\n\nThe ending usually tells you. Words in **-ος**, **-ας** and **-ης** are mostly masculine, words in **-α** and **-η** feminine, and words in **-ο**, **-ι** and **-μα** neuter. Children are neuter too: **το παιδί**, **το κορίτσι**, **το αγόρι**.\n\nNames take \"the\" as well: **ο Νίκος**, **η Άννα**, **η Αθήνα**.\n\nLearn each noun with its article. The app shows it on the card.",
+      "related": [
+        "el.plural",
+        "el.adjectives",
         "el.accusative"
       ],
       "known": true
+    },
+    {
+      "id": "el.possessive",
+      "word_named": true,
+      "language": "el",
+      "name": "Μου, σου, μας (my, your, our)",
+      "level": 5,
+      "note": "Whose something is",
+      "example": "ο αδελφός μου, η μαμά σου, το σπίτι μας",
+      "words": [
+        "μου",
+        "σου",
+        "μας"
+      ],
+      "explanation": "\"My\" comes after the word, and the word keeps its \"the\": **ο αδελφός μου**, word for word \"the brother my\". It is the same for every gender.\n\n|  | After the word | Example |\n| my | **μου** | ο μπαμπάς μου |\n| your (to a friend) | **σου** | ο μπαμπάς σου |\n| his | **του** | ο μπαμπάς του |\n| her | **της** | ο μπαμπάς της |\n| our | **μας** | ο μπαμπάς μας |\n| your (politely, or of several people) | **σας** | ο μπαμπάς σας |\n| their | **τους** | ο μπαμπάς τους |\n\nA word stressed on the third syllable from its end gets a second accent before these: **το τηλέφωνο**, but **το τηλέφωνό μου**; **η οικογένεια**, but **η οικογένειά μας**. You hear both.",
+      "related": [
+        "el.articles",
+        "el.genitive"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.echo",
+      "word_named": true,
+      "language": "el",
+      "name": "Έχω, έχεις (I have, you have)",
+      "level": 6,
+      "note": "Having something",
+      "example": "Έχω μια αδελφή. Έχεις σκύλο;",
+      "words": [
+        "έχω"
+      ],
+      "explanation": "**Έχω** is \"to have\": **Έχω μια κόρη**, \"I have a daughter\"; **Έχεις γάτα;**, \"Do you have a cat?\"\n\n|  | έχω |\n| εγώ | **έχω** |\n| εσύ | **έχεις** |\n| αυτός, αυτή, αυτό | **έχει** |\n| εμείς | **έχουμε** |\n| εσείς | **έχετε** |\n| αυτοί | **έχουν** |\n\nA question or a \"not\" usually leaves out \"a\": **Έχεις σκύλο;**, \"Do you have a dog?\"\n\nA masculine word loses its final **-ς** after it, and **ένας** becomes **έναν**: **ένας αδελφός**, but **Έχω έναν αδελφό**. The next unit says why.",
+      "related": [
+        "el.accusative",
+        "el.den"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.mou_aresei",
+      "word_named": true,
+      "language": "el",
+      "name": "Μου αρέσει, μου αρέσουν (I like)",
+      "level": 8,
+      "note": "Saying what you like",
+      "example": "Μου αρέσει ο καφές. Μου αρέσουν πολύ τα μήλα.",
+      "words": [
+        "μου αρέσει"
+      ],
+      "explanation": "Greek says that something pleases you: **Μου αρέσει ο καφές**, \"I like coffee\", word for word \"the coffee pleases me\". What you like is the subject, so it keeps its **ο**, **η** or **το**.\n\nOne thing takes **αρέσει**, and more than one takes **αρέσουν**: **Μου αρέσουν τα μήλα**, \"I like apples\".\n\n|  | One thing | More than one |\n| I like | **μου αρέσει** | **μου αρέσουν** |\n| you like | **σου αρέσει** | **σου αρέσουν** |\n| he or she likes | **του / της αρέσει** | **του / της αρέσουν** |\n| we like | **μας αρέσει** | **μας αρέσουν** |\n| they like | **τους αρέσει** | **τους αρέσουν** |\n\nSaid quickly, the two words run together, and you may see it written **μ' αρέσει**.\n\nTo ask, say **Σου αρέσει ο καφές;** To agree, say **Κι εμένα**, \"Me too\".",
+      "related": [
+        "el.den",
+        "el.ponaei"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.den",
+      "word_named": true,
+      "language": "el",
+      "name": "Δεν (not)",
+      "level": 9,
+      "note": "Saying no or not",
+      "example": "Δεν καπνίζω. Δεν μου αρέσει το τσάι.",
+      "explanation": "**Δεν** goes right before the verb: **Δεν τρώω κρέας**, \"I don't eat meat\". There is no word for \"do\".\n\nA small word such as **μου** stays between them: **Δεν μου αρέσει το τσάι**, \"I don't like tea\".\n\nTo answer \"no\", say **όχι**. Both can come together: **Όχι, δεν θέλω**, \"No, I don't want to\". Careful with **ναι**: it sounds like \"no\" and means \"yes\".\n\nWith \"nothing\" or \"nobody\", Greek keeps the **δεν**: **Δεν θέλω τίποτα**, \"I don't want anything\".\n\nYou will also see it written **δε** before some consonants.",
+      "related": [
+        "el.yparchei",
+        "el.mou_aresei",
+        "el.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.plural",
+      "language": "el",
+      "name": "Plural nouns (καφέδες, πατάτες, μήλα)",
+      "level": 10,
+      "note": "More than one",
+      "example": "δύο καφέδες, οι πατάτες, τα μήλα",
+      "explanation": "The ending of the word says how its plural is made, and \"the\" changes with it: **ο** and **η** become **οι**, and **το** becomes **τα**.\n\n| One | More than one | What changes |\n| ο φούρν**ος** | **οι** φούρν**οι** | -ος to -οι |\n| ο πελάτ**ης** | **οι** πελάτ**ες** | -ης and -ας to -ες |\n| ο καφ**ές** | **οι** καφ**έδες** | -ές to -έδες |\n| η πατάτ**α** | **οι** πατάτ**ες** | -α and -η to -ες |\n| το μήλ**ο** | **τα** μήλ**α** | -ο to -α |\n| το μπουκάλ**ι** | **τα** μπουκάλ**ια** | -ι to -ια |\n| το όν**ομα** | **τα** ον**όματα** | -μα to -ματα |\n\nAfter a verb, \"the\" is **τους**, **τις** or **τα**, and a masculine word in **-οι** ends in **-ους**: **Θέλω τους λογαριασμούς**. The rest stay the same.\n\nWords from other languages often don't change: **το σάντουιτς**, **τα σάντουιτς**.\n\nMost numbers never change, but three and four do. They are **τρεις** and **τέσσερις** with a masculine or feminine word, and **τρία** and **τέσσερα** with a neuter one: **τρεις πατάτες**, **τρία μήλα**.",
+      "related": [
+        "el.articles",
+        "el.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.yparchei",
+      "word_named": true,
+      "language": "el",
+      "name": "Υπάρχει (there is)",
+      "level": 11,
+      "note": "Saying something is there",
+      "example": "Υπάρχει ένας φούρνος εδώ. Δεν υπάρχει γάλα.",
+      "words": [
+        "υπάρχει"
+      ],
+      "explanation": "**Υπάρχει** is \"there is\", and **υπάρχουν** is \"there are\": **Υπάρχει ένας φούρνος εδώ**, \"There's a bakery here\"; **Υπάρχουν δύο φούρνοι**, \"There are two bakeries\".\n\nAfter **δεν υπάρχει**, there is no word for \"a\" or \"any\": **Δεν υπάρχει γάλα**, \"There's no milk\".\n\nIn conversation, people say **έχει** just as often: **Έχει ψωμί;**, \"Is there any bread?\" After it, a masculine word loses its **-ς**: **Έχει έναν φούρνο εδώ**.\n\nIt brings up something new. For where a thing you both know is, use **είναι**: **Ο φούρνος είναι εδώ**, \"The bakery is here\".",
+      "related": [
+        "el.den",
+        "el.articles"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.se",
+      "word_named": true,
+      "language": "el",
+      "name": "Στον, στην, στο (in the, on the, at the)",
+      "level": 12,
+      "note": "Saying where something is",
+      "example": "στον καναπέ, στην κουζίνα, στο τραπέζι",
+      "words": [
+        "σε"
+      ],
+      "explanation": "**Σε** is \"in\", \"on\", \"at\" and \"to\". It joins with \"the\" into one word: **σε** and **την** make **στην**, so \"in the kitchen\" is **στην κουζίνα**.\n\n|  | Masculine | Feminine | Neuter |\n| One | **στον** καναπέ | **στην** κουζίνα | **στο** τραπέζι |\n| More than one | **στους** τοίχους | **στις** καρέκλες | **στα** δωμάτια |\n\nIt doesn't join with \"a\": **σε ένα σπίτι**, though people shorten it to **σ' ένα σπίτι**.\n\n**Στην** loses its **ν** before some consonants: **στη σακούλα**. It stays before a vowel and before **κ**, **π**, **τ**, **ξ**, **ψ**, **μπ**, **ντ**, **γκ**, **τσ** and **τζ**.\n\nTo be more exact, say **πάνω στο τραπέζι**, \"on top of the table\", or **μέσα στο συρτάρι**, \"inside the drawer\". \"Under\" takes **από** instead: **κάτω από το κρεβάτι**.",
+      "related": [
+        "el.accusative",
+        "el.articles"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.adjectives",
+      "word_named": true,
+      "language": "el",
+      "name": "Καινούργιος, καινούργια, καινούργιο (describing words)",
+      "level": 13,
+      "note": "Making a describing word match its noun",
+      "example": "ένας καινούργιος καναπές, μια καινούργια λάμπα",
+      "words": [
+        "καινούργιος"
+      ],
+      "explanation": "A describing word usually goes before the noun, and it changes to match it: **ένας καινούργιος καναπές**, \"a new sofa\"; **μια καινούργια λάμπα**, \"a new lamp\"; **ένα καινούργιο κρεβάτι**, \"a new bed\".\n\n|  | Masculine | Feminine | Neuter |\n| most | μικρ**ός** | μικρ**ή** | μικρ**ό** |\n| after a vowel sound | παλι**ός** | παλι**ά** | παλι**ό** |\n| more than one | μικρ**οί** | μικρ**ές** | μικρ**ά** |\n\nIt matches after \"is\" as well: **Η λάμπα είναι καινούργια**, \"The lamp is new\".\n\nAbout nothing in particular, use the neuter: **Είναι ακριβό**, \"It's expensive\".\n\nAfter a verb, the masculine loses its **-ς** as the noun does, and often ends in **-ο**: **Έχω έναν μικρό σκύλο**.\n\nA few words from other languages never change: **ένα μπλε σπίτι**.",
+      "related": [
+        "el.articles",
+        "el.comparative"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.boro_na",
+      "word_named": true,
+      "language": "el",
+      "name": "Μπορώ να (I can)",
+      "level": 16,
+      "note": "What you can do, and asking if you may",
+      "example": "Μπορώ να έρθω. Μπορώ να φύγω;",
+      "words": [
+        "μπορώ"
+      ],
+      "needs": [
+        "el.na"
+      ],
+      "explanation": "**Μπορώ να** is \"I can\": **Μπορώ να περιμένω**, \"I can wait\". As a question it asks for permission too: **Μπορώ να φύγω;**, \"Can I leave?\"\n\nBoth verbs change with who is speaking: **Μπορώ να έρθω**, \"I can come\", but **Μπορείς να έρθεις**, \"You can come\".\n\n|  | μπορώ | έρχομαι |\n| εγώ | **μπορώ** | να έρθ**ω** |\n| εσύ | **μπορείς** | να έρθ**εις** |\n| αυτός | **μπορεί** | να έρθ**ει** |\n| εμείς | **μπορούμε** | να έρθ**ουμε** |\n| εσείς | **μπορείτε** | να έρθ**ετε** |\n| αυτοί | **μπορούν** | να έρθ**ουν** |\n\n**Μπορεί να** on its own is \"maybe\": **Μπορεί να βρέξει**, \"It may rain\".\n\nFor something you have learned, use **ξέρω** instead: **Ξέρω να κολυμπάω**, \"I can swim\".",
+      "related": [
+        "el.na",
+        "el.prepei_na"
+      ]
+    },
+    {
+      "id": "el.prepei_na",
+      "word_named": true,
+      "language": "el",
+      "name": "Πρέπει να (I have to)",
+      "level": 17,
+      "note": "What has to be done",
+      "example": "Πρέπει να φύγω. Πρέπει να δουλέψεις;",
+      "words": [
+        "πρέπει"
+      ],
+      "needs": [
+        "el.na"
+      ],
+      "explanation": "**Πρέπει να** is \"have to\" and \"must\". **Πρέπει** never changes, so the verb after **να** says who: **Πρέπει να φύγω**, \"I have to leave\"; **Πρέπει να φύγεις**, \"You have to leave\".\n\n| Who | Must leave |\n| εγώ | πρέπει να φύγ**ω** |\n| εσύ | πρέπει να φύγ**εις** |\n| αυτός | πρέπει να φύγ**ει** |\n| εμείς | πρέπει να φύγ**ουμε** |\n| εσείς | πρέπει να φύγ**ετε** |\n| αυτοί | πρέπει να φύγ**ουν** |\n\n**Δεν πρέπει να** is \"must not\": **Δεν πρέπει να καπνίζεις**. For \"you don't have to\", say **Δεν χρειάζεται να**: **Δεν χρειάζεται να έρθεις**.\n\nIt is also how you guess: **Πρέπει να είναι γιατρός**, \"He must be a doctor\".\n\nAbout the past, it is **έπρεπε να**: **Έπρεπε να φύγω**, \"I had to leave\".",
+      "related": [
+        "el.na",
+        "el.boro_na"
+      ]
+    },
+    {
+      "id": "el.oti",
+      "word_named": true,
+      "language": "el",
+      "name": "Νομίζω ότι (I think that)",
+      "level": 18,
+      "note": "Saying what you think",
+      "example": "Νομίζω ότι είναι καλή ιδέα. Νομίζω ότι πρέπει να φύγω.",
+      "words": [
+        "νομίζω",
+        "ότι"
+      ],
+      "explanation": "**Νομίζω ότι** is \"I think that\", and what you think follows it: **Νομίζω ότι είναι το θέατρο**, \"I think it's the theater\".\n\nEnglish often leaves out \"that\". Greek keeps **ότι**.\n\nThe same **ότι** comes after other verbs of knowing and saying: **Ξέρω ότι δουλεύεις πολύ**, \"I know you work a lot\"; **Λέει ότι δεν μπορεί**, \"He says he can't\".\n\n**Πως** means the same and is just as common: **Νομίζω πως ναι**, \"I think so\"; **Νομίζω πως όχι**, \"I don't think so\".\n\nWhat you want, unlike what you think, takes **να**: **Θέλω να φύγω**.",
+      "related": [
+        "el.na",
+        "el.pou"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.vocative",
+      "language": "el",
+      "name": "Calling someone (φίλε, γιατρέ)",
+      "level": 20,
+      "note": "The form of a name when you speak to its owner",
+      "example": "Ευχαριστώ, γιατρέ! Γεια σου, Νίκο!",
+      "forms": [
+        "vocative"
+      ],
+      "explanation": "When you speak to a man, his name or title loses its final **-ς**: **ο Νίκος**, but **Γεια σου, Νίκο!** There is no **ο** before it.\n\n|  | Speaking to him | What changes |\n| ο μπαμπάς | **μπαμπά** | the -ς goes |\n| ο παππούς | **παππού** | the -ς goes |\n| ο Γιώργος | **Γιώργο** | a first name in -ος: -ο |\n| ο φίλος | **φίλε** | other words in -ος: -ε |\n| ο γιατρός | **γιατρέ** | other words in -ος: -ε |\n| ο κύριος | **κύριε** | other words in -ος: -ε |\n\nA few names in **-ος** take **-ε** as well, mostly longer ones: **ο Αλέξανδρος**, **Αλέξανδρε**.\n\nFeminine and neuter words stay as they are: **Ευχαριστώ, μαμά!**, **Έλα, παιδί μου!**\n\nTo get a stranger's attention, say **κύριε** or **κυρία**.",
+      "related": [
+        "el.genitive",
+        "el.accusative"
+      ]
+    },
+    {
+      "id": "el.demonstratives",
+      "word_named": true,
+      "language": "el",
+      "name": "Αυτός, εκείνος (this, that)",
+      "level": 21,
+      "note": "Pointing something out",
+      "example": "αυτό το φόρεμα, εκείνη η φούστα",
+      "words": [
+        "αυτό",
+        "εκείνος"
+      ],
+      "explanation": "**Αυτός** is \"this\" and **εκείνος** is \"that\". Both match the word, which keeps its \"the\": **αυτή η φούστα**, \"this skirt\", word for word \"this the skirt\".\n\n|  | Masculine | Feminine | Neuter |\n| this | **αυτός ο** | **αυτή η** | **αυτό το** |\n| that | **εκείνος ο** | **εκείνη η** | **εκείνο το** |\n| this, after a verb | **αυτόν τον** | **αυτή την** | **αυτό το** |\n| these | **αυτοί οι** | **αυτές οι** | **αυτά τα** |\n\nOn their own they mean \"this one\" and \"that one\": **Παίρνω αυτό**, \"I'll take this one\".\n\nThe same words are \"he\", \"she\" and \"it\". People often say **αυτός** for \"that\" as well, and keep **εκείνος** for what is farther away.\n\nWhen you don't know the word yet, use the neuter: **Τι είναι αυτό;**, \"What is this?\"",
+      "related": [
+        "el.articles",
+        "el.object_pronouns"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.object_pronouns",
+      "word_named": true,
+      "language": "el",
+      "name": "Τον, την, το (him, her, it)",
+      "level": 22,
+      "note": "Saying it instead of the thing",
+      "example": "Το φόρεμα; Το παίρνω. Η φούστα; Δεν την έχω.",
+      "explanation": "**Τον** stands for a masculine word, **την** for a feminine one and **το** for a neuter one: **Το καπέλο; Δεν το έχω**, \"The hat? I don't have it\". They look like the words for \"the\" after a verb.\n\nThey go before the verb, where English puts \"it\" after.\n\n|  | One | More than one |\n| me, us | **με** | **μας** |\n| you | **σε** | **σας** |\n| Masculine | **τον** | **τους** |\n| Feminine | **την** | **τις** |\n| Neuter | **το** | **τα** |\n\nWith **να** or **θα**, they come between it and the verb: **Θέλω να το αγοράσω**, \"I want to buy it\".\n\n\"To me\" and \"to him\" are **μου** and **του**, and come first: **Μου το δίνεις;**, \"Will you give it to me?\"\n\nAfter a command they follow the verb: **Πάρε το**, \"Take it\".",
+      "related": [
+        "el.accusative",
+        "el.demonstratives",
+        "el.possessive"
+      ]
+    },
+    {
+      "id": "el.kanei",
+      "word_named": true,
+      "language": "el",
+      "name": "Κάνει (it's cold, it's hot)",
+      "level": 23,
+      "note": "Talking about the weather",
+      "example": "Σήμερα κάνει ζέστη. Έχει ήλιο.",
+      "words": [
+        "κάνω",
+        "κρύο",
+        "ζέστη"
+      ],
+      "explanation": "How cold or hot it is takes **κάνει**, from **κάνω**: **Κάνει κρύο**, \"It's cold\"; **Κάνει ζέστη**, \"It's hot\".\n\nWhat there is in the sky takes **έχει**, \"it has\": **Έχει ήλιο**, \"It's sunny\"; **Έχει αέρα**, \"It's windy\"; **Έχει συννεφιά**, \"It's cloudy\".\n\nRain and snow have verbs of their own: **Βρέχει**, \"It's raining\"; **Χιονίζει**, \"It's snowing\".\n\nThe words after them are nouns, so \"very\" is **πολύ** or **πολλή**: **Κάνει πολύ κρύο**, **Κάνει πολλή ζέστη**.\n\nTo ask about it, say **Τι καιρό κάνει;**",
+      "related": [
+        "el.kryono",
+        "el.yparchei"
+      ]
+    },
+    {
+      "id": "el.kryono",
+      "word_named": true,
+      "language": "el",
+      "name": "Κρυώνω, πεινάω (I'm cold, I'm hungry)",
+      "level": 24,
+      "note": "Saying you're cold, hot, hungry or thirsty",
+      "example": "Κρυώνω. Δεν πεινάω.",
+      "words": [
+        "κρυώνω",
+        "πεινάω",
+        "διψάω"
+      ],
+      "explanation": "Being cold, hot, hungry, thirsty or sleepy is one verb in Greek, with no \"to be\": **Κρυώνω**, \"I'm cold\"; **Πεινάω**, \"I'm hungry\".\n\nThey change with who is speaking as other verbs do: **Πεινάς;**, \"Are you hungry?\"\n\n| I'm... | You're... | What it says |\n| **κρυώνω** | κρυώνεις | cold |\n| **ζεσταίνομαι** | ζεσταίνεσαι | hot |\n| **πεινάω** | πεινάς | hungry |\n| **διψάω** | διψάς | thirsty |\n| **νυστάζω** | νυστάζεις | sleepy |\n\nThey are for a person. The weather takes **κάνει** (**Κάνει κρύο**), and a thing takes **είναι**: **Ο καφές είναι κρύος**, \"The coffee is cold\".\n\nTo say \"very\", add **πολύ**: **Πεινάω πολύ**.",
+      "related": [
+        "el.kanei",
+        "el.den"
+      ]
+    },
+    {
+      "id": "el.reflexive",
+      "language": "el",
+      "name": "Verbs in -μαι (σηκώνομαι)",
+      "level": 25,
+      "note": "Things you do to yourself, such as getting up or washing",
+      "example": "σηκώνομαι νωρίς, κοιμάσαι, ντύνεται",
+      "explanation": "Some verbs end in **-μαι** instead of **-ω**. Many are things you do to yourself: **Σηκώνομαι**, \"I get up\"; **Ντύνομαι**, \"I get dressed\". Others just have that ending: **Έρχομαι**, \"I'm coming\".\n\n|  | σηκώνομαι | κοιμάμαι |\n| εγώ | σηκών**ομαι** | κοιμ**άμαι** |\n| εσύ | σηκών**εσαι** | κοιμ**άσαι** |\n| αυτός | σηκών**εται** | κοιμ**άται** |\n| εμείς | σηκων**όμαστε** | κοιμ**όμαστε** |\n| εσείς | σηκών**εστε** | κοιμ**άστε** |\n| αυτοί | σηκών**ονται** | κοιμ**ούνται** |\n\nIn the past they usually end in **-ηκα**: **Σηκώθηκα νωρίς**, \"I got up early\"; **Κοιμήθηκα**, \"I slept\". After **να** most end in a stressed **-ώ**: **Θέλω να κοιμηθώ**.\n\nSome have a partner in **-ω** that is done to something else: **πλένομαι**, \"I wash (myself)\", but **πλένω το αυτοκίνητο**, \"I wash the car\".",
+      "related": [
+        "el.present",
+        "el.past"
+      ]
+    },
+    {
+      "id": "el.imperative",
+      "language": "el",
+      "name": "Commands (περίμενε, μη φύγεις)",
+      "level": 26,
+      "note": "Telling a friend to do something, or not to",
+      "example": "Περίμενε! Κόψε το κρεμμύδι. Μην καπνίζεις.",
+      "explanation": "To tell a friend to do something once, take the stem of the simple past and add **-ε**: **έκοψα** gives **κόψε**, \"cut\". The stress moves back as far as it can: **περίμενε**, \"wait\".\n\nTo someone you call **εσείς**, or to several people, it ends in **-τε**: **κόψτε**, **περιμένετε**.\n\n|  | To a friend | Politely |\n| open | **άνοιξε** | **ανοίξτε** |\n| come | **έλα** | **ελάτε** |\n| sit down | **κάθισε** | **καθίστε** |\n| go | **πήγαινε** | **πηγαίνετε** |\n| look | **κοίτα** | **κοιτάξτε** |\n| tell me | **πες μου** | **πείτε μου** |\n\n\"It\" and \"me\" follow the verb: **Άνοιξέ το**, **Περίμενέ με**.\n\nTo say not to, use **μην** and the form that comes after **να**: **Μη φύγεις**, \"Don't leave\". For a habit it is the present: **Μην καπνίζεις**, \"Don't smoke\".\n\n**Μην** loses its **ν** before the same consonants **την** does: **Μη γελάς**.",
+      "related": [
+        "el.esis",
+        "el.na",
+        "el.past"
+      ]
+    },
+    {
+      "id": "el.superlative",
+      "word_named": true,
+      "language": "el",
+      "name": "Το πιο (the most)",
+      "level": 29,
+      "note": "The most of all",
+      "example": "Είναι το πιο ήσυχο νησί. Μου αρέσει πιο πολύ η θάλασσα.",
+      "words": [
+        "πιο"
+      ],
+      "explanation": "**Πιο** is \"more\", and with \"the\" before it, \"the most\": **Είναι το πιο ήσυχο**, \"It's the quietest\". \"The\" and the describing word match what you are talking about: **η πιο ήσυχη παραλία**.\n\n\"In\" after it is the genitive: **το πιο διάσημο νησί της Ελλάδας**, \"the most famous island in Greece\".\n\n|  | Better, worse | The best, the worst |\n| καλός | **καλύτερος** | **ο καλύτερος** |\n| κακός | **χειρότερος** | **ο χειρότερος** |\n| μεγάλος | **μεγαλύτερος** | **ο μεγαλύτερος** |\n\n**Πιο πολύ** is \"more\" or \"the most\" with a verb: **Πιο πολύ μου αρέσει η θάλασσα**, \"I like the sea most of all\".\n\nFor \"very, very\", the ending **-ότατος** goes on a few words: **ωραιότατο**, \"really lovely\".",
+      "related": [
+        "el.comparative",
+        "el.adjectives"
+      ]
+    },
+    {
+      "id": "el.ponaei",
+      "word_named": true,
+      "language": "el",
+      "name": "Με πονάει, με πονάνε (it hurts, they hurt)",
+      "level": 30,
+      "note": "Saying what hurts",
+      "example": "Με πονάει το κεφάλι. Με πονάνε τα πόδια μου.",
+      "words": [
+        "πονάω"
+      ],
+      "explanation": "What hurts is the subject, and it hurts you: **Με πονάει το κεφάλι** is \"My head hurts\", word for word \"the head hurts me\".\n\nOne part takes **πονάει** and more than one **πονάνε**: **Με πονάνε τα πόδια**, \"My legs hurt\".\n\n|  | One part | More than one |\n| my | **με πονάει** | **με πονάνε** |\n| your | **σε πονάει** | **σε πονάνε** |\n| his, her | **τον / την πονάει** | **τον / την πονάνε** |\n\nThe part of the body takes **ο**, **η** or **το**. You can leave out \"my\", since **με** already says whose it is.\n\nTo ask, say **Τι σε πονάει;**, or **Τι σας πονάει;** politely. On its own, **Πονάω** is \"I'm in pain\". A doctor will ask **Από πότε;**, \"Since when?\"",
+      "related": [
+        "el.mou_aresei",
+        "el.object_pronouns"
+      ]
+    },
+    {
+      "id": "el.pou",
+      "word_named": true,
+      "language": "el",
+      "name": "Που (that, which, who)",
+      "level": 31,
+      "note": "Saying which one you mean",
+      "example": "το σκυλί που μου αρέσει, η γυναίκα που μένει εδώ",
+      "words": [
+        "που"
+      ],
+      "explanation": "**Που** links something to what you say about it, and it never changes: **το λουλούδι που μου αρέσει**, \"the flower that I like\"; **η γυναίκα που μένει εδώ**, \"the woman who lives here\".\n\nEnglish can leave it out. Greek can't: \"the book I bought\" is **το βιβλίο που αγόρασα**.\n\nIt has no accent. With one, **πού** is \"where\": **Πού είναι το ποτάμι;**\n\nFor a place, it is \"where\" as well: **το χωριό που μένω**, \"the village where I live\".\n\n**Αυτό που** is \"what\", for something with no name yet: **αυτό που θέλω**, \"what I want\".",
+      "related": [
+        "el.oti",
+        "el.superlative"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.giati",
+      "word_named": true,
+      "language": "el",
+      "name": "Γιατί, επειδή (why, because)",
+      "level": 32,
+      "note": "Asking for a reason and giving one",
+      "example": "Γιατί είναι λυπημένος; Μένω σπίτι επειδή πρέπει να διαβάσω.",
+      "words": [
+        "γιατί",
+        "επειδή"
+      ],
+      "explanation": "**Γιατί** asks \"why?\" and also answers \"because\": **Γιατί κλαις; Γιατί είμαι λυπημένος**, \"Why are you crying? Because I'm sad\".\n\n**Επειδή** is only \"because\". It can also start the sentence, which **γιατί** can't: **Επειδή βρέχει, μένω σπίτι**, \"Because it's raining, I'm staying home\".\n\n|  | Why? | Because, in the middle | Because, at the start |\n| γιατί | yes | yes | no |\n| επειδή | no | yes | yes |\n\nBefore a noun, \"because of\" is **λόγω** in writing, and **από** in conversation: **Κλαίει από χαρά**, \"She's crying with joy\".\n\nFor the result, say **γι' αυτό**, \"that's why\": **Βρέχει, γι' αυτό μένω σπίτι**.",
+      "related": [
+        "el.oti",
+        "el.an"
+      ],
+      "known": true
+    },
+    {
+      "id": "el.comparative",
+      "word_named": true,
+      "language": "el",
+      "name": "Πιο από (more than)",
+      "level": 33,
+      "note": "Comparing two things",
+      "example": "Είναι πιο ψηλός από μένα. Μου αρέσει πιο πολύ το τσάι από τον καφέ.",
+      "words": [
+        "πιο",
+        "από"
+      ],
+      "explanation": "**Πιο** goes before the describing word and **από** before what you compare with: **Είναι πιο ψηλός από μένα**, \"He's taller than me\". **Λιγότερο** is \"less\".\n\nAfter **από**, \"me\" is **μένα** and \"you\" is **σένα**. Anything else is as it is after a verb: **από τον Νίκο**, **από τη μαμά μου**.\n\nMany describing words can also take the ending **-ότερος**: **ψηλός**, **ψηλότερος**. A few have a word of their own.\n\n|  | More |\n| καλός | **καλύτερος**, \"better\" |\n| κακός | **χειρότερος**, \"worse\" |\n| μεγάλος | **μεγαλύτερος**, \"bigger, older\" |\n| μικρός | **μικρότερος**, \"smaller, younger\" |\n| πολύ | **περισσότερο**, \"more\" |\n\nTwo that are the same take **τόσο ... όσο**: **Είναι τόσο ψηλός όσο εγώ**, \"He's as tall as me\".",
+      "related": [
+        "el.superlative",
+        "el.adjectives"
+      ]
+    },
+    {
+      "id": "el.allos_na",
+      "word_named": true,
+      "language": "el",
+      "name": "Θέλω να έρθεις (I want you to come)",
+      "level": 36,
+      "note": "Wanting someone else to do something, and wishes",
+      "example": "Θέλω να έρθεις. Ελπίζω να διασκεδάσεις.",
+      "words": [
+        "θέλω",
+        "ελπίζω"
+      ],
+      "needs": [
+        "el.na"
+      ],
+      "explanation": "After **θέλω να**, the verb says who does it: **Θέλω να φύγω**, \"I want to leave\", but **Θέλω να φύγεις**, \"I want you to leave\". Greek has no word for \"you\" there.\n\n| Who | I want ... to come |\n| εγώ | θέλω να έρθ**ω**, \"I want to come\" |\n| εσύ | θέλω να έρθ**εις** |\n| αυτός | θέλω να έρθ**ει** |\n| εσείς | θέλω να έρθ**ετε** |\n| αυτοί | θέλω να έρθ**ουν** |\n\n**Ελπίζω να** is \"I hope\": **Ελπίζω να έρθεις**, \"I hope you come\".\n\nA wish starts with **να** alone, and Greeks have one for every occasion: **Να περάσεις καλά!**, \"Have a good time!\"; **Να προσέχεις!**, \"Take care!\"; **Να ζήσετε!**, \"Long life to you!\", said at a wedding.\n\nTo name the person, put them after the verb or before **να**: **Θέλω να έρθει ο Νίκος**.",
+      "related": [
+        "el.na",
+        "el.prepei_na"
+      ]
+    },
+    {
+      "id": "el.tha_imperfect",
+      "language": "el",
+      "name": "Would (θα ήθελα, θα έπαιρνα)",
+      "level": 37,
+      "note": "What you would do",
+      "example": "Θα ήθελα έναν καφέ. Θα έμενα εδώ.",
+      "words": [
+        "θα ήθελα"
+      ],
+      "needs": [
+        "el.tha",
+        "el.imperfect"
+      ],
+      "explanation": "**Θα** before the imperfect is \"would\": **Θα έμενα εδώ**, \"I would live here\"; **Θα έπαιρνα το τρένο**, \"I'd take the train\".\n\n| Will | Was doing | Would |\n| θα πάω | πήγαινα | **θα πήγαινα** |\n| θα πάρω | έπαιρνα | **θα έπαιρνα** |\n| θα φάω | έτρωγα | **θα έτρωγα** |\n| θα είμαι | ήμουν | **θα ήμουν** |\n\nThe most useful one is **θα ήθελα**, \"I would like\". It is politer than **θέλω**: **Θα ήθελα να ρωτήσω κάτι**, \"I'd like to ask something\".\n\nIt makes a request softer too: **Θα μπορούσατε να με βοηθήσετε;**, \"Could you help me?\"\n\nFor what you would have done, it is the same words: **Θα ερχόμουν, αλλά δούλευα**, \"I would have come, but I was working\".",
+      "related": [
+        "el.tha",
+        "el.imperfect",
+        "el.an"
+      ]
+    },
+    {
+      "id": "el.an",
+      "word_named": true,
+      "language": "el",
+      "name": "Αν (if)",
+      "level": 38,
+      "note": "What happens if something does",
+      "example": "Αν έχεις χρόνο, μπορούμε να φάμε. Αν βρέξει, θα μείνω.",
+      "words": [
+        "αν"
+      ],
+      "explanation": "**Αν** is \"if\". For something that may well happen, the verb after it takes the form that comes after **να**, without the **να**: **Αν βρέξει, θα μείνω σπίτι**, \"If it rains, I'll stay home\".\n\nIf it is so already, the verb is in the present: **Αν έχεις χρόνο, μπορούμε να φάμε**, \"If you have time, we can eat\".\n\n|  | After αν | The other half |\n| may happen | **αν έρθεις** | **θα φάμε** μαζί |\n| is so now | **αν πεινάς** | **φάε** κάτι |\n| isn't so | **αν είχα** λεφτά | **θα ταξίδευα** |\n\nFor what isn't so, both halves are in the imperfect, and the second takes **θα**: **Αν είχα χρόνο, θα ταξίδευα**, \"If I had time, I would travel\".\n\n**Εάν** is the same word in writing. **Αν** is also \"whether\": **Δεν ξέρω αν θα έρθει**, \"I don't know if he's coming\". For \"when\" in the future, say **όταν**.",
+      "related": [
+        "el.tha",
+        "el.tha_imperfect",
+        "el.giati"
+      ]
     },
     {
       "id": "pl.past",
