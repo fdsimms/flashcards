@@ -4,6 +4,7 @@ import { htmlToText } from '../core/html';
 import { isSettled } from '../core/progress';
 import { SKILL_TAG } from '../core/skillTag';
 import { checkAnswer, formGiven, formsOf, headword, sentenceFor, weakForms, type FormPrompt, type PracticeRecord, type Verdict, type WordForm } from '../core/forms';
+import { nudgeFor, type Nudge } from '../core/secondTry';
 import { isAdjective } from '../core/nounAnswer';
 import type { Card, Note } from '../core/types';
 import { FORM_LABELS } from './frames';
@@ -262,6 +263,16 @@ export const checkTense = (typed: string, q: Asked): Verdict => {
   }
   return verdict;
 };
+
+/** Whether a typed tense answer earns another try, with the card's own words taken off as `checkTense` takes them. */
+export function tenseNudge(typed: string, q: Asked, verdict: Verdict, language: string): Nudge | undefined {
+  const others = q.otherForms.map((o) => o.text);
+  for (const text of [typed, ...strippedVariants(typed, q)]) {
+    const nudge = nudgeFor(text, verdict, q.answers, others, language);
+    if (nudge) return nudge;
+  }
+  return undefined;
+}
 
 /** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */
 export const tenseGiven = (typed: string, q: Asked): string | undefined => {

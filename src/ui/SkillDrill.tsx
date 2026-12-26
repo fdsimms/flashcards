@@ -49,7 +49,7 @@ import { AnswerButtons, RomanizationButton, RomanizationProvider, useRomanShown 
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
-import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import { checkTense, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
@@ -69,6 +69,8 @@ import type { TalksOnCard } from './useUnitTalks';
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
 import { answerReading, otherAnswers, type PracticeRecord, type Verdict } from '../core/forms';
+import { FIXED_NOTE, settle, type Tried } from '../core/secondTry';
+import { RetryNote, useSecondTry } from './useSecondTry';
 import { AnswerReading } from './AnswerReading';
 
 /**
@@ -163,7 +165,7 @@ interface DrillState {
   /** A Replying card: what was answered and how it was corrected. */
   reply?: TalkReply;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
-  typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
+  typed?: { given: string; verdict: Verdict; counted?: boolean; /** Spelled right on the second try: still a miss. */ fixed?: boolean; record?: PracticeRecord };
   /** Ear training: the steps tapped so far, in order; none after I don't know. */
   given?: readonly string[];
   /** Each marked question's verdict, with `results`: a tense card's accent slips outline Hard. */
@@ -325,7 +327,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     /** A tense card: what was typed for the question on screen and how it was judged. */
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
-    check: (text: string) => {
+    check: (text: string, tried?: Tried) => {
       if (!live || live.shown || !drill || !text.trim()) return;
       // A heard number: the digits typed are right or wrong, and nothing about them is kept.
       if (live.question.kind === 'heard') {
@@ -334,10 +336,10 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
         return;
       }
       if (live.question.kind !== 'tense') return;
-      const verdict = checkTense(text, live.question);
-      const record = tenseRecord(live.question, verdict, text.trim(), new Date());
+      const { given, verdict, fixed } = settle(tried, text.trim(), checkTense(text, live.question));
+      const record = tenseRecord(live.question, verdict, given, new Date());
       drill.onPractice?.(record);
-      setState({ ...live, shown: true, typed: { given: text.trim(), verdict, record }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+      setState({ ...live, shown: true, typed: { given, verdict, fixed, record }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
     },
     /**
      * A typed answer marked correct, or taken back (a miss, or an accent slip): it counts as right in the rating the card
@@ -952,6 +954,13 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
               <Help>{`You typed ${typed.given}`}</Help>
               <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
+          ) : typed.fixed ? (
+            <>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{`Right on the second try: ${q.answers[0]}`}</Text>
+              <AnswerReading reading={reading} />
+              <Help>{FIXED_NOTE}</Help>
+              <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
+            </>
           ) : (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{`${typed.verdict === 'almost' ? 'Almost' : 'Not quite'}: ${q.answers[0]}`}</Text>
@@ -1092,13 +1101,16 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
   // animation Review starts for the card covered only one of them and the footer's label and button vanished in a jump of their own.
   const { drill, question } = skill;
   // A new question starts with an empty field, focused again if a tap on the card had put the keyboard away.
-  useEffect(() => { setText(''); input.current?.focus(); }, [question]);
+  const retry = useSecondTry();
+  useEffect(() => { setText(''); retry.clear(); input.current?.focus(); }, [question]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || question?.kind !== 'tense') return null;
-  const check = () => {
-    if (!text.trim()) return;
-    const verdict = checkTense(text, question);
-    if (verdict === 'right') haptic.right(); else haptic.wrong();
-    skill.check(text);
+  const speech = LANGUAGES[drill.language].speech;
+  const check = (sent = text, show = false) => {
+    if (!sent.trim()) return;
+    const verdict = checkTense(sent, question);
+    if (!show && retry.hold(sent, tenseNudge(sent, question, verdict, drill.language))) return;
+    if (settle(retry.tried, sent, verdict).verdict === 'right') haptic.right(); else haptic.wrong();
+    skill.check(sent, retry.tried);
   };
   const last = skill.results.length + 1 >= skill.total;
   const next = () => {
@@ -1116,18 +1128,25 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
     );
   }
   const typed = skill.shown ? skill.typed : undefined;
-  return (
+  const row = (
     <DrillAnswerRow
       input={input}
       label="Your answer"
       placeholder="Type the answer"
       compact={keyboardUp}
-      value={typed?.given ?? text}
+      value={typed && !typed.fixed ? typed.given : text}
       onChangeText={setText}
-      verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : typed.verdict === 'almost' ? 'near' : 'bad'}
-      keyboardLanguage={LANGUAGES[drill.language].speech}
-      onSubmit={skill.shown ? next : check}
-      button={skill.shown ? { label: 'Next', onPress: next } : keyboardUp ? undefined : { label: 'Check', onPress: check, disabled: !text.trim() }}
+      verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : typed.fixed || typed.verdict === 'almost' ? 'near' : 'bad'}
+      warn={!typed && !!retry.tried}
+      keyboardLanguage={speech}
+      onSubmit={skill.shown ? next : () => check()}
+      button={skill.shown ? { label: 'Next', onPress: next } : keyboardUp ? undefined : { label: 'Check', onPress: () => check(), disabled: !text.trim() || text.trim() === retry.tried?.given }}
     />
+  );
+  return (
+    <View style={{ gap: space.s }}>
+      {row}
+      {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+    </View>
   );
 }
