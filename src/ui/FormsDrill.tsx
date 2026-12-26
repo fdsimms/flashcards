@@ -445,7 +445,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
         <View style={{ alignItems: 'center' }}><Status tone="warn">{`Right on the second try: ${answer}`}</Status></View>
         {reading}
         <Help>{FIXED_NOTE}</Help>
-        <MarkCorrect saysMarked={false} marked={false} onMark={onMark} />
+        <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
       </View>
     );
