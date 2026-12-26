@@ -33,7 +33,7 @@ export function ownVerb(t: Teaching, verb: TenseVerb, tense: string): OwnVerb | 
   const shape = { ...full, rows: full.rows.filter((r) => r.labels.some((l) => table.cells[l])) };
   const own = groupOf(language, tense, verb);
   if (own) return { tense, verb: table, shape, lines: [own.rule], unusual: new Set() };
-  const alone = `${verb.entry} isn't in any group, so it's learned on its own.`;
+  const alone = `${table.entry} isn't in any group, so it's learned on its own.`;
   const near = nearest(language, tense, verb, tenseGroups(language, tense).filter((g) => !g.change && t.isDone(tense, g)));
   const labels = tenseLabels(language, tense).filter((l) => table.cells[l]);
   if (!near || labels.length < 2) return { tense, verb: table, shape, lines: [alone], unusual: new Set() };

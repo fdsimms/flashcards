@@ -12,7 +12,13 @@ import { space, type, useTheme } from './theme';
 
 /** What a card shows of its verbs before it asks for them (verbTeaching.ts): a group's rule and table, or a verb learned on its own. */
 
-function LessonHead({ language, title, sub, speech }: { language: Language; title: string; sub?: string; /** The title is in the language itself. */ speech?: string }) {
+/** What a lesson is on. Held back at the largest text sizes, where "Prepositional" alone is wider than the screen and would break. */
+export function LessonTitle({ title, speech }: { title: string; /** The title is in the language itself. */ speech?: string }) {
+  const c = useTheme();
+  return <Text accessibilityRole="header" accessibilityLanguage={speech} maxFontSizeMultiplier={1.3} style={{ ...type.largeTitle, color: c.text }}>{wholeEndings(title)}</Text>;
+}
+
+function LessonHead({ language, title, sub, speech }: { language: Language; title: string; sub?: string; speech?: string }) {
   const c = useTheme();
   return (
     <>
@@ -21,7 +27,7 @@ function LessonHead({ language, title, sub, speech }: { language: Language; titl
         <Tag text={`${LANGUAGES[language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon="text.book.closed" />
       </View>
       <View>
-        <Text accessibilityRole="header" accessibilityLanguage={speech} style={{ ...type.largeTitle, color: c.text }}>{wholeEndings(title)}</Text>
+        <LessonTitle title={title} speech={speech} />
         {sub ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{sub}</Text> : null}
       </View>
     </>

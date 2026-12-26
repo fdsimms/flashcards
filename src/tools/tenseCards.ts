@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
-import { groupOf as verbGroupOf } from './verbGroups';
+import { inLesson } from './lessonKeys';
+import { groupOf as verbGroupOf, lessonOf } from './verbGroups';
 import { isInDeck } from '../core/deckTree';
 import { htmlToText } from '../core/html';
 import { isSettled } from '../core/progress';
@@ -99,7 +100,7 @@ export interface TenseVerb {
    * "negative · plain"): no tense, case or word card asks it (`verbQuestions`); the adjective drills do (adjectiveDrills.ts).
    */
   adjective?: true;
-  /** The tenses it isn't asked in yet, its group's lesson still to come (`taughtVerbs`, verbTeaching.ts). */
+  /** The lessons it isn't asked in yet, its group's still to come: a verb's tenses, a noun's cases by number (`taughtVerbs`, verbTeaching.ts). */
   untaught?: ReadonlySet<string>;
 }
 
@@ -156,7 +157,7 @@ const NOT_ASKED = 'nominative · singular';
  * there are any is asked of every known word for every tense as a deck opens, so it is answered without making the questions.
  */
 export const askedForms = (verb: TenseVerb, tense: string): WordForm[] =>
-  verb.adjective || verb.untaught?.has(tense) ? [] : verb.forms.filter((f) => f.group === tense && f.key !== NOT_ASKED);
+  verb.adjective ? [] : verb.forms.filter((f) => inLesson(f, tense) && f.key !== NOT_ASKED && !verb.untaught?.has(f.group) && !verb.untaught?.has(f.key));
 
 /** Every question a verb (or a noun) can be asked in `tense`. */
 export const verbQuestions = (language: Language, verb: TenseVerb, tense: string): TenseQuestion[] =>
@@ -192,7 +193,9 @@ export function tenseQuestions(
     return shuffled(verbQuestions(language, v, tense), random).map((q) => ({ q, owed: owed.get(q.key) ?? 0 }));
   }), random).sort((a, b) => b.owed - a.owed || (verbAge.get(a.q.noteId) ?? -1) - (verbAge.get(b.q.noteId) ?? -1) || formAge(a.q) - formAge(b.q));
 
-  const groups = new Map(verbs.map((v) => [v.noteId, verbGroupOf(language, tense, v)]));
+  const byId = new Map(verbs.map((v) => [v.noteId, v]));
+  // By the form too: a noun is in one group in the genitive singular and another in the plural.
+  const groupAsked = (q: TenseQuestion) => { const v = byId.get(q.noteId); return v && verbGroupOf(language, lessonOf(language, q.key), v); };
   const chosen: TenseQuestion[] = [];
   const take = (pick: (p: (typeof pool)[number]) => boolean) => {
     const used = new Set(chosen.map((q) => q.noteId));
@@ -201,8 +204,8 @@ export function tenseQuestions(
     if (fresh) chosen.push(fresh.q);
     return !!fresh;
   };
-  const newGroup = (noteId: string) => !chosen.some((q) => groups.get(q.noteId) === groups.get(noteId));
-  while (chosen.length < count && (take((p) => p.owed > 0) || take((p) => newGroup(p.q.noteId)) || take(() => true)));
+  const newGroup = (q: TenseQuestion) => { const own = groupAsked(q); return !chosen.some((c) => groupAsked(c) === own); };
+  while (chosen.length < count && (take((p) => p.owed > 0) || take((p) => newGroup(p.q)) || take(() => true)));
   // One regular form, where the tense has any: it replaces the last irregular one chosen.
   if (chosen.length && chosen.every((q) => q.irregular)) {
     const regular = pool.find(({ q }) => !q.irregular && !chosen.some((c) => c.noteId === q.noteId && c.key === q.key));

@@ -1,6 +1,7 @@
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { taughtName } from './formAsk';
+import { isPhrases, phraseCase } from './lessonKeys';
 import type { TenseQuestion } from './tenseCards';
 
 /**
@@ -43,7 +44,7 @@ const HUES: Readonly<Record<string, FormHue>> = {
   vocative: 'blue',
 };
 
-export const formHue = (group: string): FormHue | undefined => HUES[group];
+export const formHue = (group: string): FormHue | undefined => HUES[group.split(' · ')[0]];
 
 export interface FormBandLook {
   hue: FormHue;
@@ -58,6 +59,9 @@ export function formBand(language: Language | undefined, group: string, label = 
   const name = taughtName(language, group, label);
   return { hue, name: language ? `${LANGUAGES[language].name} ${name}` : name.charAt(0).toUpperCase() + name.slice(1) };
 }
+
+/** A lesson's band: its tense's or its case's. The articles' and adjectives' groups are the cases (phraseGroups.ts). */
+export const lessonBand = (language: Language, tense: string, group: string): FormBandLook | undefined => formBand(language, isPhrases(tense) ? phraseCase(tense, group) : tense);
 
 /**
  * A typed form question's band. None where the question has a prompt of its own (a preposition and a noun): which case

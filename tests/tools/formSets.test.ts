@@ -4,6 +4,8 @@ import type { Card, Note } from '../../src/core/types';
 import { chosenForms, formSets, type FormSection } from '../../src/tools/formSets';
 import { ownKey, groupKey } from '../../src/tools/verbTeaching';
 import { verbGroup } from '../../src/tools/verbGroups';
+import { pl, sg } from '../../src/tools/lessonKeys';
+import { NOWY, POLISH } from '../support/nouns';
 import { SPANISH, verbNote, wordCard } from '../support/verbs';
 
 const ES = 'Languages::Español';
@@ -48,13 +50,26 @@ describe('what each kind of form offers', () => {
 
   it("goes by part of speech for words that aren't verbs, and asks nothing about a note's own field", () => {
     const notes = [
-      word({ PartOfSpeech: 'noun', Forms: 'genitive · singular: kota', Plural: 'koty' }, 'kot', PL),
       word({ PartOfSpeech: 'adjective', Forms: 'genitive · masculine: dobrego', Plural: 'dobrzy' }, 'dobry', PL),
+      word({ PartOfSpeech: 'pronoun', Forms: 'genitive · masculine: mojego', Plural: 'moi' }, 'mój', PL),
     ];
     const polish = sets([], notes, PL);
-    expect(polish.sections('genitive')[0].title).toMatch(/^Words in the genitive/);
-    expect(shown(polish.sections('genitive')[0])).toEqual(['Noun on', 'Adjective on']);
+    expect(polish.sections('genitive').map((s) => s.title)).toEqual(['Words in the genitive']);
+    expect(shown(polish.sections('genitive')[0])).toEqual(['Adjective on', 'Pronoun on']);
     expect(polish.sections('plural').every((s) => !s.asks)).toBe(true);
+  });
+
+  it("lists a case's nouns by kind, the singular and the plural apart, then its other words", () => {
+    const polish = sets([`pl|${sg('genitive')}|a`], at(PL, [...Object.values(POLISH), NOWY]), PL);
+    const genitive = polish.sections('genitive');
+    expect(genitive.map((s) => s.title)).toEqual(['Nouns in the genitive', 'Nouns in the genitive plural', 'Other words in the genitive']);
+    expect(shown(genitive[0])).toEqual(['-a nouns on', 'People and animals lesson', 'Masculine things lesson', 'Neuter nouns lesson']);
+    expect(genitive[0].sets[1].lesson).toEqual({ language: 'pl', tense: sg('genitive'), group: 'alive', deck: PL });
+    expect(genitive[1].sets.every((s) => s.lesson?.tense === pl('genitive'))).toBe(true);
+    // The nominative singular is the question itself.
+    expect(polish.sections('nominative').map((s) => s.title)).toEqual(['Nouns in the nominative plural', 'Other words in the nominative']);
+    const lampa = polish.words.find((w) => w.note.id === 'lampa')!;
+    expect(polish.setOf(lampa, lampa.forms.find((f) => f.key === sg('nominative'))!)).toBeUndefined();
   });
 
   it('keeps two languages of one deck apart', () => {

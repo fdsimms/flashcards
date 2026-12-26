@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
 import { LANGUAGE_ORDER } from '../../src/reader/languages';
+import { lessonKind } from '../../src/tools/lessonKeys';
 import { groupedTenses } from '../../src/tools/verbGroups';
 import { alsoSaid, beforeBlank, formBase, formLead, formNote, taughtName, verbsTitle } from '../../src/tools/formAsk';
 import { FORM_LABELS } from '../../src/tools/frames';
@@ -96,6 +97,7 @@ describe('verbsTitle', () => {
   it('names the tense as a learner would say it, in every language', () => {
     expect([verbsTitle('es', 'present'), verbsTitle('es', 'imperative'), verbsTitle('el', 'subjunctive')]).toEqual(['Verbs in the present', 'Verbs in commands', 'Verbs after να']);
     expect([verbsTitle('ja', 'past'), verbsTitle('ja', 'negative')].every((t) => /^Verbs in the (past|.+ form)$/.test(t))).toBe(true);
-    for (const language of LANGUAGE_ORDER) for (const tense of groupedTenses(language)) expect(verbsTitle(language, tense)).toMatch(/^Verbs (in|after) /);
+    expect([verbsTitle('pl', 'genitive · singular'), verbsTitle('pl', 'genitive · plural')]).toEqual(['Nouns in the genitive', 'Nouns in the genitive plural']);
+    for (const language of LANGUAGE_ORDER) for (const tense of groupedTenses(language)) if (lessonKind(tense) === 'verb') expect(verbsTitle(language, tense)).toMatch(/^Verbs (in|after) /);
   });
 });

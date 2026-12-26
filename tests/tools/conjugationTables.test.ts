@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { afterMixed, besideThatFit, cellAsk, cellKey, changedPart, endingPart, fillPages, groupLesson, lastTaught, mixedPrompts, shownPart, tenseUse, type Part } from '../../src/tools/conjugationTables';
+import { afterMixed, besidePart, cellAsk, cellKey, changedPart, endingPart, fillPages, groupLesson, lastTaught, mixedPrompts, shownPart, tenseUse, type Part } from '../../src/tools/conjugationTables';
 import { checkTense } from '../../src/tools/tenseCards';
 import { verbGroup } from '../../src/tools/verbGroups';
 import { shapeLabels, tableVerb } from '../../src/tools/verbTables';
 import { groupKey, teachingIn } from '../../src/tools/verbTeaching';
 import type { Language } from '../../src/reader/api';
 import type { Note } from '../../src/core/types';
+import { phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { GERMAN, POLISH } from '../support/nouns';
 import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
 const lessonOf = (language: Language, tense: string, id: string, notes: readonly Note[], done: readonly string[] = []) => {
@@ -62,11 +64,6 @@ describe("a group's lesson", () => {
     expect(picked('pienso', changedPart('pienso', 'penso'))).toBe('p[ie]nso');
     expect(changedPart('pensamos', 'pensamos')).toEqual({ start: 0, end: 0 });
     expect(changedPart('pensamos', undefined)).toEqual({ start: 0, end: 0 });
-  });
-
-  it('drops the verbs beside it that leave no room, the last taught first', () => {
-    const lesson = lessonOf('es', 'present', 'ir', spanish, ['ar', 'er']);
-    expect([40, 24, 12].map((room) => besideThatFit(lesson, room).map((v) => v.entry))).toEqual([['hablar', 'comer'], ['hablar'], []]);
   });
 });
 
@@ -142,5 +139,49 @@ describe('a cell', () => {
   it('puts que in the row, and takes the person typed too', () => {
     const verb = tableVerb(verbOf(verbNote('es', 'cantar', { 'present subjunctive': 'cante cantes cante cantemos cantéis canten' })), 'es', 'present subjunctive')!;
     for (const typed of ['cante', 'que cante', 'él cante', 'que él cante']) expect(checkTense(typed, cellAsk('es', 'present subjunctive', verb, 'él')), typed).toBe('right');
+  });
+});
+
+describe('a lesson on nouns', () => {
+  const polish = Object.values(POLISH);
+
+  it('shows every kind known in its first case, with their endings, and two of them after that', () => {
+    const same = lessonOf('pl', sg('accusative'), 'same', polish, ['a', 'alive']);
+    expect([same.beside.map((v) => v.entry), same.shown.map((v) => v.entry), same.cases]).toEqual([['kobieta', 'ptak'], ['telefon', 'okno', 'noc'], ['accusative']]);
+    expect(same.beside.map((v, i) => picked(v.cells[sg('accusative')][0], besidePart(same, i, sg('accusative'))))).toEqual(['kobiet[ę]', 'ptak[a]']);
+    expect(shown('pl', same)).toBe('[]telefon');
+  });
+
+  it("says what a case is for once, with its singular's first kind", () => {
+    const use = (tense: string, id: string) => tenseUse(lessonOf('pl', tense, id, polish), 'pl');
+    expect(use(sg('genitive'), 'a')).toMatchObject({ page: 'pl.genitive' });
+    expect([use(sg('genitive'), 'thing'), use(pl('genitive'), 'none')]).toEqual([undefined, undefined]);
+  });
+
+  it("calls the noun's other cases wrong, never almost", () => {
+    const { fill } = lessonOf('pl', sg('instrumental'), 'ą', polish);
+    const ask = cellAsk('pl', sg('instrumental'), fill[0], sg('instrumental'));
+    expect([ask.answers[0], checkTense('lampą', ask), checkTense('lampa', ask), checkTense('lampę', ask)]).toEqual(['lampą', 'right', 'wrong', 'wrong']);
+  });
+});
+
+describe('a lesson on articles', () => {
+  const tense = phraseTense('definite');
+  const german = Object.values(GERMAN);
+
+  it('has each case known and its own, and says what the case is for', () => {
+    const dative = lessonOf('de', tense, 'dative', german, ['accusative']);
+    expect(dative.cases).toEqual(['nominative', 'accusative', 'dative']);
+    expect(tenseUse(dative, 'de')).toMatchObject({ page: 'de.dative' });
+    expect(tenseUse(lessonOf('de', phraseTense('indefinite'), 'dative', german), 'de')).toBeUndefined();
+  });
+
+  it('asks phrases of the cases known among its own, and calls another case wrong', () => {
+    const prompts = mixedPrompts('de', lessonOf('de', tense, 'dative', german, ['accusative']), new Set(), () => 0.5);
+    expect(new Set(prompts.map((p) => p.verb.phrase!.kase))).toEqual(new Set(['accusative', 'dative']));
+    const [page] = fillPages(lessonOf('de', tense, 'dative', german));
+    expect(page.rows.map((r) => r.head)).toEqual(['das Auto', 'die Autos', 'die Lampe', 'der Tisch']);
+    const ask = cellAsk('de', tense, page.rows[3].cells[0].verb, page.rows[3].cells[0].label);
+    expect(['dem Tisch', 'den Tisch', 'der Tisch'].map((typed) => checkTense(typed, ask))).toEqual(['right', 'wrong', 'wrong']);
   });
 });

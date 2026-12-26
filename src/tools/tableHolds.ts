@@ -5,20 +5,22 @@ import { GRAMMAR_STEP_PREFIX, SKILL_TAG, setAsideOf } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { noteRank } from './drillOrder';
+import { adjectiveMissing } from './adjectiveDrills';
 import type { FrameFiller } from './frames';
 import { pointMissing } from './grammarCards';
 import { neededPoints, wordsToCome } from './lessonFirst';
+import { lessonKind, type LessonDays, type LessonKind } from './lessonKeys';
 import { hasSentenceWords } from './oddSentence';
-import { drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, verbsIn, type GrammarStep, type SkillCardState, type TenseStep } from './skills';
+import { drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, isFormStep, verbsIn, type ArticleStep, type GrammarStep, type SkillCardState } from './skills';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, type TenseVerb } from './tenseCards';
-import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep } from './verbCards';
+import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from './verbCards';
 import { cardLesson, type VerbDrill } from './verbLessons';
 import { groupKey, stepTenses, studiedVerbs, teachingIn, type Teaching } from './verbTeaching';
 
-/** The verb groups practiced (`groupKey`), and the study day a new one was last practiced or put off. */
+/** The groups practiced (`groupKey`), and the study day a new one of each kind was last practiced or put off. */
 export interface TableState {
   done: readonly string[];
-  day?: string;
+  days: LessonDays;
 }
 
 /**
@@ -45,26 +47,27 @@ export function heldForGrammar(cards: readonly Card[], notes: ReadonlyMap<string
   return new Set(early.filter((p) => neededPoints(state.get(p.card.id)!, states).length).map((p) => p.card.id));
 }
 
-/** What verb lessons do to today's cards. */
+/** What the lessons on forms do to today's cards. */
 export interface LessonHolds {
   held: Set<string>;
-  /** The group a card teaches today (`groupKey`), until it's practiced or put off. */
-  pick?: string;
+  /** The groups cards teach today (`groupKey`), each until it's practiced or put off: at most one of each kind. */
+  picks: ReadonlySet<string>;
 }
 
 /** Every card held for a lesson's sake: a grammar card started too early, and the cards waiting on a lesson past today's one. */
 export function heldForLessons(cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState | undefined, now: Date, dayStartsAtHour: number): LessonHolds {
   const early = heldForGrammar(cards, notes);
-  if (!state) return { held: early };
-  const { held, pick } = heldForTables(cards, notes, state, now, dayStartsAtHour, early);
-  return { held: new Set([...early, ...held]), pick };
+  if (!state) return { held: early, picks: new Set() };
+  const { held, picks } = heldForTables(cards, notes, state, now, dayStartsAtHour, early);
+  return { held: new Set([...early, ...held]), picks };
 }
 
 /**
- * The cards that can ask nothing until a verb group has been practiced (`cardLesson`), which stay out of today's reviews but for the
- * one that teaches it: one new group a day, whatever the language. A card that has something to ask already is never held, and
+ * The cards that can ask nothing until a group has been practiced (`cardLesson`), which stay out of today's reviews but for the
+ * one that teaches it: one new group of verbs a day, and one of nouns or adjectives, whatever the language (the owner's choice, 26
+ * December 2026, over one lesson a day of any kind). A card that has something to ask already is never held, and
  * teaches the next group when none is waiting. The order: a started card with nothing to ask, a started one with a
- * group to come, a new one. With today's lesson used (practiced or put off), nothing is picked. The deck list and Review both hold these.
+ * group to come, a new one. With today's lesson of a kind used (practiced or put off), none of it is picked. The deck list and Review both hold these.
  */
 export function heldForTables(cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState, now: Date, dayStartsAtHour: number, early: ReadonlySet<string> = new Set()): LessonHolds {
   const teachings = new Map<string, Teaching>();
@@ -76,40 +79,46 @@ export function heldForTables(cards: readonly Card[], notes: ReadonlyMap<string,
   const verbs = verbsIn(notes.values(), cards);
   const fillers = fillersIn(notes.values(), cards);
   const running = new Map<string, ReadonlySet<string>>();
-  const runningIn = (deck: string): ReadonlySet<string> => {
-    let found = running.get(deck);
-    if (!found) running.set(deck, found = runningTenses(notes.values(), cards, deck));
+  const runningIn = (deck: string, kind: WordCardKind): ReadonlySet<string> => {
+    const key = `${kind}|${deck}`;
+    let found = running.get(key);
+    if (!found) running.set(key, found = runningTenses(notes.values(), cards, deck, kind));
     return found;
   };
-  const waiting: { card: Card; note: Note; key: string; blocked: boolean }[] = [];
+  const waiting: { card: Card; note: Note; key: string; kind: LessonKind; blocked: boolean }[] = [];
   for (const card of cards) {
     const note = notes.get(card.noteId);
     if (!note?.tags.includes(SKILL_TAG) || early.has(card.id) || !studiable([card]).length || isBuried(card, now, dayStartsAtHour)) continue;
     if (card.sched.state !== 0 && !isDue(card, now, dayStartsAtHour)) continue;
     const deck = skillLanguageDeck(note.deck);
-    const drill = verbDrillOf(note, () => verbs(deck), () => fillers(deck), notes, () => runningIn(deck));
+    const drill = verbDrillOf(note, () => verbs(deck), () => fillers(deck), notes, (kind) => runningIn(deck, kind));
     const lesson = drill && cardLesson(drill, teachingFor(deck, drill.language));
-    if (lesson?.next) waiting.push({ card, note, key: groupKey(drill!.language, lesson.next.tense, lesson.next.group), blocked: lesson.blocked });
+    if (lesson?.next) waiting.push({ card, note, key: groupKey(drill!.language, lesson.next.tense, lesson.next.group), kind: lessonKind(lesson.next.tense), blocked: lesson.blocked });
   }
   const order = (w: (typeof waiting)[number]) => (w.card.sched.state === 0 ? 2 : w.blocked ? 0 : 1);
-  const pick = state.day === studyDayKey(now, dayStartsAtHour) ? undefined : [...waiting].sort((a, b) => order(a) - order(b)
+  const inOrder = waiting.sort((a, b) => order(a) - order(b)
     || (a.card.sched.state === 0 ? noteRank(a.note) - noteRank(b.note) : a.card.sched.due.localeCompare(b.card.sched.due))
-    || a.card.id.localeCompare(b.card.id))[0]?.key;
-  return { held: new Set(waiting.filter((w) => w.blocked && w.key !== pick).map((w) => w.card.id)), pick };
+    || a.card.id.localeCompare(b.card.id));
+  const today = studyDayKey(now, dayStartsAtHour);
+  const picks = new Set((['verb', 'noun'] as const).flatMap((kind) => (state.days[kind] === today ? [] : inOrder.find((w) => w.kind === kind)?.key ?? [])));
+  return { held: new Set(waiting.filter((w) => w.blocked && !picks.has(w.key)).map((w) => w.card.id)), picks };
 }
 
-/** A card's drill as far as its verbs go, or undefined for one that asks none, or has too few words and shows as a plain card (Review's `drill`). */
-function verbDrillOf(note: Note, verbs: () => readonly TenseVerb[], fillers: () => readonly FrameFiller[], notes: ReadonlyMap<string, Note>, running: () => ReadonlySet<string>): VerbDrill | undefined {
+/** A card's drill as far as its words' forms go, or undefined for one that asks none, or has too few words and shows as a plain card (Review's `drill`). */
+function verbDrillOf(note: Note, verbs: () => readonly TenseVerb[], fillers: () => readonly FrameFiller[], notes: ReadonlyMap<string, Note>, running: (kind: WordCardKind) => ReadonlySet<string>): VerbDrill | undefined {
   const verbCard = verbCardOf(note.tags);
   if (verbCard) {
     const word = notes.get(verbCard.wordNoteId);
-    const verb = word && verbCard.kind === 'verb' ? tenseVerbOf(word) : undefined;
+    const verb = word && tenseVerbOf(word);
     if (!verb) return undefined;
-    const tenses = verbCardTenses(verbCard.language, running());
-    return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry), language: verbCard.language, verbs: [verb], tenses } : undefined;
+    const tenses = verbCardTenses(verbCard.language, running(verbCard.kind), verbCard.kind);
+    return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses } : undefined;
   }
   const drill = drillOfTags(note.tags);
   if (!drill || !stepTenses(drill.step, drill.language).length) return undefined;
-  if (drill.step.group === 'tenses') return tenseVerbCount((drill.step as TenseStep).tense, verbs()) >= TENSE_KEEP_VERBS ? { ...drill, verbs: verbs() } : undefined;
+  if (drill.step.group === 'articles') {
+    return adjectiveMissing(drill.language, (drill.step as ArticleStep).rung, verbs(), fillers(), true) ? undefined : { ...drill, verbs: verbs(), fillers: fillers() };
+  }
+  if (isFormStep(drill.step)) return tenseVerbCount(drill.step.tense, verbs()) >= TENSE_KEEP_VERBS ? { ...drill, verbs: verbs() } : undefined;
   return hasSentenceWords(drill.step, drill.language, fillers()) ? { ...drill, fillers: fillers() } : undefined;
 }

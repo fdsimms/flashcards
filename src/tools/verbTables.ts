@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
 import { beforeBlank, formBase, formLead, formNote, spokenPerson, taughtName } from './formAsk';
+import { inLesson, isCaseForm } from './lessonKeys';
 import { englishPerson } from './personLabels';
 import type { TenseVerb } from './tenseCards';
 import { modelForms, tenseGroups, tenseLabels, type VerbGroup } from './verbGroups';
@@ -63,9 +64,9 @@ export const tableTitle = (language: Language, tense: string): string => {
   const name = taughtName(language, tense);
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
-/** What a group's lesson is headed: "Present: -ir verbs". */
-export const groupTitle = (language: Language, tense: string, group: Pick<VerbGroup, 'name'>): string =>
-  (group.name ? `${tableTitle(language, tense)}: ${group.name}` : tableTitle(language, tense));
+/** What a group's lesson is headed: "Present: -ir verbs", "Genitive plural: -a and -o nouns". */
+export const groupTitle = (language: Language, tense: string, group: Pick<VerbGroup, 'name' | 'title'>): string =>
+  group.title ?? (group.name ? `${tableTitle(language, tense)}: ${group.name}` : tableTitle(language, tense));
 
 /** Words with the hyphens that open an ending ("-ar") kept on its line, where a line would otherwise break after one. */
 export const wholeEndings = (text: string): string => text.replace(/(^|[\s(])-(?=\p{L})/gu, '$1\u2011');
@@ -82,6 +83,8 @@ export interface TableVerb {
   note?: string;
   /** Its forms as the note has them, for telling its group. None for a group's model verb. */
   forms: TenseVerb['forms'];
+  /** A phrase of the articles and adjectives drill (phraseLessons.ts): the case it's asked in, and what it is in the others. */
+  phrase?: { kase: string; others: readonly { text: string; name: string }[] };
 }
 
 /** The cells of a tense a verb's forms fill, the Polish past's made ones with them. A cell it has no form for is left out. */
@@ -100,15 +103,18 @@ function cellsOf(language: Language, tense: string, shape: TableShape, answersFo
 export function tableVerb(verb: TenseVerb, language: Language, tense: string): TableVerb | undefined {
   const shape = tableShape(language, tense);
   if (!shape || verb.adjective) return undefined;
-  const lines = new Map(verb.forms.filter((f) => f.group === tense).map((f) => [f.label, f.answers]));
+  const noun = isCaseForm(tense);
+  const lines = new Map(verb.forms.filter((f) => inLesson(f, tense)).map((f) => [noun ? f.key : f.label, f.answers]));
   const cells = cellsOf(language, tense, shape, (label) => lines.get(label));
   const [first] = Object.keys(cells);
   if (!first) return undefined;
   const typing = formNote(language, { tense, person: first, entry: verb.entry, answers: cells[first] });
   const from = formBase(language, tense);
   const base = from && verb.forms.find((f) => f.key === from.key)?.answers[0];
+  // A noun is shown as the word itself, where its Entry has more with it ("ten ptak").
+  const word = noun ? verb.forms.find((f) => f.key === 'nominative · singular')?.answers[0] : undefined;
   return {
-    noteId: verb.noteId, entry: verb.entry, meaning: verb.meaning, cells, forms: verb.forms,
+    noteId: verb.noteId, entry: word ?? verb.entry, meaning: verb.meaning, cells, forms: verb.forms,
     ...(base ? { base: { name: from.name, form: base } } : {}), ...(typing ? { note: typing } : {}),
   };
 }

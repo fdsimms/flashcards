@@ -14,10 +14,12 @@ import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import { formBase, helperNote } from '../tools/formAsk';
 import { checkTense, tenseNudge } from '../tools/tenseCards';
-import { formBand } from '../tools/formBand';
+import { lessonBand } from '../tools/formBand';
+import { isPhrases, lessonKind, lineKey } from '../tools/lessonKeys';
+import { phraseMiss } from '../tools/phraseLessons';
 import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
-import { afterMixed, cellAsk, fillPages, groupLesson, mixedPrompts, type FillPage, type GroupLesson, type MixedPrompt } from '../tools/conjugationTables';
+import { afterMixed, cellAsk, fillPages, groupLesson, mixedPrompts, SHOWN_OF_ONE, type FillPage, type GroupLesson, type MixedPrompt } from '../tools/conjugationTables';
 import { groupMiss } from '../tools/groupMiss';
 import { verbGroup, type VerbGroup } from '../tools/verbGroups';
 import { groupTitle, modelVerb, tableLead, tableShape, tableTitle, wholeEndings, type TableVerb } from '../tools/verbTables';
@@ -35,7 +37,7 @@ import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 import { useRevealOverKeyboard } from './useRevealOverKeyboard';
-import { VerbGroupLesson } from './VerbLesson';
+import { LessonTitle, VerbGroupLesson } from './VerbLesson';
 
 /** Sample rows for a tense of one form while the deck's verbs are read: how many it has isn't known yet. */
 const GHOST_ROWS = 3;
@@ -43,7 +45,8 @@ const GHOST_ROWS = 3;
 /**
  * A verb group's practice (conjugationTables.ts): a verb of the deck's filled in, then forms of the group in mixed order with
  * the groups known already. Finishing lets the cards that ask it go on, and takes every mixed form typed right: one missed comes
- * back, and a cell missed in the table is among them.
+ * back, and a cell missed in the table is among them. A kind of noun's in one case is the same, and so is a case's articles or
+ * adjectives, practiced with phrases of the deck's words.
  */
 export function ConjugationPractice({ repo, language, tense, group: id, deck, lessonFirst, onDone }: {
   repo: Repo;
@@ -75,15 +78,15 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
         setLesson((group && groupLesson(teachingIn(language, studiedVerbs(notes, cards, deck), done), tense, group)) ?? null);
         missed.current = new Set();
       })
-      .catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load this deck's verbs.", next: 'Try again.' })); });
+      .catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load this deck's words.", next: 'Try again.' })); });
     return () => { live = false; };
   }, [repo, deck, language, tense, group, loads]);
 
-  // A group practiced for the first time is today's one new table (tableHolds.ts); practicing one again isn't.
+  // A group practiced for the first time is today's one new table of its kind (tableHolds.ts); practicing one again isn't.
   const save = async (practiced: VerbGroup) => {
     const key = groupKey(language, tense, practiced);
     const [done, collection] = await Promise.all([repo.formTablesDone(), repo.collectionSettings()]);
-    if (!lessonFirst && !done.includes(key)) await repo.saveFormTableDay(studyDayKey(new Date(), collection.dayStartsAtHour));
+    if (!lessonFirst && !done.includes(key)) await repo.saveFormTableDay(lessonKind(tense), studyDayKey(new Date(), collection.dayStartsAtHour));
     await repo.saveFormTableDone(key);
   };
   const finish = () => {
@@ -98,9 +101,10 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
   const header = useHeaderInset();
   // The tense says which people the table has rows for, so only the verb is still missing.
   const shape = tableShape(language, tense);
+  const phrases = isPhrases(tense);
   if (lesson === undefined && group && shape && !error) {
     if (reading) {
-      const sample = { tense, group, shape, beside: [], besideGroups: [], shown: [modelVerb(language, tense, group, 0)], fill: [], verbs: [], known: [] };
+      const sample = { tense, group, shape, beside: [], besideGroups: [], shown: phrases ? [] : group.models.slice(0, shape.rows.length > 1 ? 1 : SHOWN_OF_ONE).map((_, n) => modelVerb(language, tense, group, n)), fill: [], verbs: [], known: [], ...(phrases ? { cases: ['nominative', id] } : {}) };
       return (
         <Screen title="Lesson" largeTitle={false} {...sheetFooter(paper, <Ghost quiet><Button label={title} onPress={nothing} /></Ghost>)}>
           <SheetSkeleton><VerbGroupLesson language={language} lesson={sample} /></SheetSkeleton>
@@ -118,7 +122,7 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
       <Screen title={title} largeTitle={false}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           {lesson === null
-            ? <EmptyState icon="textformat" title="No verbs to practice" body="Practice needs a verb of this kind you've studied in this deck, with its forms filled in." />
+            ? <EmptyState icon="textformat" {...(phrases ? NO_PHRASES : lessonKind(tense) === 'noun' ? NO_NOUNS : NO_VERBS)} />
             : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
         </ScrollView>
       </Screen>
@@ -157,6 +161,10 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
     </Screen>
   );
 }
+
+const NO_VERBS = { title: 'No verbs to practice', body: "Practice needs a verb of this kind you've studied in this deck, with its forms filled in." };
+const NO_NOUNS = { title: 'No nouns to practice', body: "Practice needs a noun of this kind you've studied in this deck, with its forms filled in." };
+const NO_PHRASES = { title: 'No phrases to practice', body: "Practice needs nouns and adjectives you've studied in this deck, with their forms filled in." };
 
 interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 
@@ -197,7 +205,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
   };
   const checked = keys.every((k) => at(k).verdict);
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
-  const band = formBand(language, tense);
+  const band = lessonBand(language, tense, group.id);
   const checkAll = () => { haptic.select(); setCells(Object.fromEntries(keys.map((k) => [k, marked(k, at(k))]))); };
   return (
     <Screen
@@ -218,7 +226,8 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
                 {verb.note ? <Help>{verb.note}</Help> : null}
               </Unread>
             </Form>
-          ) : group.name ? <PageTitle>{wholeEndings(groupTitle(language, tense, group))}</PageTitle> : null}
+          ) : group.name ? <LessonTitle title={groupTitle(language, tense, group)} /> : null}
+          {isPhrases(tense) ? <Help>Type the noun too.</Help> : null}
           {verb && group.name ? <Help>{`${group.one.charAt(0).toUpperCase()}${group.one.slice(1)}`}</Help> : null}
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
@@ -328,9 +337,11 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
-  const band = formBand(language, tense);
+  // The groups of a phrase's lessons are cases, so each question has a band of its own.
+  const { phrase } = prompt.verb;
+  const band = lessonBand(language, tense, phrase?.kase ?? '');
   // Which ending it was instead, since telling the groups apart is what this asks.
-  const mixedUp = verdict === 'wrong' ? groupMiss(language, prompt.verb, `${tense} · ${prompt.label}`, prompt.asked.answers[0], text) : undefined;
+  const mixedUp = verdict !== 'wrong' ? undefined : phrase ? phraseMiss(prompt.verb, text) : groupMiss(language, prompt.verb, lineKey(tense, prompt.label), prompt.asked.answers[0], text);
   const check = (sent = text, show = false) => {
     if (verdict || !sent.trim()) return;
     const next = checkTense(sent, prompt.asked);

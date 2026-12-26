@@ -1,4 +1,5 @@
 import type { Language } from '../reader/api';
+import { isCaseForm } from './lessonKeys';
 
 /**
  * How a question says which form it wants, wherever a form is typed: Practice the forms, a tense or verb card, Practice
@@ -46,14 +47,16 @@ const NAMES: Partial<Record<Language, Readonly<Record<string, string>>>> = {
   },
 };
 
-/** What a form is called in a question: "future with θα", "polite past negative". A noun's case, or anything with no lesson name, keeps its own. */
+/** What a form is called in a question: "future with θα", "polite past negative". A noun's case, or anything with no lesson name, keeps its own; a noun's lesson is "genitive" or "genitive plural". */
 export function taughtName(language: Language | undefined, group: string, label = ''): string {
+  if (isCaseForm(group)) return group.replace(' · singular', '').replace(' · ', ' ');
   const names = language && NAMES[language];
   return names?.[`${group} · ${label}`] ?? names?.[group] ?? (language ? tenseName(language, group) : group);
 }
 
-/** What the verbs of a tense are headed where they're picked from: "Verbs in the present", "Verbs after να". */
+/** What the verbs of a tense are headed where they're picked from: "Verbs in the present", "Verbs after να", "Nouns in the genitive". */
 export function verbsTitle(language: Language, tense: string): string {
+  if (isCaseForm(tense)) return `Nouns in the ${taughtName(language, tense)}`;
   if (tense === 'imperative') return 'Verbs in commands';
   if (language === 'el' && tense === 'subjunctive') return 'Verbs after να';
   // Japanese's are names of forms, not of times: "the polite form", but "the past".

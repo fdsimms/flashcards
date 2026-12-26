@@ -49,6 +49,14 @@ describe('an adjective is no tense or case card\'s word', () => {
 });
 
 describe('Polish adjectives with nouns', () => {
+  it('asks only the cases taught, and a noun only where its own form has been', () => {
+    const words = [dom, { ...pan, untaught: new Set(['genitive · singular']) }, ksiazka, nowy];
+    const asked = (cases: string[]) => Array.from({ length: 40 }, () => adjectiveQuestions('pl', 'singular', words, [], Math.random, 3, [], cases)).flat();
+    expect(new Set(asked(['genitive', 'instrumental']).map((q) => q.tense))).toEqual(new Set(['genitive', 'instrumental']));
+    expect(new Set(asked(['genitive']).map((q) => q.noteId))).toEqual(new Set(['dom', 'książka']));
+    expect(asked([])).toEqual([]);
+  });
+
   it('asks the nouns not asked lately first', () => {
     const recent = ['dom|x', 'pan|x'];
     for (let i = 0; i < 20; i++) {

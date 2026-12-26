@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { DRILL_STEPS } from '../../src/tools/skills';
 import { heldForGrammar, heldForLessons, heldForTables } from '../../src/tools/tableHolds';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
+import type { LessonDays } from '../../src/tools/lessonKeys';
 import type { Card, Note } from '../../src/core/types';
+import { sg } from '../../src/tools/lessonKeys';
+import { POLISH } from '../support/nouns';
 import { verbNote, wordCard } from '../support/verbs';
 
 const now = new Date(2026, 10, 11, 12);
@@ -12,45 +15,61 @@ const verbs = [
 ];
 const drill = (stepId: string): Note => {
   expect(DRILL_STEPS.some((s) => s.id === stepId), stepId).toBe(true);
-  return { id: stepId, type: 'Basic', deck: 'Polski::Skills', tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${stepId.replace(/^(grammar|tense)-/, "").slice(0, 2)}`], fields: {} } as unknown as Note;
+  return { id: stepId, type: 'Basic', deck: 'Polski::Skills', tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${stepId.replace(/^(grammar|tense|case)-/, "").slice(0, 2)}`], fields: {} } as unknown as Note;
 };
 const card = (noteId: string, state = 2, days = 1, due?: Date) => wordCard(noteId, state, days, due);
 const notes = new Map([...verbs, drill('tense-pl-present'), drill('tense-pl-past')].map((n) => [n.id, n]));
 const words = [card('pytać', 2, 30), card('szukać', 2, 30)];
 const cards = [...words, card('tense-pl-present'), card('tense-pl-past')];
 /** The holds with what's been practiced. */
-const holds = (done: string[], over: { cards?: Card[]; notes?: Map<string, Note>; day?: string; at?: Date } = {}) =>
-  heldForTables(over.cards ?? cards, over.notes ?? notes, { done, day: over.day }, over.at ?? now, 4);
+const holds = (done: string[], over: { cards?: Card[]; notes?: Map<string, Note>; days?: LessonDays; at?: Date } = {}) =>
+  heldForTables(over.cards ?? cards, over.notes ?? notes, { done, days: over.days ?? {} }, over.at ?? now, 4);
 
 describe('one new verb group a day', () => {
   it('lets the card that teaches it through and holds the other', () => {
-    const { held, pick } = holds([]);
-    expect(pick).toBe('pl|past|all');
+    const { held, picks } = holds([]);
+    expect([...picks]).toEqual(['pl|past|all']);
     expect([...held]).toEqual(['c-tense-pl-present']);
   });
 
   it("holds every card with nothing to ask once today's lesson is used, until the next study day", () => {
-    expect(holds([], { day: '2026-11-11' })).toMatchObject({ held: new Set(['c-tense-pl-present', 'c-tense-pl-past']), pick: undefined });
-    expect(holds([], { day: '2026-11-11', at: new Date(2026, 10, 12, 12) }).held.size).toBe(1);
+    expect(holds([], { days: { verb: '2026-11-11' } })).toEqual({ held: new Set(['c-tense-pl-present', 'c-tense-pl-past']), picks: new Set() });
+    expect(holds([], { days: { verb: '2026-11-11' }, at: new Date(2026, 10, 12, 12) }).held.size).toBe(1);
   });
 
   it('holds nothing with every group practiced, or too few studied verbs', () => {
-    expect(holds(['pl|present|am', 'pl|past|all'])).toEqual({ held: new Set(), pick: undefined });
+    expect(holds(['pl|present|am', 'pl|past|all'])).toEqual({ held: new Set(), picks: new Set() });
     // Practiced before verbs were in groups.
     expect(holds(['pl|present', 'pl|past']).held.size).toBe(0);
-    expect(holds([], { cards: [words[0], card('szukać', 0), ...cards.slice(2)], day: '2026-11-11' }).held.size).toBe(0);
+    expect(holds([], { cards: [words[0], card('szukać', 0), ...cards.slice(2)], days: { verb: '2026-11-11' } }).held.size).toBe(0);
   });
 
   it('never holds a card with something to ask, whose next group comes once none is waiting', () => {
     const more = [verbNote('pl', 'gotować', { present: 'gotuję gotujesz gotuje gotujemy gotujecie gotują' }, 'Polski'), ...verbs];
     const at = { notes: new Map([...more, drill('tense-pl-present'), drill('tense-pl-past')].map((n) => [n.id, n])), cards: [card('gotować', 2, 30), ...cards] };
-    expect(holds(['pl|present|am'], at)).toEqual({ held: new Set(), pick: 'pl|past|all' });
-    expect(holds(['pl|present|am', 'pl|past|all'], at)).toEqual({ held: new Set(), pick: 'pl|present|uje' });
-    expect(holds(['pl|present|am', 'pl|past|all'], { ...at, day: '2026-11-11' })).toEqual({ held: new Set(), pick: undefined });
+    expect(holds(['pl|present|am'], at)).toEqual({ held: new Set(), picks: new Set(['pl|past|all']) });
+    expect(holds(['pl|present|am', 'pl|past|all'], at)).toEqual({ held: new Set(), picks: new Set(['pl|present|uje']) });
+    expect(holds(['pl|present|am', 'pl|past|all'], { ...at, days: { verb: '2026-11-11' } })).toEqual({ held: new Set(), picks: new Set() });
   });
 
   it('teaches with a card already started before a new one', () => {
-    expect(holds([], { cards: [...words, card('tense-pl-present'), card('tense-pl-past', 0)] }).pick).toBe('pl|present|am');
+    expect(holds([], { cards: [...words, card('tense-pl-present'), card('tense-pl-past', 0)] }).picks).toEqual(new Set(['pl|present|am']));
+  });
+});
+
+describe('a verb lesson and a noun lesson', () => {
+  const nouns = Object.values(POLISH).map((n) => ({ ...n, deck: 'Polski' }));
+  const both = { notes: new Map([...notes.values(), ...nouns, drill('case-pl-accusative'), drill('case-pl-genitive')].map((n) => [n.id, n])), cards: [...cards, ...nouns.map((n) => card(n.id, 2, 30)), card('case-pl-accusative'), card('case-pl-genitive')] };
+  const accusative = `pl|${sg('accusative')}|a`;
+
+  it('each come once a day', () => {
+    expect(holds([], both)).toEqual({ held: new Set(['c-tense-pl-present', 'c-case-pl-genitive']), picks: new Set(['pl|past|all', accusative]) });
+  });
+
+  it('are put off or used up apart', () => {
+    expect([...holds([], { ...both, days: { verb: '2026-11-11' } }).picks]).toEqual([accusative]);
+    expect([...holds([], { ...both, days: { noun: '2026-11-11' } }).picks]).toEqual(['pl|past|all']);
+    expect(holds([], { ...both, days: { verb: '2026-11-11', noun: '2026-11-11' } }).held.size).toBe(4);
   });
 });
 

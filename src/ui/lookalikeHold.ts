@@ -24,7 +24,7 @@ export async function loadHeld(repo: Repo, a: {
   const [recent, practice, tables] = await Promise.all([
     repo.listReviews(since), repo.listPractice(since),
     // Unread, no table holds anything, as in Review (useTableState).
-    Promise.all([repo.formTablesDone(), repo.formTableDay()]).then(([done, day]) => ({ done, day })).catch(() => undefined),
+    Promise.all([repo.formTablesDone(), repo.formTableDays()]).then(([done, days]) => ({ done, days })).catch(() => undefined),
   ]);
   const notes = new Map(a.notes.map((n) => [n.id, n]));
   const held = heldNow(a.cards, {

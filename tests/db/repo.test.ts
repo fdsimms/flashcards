@@ -309,4 +309,12 @@ describe('conjugation tables practiced', () => {
     await repo.saveFormTableDone('pl|past');
     expect(await repo.formTablesDone()).toEqual(['pl|past']);
   });
+
+  it("keeps the day of the last new one for verbs and for nouns apart", async () => {
+    const repo = new MemoryRepo();
+    expect(await repo.formTableDays()).toEqual({});
+    await repo.saveFormTableDay('verb', '2026-11-11');
+    await repo.saveFormTableDay('noun', '2026-11-12');
+    expect(await repo.formTableDays()).toEqual({ verb: '2026-11-11', noun: '2026-11-12' });
+  });
 });

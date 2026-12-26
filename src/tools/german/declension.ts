@@ -164,6 +164,8 @@ export function phrase(rung: ArticleRung, noun: GermanNoun, number: Count, kase:
 export const PREPOSITIONS = GERMAN_CASES.governors.filter((g) => g.kind === 'preposition').map((g) => ({ word: g.word, meaning: g.meaning, kase: g.case as Kase }));
 
 const CASES: Kase[] = ['nominative', 'accusative', 'dative', 'genitive'];
+/** The ones a preposition takes, in the order they're taught. */
+const ASKED_CASES: readonly Kase[] = ['accusative', 'dative', 'genitive'];
 
 /** Prepositions listed twice, one case for motion and one for location (in, auf, an): which one a question asks goes by its meaning. */
 const TWO_WAY = new Set(PREPOSITIONS.filter((p, i) => PREPOSITIONS.findIndex((q) => q.word === p.word) !== i).map((p) => p.word));
@@ -186,14 +188,15 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
  * A round of `count` questions for a rung: each a preposition and a phrase of one of the learner's nouns (and adjectives),
  * shown as the dictionary gives it ("mit + der alte Mann"), asked in the preposition's case. Each from a different noun
  * where there are enough, the prepositions and the cases mixed. The phrase in the other cases are its `otherForms`, named
- * by case, so a wrong answer can say which case it was.
+ * by case, so a wrong answer can say which case it was. `cases`: the ones taught so far (phraseGroups.ts), or every one.
  */
-export function articleQuestions(rung: ArticleRung, nouns: readonly GermanNoun[], adjectives: readonly string[], random: () => number = Math.random, count = 4): TenseQuestion[] {
+export function articleQuestions(rung: ArticleRung, nouns: readonly GermanNoun[], adjectives: readonly string[], random: () => number = Math.random, count = 4, cases: readonly string[] = ASKED_CASES): TenseQuestion[] {
   const stems = adjectives.flatMap((a) => { const s = adjectiveStem(a); return s ? [{ a, s }] : []; });
   if (!nouns.length || (rungHasAdjective(rung) && !stems.length)) return [];
   const pick = <T,>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
   // A case each in turn (accusative, dative, genitive), so a round isn't all datives.
-  const byCase = (['accusative', 'dative', 'genitive'] as Kase[]).map((k) => PREPOSITIONS.filter((p) => p.kase === k));
+  const byCase = ASKED_CASES.filter((k) => cases.includes(k)).map((k) => PREPOSITIONS.filter((p) => p.kase === k));
+  if (!byCase.length) return [];
   const order = shuffled(nouns, random);
   const out: TenseQuestion[] = [];
   for (let tries = 0; out.length < count && tries < count * 12; tries++) {

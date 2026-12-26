@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DRILL_STEPS } from '../../src/tools/skills';
+import { DRILL_STEPS, type ArticleStep } from '../../src/tools/skills';
 import { askedForms } from '../../src/tools/tenseCards';
 import { verbStep } from '../../src/tools/verbCards';
-import { askedVerb, cardLesson } from '../../src/tools/verbLessons';
-import { ownKey, teachingIn } from '../../src/tools/verbTeaching';
-import { SPANISH, verbNote, verbOf } from '../support/verbs';
+import { askedVerb, cardLesson, type VerbDrill } from '../../src/tools/verbLessons';
+import { groupKey, ownKey, studiedVerbs, teachingIn } from '../../src/tools/verbTeaching';
+import { phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { tenseGroups } from '../../src/tools/verbGroups';
+import { GERMAN, NOWY, POLISH } from '../support/nouns';
+import { SPANISH, verbNote, verbOf, wordCard } from '../support/verbs';
 
 const verbs = Object.values(SPANISH).map(verbOf);
 const step = (id: string) => DRILL_STEPS.find((s) => s.id === id)!;
@@ -67,4 +70,58 @@ it('keeps the Polish present from asking an -ować verb before that lesson', () 
   expect(waiting.drill.verbs!.filter((v) => askedForms(v, 'present').length).map((v) => v.entry)).toEqual(['pytać', 'dzwonić']);
   expect(at(['pl|present|am', 'pl|present|i', 'pl|present|uje']).drill.verbs!.every((v) => askedForms(v, 'present').length)).toBe(true);
   expect(ownKey('pl', 'present', '1')).toBe('pl|present|=1');
+});
+
+const every = (language: 'pl' | 'de', ...tenses: string[]) => tenses.flatMap((tense) => tenseGroups(language, tense).map((g) => groupKey(language, tense, g)));
+const read = (notes: Parameters<typeof studiedVerbs>[0]) => studiedVerbs(notes, [...notes].map((n) => wordCard(n.id)), 'Deck');
+
+describe('a case card', () => {
+  const nouns = read(Object.values(POLISH));
+  const at = (done: string[]) => cardLesson({ step: step('case-pl-genitive'), language: 'pl', verbs: nouns }, teachingIn('pl', nouns, done))!;
+  const keys = (done: string[]) => new Set(at(done).drill.verbs!.flatMap((v) => askedForms(v, 'genitive').map((f) => f.key)));
+
+  it('teaches every kind of noun in the singular before the plural, and asks only the singular until then', () => {
+    expect(at([])).toMatchObject({ blocked: true, next: { tense: sg('genitive'), group: { id: 'a' } } });
+    const singular = every('pl', sg('genitive'));
+    expect(at(singular.slice(0, 1))).toMatchObject({ blocked: false, next: { tense: sg('genitive'), group: { id: 'alive' } } });
+    expect(at(singular)).toMatchObject({ blocked: false, next: { tense: pl('genitive'), group: { id: 'ów' } } });
+    expect(keys(singular)).toEqual(new Set([sg('genitive')]));
+    expect(keys([...singular, `pl|${pl('genitive')}|none`])).toEqual(new Set([sg('genitive'), pl('genitive')]));
+    expect(at([...singular, ...every('pl', pl('genitive'))]).next).toBeUndefined();
+  });
+});
+
+describe('a noun card', () => {
+  const nouns = read(Object.values(POLISH));
+  const at = (done: string[]) => cardLesson({ step: verbStep('kot', 'kot', 'noun'), language: 'pl', verbs: [nouns.find((n) => n.noteId === 'kot')!], tenses: ['genitive'] }, teachingIn('pl', nouns, done))!;
+  it("waits for its noun's kind, in the singular, then in the plural", () => {
+    const [a, alive] = [`pl|${sg('genitive')}|a`, `pl|${sg('genitive')}|alive`];
+    expect(at([])).toMatchObject({ blocked: true, next: { tense: sg('genitive'), group: { id: 'a' } } });
+    expect(at([a])).toMatchObject({ blocked: true, next: { tense: sg('genitive'), group: { id: 'alive' } } });
+    expect(at([a, alive])).toMatchObject({ next: { tense: pl('genitive'), group: { id: 'ów' } } });
+    expect(at([a, alive, `pl|${pl('genitive')}|ów`])).toMatchObject({ blocked: false });
+  });
+});
+
+describe('an articles and adjectives card', () => {
+  const rung = (language: 'pl' | 'de', name: string) => (DRILL_STEPS.filter((s) => s.group === 'articles') as ArticleStep[]).find((s) => s.rung === name && s.language === language)!;
+
+  it('teaches a case at a time and asks the ones taught', () => {
+    const german = read(Object.values(GERMAN));
+    const tense = phraseTense('definite');
+    const at = (done: string[]) => cardLesson<VerbDrill>({ step: rung('de', 'definite'), language: 'de', verbs: german, fillers: [] }, teachingIn('de', german, done))!;
+    expect(at([])).toMatchObject({ blocked: true, next: { tense, group: { id: 'accusative' } } });
+    expect(at([`de|${tense}|accusative`])).toMatchObject({ blocked: false, next: { group: { id: 'dative' } }, drill: { cases: ['accusative'] } });
+    expect(at(every('de', tense)).next).toBeUndefined();
+  });
+
+  it('teaches the nouns first where their cases have lessons', () => {
+    const polish = read([...Object.values(POLISH), NOWY]);
+    const at = (done: string[]) => cardLesson<VerbDrill>({ step: rung('pl', 'singular'), language: 'pl', verbs: polish, fillers: [] }, teachingIn('pl', polish, done))!;
+    expect(at([])).toMatchObject({ blocked: true, next: { tense: sg('accusative'), group: { id: 'a' } } });
+    expect(at([`pl|${sg('accusative')}|a`])).toMatchObject({ blocked: true, next: { tense: phraseTense('singular'), group: { id: 'accusative' } } });
+    const taught = at([`pl|${sg('accusative')}|a`, `pl|${phraseTense('singular')}|accusative`]);
+    expect(taught.drill.cases).toEqual(['accusative']);
+    expect(taught.blocked).toBe(false);
+  });
 });

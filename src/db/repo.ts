@@ -11,6 +11,7 @@ import { DEFAULT_FONT_SETTINGS, type FontSettings } from '../core/fonts';
 import { DEFAULT_THAI_TEXT_SIZE, type ThaiTextSize } from '../core/script';
 import { DEFAULT_FURIGANA_MODE, type FuriganaMode } from '../core/furigana';
 import { parseVoiceSettings, type VoiceSettings } from '../core/voices';
+import type { LessonDays, LessonKind } from '../tools/lessonKeys';
 import type { Card, DeckParams, DeckSettings, Note, NoteType, ReviewLogEntry, CollectionSettings } from '../core/types';
 import type { FrankiTable, RowScope, RowSnapshot } from './rowSnapshot';
 
@@ -147,9 +148,9 @@ export interface Repo {
   /** The tenses whose conjugation tables have been practiced, as `language|tense` (conjugationTables.ts). */
   formTablesDone(): Promise<string[]>;
   saveFormTableDone(key: string): Promise<void>;
-  /** The study day a new table was last practiced or put off (tableHolds.ts). */
-  formTableDay(): Promise<string | undefined>;
-  saveFormTableDay(day: string): Promise<void>;
+  /** The study days a new table was last practiced or put off, a verb's and a noun's or adjective's (tableHolds.ts). */
+  formTableDays(): Promise<LessonDays>;
+  saveFormTableDay(kind: LessonKind, day: string): Promise<void>;
   /** The text-to-speech voice and speed chosen for each language. This phone's own: a backup doesn't carry it. */
   voiceSettings(): Promise<VoiceSettings>;
   saveVoiceSettings(settings: VoiceSettings): Promise<void>;
@@ -376,9 +377,9 @@ export class MemoryRepo implements Repo {
   formTablesDoneSetting: string[] = [];
   async formTablesDone() { return [...this.formTablesDoneSetting]; }
   async saveFormTableDone(key: string) { if (!this.formTablesDoneSetting.includes(key)) this.formTablesDoneSetting.push(key); }
-  formTableDaySetting: string | undefined;
-  async formTableDay() { return this.formTableDaySetting; }
-  async saveFormTableDay(day: string) { this.formTableDaySetting = day; }
+  formTableDaysSetting: LessonDays = {};
+  async formTableDays() { return { ...this.formTableDaysSetting }; }
+  async saveFormTableDay(kind: LessonKind, day: string) { this.formTableDaysSetting = { ...this.formTableDaysSetting, [kind]: day }; }
   async grammarHintsDismissed() { return { ...this.grammarHintsDismissedSetting }; }
   async saveGrammarHintsDismissed(dismissed: Record<string, string>) { this.grammarHintsDismissedSetting = { ...dismissed }; }
   // Kept as JSON text, as the SQLite repo keeps it, so a read never hands back the saved object itself.

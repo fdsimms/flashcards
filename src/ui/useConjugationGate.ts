@@ -3,6 +3,7 @@ import type { PracticeRecord } from '../core/forms';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { groupLesson, lastTaught, type GroupLesson } from '../tools/conjugationTables';
+import { lessonKind, type LessonKind } from '../tools/lessonKeys';
 import { skillLanguageDeck } from '../tools/skills';
 import type { TableState } from '../tools/tableHolds';
 import { cardLesson } from '../tools/verbLessons';
@@ -10,7 +11,7 @@ import { ownVerb, type OwnVerb } from '../tools/verbOnItsOwn';
 import { groupKey, ownKey, stepTenses, studiedVerbs, teachingIn } from '../tools/verbTeaching';
 import type { Drill, EarDrill } from './SkillDrill';
 
-/** What a card that asks verbs has to do with their lessons (verbTeaching.ts). */
+/** What a card that asks verbs, or nouns and adjectives by case, has to do with their lessons (verbTeaching.ts). */
 export interface CardVerbs {
   /** The group the card waits for, or with none to wait for, the one practiced last, for its lesson opened again. */
   lesson?: GroupLesson;
@@ -25,19 +26,19 @@ export interface CardVerbs {
 }
 
 /** The card's drill asking only the forms taught so far, with the lesson it waits for. */
-export function useConjugationGate({ tables, shown, pick, drill, deck, notes, cards, practice, onPractice, onPutOff, onShown }: {
+export function useConjugationGate({ tables, shown, picks, drill, deck, notes, cards, practice, onPractice, onPutOff, onShown }: {
   tables: TableState | null | undefined;
   /** The verbs on their own already shown (`ownKey`). */
   shown: readonly string[];
-  /** The group a card teaches today (`heldForLessons`). */
-  pick: string | undefined;
+  /** The groups cards teach today (`heldForLessons`). */
+  picks: ReadonlySet<string> | undefined;
   drill: Drill | EarDrill | undefined;
   deck: string | undefined;
   notes: Map<string, Note>;
   cards: readonly Card[] | null | undefined;
   practice: readonly PracticeRecord[];
   onPractice: ((language: Language, tense: string, group: string, deck: string) => void) | undefined;
-  onPutOff: () => void;
+  onPutOff: (kind: LessonKind) => void;
   onShown: (keys: readonly string[]) => void;
 }): Drill | EarDrill | undefined {
   // Kept in a ref: the route passes new functions each render, which mustn't work the lesson out again each time.
@@ -45,8 +46,10 @@ export function useConjugationGate({ tables, shown, pick, drill, deck, notes, ca
   acts.current = { onPractice, onPutOff, onShown };
   const from = deck && skillLanguageDeck(deck);
   // Only a card that asks verbs needs the deck's, which are read from every note.
-  const asksVerbs = !!onPractice && !!drill?.language && (drill.step.group === 'verbs' || stepTenses(drill.step, drill.language).length > 0);
+  const asksVerbs = !!onPractice && !!drill?.language && (drill.step.group === 'verbs' || drill.step.group === 'nouns' || stepTenses(drill.step, drill.language).length > 0);
   const studied = useMemo(() => (asksVerbs && from && cards ? studiedVerbs(notes.values(), cards, from) : undefined), [asksVerbs, from, notes, cards]);
+  // By what's in it: Review makes a new set each time its queue is built, which mustn't draw the card's questions again.
+  const picked = [...(picks ?? [])].join('\n');
   return useMemo(() => {
     if (!drill?.language || !tables || !from || !studied) return drill;
     const { language } = drill;
@@ -54,7 +57,7 @@ export function useConjugationGate({ tables, shown, pick, drill, deck, notes, ca
     const found = cardLesson(drill, teaching);
     if (!found) return drill;
     const { next } = found;
-    const waits = !!next && (found.blocked || pick === groupKey(language, next.tense, next.group));
+    const waits = !!next && (found.blocked || picked.split('\n').includes(groupKey(language, next.tense, next.group)));
     const taught = found.tenses.flatMap((tense) => { const group = lastTaught(teaching, tense); return group ? [{ tense, group }] : []; })[0];
     const toShow = waits ? next : taught;
     const lesson = toShow && groupLesson(teaching, toShow.tense, toShow.group);
@@ -62,7 +65,7 @@ export function useConjugationGate({ tables, shown, pick, drill, deck, notes, ca
       lesson,
       waiting: waits && !!lesson,
       open: ({ tense, group }) => acts.current.onPractice?.(language, tense, group.id, from),
-      putOff: () => acts.current.onPutOff(),
+      putOff: () => { if (toShow) acts.current.onPutOff(lessonKind(toShow.tense)); },
       own: (noteId, tense) => {
         const verb = drill.verbs?.find((v) => v.noteId === noteId) ?? teaching.verb(noteId);
         return verb && ownVerb(teaching, verb, tense);
@@ -70,5 +73,5 @@ export function useConjugationGate({ tables, shown, pick, drill, deck, notes, ca
       shown: (list) => acts.current.onShown(list.map((v) => ownKey(language, v.tense, v.noteId))),
     };
     return { ...found.drill, lessons };
-  }, [drill, tables, shown, pick, from, studied, practice]);
+  }, [drill, tables, shown, picked, from, studied, practice]);
 }

@@ -1,6 +1,8 @@
 import { grammarPointForForms } from '../core/grammar';
 import type { Language } from '../reader/api';
+import { CASE_LADDERS } from './caseCards';
 import { alsoSaid, formLead, spokenPerson } from './formAsk';
+import { isCaseForm, isPhrases, pl, sg } from './lessonKeys';
 import type { Asked } from './tenseCards';
 import { madeForms, tenseGroups, type ModelVerb, type VerbGroup } from './verbGroups';
 import { modelVerb, shapeLabels, tableShape, type TableShape, type TableVerb } from './verbTables';
@@ -10,7 +12,10 @@ import type { Teaching } from './verbTeaching';
  * A verb group's lesson: its rule, one of its verbs whole beside the verbs of groups known already, then the practice
  * (ConjugationPractice.tsx): one of the deck's verbs of the group filled in, and its forms typed in mixed order with those of the
  * groups before it, until each is right. No card asks for a form of the group before that (verbTeaching.ts), and one new group
- * comes a day (tableHolds.ts). Practice only: nothing here rates a card or writes one.
+ * of verbs and one of nouns or adjectives come a day (tableHolds.ts). Practice only: nothing here rates a card or writes one.
+ *
+ * A noun's lesson is the same on one case, and one on articles or adjectives is practiced with phrases (phraseLessons.ts). What
+ * their tables show is in lessonTable.ts.
  */
 
 /** The groups known already whose verbs stand beside the new one. */
@@ -19,7 +24,7 @@ export const MIXED_PROMPTS = 6;
 /** Verbs filled in, by how many forms each has: a tense of one form takes a few verbs to be worth a screen. */
 export const fillCount = (labels: number): number => (labels === 1 ? 4 : labels < 4 ? 2 : 1);
 /** Verbs of the new group shown for a tense of one form, whose table has a row for each. */
-const SHOWN_OF_ONE = 3;
+export const SHOWN_OF_ONE = 3;
 
 export interface GroupLesson {
   tense: string;
@@ -28,8 +33,10 @@ export interface GroupLesson {
   /** A verb of each group it's compared with (`besideGroups`), in the order they were taught. */
   beside: readonly TableVerb[];
   besideGroups: readonly VerbGroup[];
-  /** The group's own: one verb, or a few for a tense of one form. */
+  /** The group's own: one verb, or a few for a tense of one form. None for articles and adjectives, whose table is their rung's (phraseGroups.ts). */
   shown: readonly TableVerb[];
+  /** The cases a noun's or a phrase's table has, this lesson's last. */
+  cases?: readonly string[];
   /** What the shown verbs' forms would be without the change the group is about ("penso"), to pick it out. */
   plain?: readonly Readonly<Record<string, readonly string[]>>[];
   /** The deck's verbs the learner fills in, then the whole group's. */
@@ -51,13 +58,20 @@ export function groupLesson(t: Teaching, tense: string, group: VerbGroup): Group
   const shape = tableShape(language, tense);
   const verbs = t.groupsIn(tense).find((g) => g.group === group)?.verbs;
   if (!shape || !verbs) return undefined;
+  const known = t.groupsIn(tense).filter((g) => g.group !== group && t.isDone(tense, g.group)).map((g) => g.verbs);
+  if (isPhrases(tense)) {
+    const before = tenseGroups(language, tense).filter((g) => g !== group && t.isDone(tense, g)).map((g) => g.id);
+    return { tense, group, shape, beside: [], besideGroups: [], shown: [], fill: verbs.slice(0, fillCount(1)), verbs, known, cases: ['nominative', ...before, group.id] };
+  }
   const labels = shapeLabels(shape);
   const taught = tenseGroups(language, tense).filter((g) => g !== group && t.isDone(tense, g));
   // Of the plain groups, the one the verb would be in without its change: the most forms of its own are the ones it makes.
   const baseOf = (m: ModelVerb): VerbGroup | undefined => {
     if (!group.change) return undefined;
     const own = madeForms(language, tense, group, m);
-    const same = (g: VerbGroup) => { const made = madeForms(language, tense, g, m); return Object.keys(made).length ? labels.filter((l) => made[l]?.[0] === own[l]?.[0]).length : -1; };
+    // Of one form, which it changes, the ending is all there is to go by: budynku ends as telefonu does.
+    const alike = labels.length === 1 ? (a = '', b = '') => sharedEnd(a, b, a.length) : (a?: string, b?: string) => Number(a === b);
+    const same = (g: VerbGroup) => { const made = madeForms(language, tense, g, m); return Object.keys(made).length ? labels.reduce((n, l) => n + alike(made[l]?.[0], own[l]?.[0]), 0) : -1; };
     return tenseGroups(language, tense).filter((g) => !g.change).map((g) => ({ g, n: same(g) })).reduce<{ g?: VerbGroup; n: number }>((best, x) => (x.n > best.n ? x : best), { n: -1 }).g;
   };
 
@@ -69,24 +83,40 @@ export function groupLesson(t: Teaching, tense: string, group: VerbGroup): Group
   const [first = { m: group.models[0], index: 0, base: baseOf(group.models[0]) }, ...others] = free.sort((a, b) => rank(b) - rank(a) || a.index - b.index);
   if (filled.has(first.m.entry)) fill = fill.filter((v) => v.entry !== first.m.entry);
   const shown = labels.length === 1 ? [first, ...others].slice(0, SHOWN_OF_ONE) : [first];
-  const compared = group.change ? taught.filter((g) => g === first.base) : taught.filter((g) => !g.change).slice(0, BESIDE);
+  const cases = isCaseForm(tense) ? casesKnown(t, tense) : undefined;
+  // A language's first case is a list (lessonTable.ts), which has room for every kind known.
+  const compared = group.change ? taught.filter((g) => g === first.base) : taught.filter((g) => !g.change).slice(0, cases?.length === 1 ? undefined : BESIDE);
   return {
     tense, group, shape, fill, verbs,
     besideGroups: compared,
     beside: compared.map((g) => modelVerb(language, tense, g, 0)),
     shown: shown.map(({ index }) => modelVerb(language, tense, group, index)),
-    ...(group.change ? { plain: shown.map(({ m, base }) => (base ? madeForms(language, tense, base, m) : {})) } : {}),
-    known: t.groupsIn(tense).filter((g) => g.group !== group && t.isDone(tense, g.group)).map((g) => g.verbs),
+    // A noun's form has the ending picked out with the change (`nounPart`).
+    ...(cases ? { cases } : group.change ? { plain: shown.map(({ m, base }) => (base ? madeForms(language, tense, base, m) : {})) } : {}),
+    known,
   };
+}
+
+/** The cases with a lesson practiced in a noun lesson's number, in the order they're taught, then its own. */
+function casesKnown({ language, isDone }: Teaching, tense: string): string[] {
+  const number = tense.endsWith('plural') ? pl : sg;
+  const ladder = CASE_LADDERS[language] ?? [];
+  const known = ladder.filter((kase) => number(kase) !== tense && tenseGroups(language, number(kase)).some((g) => isDone(number(kase), g)));
+  return [...known, ...ladder.filter((kase) => number(kase) === tense)];
 }
 
 /** Tenses whose grammar page opens with how they're made, which the group's own rule says. */
 const SAID_BY_RULE = new Set(['es|future', 'es|imperative', 'fr|imperative', 'ru|past', 'el|perfect', 'el|pluperfect', 'nb|present', 'nb|imperative', 'ja|past']);
 
-/** What a tense is for, said over its first group's rule: how its grammar page opens (grammar_points.json). The page's endings are all the groups' at once. */
+/** The rung whose lessons say what each case is for: German's first. In the other languages the nouns' lessons have said it. */
+const FIRST_RUNG = 'phrases definite';
+
+/** What a tense or a case is for, said over its first group's rule: how its grammar page opens (grammar_points.json). The page's endings are all the groups' at once. */
 export function tenseUse(lesson: Pick<GroupLesson, 'tense' | 'group'>, language: Language): { text: string; page: string } | undefined {
-  if (tenseGroups(language, lesson.tense)[0] !== lesson.group || SAID_BY_RULE.has(`${language}|${lesson.tense}`)) return undefined;
-  const point = grammarPointForForms(language, lesson.tense);
+  const { tense, group } = lesson;
+  if ((tense === FIRST_RUNG ? undefined : tenseGroups(language, tense)[0] !== group) || SAID_BY_RULE.has(`${language}|${tense}`)) return undefined;
+  if ((isPhrases(tense) && tense !== FIRST_RUNG) || (isCaseForm(tense) && !tense.endsWith('singular'))) return undefined;
+  const point = grammarPointForForms(language, tense === FIRST_RUNG ? group.id : tense.split(' · ')[0]);
   return point && { text: point.explanation.split('\n\n')[0], page: point.id };
 }
 
@@ -95,16 +125,6 @@ export function lastTaught(t: Teaching, tense: string): VerbGroup | undefined {
   const done = t.groupsIn(tense).map((g) => g.group).filter((g) => t.isDone(tense, g));
   return done.filter((g) => !g.change).at(-1) ?? done.at(-1);
 }
-
-/** The verbs that stand beside the new one in a table `room` letters wide, its columns all as wide as the widest: the groups taught first are kept longest. */
-export function besideThatFit(lesson: Pick<GroupLesson, 'beside' | 'shown'>, room: number): readonly TableVerb[] {
-  let keep = lesson.beside.length;
-  const wide = () => { const verbs = [...lesson.beside.slice(0, keep), ...lesson.shown]; return verbs.length * Math.max(...verbs.map(columnLetters)); };
-  while (keep > 0 && wide() > room) keep--;
-  return lesson.beside.slice(0, keep);
-}
-/** How wide a verb's column is, in letters: its longest form or its name, with one more before it. A kana or a kanji takes two. */
-const columnLetters = (v: TableVerb): number => 1 + Math.max(...[v.entry, ...Object.values(v.cells).map((a) => a[0])].map((text) => [...text].reduce((n, ch) => n + (ch > '\u2e80' ? 2 : 1), 0)));
 
 // ==== What's picked out in a form ====
 
@@ -169,6 +189,19 @@ export function changedPart(form: string, plain: string | undefined): Part {
   return end > start ? { start, end } : start < form.length ? { start, end: form.length } : { start: Math.max(0, start - 1), end: start };
 }
 
+/** The end of a form from where it stops being `word`, or from where `ending` starts where that's sooner: papier|u, wind|owi. Nothing in the word itself. */
+export function changedFrom(word: string, form: string, ending?: string): Part {
+  // Only Greek's and Russian's marks are stress: Polish ó is another letter than o (szkoła, szkół).
+  const plain = (text: string) => text.replace(/[\u0370-\u04ff\u1f00-\u1fff]\u0301?/g, unstressed).toLocaleLowerCase();
+  const [was, is] = [plain(word), plain(form)];
+  if (was === is) return NOTHING;
+  let start = 0;
+  while (start < was.length && start < is.length && was[start] === is[start]) start++;
+  const added = plain((ending ?? '').replace('-', ''));
+  if (added && is.endsWith(added)) start = Math.min(start, is.length - added.length);
+  return start < form.length ? { start, end: form.length } : NOTHING;
+}
+
 /** The part of a one-form tense's form that every verb of the group has: -ado in hablado. */
 function groupEnding(language: Language, tense: string, group: VerbGroup, form: string): Part {
   const forms = group.models.map((m) => Object.values(madeForms(language, tense, group, m))[0]?.[0] ?? '');
@@ -178,12 +211,16 @@ function groupEnding(language: Language, tense: string, group: VerbGroup, form: 
 }
 
 /** What to pick out in the `index`th verb beside it: its own ending, or nothing where only the change matters. */
-export const besidePart = (lesson: GroupLesson, index: number, label: string): Part => (lesson.plain ? NOTHING : endingPart(lesson.beside[index], label, lesson.besideGroups[index]));
+export function besidePart({ beside, besideGroups, cases, plain }: GroupLesson, index: number, label: string): Part {
+  if (cases) return changedFrom(beside[index].entry, beside[index].cells[label]?.[0] ?? '', besideGroups[index].ending);
+  return plain ? NOTHING : endingPart(beside[index], label, besideGroups[index]);
+}
 
 /** What to pick out in the `index`th verb a lesson shows. */
 export function shownPart(language: Language, lesson: GroupLesson, index: number, label: string): Part {
   const verb = lesson.shown[index];
   const form = verb.cells[label]?.[0] ?? '';
+  if (lesson.cases) return changedFrom(verb.entry, form, lesson.group.ending);
   if (lesson.plain && Object.keys(lesson.plain[index]).length) return changedPart(form, lesson.plain[index][label]?.[0]);
   const part = endingPart(verb, label, lesson.group);
   return part.end > part.start || shapeLabels(lesson.shape).length > 1 ? part : groupEnding(language, lesson.tense, lesson.group, form);
@@ -209,11 +246,12 @@ export function fillPages({ shape, fill }: Pick<GroupLesson, 'shape' | 'fill'>):
 export function cellAsk(language: Language, tense: string, verb: TableVerb, label: string): Asked {
   const answers = [...verb.cells[label], ...alsoSaid(language, tense, label, verb.entry)];
   const lead = formLead(language, tense);
+  const cells = isCaseForm(tense) ? verb.forms.map((f) => [f.key, f.answers] as const) : Object.entries(verb.cells);
   return {
     answers,
-    // The verb's other cells, so typing one is called wrong, never almost.
-    otherForms: Object.entries(verb.cells).flatMap(([name, forms]) => (forms[0] === answers[0] ? [] : forms.map((text) => ({ text, name })))),
-    person: spokenPerson(label),
+    // The verb's other cells, the noun's other cases or the phrase's, so typing one is called wrong, never almost: kobieta is no slip for kobietą.
+    otherForms: verb.phrase ? [...verb.phrase.others] : cells.flatMap(([name, forms]) => forms.filter((text) => !answers.includes(text)).map((text) => ({ text, name }))),
+    person: verb.phrase?.kase ?? spokenPerson(label),
     entry: verb.entry,
     ...(lead ? { lead } : {}),
   };

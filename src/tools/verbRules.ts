@@ -23,6 +23,10 @@ export interface VerbGroup {
   one: string;
   /** What its endings are called when typed on another verb: "-ar", for "You used the -ar ending." */
   ending?: string;
+  /** What a noun group's form is called where that isn't its ending: "the ending for people and animals", after "You used". */
+  used?: string;
+  /** What its lesson is headed, where that isn't its tense and its name: "Dative: der, die, das". */
+  title?: string;
   /** Another group's verbs with something changed in some forms (pensar is an -ar verb): shown beside that group, the change picked out. */
   change?: true;
   /** How the forms are made, in plain sentences. */

@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { READABLE_WIDTH } from '../core/wide';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
-import { besidePart, besideThatFit, endingPart, NOTHING, shownPart, type GroupLesson, type Part } from '../tools/conjugationTables';
-import { spokenPerson } from '../tools/formAsk';
+import { besidePart, endingPart, NOTHING, shownPart, type GroupLesson, type Part } from '../tools/conjugationTables';
+import { columnsThatFit, lessonTable, type LessonTable } from '../tools/lessonTable';
 import type { OwnVerb } from '../tools/verbOnItsOwn';
 import type { TableShape, TableVerb } from '../tools/verbTables';
 import { SectionTitle, Text } from './kit';
@@ -12,9 +12,11 @@ import { hairline, radius, smooth, space, type, useTheme } from './theme';
 
 /** The width of a table's column of persons, shared with the fields under it (ConjugationPractice.tsx). It grows with the text, so "nosotros" stays whole. */
 export const usePersonWidth = (): number => Math.round(92 * Math.min(1.6, Math.max(1, useWindowDimensions().fontScale)));
-/** About how wide a letter of a form is, and of a person's name, before the system text size. */
+/** About how wide a letter of a form is, and of a row's name, before the system text size. */
 const FORM_LETTER = 9.2;
 const PERSON_LETTER = 8;
+/** A row's name stops growing here, or "masculine" leaves a form no room at the largest text sizes. */
+const HEAD_GROWS = 1.5;
 
 /** A form with what matters in it in the accent color: its ending, or what its group changes. */
 function Marked({ form, part }: { form: string; part: Part }) {
@@ -57,50 +59,62 @@ export function OwnVerbTable({ language, own }: { language: Language; own: OwnVe
   return <VerbTable language={language} shape={own.shape} verb={own.verb} head={false} form={(label) => <Text style={own.unusual.has(label) ? { color: c.accentInk } : undefined}>{own.verb.cells[label][0]}</Text>} />;
 }
 
-/** The verbs of the groups known already whole beside the new group's (the owner's choice from a mock, 26 December 2026, over endings alone), its column tinted. */
+/** What a lesson is about, beside what's known where there's something to compare it with (`lessonTable`). */
 export function GroupTable({ language, lesson }: { language: Language; lesson: GroupLesson }) {
   const { shape, shown } = lesson;
+  const table = useMemo(() => lessonTable(language, lesson), [language, lesson]);
+  if (table) return <SideBySide language={language} table={table} />;
   if (shape.rows.length === 1) return <OneFormTable language={language} lesson={lesson} />;
-  if (shape.columns.length || !lesson.beside.length) return <VerbTable language={language} shape={shape} verb={shown[0]} form={(label) => <Marked form={shown[0].cells[label][0]} part={shownPart(language, lesson, 0, label)} />} />;
-  return <SideBySide language={language} lesson={lesson} />;
+  return <VerbTable language={language} shape={shape} verb={shown[0]} form={(label) => <Marked form={shown[0].cells[label][0]} part={shownPart(language, lesson, 0, label)} />} />;
 }
 
-function SideBySide({ language, lesson }: { language: Language; lesson: GroupLesson }) {
+/** What's known already beside what's new, whose column is the last and tinted (lessonTable.ts). */
+function SideBySide({ language, table }: { language: Language; table: LessonTable }) {
   const c = useTheme();
   const window = useWindowDimensions();
   // Until it's laid out: the paper's margins and padding off the screen's width.
   const [width, setWidth] = useState(Math.min(window.width - space.s * 2, READABLE_WIDTH) - space.l * 2);
   const grow = window.fontScale;
-  const people = lesson.shape.rows.map((row) => spokenPerson(row.labels[0]));
-  const personWidth = Math.min(width * 0.45, Math.max(...people.map((p) => p.length)) * PERSON_LETTER * grow + space.s);
-  const beside = besideThatFit(lesson, (width - personWidth) / (FORM_LETTER * grow));
-  const verbs = [...beside, lesson.shown[0]];
+  const headWidth = Math.min(width * 0.45, table.headLetters * PERSON_LETTER * Math.min(grow, HEAD_GROWS) + space.s);
+  const shown = columnsThatFit(table, (width - headWidth) / (FORM_LETTER * grow));
   const speech = LANGUAGES[language].speech;
   const cell = { flex: 1, paddingLeft: space.s } as const;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {/* The new verb's column, behind the rows: laid out as they are, so it's as wide as its cells. */}
+      {/* The new column, behind the rows: laid out as they are, so it's as wide as its cells. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row' }}>
-        <View style={{ width: personWidth }} />
-        {beside.map((v) => <View key={v.entry} style={{ flex: 1 }} />)}
+        <View style={{ width: headWidth }} />
+        {shown.slice(1).map((at) => <View key={at} style={{ flex: 1 }} />)}
         <View style={{ flex: 1, backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth }} />
       </View>
       <View style={{ flexDirection: 'row', paddingVertical: space.s }}>
-        <View style={{ width: personWidth }} />
-        {verbs.map((v) => (
-          <View key={v.entry} style={cell}>
-            <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text }}>{v.entry}</Text>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{v.meaning}</Text>
-          </View>
-        ))}
+        <View style={{ width: headWidth }} />
+        {shown.map((at, i) => {
+          const { head, sub, spoken } = table.columns[at];
+          return (
+            <View key={head} style={cell}>
+              {spoken
+                ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text }}>{head}</Text>
+                : <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...type.footnote, fontWeight: '600', color: i === shown.length - 1 ? c.text : c.textSecondary }}>{head}</Text>}
+              {sub ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{sub}</Text> : null}
+            </View>
+          );
+        })}
       </View>
-      {lesson.shape.rows.map((row, i) => (
-        <View key={row.person} style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
-          <Text accessibilityLabel={row.person} style={{ ...type.subhead, color: c.textSecondary, width: personWidth }}>{people[i]}</Text>
-          {verbs.map((v, at) => (
-            <Text key={v.entry} selectable numberOfLines={1} adjustsFontSizeToFit accessibilityLanguage={speech} style={{ ...type.callout, fontWeight: '600', color: c.text, ...cell }}>
-              <Marked form={v.cells[row.labels[0]][0]} part={at === beside.length ? shownPart(language, lesson, 0, row.labels[0]) : besidePart(lesson, at, row.labels[0])} />
-            </Text>
+      {table.rows.map((row) => (
+        <View key={row.head} style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
+          <View style={{ width: headWidth }}>
+            <Text accessibilityLabel={row.label} maxFontSizeMultiplier={HEAD_GROWS} style={{ ...type.subhead, color: c.textSecondary }}>{row.head}</Text>
+            {row.sub ? <Text accessibilityLanguage={speech} maxFontSizeMultiplier={HEAD_GROWS} style={{ ...type.footnote, color: c.textSecondary }}>{row.sub}</Text> : null}
+          </View>
+          {shown.map((at) => (
+            <View key={at} style={cell}>
+              {row.cells[at].map((line) => (
+                <Text key={line.text} selectable numberOfLines={1} adjustsFontSizeToFit accessibilityLanguage={speech} style={{ ...(line.noun ? type.footnote : type.callout), fontWeight: '600', color: line.noun ? c.textSecondary : c.text }}>
+                  <Marked form={line.text} part={line.part} />
+                </Text>
+              ))}
+            </View>
           ))}
         </View>
       ))}
@@ -124,7 +138,7 @@ function OneFormTable({ language, lesson }: { language: Language; lesson: GroupL
   );
   return (
     <View style={{ gap: space.s }}>
-      {lesson.beside.length ? <View>{lesson.beside.map((v, i) => row(v, NOTHING, i === 0))}</View> : null}
+      {lesson.beside.length ? <View>{lesson.beside.map((v, i) => row(v, lesson.cases ? besidePart(lesson, i, label) : NOTHING, i === 0))}</View> : null}
       <View style={{ backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth }}>
         {lesson.shown.map((v, i) => row(v, shownPart(language, lesson, i, label), i === 0))}
       </View>
