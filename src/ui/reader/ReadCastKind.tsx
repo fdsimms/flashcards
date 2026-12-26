@@ -10,7 +10,7 @@ import { AzureVoiceRows, AzureVoicesSkeleton, AzureVoiceTerms, useAzureVoices } 
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
-import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
+import { controlFill, hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useCastAudio } from './useCastAudio';
 
 // How long after the last tap on the pitch buttons the choice is saved and played.
@@ -160,7 +160,7 @@ export function PitchButton({ icon, label, disabled, onPress }: { icon: 'minus' 
       accessibilityLabel={label}
       scaleTo={0.92}
       restOpacity={disabled ? 0.4 : 1}
-      style={{ width: MIN_TAP + space.s, height: MIN_TAP + space.s, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: MIN_TAP + space.s, height: MIN_TAP + space.s, borderRadius: radius.m, ...smooth, backgroundColor: controlFill(c), alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={icon} size={20} color={c.text} weight="semibold" />
     </Tappable>

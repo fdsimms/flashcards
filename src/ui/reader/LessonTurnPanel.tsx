@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { haptic } from '../haptics';
 import { Divider, Group, Icon, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, space, type, useTheme } from '../theme';
+import { controlFill, MIN_TAP, radius, space, type, useTheme } from '../theme';
 import type { LessonTurns } from '../useLessonTurns';
 
 /**
@@ -31,7 +31,7 @@ export function LessonTurnPanel({ turns, held }: { turns: LessonTurns; held: boo
             accessibilityRole="button"
             accessibilityLabel="Again"
             accessibilityHint="Plays the question once more, and keeps the phrase for a review"
-            style={{ minHeight: MIN_TAP, paddingHorizontal: space.l, borderRadius: radius.pill, backgroundColor: c.fill, flexDirection: 'row', alignItems: 'center', gap: space.s }}
+            style={{ minHeight: MIN_TAP, paddingHorizontal: space.l, borderRadius: radius.pill, backgroundColor: controlFill(c), flexDirection: 'row', alignItems: 'center', gap: space.s }}
           >
             <Icon name="arrow.counterclockwise" size={16} color={c.text} />
             <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>Again</Text>
