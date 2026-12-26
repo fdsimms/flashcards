@@ -509,9 +509,21 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   );
 }
 
-/** The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts). */
-function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
+/**
+ * The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts).
+ * With `onLesson`, a grammar point's or a frame's chip opens its lesson.
+ */
+function DrillChip({ drill, label, onLesson }: { drill: Drill; label?: string; onLesson?: () => void }) {
   const c = useTheme();
+  if (onLesson && (drill.step.group === 'grammar' || drill.step.group === 'frames')) {
+    const name = drill.step.group === 'grammar' ? drill.step.title : GROUP_TITLES.frames;
+    const [color, fill] = drill.step.group === 'grammar' ? [c.violetInk, c.violetFill] : [c.accentInk, c.accentFill];
+    return (
+      <Tappable onPress={() => { haptic.select(); onLesson(); }} hitSlop={space.m} accessibilityRole="button" accessibilityLabel={`${name}, see the lesson`}>
+        <Tag text={name} color={color} fill={fill} icon={GROUP_ICONS[drill.step.group]} trailingIcon="chevron.right" />
+      </Tappable>
+    );
+  }
   return label
     ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : drill.step.group === 'grammar'
@@ -586,14 +598,14 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
-        <DrillChip drill={drill} label={cue?.label} />
+        {/* A frame's lesson only once its sentence is shown: before that, the pattern would give the answer away. */}
+        <DrillChip drill={drill} label={cue?.label} onLesson={(revealed && skill.done && !skill.single) || (answer && question.kind === 'frame') ? skill.openLesson : undefined} />
         {frame?.aspect && !(revealed && skill.done && !skill.single) ? <AspectChip aspect={frame.aspect} /> : null}
       </View>
       {revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <DrillScore results={skill.results} total={skill.total} allRight={skill.suggested !== 2 ? undefined : skill.slow ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) ? 'All correct, with an accent or a mark missed.' : undefined} />
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
-          {drill.step.group === 'grammar' || drill.step.group === 'frames' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           <MissedSounds skill={skill} hearing={hearing} />
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
           {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} language={drill.language} question={a.question} given={a.typed!.given} />)}
@@ -615,8 +627,6 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
-          {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
-          {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
