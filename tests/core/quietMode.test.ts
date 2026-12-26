@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { needsSound, parseQuiet, quietActive, quietEndsText, quietEnd, quietHeldIds, quietHolds, startQuiet } from '../../src/core/quietMode';
+import { frontIsOnlyHeard } from '../../src/core/template';
+import type { NoteType } from '../../src/core/types';
 import { DRILL_STEPS } from '../../src/tools/skills';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -36,25 +38,26 @@ describe('quietActive', () => {
 });
 
 describe('what is set aside', () => {
-  const notes = new Map([['w', { tags: [] }]]);
+  const notes = new Map([['w', { tags: [], fields: {}, model: 'Omnilanguage' }]]);
+  const types = new Map<string, NoteType>();
   it('holds only the listening cards, only while it is on', () => {
-    expect([...quietHeldIds(cards, notes, true)]).toEqual(['w:audio']);
-    expect(quietHeldIds(cards, notes, false).size).toBe(0);
-    expect(quietHeldIds(undefined, notes, true).size).toBe(0);
-    expect(cards.map((c) => quietHolds(c, notes.get(c.noteId), true))).toEqual(cards.map((c) => c.kind === 'audio'));
+    expect([...quietHeldIds(cards, notes, types, true)]).toEqual(['w:audio']);
+    expect(quietHeldIds(cards, notes, types, false).size).toBe(0);
+    expect(quietHeldIds(undefined, notes, types, true).size).toBe(0);
+    expect(cards.map((c) => quietHolds(c, notes.get(c.noteId), types, true))).toEqual(cards.map((c) => c.kind === 'audio'));
     // A card whose note isn't loaded is judged by its kind alone.
-    expect(cards.map((c) => quietHolds(c, undefined, true))).toEqual(cards.map((c) => c.kind === 'audio'));
+    expect(cards.map((c) => quietHolds(c, undefined, types, true))).toEqual(cards.map((c) => c.kind === 'audio'));
   });
   it('holds a skill card whose questions are only heard, and no other skill card', () => {
-    const note = (step: string) => ({ tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'] });
-    const heard = (step: string) => quietHolds({ kind: 'forward' }, note(step), true);
+    const note = (step: string) => ({ tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'], fields: {}, model: 'Basic' });
+    const heard = (step: string) => quietHolds({ kind: 'forward' }, note(step), types, true);
     expect(DRILL_STEPS.filter((s) => heard(s.id)).map((s) => s.id)).toEqual(DRILL_STEPS.filter((s) => s.group === 'hearing' || s.group === 'listening' || 'ear' in s).map((s) => s.id));
     expect(heard('numbers-ear')).toBe(true);
     // Someone's line is read as well as heard, and the reply is typed.
     expect([heard('listening-pl-family'), heard('replying-pl-family')]).toEqual([true, false]);
-    expect(quietHolds({ kind: 'forward' }, note('numbers-ear'), false)).toBe(false);
+    expect(quietHolds({ kind: 'forward' }, note('numbers-ear'), types, false)).toBe(false);
     // The tag alone doesn't make a word's note a skill card.
-    expect(quietHolds({ kind: 'forward' }, { tags: ['skill::drill::numbers-ear'] }, true)).toBe(false);
+    expect(quietHolds({ kind: 'forward' }, { tags: ['skill::drill::numbers-ear'], fields: {}, model: 'Basic' }, types, true)).toBe(false);
   });
 });
 
@@ -86,5 +89,31 @@ describe('needsSound', () => {
     expect(needsSound('talk')).toBe(true);
     expect(needsSound('numbers')).toBe(false);
     expect(needsSound('read')).toBe(false);
+  });
+});
+
+describe('a card whose front is only a sound', () => {
+  const morse: NoteType = {
+    name: 'Morse', kind: 'normal', fields: ['Meaning', 'Sound'], css: '',
+    templates: [
+      { ord: 0, name: 'Meaning to code', front: 'In morse code, what is: {{Meaning}}', back: '{{Sound}}' },
+      { ord: 1, name: 'Code to meaning', front: 'What is the meaning of this morse code?<br>{{Sound}}', back: '{{Meaning}}' },
+    ],
+  };
+  const types = new Map([['Morse', morse]]);
+  const note = { tags: [], model: 'Morse', fields: { Meaning: 'A', Sound: '[sound:a.mp3]' } };
+  it('is set aside, though the template has words of its own, and its sibling with words to read is not', () => {
+    expect(quietHolds({ kind: 't0' }, note, types, true)).toBe(false);
+    expect(quietHolds({ kind: 't1' }, note, types, true)).toBe(true);
+    expect(quietHolds({ kind: 't1' }, note, types, false)).toBe(false);
+  });
+  it('is told by the fields the front fills in', () => {
+    expect(frontIsOnlyHeard('{{Word}} {{Audio}}', { Word: 'kot', Audio: '[sound:k.mp3]' })).toBe(false);
+    expect(frontIsOnlyHeard('{{Word}} {{Audio}}', { Word: '', Audio: '<div>[sound:k.mp3]</div>' })).toBe(true);
+    expect(frontIsOnlyHeard('{{tts pl_PL:Word}}', { Word: 'kot' })).toBe(true);
+    expect(frontIsOnlyHeard('{{Picture}}{{Audio}}', { Picture: '<img src="k.jpg">', Audio: '[sound:k.mp3]' })).toBe(false);
+    expect(frontIsOnlyHeard('{{Clip}}', { Clip: '[sound:k.mp4]' })).toBe(false);
+    expect(frontIsOnlyHeard('{{#Hint}}{{Hint}}{{/Hint}}{{Audio}}', { Hint: '', Audio: '[sound:k.mp3]' })).toBe(true);
+    expect(frontIsOnlyHeard('{{Word}}', { Word: 'kot', Audio: '[sound:k.mp3]' })).toBe(false);
   });
 });

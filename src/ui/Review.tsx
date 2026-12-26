@@ -40,7 +40,7 @@ import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, ses
 import { afterAnswer, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
-import { DEFAULT_QUIET_CHOICE, isListeningCard, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
+import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
@@ -505,7 +505,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     }
     const holdsFrom = performance.now();
     const lookalikes = forms.heldFor(cards, now);
-    const quietIds = quietHeldIds(cards, notes, quiet.active);
+    const quietIds = quietHeldIds(cards, notes, noteTypes, quiet.active);
     const holdsTook = performance.now() - holdsFrom;
     // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
     const held = quietIds.size ? new Set([...lookalikes, ...quietIds]) : lookalikes;
@@ -531,7 +531,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     timing.opened('holds', holdsTook);
     timing.opened('queue', performance.now() - started - holdsTook);
     return built.current;
-  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, maintained, quiet.active, deckOf, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, maintained, quiet.active, noteTypes, deckOf, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
   const finishing = !!rebuilt?.finishing;
   useEffect(() => (finishing ? afterPaint(() => setFinishedFor(cards)) : undefined), [finishing, cards]);
   const queue = settle ? settle.queue : rebuilt?.queue ?? null;
@@ -1123,7 +1123,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       const step: AnswerStep = {
         changed: [updated, ...buried],
         leaves: (cd) => buriedIds.has(cd.id) || heldAfter(cd),
-        returns: (cd) => comesBackToday(cd, { root: deck, noteDeck: deckOf.get(cd.noteId) ?? '', now: when, dayStartsAtHour: H }) && !quietHolds(cd, notes.get(cd.noteId), quiet.active),
+        returns: (cd) => comesBackToday(cd, { root: deck, noteDeck: deckOf.get(cd.noteId) ?? '', now: when, dayStartsAtHour: H }) && !quietHolds(cd, notes.get(cd.noteId), noteTypes, quiet.active),
       };
       const changed = new Map(step.changed.map((c) => [c.id, c]));
       setCards((prev) => {
@@ -1132,7 +1132,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         answerSteps.current.set(next, { from: prev, step });
         return next;
       });
-      const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, notes.get(cd.noteId), quiet.active)) : undefined;
+      const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, notes.get(cd.noteId), noteTypes, quiet.active)) : undefined;
       // A marked card whose return is due comes up before the queue's next card (the queue is rebuilt as usual).
       const comesBack = !redo && !preview ? cram.answered(cur.id, rating, !next, usableAfter(new Map([updated, ...buried].map((cd) => [cd.id, cd])), pool)) : undefined;
       setSettling(next && !comesBack && queue && cards ? { at: history.length + 1, next, queue, cards, now, counts: countsAfterAnswer(queue, cur, updated, buried, when, collection.learnAheadMinutes) } : null);
@@ -2298,7 +2298,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ) : null}
       {drill && (skill.allDone || skill.unasked || (skill.question && !skill.lesson)) ? (
         <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} quietChip={!revealed && !quiet.active && needsEars(current, note, noteTypes) ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
@@ -2326,6 +2326,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
           ]}
           {pageLookUp.popover}
+          {/* Over the page's foot, so the card doesn't change size when it goes at the reveal. */}
+          {page && !drill && !revealed && !quiet.active && needsEars(current, note, noteTypes) ? (
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: space.l }}>
+              <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} />
+            </View>
+          ) : null}
           {page && !drill ? boardLayer : null}
         </SwipeCard>
       ) : null}
