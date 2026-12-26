@@ -27,6 +27,12 @@ describe('the words before the slot, spelled for the word after them', () => {
     for (const word of ['siostrą', 'synem', 'szefem', 'rzeki', 'zeszytem', 'żoną', 'Polski', 'Warszawy', 'Wrocławia', 'czekoladą', 'dzieckiem', 's']) expect(beforeWord('pl', 'Idę z ', word), word).toBe('Idę z ');
   });
 
+  it('says na for w before a Polish place that takes it', () => {
+    for (const word of ['poczcie', 'dworcu', 'lotnisku', 'plaży', 'stacji', 'rynku']) expect(beforeWord('pl', 'Pracuję w ', word), word).toBe('Pracuję na ');
+    for (const word of ['szkole', 'Krakowie', 'banku', 'placówce', 'restauracji']) expect(beforeWord('pl', 'Pracuję w ', word), word).toBe('Pracuję w ');
+    expect(beforeWord('pl', 'Idę do ', 'poczty')).toBe('Idę do ');
+  });
+
   it('says we before w or f with another consonant', () => {
     for (const word of ['Francji', 'Wrocławiu', 'Włoszech', 'wsi']) expect(beforeWord('pl', 'Byłeś kiedyś w ', word), word).toBe('Byłeś kiedyś we ');
     for (const word of ['fabryce', 'wodzie', 'Warszawie', 'Krakowie', 'szkole']) expect(beforeWord('pl', 'Pracuję w ', word), word).toBe('Pracuję w ');

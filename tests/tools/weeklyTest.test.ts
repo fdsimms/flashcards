@@ -8,7 +8,7 @@ import type { TenseQuestion } from '../../src/tools/tenseCards';
 import {
   isTestOpen,
   answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs, questionsFor,
-  parseTestResults, passageQuestions, pointCard, previousResult, resultFor, resultOf, stepPoints, studiedSteps, testMinutes,
+  parseTestResults, passageQuestions, pointCard, previousResult, resultFor, resultOf, sayQuestion, stepPoints, studiedSteps, testMinutes,
   levelDoneSince, parseLevelDates, testSettingValue, testStatus, topicsByMissed, weekLabel, whichQuestion, withLevels, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
   type TestSources, type WrittenTest,
 } from '../../src/tools/weeklyTest';
@@ -148,6 +148,12 @@ describe('questions', () => {
     expect(answeredRight(mistake, 'ayer fuimos al mercado')).toBe(true);
     expect(answeredRight(mistake, 'Ayer vamos al mercado.')).toBe(false);
     expect(answeredRight(mistake, '  ')).toBe(false);
+  });
+  it('counts another way to say a sentence as right', () => {
+    const q = sayQuestion({ key: 'k', english: "I'm looking for the boat.", text: 'หาเรืออยู่ครับ', also: ['กำลังหาเรือครับ'] }, 'Thai');
+    expect(answeredRight(q, 'หาเรืออยู่ครับ')).toBe(true);
+    expect(answeredRight(q, 'กำลังหาเรือครับ')).toBe(true);
+    expect(answeredRight(q, 'ไม่หาเรือครับ')).toBe(false);
   });
 
   it("keeps a passage's gaps in order, each with the sentences before it filled in", () => {

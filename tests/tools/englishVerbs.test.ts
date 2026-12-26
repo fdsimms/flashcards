@@ -99,7 +99,7 @@ describe('the plural', () => {
 
 describe('the simple past', () => {
   it('differs from the participle only for the verbs that have both', () => {
-    for (const [verb, past] of [['eat', 'ate'], ['drink', 'drank'], ['go', 'went'], ['do', 'did'], ['take', 'took'], ['write', 'wrote'], ['see', 'saw'], ['give', 'gave']]) expect(simplePast(verb), verb).toBe(past);
+    for (const [verb, past] of [['eat', 'ate'], ['drink', 'drank'], ['go', 'went'], ['do', 'did'], ['take', 'took'], ['write', 'wrote'], ['see', 'saw'], ['give', 'gave'], ['get up', 'got up']]) expect(simplePast(verb), verb).toBe(past);
     for (const [verb, past] of [['buy', 'bought'], ['sleep', 'slept'], ['pay', 'paid'], ['read', 'read'], ['open', 'opened'], ['stop', 'stopped'], ['study', 'studied']]) expect(simplePast(verb), verb).toBe(past);
   });
   it('changes only the first word', () => {

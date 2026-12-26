@@ -280,6 +280,8 @@ describe('verbs that make nonsense of a sentence', () => {
   it('are ones whose English needs more after them, said without it', () => {
     expect(verb('I might {}.', 'to feel', 'to rest', 'to keep', 'to figure out')).toEqual(['to feel', 'to keep', 'to figure out']);
     expect(verbIt('I might {}.', 'to feel', 'to keep', 'to figure out')).toEqual(['to feel']);
+    expect(verb('I have {}.', 'to manage (more common word)', 'to eat')).toEqual(['to manage (more common word)']);
+    expect(verbIt('I have {}.', 'to manage (more common word)')).toEqual([]);
     // Nobody is "it".
     expect(verbIt('If you have time, we can {}.', 'to meet', 'to know (someone)', 'to cook')).toEqual(['to meet', 'to know (someone)']);
     expect(verb('If you have time, we can {}.', 'to meet')).toEqual([]);

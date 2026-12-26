@@ -179,6 +179,13 @@ describe('English wording', () => {
     expect(english('he-did', 'to spend (money)')).toBe('He spent it (money).');
     expect(english('need-to', 'to spend (money)', false)).toBe('I need to spend (money).');
   });
+  it('leaves out a note about the word, which no sentence says', () => {
+    const english = (meaning: string, transitive = false) => frameView('fr', { frame: 'need-to', filler: { id: 'v', text: 'x', meaning, categories: ['action'], transitive } })?.english;
+    expect(english('to manage (more common word); to succeed at', true)).toBe('I need to manage it.');
+    expect(english('1. to land (intransitive, with sein) 2. to land (transitive, with haben)')).toBe('I need to land.');
+    expect(english('to eat (polite)')).toBe('I need to eat.');
+    expect(english('to play (like children)')).toBe('I need to play (like children).');
+  });
   it('puts the object of a phrasal verb before its particle', () => {
     const verb = (meaning: string) => ({ id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true });
     const english = (frame: string, meaning: string) => frameView('fr', { frame, filler: verb(meaning) })?.english;
@@ -791,5 +798,25 @@ describe('introducing yourself', () => {
       expect(units[0].goal, language).toMatch(/where you're from/);
       expect(units[0].frames, language).toEqual(expect.arrayContaining(['my-name-is', 'im-from']));
     }
+  });
+});
+
+describe('Spanish sentences', () => {
+  const word = (text: string, meaning: string, categories: FrameFiller['categories'], forms: Record<string, string> = {}, over: Partial<FrameFiller> = {}): FrameFiller =>
+    ({ id: text, text, meaning, categories, forms: Object.fromEntries(Object.entries(forms).map(([k, v]) => [k, { text: v }])), ...over });
+  it('open with a capital after ¿ too', () => {
+    expect(frameView('es', { frame: 'do-you-often', filler: word('nadar', 'to swim', ['action'], { 'present · tú': 'nadas' }) })!.text).toBe('¿Nadas mucho?');
+  });
+  it("compare good and bad with a word of their own, so más isn't put before them", () => {
+    const words = [word('bueno', 'good', ['quality']), word('caro', 'expensive', ['quality']), word('alto', 'tall', ['quality'])];
+    for (const [id, one] of [['more', 'alto'], ['most', 'caro']]) {
+      const fit = fillersFor(words, frameSaying('es', id)!).map((f) => f.text);
+      expect(fit, id).toContain(one);
+      expect(fit, id).not.toContain('bueno');
+    }
+  });
+  it('leave out a reflexive verb that takes an object, whose two pronouns no pattern can place', () => {
+    const words = [word('probarse', 'to try on', ['action'], {}, { transitive: true }), word('comprar', 'to buy', ['action'], {}, { transitive: true }), word('levantarse', 'to get up', ['action'])];
+    expect(fillersFor(words, frameSaying('es', 'want-to')!).map((f) => f.text)).toEqual(['comprar', 'levantarse']);
   });
 });
