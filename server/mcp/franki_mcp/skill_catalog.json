@@ -8749,7 +8749,7 @@
       {
        "fields": {
         "Entry": "peso",
-        "Meaning": "Mexican peso",
+        "Meaning": "currency of Mexico",
         "Language": "spanish",
         "PartOfSpeech": "noun",
         "GenerateReverse": "y",
