@@ -834,8 +834,9 @@ export function Button(props: {
    * neither an answer nor the screen's main action.
    * `key` is a quieter button in a row of raised ones (Show answer between Type it and Say it): the same
    * thick edge, in the neutral color.
+   * `speak` is a main action that's said aloud (Say it): the primary button in violet.
    */
-  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted' | 'key';
+  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted' | 'key' | 'speak';
   disabled?: boolean;
   /** Shows a spinner in place of the label, and can't be pressed. */
   busy?: boolean;
@@ -860,9 +861,9 @@ export function Button(props: {
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'key' ? c.cards?.edge : undefined;
-  const face = variant === 'primary' ? c.button : variant === 'key' ? c.surface : c.fill;
-  const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
+  const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'speak' ? (c.cards ? c.speakEdge : undefined) : variant === 'key' ? c.cards?.edge : undefined;
+  const face = variant === 'primary' ? c.button : variant === 'speak' ? c.speak : variant === 'key' ? c.surface : c.fill;
+  const fg = variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
       onPress={() => { haptic.tap(); props.onPress(); }}
@@ -881,7 +882,7 @@ export function Button(props: {
           backgroundColor: edge ? undefined : variant === 'tinted' && !onPaper ? c.accentFill : face,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
           // On paper it is a flat cream fill, as every quieter control there is.
-          ...(variant === 'primary' || variant === 'tinted' || variant === 'key' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
+          ...(variant === 'primary' || variant === 'speak' || variant === 'tinted' || variant === 'key' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
       ]}
@@ -898,7 +899,7 @@ export function Button(props: {
             {props.icon ? <Icon name={props.icon} size={small ? 15 : 18} color={fg} weight="semibold" /> : null}
             <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1, opacity: wordless ? 0 : undefined }}>{props.label}</Text>
           </View>
-          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onButton : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
+          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
         </>
       )}
     </Tappable>
