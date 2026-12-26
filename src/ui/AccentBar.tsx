@@ -35,9 +35,8 @@ function useOwnKeyboard(tag: string | undefined | null): boolean {
  * empty for a language with no letters here.
  *
  * It is iOS's own input accessory view, part of the keyboard, unlike the note editor's `FormatBar`, which is
- * drawn on the screen: a button that touches the keyboard's edge can lose its first tap after typing to the
- * keyboard (`keyboardPadding`), and typing then tapping is all this one is for. The keyboard's height includes
- * it, so whatever makes room for the keyboard makes room for it. React Native calls its component for this
+ * drawn on the screen: the keyboard's height includes it, so every screen that makes room for the keyboard makes
+ * room for it, with nothing to add to each. React Native calls its component for this
  * deprecated (0.88): when it goes, replace it here, with a view set in modules/keyboard-language. It finds its
  * field by id as it is mounted, and only the first with that id, so each field has a bar of its own. And it never
  * lets go of the field: one that changes to a language with no letters (Look up, Spanish to Thai) keeps its bar with
