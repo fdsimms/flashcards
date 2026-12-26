@@ -5143,7 +5143,13 @@
    "go-to": {
     "text": "อยากไป_",
     "lesson": "**อยาก** means \"want to\" and **ไป** means \"go\". Thai has no spaces between words: **อยากไปตลาด**.",
-    "roman": "yàak bpai _"
+    "roman": "yàak bpai _",
+    "also": [
+     {
+      "text": "อยากจะไป_",
+      "roman": "yàak jà bpai _"
+     }
+    ]
    },
    "where-is": {
     "text": "_อยู่ที่ไหน",
@@ -5153,13 +5159,25 @@
    "do-you-have": {
     "text": "มี_ไหม",
     "lesson": "**ไหม** at the end turns a sentence into a yes or no question: **มีน้ำไหม**.",
-    "roman": "mii _ mǎi"
+    "roman": "mii _ mǎi",
+    "also": [
+     {
+      "text": "มี_หรือเปล่า",
+      "roman": "mii _ rǔue-bplàao"
+     }
+    ]
    },
    "can-i-have": {
     "text": "ขอ_หน่อย",
     "lesson": "**ขอ** means \"may I have\". **หน่อย** at the end softens the request: **ขอน้ำหน่อย**.",
     "roman": "khǎaw _ nàwi",
-    "kind": "statement"
+    "kind": "statement",
+    "also": [
+     {
+      "text": "ขอ_",
+      "roman": "khǎaw _"
+     }
+    ]
    },
    "how-much": {
     "text": "_เท่าไหร่",
@@ -5169,13 +5187,30 @@
    "looking-for": {
     "text": "หา_อยู่",
     "lesson": "**หา** means \"look for\". **อยู่** after it shows it is going on now: **หาห้องน้ำอยู่**.",
-    "roman": "hǎa _ yùu"
+    "roman": "hǎa _ yùu",
+    "also": [
+     {
+      "text": "กำลังหา_อยู่",
+      "roman": "gam-lang hǎa _ yùu"
+     },
+     {
+      "text": "กำลังหา_",
+      "roman": "gam-lang hǎa _"
+     }
+    ]
    },
    "need": {
     "text": "อยากได้_",
     "lesson": "**อยากได้** means \"want to get\". **อยาก** is \"want\" and **ได้** is \"get\": **อยากได้กาแฟ**.",
     "roman": "yàak dâai _",
-    "english": "I want the {}."
+    "english": "I want the {}.",
+    "also": [
+     {
+      "text": "ต้องการ_",
+      "roman": "dtâwng-gaan _",
+      "note": "More formal"
+     }
+    ]
    },
    "like": {
     "text": "ชอบ_",
@@ -5185,7 +5220,13 @@
    "favorite": {
     "text": "ชอบ_ที่สุด",
     "lesson": "**ที่สุด** means \"the most\": **ชอบกาแฟที่สุด**.",
-    "roman": "châawp _ thîi-sùt"
+    "roman": "châawp _ thîi-sùt",
+    "also": [
+     {
+      "text": "ชอบ_มากที่สุด",
+      "roman": "châawp _ mâak thîi-sùt"
+     }
+    ]
    },
    "get-to": {
     "text": "ไป_ยังไง",
@@ -5201,7 +5242,18 @@
      "action"
     ],
     "kind": "statement",
-    "verb": true
+    "verb": true,
+    "also": [
+     {
+      "text": "ช่วย_",
+      "roman": "chûai _"
+     },
+     {
+      "text": "_หน่อยได้ไหม",
+      "roman": "_ nàwi dâai mǎi",
+      "kind": "question"
+     }
+    ]
    },
    "without": {
     "text": "ไม่ใส่_",
@@ -5249,12 +5301,29 @@
    "could-you": {
     "text": "_หน่อยได้ไหม",
     "lesson": "**หน่อย** softens a request. **ได้ไหม** asks whether it is possible: **เปิดประตูหน่อยได้ไหม**.",
-    "roman": "_ nàwi dâai mǎi"
+    "roman": "_ nàwi dâai mǎi",
+    "also": [
+     {
+      "text": "_ได้ไหม",
+      "roman": "_ dâai mǎi"
+     },
+     {
+      "text": "ช่วย_หน่อย",
+      "roman": "chûai _ nàwi",
+      "kind": "statement"
+     }
+    ]
    },
    "is-it": {
     "text": "_ไหม",
     "roman": "_ mǎi",
-    "point": "th.yes_no"
+    "point": "th.yes_no",
+    "also": [
+     {
+      "text": "_หรือเปล่า",
+      "roman": "_ rǔue-bplàao"
+     }
+    ]
    },
    "not-anymore": {
     "text": "ไม่_แล้ว",
@@ -5264,7 +5333,13 @@
    "visit": {
     "text": "ไปหา_",
     "lesson": "**ไปหา** means \"go to see someone\". For a place, use **ไป** alone: **ไปหาเพื่อน**.",
-    "roman": "bpai hǎa _"
+    "roman": "bpai hǎa _",
+    "also": [
+     {
+      "text": "จะไปหา_",
+      "roman": "jà bpai hǎa _"
+     }
+    ]
    },
    "worried": {
     "text": "เป็นห่วง_",
@@ -5289,7 +5364,13 @@
    "call-in-thai": {
     "text": "ภาษาไทยเรียก_ว่าอะไร",
     "lesson": "**ภาษาไทยเรียก...ว่าอะไร** asks for the Thai word for something: **ภาษาไทยเรียกโต๊ะว่าอะไร**.",
-    "roman": "phaa-sǎa-thai rîak _ wâa à-rai"
+    "roman": "phaa-sǎa-thai rîak _ wâa à-rai",
+    "also": [
+     {
+      "text": "_ภาษาไทยเรียกว่าอะไร",
+      "roman": "_ phaa-sǎa-thai rîak wâa à-rai"
+     }
+    ]
    },
    "just": {
     "text": "เพิ่ง_",
@@ -5322,6 +5403,18 @@
     "roman": "_ dâai",
     "skip": [
      "จำได้"
+    ],
+    "also": [
+     {
+      "text": "_เป็น",
+      "roman": "_ bpen",
+      "only": [
+       "ว่ายน้ำ",
+       "ขับรถ",
+       "ทำอาหาร"
+      ],
+      "note": "For a skill you have learned"
+     }
     ]
    },
    "need-to": {
@@ -5347,12 +5440,28 @@
    "myself": {
     "text": "_เอง",
     "lesson": "**เอง** after a verb means \"by oneself\": **ทำเอง**.",
-    "roman": "_ eeng"
+    "roman": "_ eeng",
+    "also": [
+     {
+      "text": "จะ_เอง",
+      "roman": "jà _ eeng"
+     }
+    ]
    },
    "right-now": {
     "text": "กำลัง_อยู่",
     "roman": "gam-lang _ yùu",
-    "point": "th.ongoing"
+    "point": "th.ongoing",
+    "also": [
+     {
+      "text": "กำลัง_",
+      "roman": "gam-lang _"
+     },
+     {
+      "text": "_อยู่",
+      "roman": "_ yùu"
+     }
+    ]
    },
    "still": {
     "text": "ยัง_อยู่",
@@ -5377,7 +5486,13 @@
    "want-to": {
     "text": "อยาก_",
     "lesson": "**อยาก** before a verb means \"want to\": **อยากไป**.",
-    "roman": "yàak _"
+    "roman": "yàak _",
+    "also": [
+     {
+      "text": "อยากจะ_",
+      "roman": "yàak jà _"
+     }
+    ]
    },
    "should": {
     "text": "ควร_",
@@ -5387,7 +5502,14 @@
    "please-do": {
     "text": "เชิญ_",
     "lesson": "**เชิญ** is a polite invitation: **เชิญนั่ง** means \"please sit\".",
-    "roman": "chəən _"
+    "roman": "chəən _",
+    "also": [
+     {
+      "text": "ช่วย_หน่อย",
+      "roman": "chûai _ nàwi",
+      "note": "Asking for help"
+     }
+    ]
    },
    "add-too": {
     "text": "ขอ_ด้วย",
@@ -5403,7 +5525,13 @@
     "text": "เคย_ไหม",
     "roman": "khəəi _ mǎi",
     "point": "th.ever",
-    "later": true
+    "later": true,
+    "also": [
+     {
+      "text": "เคย_หรือเปล่า",
+      "roman": "khəəi _ rǔue-bplàao"
+     }
+    ]
    },
    "or-not": {
     "text": "_หรือเปล่า",
@@ -5413,12 +5541,28 @@
    "if-tell": {
     "text": "ถ้า_ จะบอก",
     "roman": "thâa _ jà bàawk",
-    "point": "th.if"
+    "point": "th.if",
+    "also": [
+     {
+      "text": "ถ้า_ ก็จะบอก",
+      "roman": "thâa _ gâw jà bàawk"
+     }
+    ]
    },
    "because-its": {
     "text": "เพราะมัน_",
     "roman": "phráw man _",
-    "point": "th.because"
+    "point": "th.because",
+    "also": [
+     {
+      "text": "เพราะว่ามัน_",
+      "roman": "phráw-wâa man _"
+     },
+     {
+      "text": "เพราะ_",
+      "roman": "phráw _"
+     }
+    ]
    },
    "proud-of": {
     "text": "ภูมิใจใน_",
@@ -5600,12 +5744,24 @@
    "are-you": {
     "text": "_ไหม",
     "lesson": "**ไหม** at the end turns a sentence into a yes or no question: **เหนื่อยไหม**.",
-    "roman": "_ mǎi"
+    "roman": "_ mǎi",
+    "also": [
+     {
+      "text": "_หรือเปล่า",
+      "roman": "_ rǔue-bplàao"
+     }
+    ]
    },
    "still-feeling": {
     "text": "ยัง_อยู่ไหม",
     "lesson": "**ยัง...อยู่ไหม** asks \"still?\": **ยังหิวอยู่ไหม**.",
-    "roman": "yang _ yùu mǎi"
+    "roman": "yang _ yùu mǎi",
+    "also": [
+     {
+      "text": "ยัง_อยู่หรือเปล่า",
+      "roman": "yang _ yùu rǔue-bplàao"
+     }
+    ]
    },
    "why-are-you": {
     "text": "ทำไม_",
@@ -5621,7 +5777,13 @@
    "been-to": {
     "text": "เคยไป_ไหม",
     "lesson": "**เคย** before a verb means \"have ever\": **เคยไป**. **ไหม** at the end makes it a question.",
-    "roman": "khəəi bpai _ mǎi"
+    "roman": "khəəi bpai _ mǎi",
+    "also": [
+     {
+      "text": "เคยไป_หรือเปล่า",
+      "roman": "khəəi bpai _ rǔue-bplàao"
+     }
+    ]
    },
    "work-at": {
     "text": "ทำงานที่_",
@@ -5631,7 +5793,13 @@
    "okay-then": {
     "text": "_นะ",
     "roman": "_ ná",
-    "point": "th.particles"
+    "point": "th.particles",
+    "also": [
+     {
+      "text": "จะ_นะ",
+      "roman": "jà _ ná"
+     }
+    ]
    },
    "i-am-a": {
     "text": "เป็น_",
@@ -5662,23 +5830,52 @@
    "go-with": {
     "text": "ไปกับ_",
     "roman": "bpai gàp _",
-    "point": "th.with"
+    "point": "th.with",
+    "also": [
+     {
+      "text": "จะไปกับ_",
+      "roman": "jà bpai gàp _"
+     }
+    ]
    },
    "id-like-to": {
     "text": "อยากจะ_",
     "roman": "yàak jà _",
-    "point": "th.want"
+    "point": "th.want",
+    "also": [
+     {
+      "text": "อยาก_",
+      "roman": "yàak _"
+     }
+    ]
    },
    "want-thing": {
     "text": "อยากได้_ไหม",
     "roman": "yàak dâai _ mǎi",
-    "point": "th.want"
+    "point": "th.want",
+    "also": [
+     {
+      "text": "อยากได้_หรือเปล่า",
+      "roman": "yàak dâai _ rǔue-bplàao"
+     },
+     {
+      "text": "ต้องการ_ไหม",
+      "roman": "dtâwng-gaan _ mǎi",
+      "note": "More formal"
+     }
+    ]
    },
    "not-want-to": {
     "text": "ไม่อยาก_",
     "roman": "mâi yàak _",
     "point": "th.want",
-    "later": true
+    "later": true,
+    "also": [
+     {
+      "text": "ไม่อยากจะ_",
+      "roman": "mâi yàak jà _"
+     }
+    ]
    },
    "its-not-the": {
     "text": "ไม่ใช่_",
@@ -5703,7 +5900,13 @@
      "text": "สอง",
      "roman": "sǎawng"
     },
-    "point": "th.classifiers"
+    "point": "th.classifiers",
+    "also": [
+     {
+      "text": "เอา_",
+      "roman": "ao _"
+     }
+    ]
    },
    "its-in": {
     "text": "อยู่ใน_",
@@ -5751,7 +5954,16 @@
    "where-do-you": {
     "text": "_ที่ไหน",
     "roman": "_ thîi-nǎi",
-    "point": "th.question_words"
+    "point": "th.question_words",
+    "also": [
+     {
+      "text": "_ไหน",
+      "roman": "_ nǎi",
+      "only": [
+       "ไป"
+      ]
+     }
+    ]
    },
    "bring": {
     "text": "เอา_มา",
@@ -5771,7 +5983,13 @@
    "about-to": {
     "text": "กำลังจะ_",
     "roman": "gam-lang jà _",
-    "point": "th.about_to"
+    "point": "th.about_to",
+    "also": [
+     {
+      "text": "กำลังจะ_แล้ว",
+      "roman": "gam-lang jà _ láaeo"
+     }
+    ]
    },
    "since": {
     "text": "ตั้งแต่_",
@@ -5790,7 +6008,13 @@
    "know-how-q": {
     "text": "_เป็นไหม",
     "roman": "_ bpen mǎi",
-    "point": "th.know_how"
+    "point": "th.know_how",
+    "also": [
+     {
+      "text": "_เป็นหรือเปล่า",
+      "roman": "_ bpen rǔue-bplàao"
+     }
+    ]
    },
    "shall-we": {
     "text": "_กันไหม",
@@ -5800,7 +6024,13 @@
    "lets": {
     "text": "_กันเถอะ",
     "roman": "_ gan thə̀",
-    "point": "th.together"
+    "point": "th.together",
+    "also": [
+     {
+      "text": "_กัน",
+      "roman": "_ gan"
+     }
+    ]
    },
    "not-very": {
     "text": "ไม่ค่อย_",
@@ -5815,7 +6045,13 @@
      "roman": "níi",
      "last": true
     },
-    "point": "th.this_that"
+    "point": "th.this_that",
+    "also": [
+     {
+      "text": "จะเอา_",
+      "roman": "jà ao _"
+     }
+    ]
    },
    "how-much-that": {
     "text": "_เท่าไหร่",
@@ -5840,33 +6076,69 @@
    "too": {
     "text": "_เกินไป",
     "roman": "_ gəən bpai",
-    "point": "th.too"
+    "point": "th.too",
+    "also": [
+     {
+      "text": "_ไป",
+      "roman": "_ bpai"
+     }
+    ]
    },
    "so": {
     "text": "_จัง",
     "roman": "_ jang",
-    "point": "th.so"
+    "point": "th.so",
+    "also": [
+     {
+      "text": "_จังเลย",
+      "roman": "_ jang ləəi"
+     }
+    ]
    },
    "not-yet": {
     "text": "ยังไม่ได้_",
     "roman": "yang mâi dâai _",
-    "point": "th.not_yet"
+    "point": "th.not_yet",
+    "also": [
+     {
+      "text": "ยังไม่_",
+      "roman": "yang mâi _"
+     }
+    ]
    },
    "first": {
     "text": "_ก่อน",
     "roman": "_ gàawn",
-    "point": "th.first"
+    "point": "th.first",
+    "also": [
+     {
+      "text": "จะ_ก่อน",
+      "roman": "jà _ gàawn"
+     }
+    ]
    },
    "pass-me": {
     "text": "เอา_ให้หน่อย",
     "roman": "ao _ hâi nàwi",
     "kind": "statement",
-    "point": "th.give"
+    "point": "th.give",
+    "also": [
+     {
+      "text": "ขอ_หน่อย",
+      "roman": "khǎaw _ nàwi"
+     }
+    ]
    },
    "for-you": {
     "text": "_ให้",
     "roman": "_ hâi",
-    "point": "th.give"
+    "point": "th.give",
+    "also": [
+     {
+      "text": "จะ_ให้",
+      "roman": "jà _ hâi"
+     }
+    ]
    },
    "try-it": {
     "text": "ลอง_ดู",
@@ -5874,7 +6146,17 @@
     "skip": [
      "ดู"
     ],
-    "point": "th.try"
+    "point": "th.try",
+    "also": [
+     {
+      "text": "ลอง_",
+      "roman": "laawng _"
+     },
+     {
+      "text": "_ดู",
+      "roman": "_ duu"
+     }
+    ]
    },
    "got-to": {
     "text": "ได้_",
@@ -5895,13 +6177,25 @@
    "can-manage": {
     "text": "_ไหวไหม",
     "roman": "_ wǎi mǎi",
-    "point": "th.manage"
+    "point": "th.manage",
+    "also": [
+     {
+      "text": "_ไหวหรือเปล่า",
+      "roman": "_ wǎi rǔue-bplàao"
+     }
+    ]
    },
    "cant-manage": {
     "text": "_ไม่ไหว",
     "roman": "_ mâi wǎi",
     "point": "th.manage",
-    "later": true
+    "later": true,
+    "also": [
+     {
+      "text": "_ไม่ไหวแล้ว",
+      "roman": "_ mâi wǎi láaeo"
+     }
+    ]
    },
    "that-i-like": {
     "text": "_ที่ชอบ",
@@ -5937,12 +6231,25 @@
    "got": {
     "text": "โดน_",
     "roman": "doon _",
-    "point": "th.passive"
+    "point": "th.passive",
+    "also": [
+     {
+      "text": "ถูก_",
+      "roman": "thùuk _",
+      "note": "More formal"
+     }
+    ]
    },
    "while-i": {
     "text": "ตอนที่_ มีคนโทรมา",
     "roman": "dtaawn thîi _ mii khon thoo maa",
-    "point": "th.when"
+    "point": "th.when",
+    "also": [
+     {
+      "text": "ตอนที่กำลัง_ มีคนโทรมา",
+      "roman": "dtaawn thîi gam-lang _ mii khon thoo maa"
+     }
+    ]
    },
    "live-with": {
     "text": "อยู่กับ_",
@@ -5962,12 +6269,24 @@
    "bus-goes-to": {
     "text": "คันนี้ไป_ไหม",
     "lesson": "**คัน** is the counter for vehicles, so **คันนี้** means \"this one\" when you point at a bus: **คันนี้ไปสถานีไหม**.",
-    "roman": "khan níi bpai _ mǎi"
+    "roman": "khan níi bpai _ mǎi",
+    "also": [
+     {
+      "text": "คันนี้ไป_หรือเปล่า",
+      "roman": "khan níi bpai _ rǔue-bplàao"
+     }
+    ]
    },
    "do-you-often": {
     "text": "_บ่อยไหม",
     "lesson": "**บ่อย** means \"often\" and comes after what you do: **ว่ายน้ำบ่อยไหม**.",
-    "roman": "_ bàawi mǎi"
+    "roman": "_ bàawi mǎi",
+    "also": [
+     {
+      "text": "_บ่อยหรือเปล่า",
+      "roman": "_ bàawi rǔue-bplàao"
+     }
+    ]
    },
    "cant-eat": {
     "text": "กิน_ไม่ได้",
@@ -6005,7 +6324,13 @@
    "what-means": {
     "text": "คำว่า_แปลว่าอะไร",
     "lesson": "**คำว่า** means \"the word\" and comes before the word you ask about. **แปลว่าอะไร** means \"what does it mean\": **คำว่ารักแปลว่าอะไร**.",
-    "roman": "kham wâa _ bplaae-wâa à-rai"
+    "roman": "kham wâa _ bplaae-wâa à-rai",
+    "also": [
+     {
+      "text": "_แปลว่าอะไร",
+      "roman": "_ bplaae-wâa à-rai"
+     }
+    ]
    },
    "can-i-here": {
     "text": "_ที่นี่ได้ไหม",
@@ -6015,7 +6340,19 @@
    "cannot": {
     "text": "_ไม่ได้",
     "lesson": "**ไม่ได้** after a verb means \"can't\": **ไปไม่ได้**. Before a verb it means \"didn't\": **ไม่ได้ไป**.",
-    "roman": "_ mâi dâai"
+    "roman": "_ mâi dâai",
+    "also": [
+     {
+      "text": "_ไม่เป็น",
+      "roman": "_ mâi bpen",
+      "only": [
+       "ว่ายน้ำ",
+       "ขับรถ",
+       "ทำอาหาร"
+      ],
+      "note": "For a skill you have learned"
+     }
+    ]
    },
    "dont-have-to": {
     "text": "ไม่ต้อง_",
@@ -6025,7 +6362,13 @@
    "do-i-have-to": {
     "text": "ต้อง_ไหม",
     "lesson": "**ต้อง** means \"have to\". **ไหม** at the end makes it a question: **ต้องรอไหม**.",
-    "roman": "dtâwng _ mǎi"
+    "roman": "dtâwng _ mǎi",
+    "also": [
+     {
+      "text": "ต้อง_หรือเปล่า",
+      "roman": "dtâwng _ rǔue-bplàao"
+     }
+    ]
    },
    "how-do-i": {
     "text": "_ยังไง",
@@ -6035,7 +6378,17 @@
    "probably": {
     "text": "น่าจะ_",
     "lesson": "**น่าจะ** before a describing word means \"probably\": **น่าจะแพง**.",
-    "roman": "nâa jà _"
+    "roman": "nâa jà _",
+    "also": [
+     {
+      "text": "คง_",
+      "roman": "khong _"
+     },
+     {
+      "text": "คงจะ_",
+      "roman": "khong jà _"
+     }
+    ]
    },
    "not-at-all": {
     "text": "ไม่_เลย",
@@ -6045,7 +6398,13 @@
    "one-thats": {
     "text": "มี_กว่านี้ไหม",
     "lesson": "**กว่านี้** means \"more than this\", for asking in a shop: **มีถูกกว่านี้ไหม**, \"do you have a cheaper one?\".",
-    "roman": "mii _ gwàa níi mǎi"
+    "roman": "mii _ gwàa níi mǎi",
+    "also": [
+     {
+      "text": "มี_กว่านี้หรือเปล่า",
+      "roman": "mii _ gwàa níi rǔue-bplàao"
+     }
+    ]
    },
    "out-of": {
     "text": "_หมดแล้ว",
@@ -6056,22 +6415,54 @@
     "text": "ขอยืม_หน่อย",
     "lesson": "**ยืม** means \"borrow\". **ขอ** and **หน่อย** make it a polite request: **ขอยืมปากกาหน่อย**.",
     "roman": "khǎaw yuuem _ nàwi",
-    "kind": "statement"
+    "kind": "statement",
+    "also": [
+     {
+      "text": "ขอยืม_",
+      "roman": "khǎaw yuuem _"
+     }
+    ]
    },
    "recommend": {
     "text": "มี_แนะนำไหม",
     "lesson": "**แนะนำ** means \"recommend\". Thai asks \"do you have one to recommend?\": **มีร้านแนะนำไหม**.",
-    "roman": "mii _ náe-nam mǎi"
+    "roman": "mii _ náe-nam mǎi",
+    "also": [
+     {
+      "text": "มี_แนะนำหรือเปล่า",
+      "roman": "mii _ náe-nam rǔue-bplàao"
+     }
+    ]
    },
    "waiting-for": {
     "text": "รอ_อยู่",
     "lesson": "**รอ** means \"wait for\". **อยู่** at the end shows it is going on now: **รอเพื่อนอยู่**.",
-    "roman": "raaw _ yùu"
+    "roman": "raaw _ yùu",
+    "also": [
+     {
+      "text": "กำลังรอ_อยู่",
+      "roman": "gam-lang raaw _ yùu"
+     },
+     {
+      "text": "กำลังรอ_",
+      "roman": "gam-lang raaw _"
+     }
+    ]
    },
    "what-doing": {
     "text": "_ทำอะไรอยู่",
     "lesson": "**ทำอะไร** means \"do what\" and **อยู่** shows it is going on now: **แม่ทำอะไรอยู่**.",
-    "roman": "_ tham à-rai yùu"
+    "roman": "_ tham à-rai yùu",
+    "also": [
+     {
+      "text": "_กำลังทำอะไรอยู่",
+      "roman": "_ gam-lang tham à-rai yùu"
+     },
+     {
+      "text": "_กำลังทำอะไร",
+      "roman": "_ gam-lang tham à-rai"
+     }
+    ]
    },
    "forgot-to": {
     "text": "ลืม_",
@@ -6089,7 +6480,13 @@
    "first-then-go": {
     "text": "_ก่อนแล้วค่อยไป",
     "lesson": "**ก่อน** means \"first\". **แล้วค่อย** means \"and only then\": **กินก่อนแล้วค่อยไป**.",
-    "roman": "_ gàawn láaeo khâwi bpai"
+    "roman": "_ gàawn láaeo khâwi bpai",
+    "also": [
+     {
+      "text": "จะ_ก่อนแล้วค่อยไป",
+      "roman": "jà _ gàawn láaeo khâwi bpai"
+     }
+    ]
    },
    "again": {
     "text": "_อีกครั้งได้ไหม",
@@ -6124,12 +6521,24 @@
    "tired-because": {
     "text": "เหนื่อยเพราะ_",
     "lesson": "**เพราะ** means \"because\". The reason comes after it: **เหนื่อยเพราะทำงาน**.",
-    "roman": "nùeai phráw _"
+    "roman": "nùeai phráw _",
+    "also": [
+     {
+      "text": "เหนื่อยเพราะว่า_",
+      "roman": "nùeai phráw-wâa _"
+     }
+    ]
    },
    "cant-go-because": {
     "text": "ไปไม่ได้เพราะต้อง_",
     "lesson": "**เพราะต้อง** means \"because I have to\": **ไปไม่ได้เพราะต้องทำงาน**.",
-    "roman": "bpai mâi dâai phráw dtâwng _"
+    "roman": "bpai mâi dâai phráw dtâwng _",
+    "also": [
+     {
+      "text": "ไปไม่ได้เพราะว่าต้อง_",
+      "roman": "bpai mâi dâai phráw-wâa dtâwng _"
+     }
+    ]
    }
   },
   "ja": {

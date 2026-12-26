@@ -33,7 +33,7 @@ import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { AnswerButton } from './AnswerButton';
 import { PaperPage } from './PaperPage';
 import { ClockFace } from './tools/ClockFace';
-import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
+import { AlsoSaid, AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { TapSentence } from './TapSentence';
 import { useGlossAhead } from './useSentenceGloss';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
@@ -618,7 +618,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
-          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
+          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} say={say} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
           {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
           {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
@@ -855,8 +855,8 @@ function AskedSentences({ skill }: { skill: SkillDrillState }) {
   );
 }
 
-/** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, and the same romanized below it. */
-function FrameAnswer({ question, language, heard, play }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean }; play: React.ReactNode }) {
+/** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, the same romanized below it, and the other ways to say it, each with its sound. */
+function FrameAnswer({ question, language, heard, say, play }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean }; say: (text: string, speech: string) => void; play: React.ReactNode }) {
   const c = useTheme();
   const romanShown = useRomanShown();
   if (question.kind !== 'frame') return null;
@@ -886,6 +886,7 @@ function FrameAnswer({ question, language, heard, play }: { question: DrillQuest
         <Text selectable accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Infinitive: ${view.infinitive}`}</Text>
       ) : null}
       <AnswerButtons play={play} romanized={!!view.roman} />
+      <AlsoSaid language={language} phrases={view.also} say={say} />
     </View>
   );
 }

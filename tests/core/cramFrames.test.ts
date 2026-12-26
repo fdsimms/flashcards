@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { framePhrases, frameLines, hasFrames } from '../../src/core/cramFrames';
+import { framePhrases, frameLines, hasFrames, otherWays } from '../../src/core/cramFrames';
+import { phraseRoundId } from '../../src/core/cram';
 import type { Note } from '../../src/core/types';
 import { MAX_PHRASES } from '../../src/core/cramPhrases';
 import { FRAMES } from '../../src/tools/frames';
@@ -51,5 +52,21 @@ describe('frameLines', () => {
     expect(hasFrames('th')).toBe(true);
     expect(hasFrames('en')).toBe(false);
     expect(hasFrames(undefined)).toBe(false);
+  });
+});
+
+describe('otherWays', () => {
+  const phrase = framePhrases('th', [market, soup], 'kha')[0];
+  const ways = (phrases = [phrase], notes = [soup, market], id = phraseRoundId(phrase)) => otherWays('th', phrases, id, notes).map((p) => p.text);
+  it("finds a kept frame sentence's other ways, with the ending it was saved with", () => {
+    expect(phrase.text).toBe('อยากไปตลาดค่ะ');
+    expect(ways()).toEqual(['อยากจะไปตลาดค่ะ']);
+  });
+  it("has none for a phrase of the learner's own, one reworded, or one whose word left the cram", () => {
+    expect(ways([{ text: phrase.text, english: phrase.english }])).toEqual([]);
+    const reworded = { ...phrase, text: 'อยากไปตลาดมากค่ะ' };
+    expect(ways([reworded], [soup, market], phraseRoundId(reworded))).toEqual([]);
+    expect(ways([phrase], [soup])).toEqual([]);
+    expect(ways([phrase], [soup, market], 'line:x')).toEqual([]);
   });
 });

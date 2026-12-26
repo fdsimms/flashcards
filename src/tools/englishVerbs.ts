@@ -44,7 +44,7 @@ function participleOf(verb: string): string {
  */
 const PAST_IRREGULAR: Readonly<Record<string, string>> = {
   be: 'was', begin: 'began', choose: 'chose', come: 'came', do: 'did', draw: 'drew', drink: 'drank', drive: 'drove', eat: 'ate',
-  fall: 'fell', forget: 'forgot', give: 'gave', go: 'went', know: 'knew', ride: 'rode', run: 'ran', see: 'saw', speak: 'spoke',
+  fall: 'fell', forget: 'forgot', get: 'got', give: 'gave', go: 'went', know: 'knew', ride: 'rode', run: 'ran', see: 'saw', speak: 'spoke',
   swim: 'swam', take: 'took', throw: 'threw', wake: 'woke', wear: 'wore', write: 'wrote', break: 'broke', sing: 'sang',
   steal: 'stole', rise: 'rose', show: 'showed', lie: 'lay',
   bite: 'bit', blow: 'blew', fly: 'flew', forgive: 'forgave', freeze: 'froze', grow: 'grew', hide: 'hid', ring: 'rang', shake: 'shook',
