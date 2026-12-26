@@ -591,8 +591,8 @@ describe('a frame whose words agree with its word', () => {
     const words = [word('café', 'm'), word('pizza', 'f'), word('agua', undefined), word('x', 'n')];
     expect(fillersFor(words, saying('es')).map((w) => w.text)).toEqual(['café', 'pizza']);
     expect(fillersFor(words, saying('de')).map((w) => w.text)).toEqual(['café', 'pizza', 'x']);
-    // Norwegian's sentence agrees with nothing, so any word of the kind fits.
-    expect(fillersFor(words, saying('nb'))).toHaveLength(4);
+    // Norwegian's sentence agrees with nothing, so any word of the kind fits that has the form it is said with.
+    expect(fillersFor(words.map((w) => ({ ...w, forms: { 'definite · singular': { text: `${w.text}en` } } })), saying('nb'))).toHaveLength(4);
   });
 
   it("says the sentence for the word's gender, with its article and not the Entry's", () => {
@@ -600,6 +600,23 @@ describe('a frame whose words agree with its word', () => {
     expect(frameView('es', { frame: 'favorite', filler: word('la pizza', 'f', 'pizza') })?.text).toBe('La pizza es mi favorita');
     expect(frameView('de', { frame: 'favorite', filler: word('Brot', 'n', 'bread') })?.text).toBe('Das Brot ist mein Favorit');
     expect(frameView('el', { frame: 'favorite', filler: word('σοκολάτα', 'f', 'chocolate', 'sokoláta') })?.roman).toEqual({ before: 'I ', slot: 'sokoláta', after: ' íne i agapiméni mou' });
+  });
+
+  it("says a Norwegian feminine's words as for a masculine one where its ending is -en", () => {
+    const thing = (text: string, gender: 'm' | 'f' | 'n', the: string): FrameFiller => ({ id: text, text, meaning: 'phone', categories: ['thing'], noun: 'count', gender, forms: { 'definite · singular': { text: the } } });
+    const mine = (filler: FrameFiller) => frameView('nb', { frame: 'this-is-my', filler })?.text;
+    expect(mine(thing('bok', 'f', 'boken'))).toBe('Dette er boken min');
+    expect(mine(thing('jente', 'f', 'jenta'))).toBe('Dette er jenta mi');
+    expect(mine(thing('bil', 'm', 'bilen'))).toBe('Dette er bilen min');
+    expect(mine(thing('hus', 'n', 'huset'))).toBe('Dette er huset mitt');
+    expect(frameView('nb', { frame: 'have-a-new', filler: thing('bok', 'f', 'boken') })?.text).toBe('Jeg har ei ny bok');
+  });
+
+  it("puts a Norwegian verb's own words around who does it", () => {
+    const verb = (text: string, form: string, meaning: string): FrameFiller => ({ id: text, text, meaning, categories: ['action'], forms: { 'present · jeg': { text: form } } });
+    expect(frameView('nb', { frame: 'right-now', filler: verb('stå opp', 'står opp', 'to get up') })?.text).toBe('Nå står jeg opp');
+    expect(frameView('nb', { frame: 'first', filler: verb('legge seg', 'legger seg', 'to go to bed') })?.text).toBe('Først legger jeg meg');
+    expect(frameView('nb', { frame: 'might', filler: verb('legge seg', 'legger seg', 'to go to bed') })?.text).toBe('Jeg skal kanskje legge meg');
   });
 
   it("drops French le and la's vowel before a vowel or an h", () => {

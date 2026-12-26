@@ -1944,32 +1944,236 @@
   "nb.past": {
    "language": "nb",
    "name": "Past tense",
-   "course": null,
-   "level": 1
+   "course": 12,
+   "level": 13
   },
   "nb.perfect": {
    "language": "nb",
    "name": "Present perfect",
-   "course": null,
-   "level": 2
+   "course": 27,
+   "level": 28
   },
   "nb.pluperfect": {
    "language": "nb",
    "name": "Past perfect",
-   "course": null,
-   "level": 4
+   "course": 34,
+   "level": 35
   },
   "nb.future": {
    "language": "nb",
    "name": "Future",
-   "course": null,
-   "level": 3
+   "course": 16,
+   "level": 17
   },
   "nb.passive": {
    "language": "nb",
    "name": "Passive",
    "course": null,
+   "level": 39
+  },
+  "nb.vaere": {
+   "language": "nb",
+   "name": "Er (am, is, are)",
+   "course": 0,
+   "level": 1
+  },
+  "nb.present": {
+   "language": "nb",
+   "name": "Present tense",
+   "course": 1,
+   "level": 2
+  },
+  "nb.questions": {
+   "language": "nb",
+   "name": "Questions",
+   "course": 2,
+   "level": 3
+  },
+  "nb.articles": {
+   "language": "nb",
+   "name": "En, ei, et (a)",
+   "course": 3,
+   "level": 4
+  },
+  "nb.definite": {
+   "language": "nb",
+   "name": "The definite ending",
+   "course": 4,
    "level": 5
+  },
+  "nb.possessive": {
+   "language": "nb",
+   "name": "Min, din, vår (my, your, our)",
+   "course": 5,
+   "level": 6
+  },
+  "nb.like": {
+   "language": "nb",
+   "name": "Jeg liker (I like)",
+   "course": 6,
+   "level": 7
+  },
+  "nb.ikke": {
+   "language": "nb",
+   "name": "Ikke (not)",
+   "course": 7,
+   "level": 8
+  },
+  "nb.plural": {
+   "language": "nb",
+   "name": "Plural nouns",
+   "course": 8,
+   "level": 9
+  },
+  "nb.det_er": {
+   "language": "nb",
+   "name": "Det er (there is, there are)",
+   "course": 9,
+   "level": 10
+  },
+  "nb.i_paa": {
+   "language": "nb",
+   "name": "I, på, under (in, on, under)",
+   "course": 10,
+   "level": 11
+  },
+  "nb.adjectives": {
+   "language": "nb",
+   "name": "Adjectives (ny, nytt)",
+   "course": 11,
+   "level": 12
+  },
+  "nb.word_order": {
+   "language": "nb",
+   "name": "Word order (the verb comes second)",
+   "course": 13,
+   "level": 14
+  },
+  "nb.imperative": {
+   "language": "nb",
+   "name": "Commands",
+   "course": 14,
+   "level": 15
+  },
+  "nb.infinitive": {
+   "language": "nb",
+   "name": "Å (to)",
+   "course": 15,
+   "level": 16
+  },
+  "nb.at": {
+   "language": "nb",
+   "name": "At (that)",
+   "course": 17,
+   "level": 18
+  },
+  "nb.object_pronouns": {
+   "language": "nb",
+   "name": "Meg, deg (me, you)",
+   "course": 18,
+   "level": 19
+  },
+  "nb.demonstratives": {
+   "language": "nb",
+   "name": "Denne, den (this, that)",
+   "course": 19,
+   "level": 20
+  },
+  "nb.double_definite": {
+   "language": "nb",
+   "name": "The new car (den nye bilen)",
+   "course": 20,
+   "level": 21
+  },
+  "nb.den_det": {
+   "language": "nb",
+   "name": "Den, det (it)",
+   "course": 21,
+   "level": 22
+  },
+  "nb.det_regner": {
+   "language": "nb",
+   "name": "Det er kaldt (it's cold)",
+   "course": 22,
+   "level": 23
+  },
+  "nb.reflexive": {
+   "language": "nb",
+   "name": "Verbs with seg (jeg legger meg)",
+   "course": 23,
+   "level": 24
+  },
+  "nb.pleier": {
+   "language": "nb",
+   "name": "Pleier å (usually)",
+   "course": 24,
+   "level": 25
+  },
+  "nb.man": {
+   "language": "nb",
+   "name": "Man (you, people)",
+   "course": 25,
+   "level": 26
+  },
+  "nb.for_aa": {
+   "language": "nb",
+   "name": "For å (in order to)",
+   "course": 26,
+   "level": 27
+  },
+  "nb.superlative": {
+   "language": "nb",
+   "name": "Superlative",
+   "course": 28,
+   "level": 29
+  },
+  "nb.vondt": {
+   "language": "nb",
+   "name": "Jeg har vondt i (my ... hurts)",
+   "course": 29,
+   "level": 30
+  },
+  "nb.som": {
+   "language": "nb",
+   "name": "Som (that, who)",
+   "course": 30,
+   "level": 31
+  },
+  "nb.fordi": {
+   "language": "nb",
+   "name": "Fordi (because)",
+   "course": 31,
+   "level": 32
+  },
+  "nb.comparative": {
+   "language": "nb",
+   "name": "Comparative",
+   "course": 32,
+   "level": 33
+  },
+  "nb.da": {
+   "language": "nb",
+   "name": "Da (when)",
+   "course": 33,
+   "level": 34
+  },
+  "nb.vil_at": {
+   "language": "nb",
+   "name": "Jeg vil at du skal (I want you to)",
+   "course": 35,
+   "level": 36
+  },
+  "nb.hvis": {
+   "language": "nb",
+   "name": "Hvis (if)",
+   "course": 36,
+   "level": 37
+  },
+  "nb.ville": {
+   "language": "nb",
+   "name": "Ville (would)",
+   "course": 37,
+   "level": 38
   },
   "ja.masu": {
    "language": "ja",
@@ -11929,11 +12133,253 @@
    }
   },
   "nb": {
-   "going-to": {
-    "text": "Jeg skal _",
-    "point": "nb.future",
+   "my-name-is": {
+    "text": "Jeg heter _",
+    "lesson": "**Jeg heter** gives your name: **Jeg heter Kari**. It is one word for \"am called\". **Navnet mitt er Kari** is the same, but people seldom say it.\n\nTo ask, say **Hva heter du?**\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Kari"
+     },
+     {
+      "text": "Lars"
+     },
+     {
+      "text": "Ingrid"
+     },
+     {
+      "text": "Ole"
+     },
+     {
+      "text": "Nora"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Jeg er fra _",
+    "nouns": [
+     "name"
+    ],
+    "lesson": "**Jeg er fra** says where you are from: **Jeg er fra Canada**. **Jeg kommer fra Canada** means the same.\n\nTo ask, say **Hvor kommer du fra?**, with **fra** at the end, as English has \"from\"."
+   },
+   "are-you": {
+    "text": "Er du fra _?",
+    "english": "Are you from {}?",
+    "slot": [
+     "place"
+    ],
+    "nouns": [
+     "name"
+    ],
+    "point": "nb.vaere"
+   },
+   "i-am-a": {
+    "text": "Jeg er _",
+    "point": "nb.vaere",
+    "names": [
+     {
+      "text": "student",
+      "noun": "count"
+     },
+     {
+      "text": "lærer",
+      "english": "teacher",
+      "noun": "count"
+     },
+     {
+      "text": "lege",
+      "english": "doctor",
+      "noun": "count"
+     },
+     {
+      "text": "kokk",
+      "english": "cook",
+      "noun": "count"
+     }
+    ]
+   },
+   "i-am-doing": {
+    "text": "Jeg _",
+    "form": "present · jeg",
+    "point": "nb.present",
     "withObject": {
-     "text": "Jeg skal _ det"
+     "text": "Jeg _ det"
+    }
+   },
+   "also": {
+    "text": "Jeg _ også",
+    "form": "present · jeg",
+    "point": "nb.present",
+    "withObject": {
+     "text": "Jeg _ det også"
+    }
+   },
+   "where-do-you": {
+    "text": "Hvor _ du?",
+    "form": "present · jeg",
+    "point": "nb.questions",
+    "withObject": {
+     "text": "Hvor _ du det?"
+    }
+   },
+   "do-you-friend": {
+    "text": "Hei, _ du her?",
+    "english": "Hi, do you {} here?",
+    "form": "present · jeg",
+    "skip": [
+     "reise",
+     "dra",
+     "kjøre"
+    ],
+    "point": "nb.questions"
+   },
+   "is-this": {
+    "text": "Er dette en _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Er dette en _?"
+     },
+     "f": {
+      "text": "Er dette ei _?"
+     },
+     "n": {
+      "text": "Er dette et _?"
+     }
+    },
+    "english": "Is this a {}?",
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.articles"
+   },
+   "i-have-a": {
+    "text": "Jeg har en _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg har en _"
+     },
+     "f": {
+      "text": "Jeg har ei _"
+     },
+     "n": {
+      "text": "Jeg har et _"
+     }
+    },
+    "point": "nb.articles"
+   },
+   "do-you-have": {
+    "text": "Har du en _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Har du en _?"
+     },
+     "f": {
+      "text": "Har du ei _?"
+     },
+     "n": {
+      "text": "Har du et _?"
+     }
+    },
+    "english": "Do you have a {}?",
+    "slot": [
+     "thing"
+    ],
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.articles"
+   },
+   "a-please": {
+    "text": "En _, takk",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "En _, takk"
+     },
+     "f": {
+      "text": "Ei _, takk"
+     },
+     "n": {
+      "text": "Et _, takk"
+     }
+    },
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.articles"
+   },
+   "this-is": {
+    "text": "Dette er _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "point": "nb.definite"
+   },
+   "this-is-my": {
+    "text": "Dette er _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Dette er _ min"
+     },
+     "f": {
+      "text": "Dette er _ mi"
+     },
+     "n": {
+      "text": "Dette er _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.possessive"
+   },
+   "this-is-your": {
+    "text": "Er dette _ din?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Er dette _ din?"
+     },
+     "f": {
+      "text": "Er dette _ di?"
+     },
+     "n": {
+      "text": "Er dette _ ditt?"
+     }
+    },
+    "form": "definite · singular",
+    "english": "Is this your {}?",
+    "kind": "question",
+    "point": "nb.possessive"
+   },
+   "this-is-our": {
+    "text": "Dette er _ vår",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Dette er _ vår"
+     },
+     "f": {
+      "text": "Dette er _ vår"
+     },
+     "n": {
+      "text": "Dette er _ vårt"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.possessive"
+   },
+   "can-i-have": {
+    "text": "Kan jeg få _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Kan jeg få...?** politely asks for something, word for word \"can I get\": **Kan jeg få menyen?**, **Kan jeg få regningen?**\n\nTo order, name it with **en**, **ei** or **et**: **Kan jeg få en kaffe?**"
+   },
+   "want-to": {
+    "text": "Jeg vil _",
+    "lesson": "After **vil**, the next verb stays in its infinitive with no **å** (**Jeg vil spise**). **Vil** is the same for everyone.\n\nTo sound more polite, add **gjerne**: **Jeg vil gjerne bestille**, \"I'd like to order\".",
+    "withObject": {
+     "text": "Jeg vil _ det"
     }
    },
    "can": {
@@ -11943,6 +12389,346 @@
      "text": "Jeg kan _ det"
     }
    },
+   "like": {
+    "text": "Jeg liker _",
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "jobb"
+    ],
+    "point": "nb.like"
+   },
+   "dont-like": {
+    "text": "Jeg liker ikke _",
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "jobb",
+     "influensa"
+    ],
+    "point": "nb.ikke"
+   },
+   "not-want-to": {
+    "text": "Jeg vil ikke _",
+    "point": "nb.ikke",
+    "withObject": {
+     "text": "Jeg vil ikke _ det"
+    }
+   },
+   "its-not-the": {
+    "text": "Det er ikke _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "point": "nb.ikke"
+   },
+   "two-of": {
+    "text": "To _, takk",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.plural"
+   },
+   "five-of": {
+    "text": "Fem _, takk",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.plural"
+   },
+   "these-are": {
+    "text": "Dette er _",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.plural"
+   },
+   "like-many": {
+    "text": "Jeg liker _ godt",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.plural"
+   },
+   "there-is-a": {
+    "text": "Det er en _ her",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Det er en _ her"
+     },
+     "f": {
+      "text": "Det er ei _ her"
+     },
+     "n": {
+      "text": "Det er et _ her"
+     }
+    },
+    "nouns": [
+     "count"
+    ],
+    "point": "nb.det_er"
+   },
+   "there-is-no": {
+    "text": "Det er ikke noe _",
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "penger",
+     "kontanter",
+     "utsikt",
+     "uttale"
+    ],
+    "point": "nb.det_er"
+   },
+   "how-much": {
+    "text": "Hva koster _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Hva koster...?** asks a price, word for word \"what costs\": **Hva koster osten?** The noun takes its ending for \"the\".\n\nIt is the same for more than one: **Hva koster eplene?** When you point at it, say **Hva koster den?**"
+   },
+   "need": {
+    "text": "Jeg trenger _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Jeg trenger** is \"I need\", and what you need follows it: **Jeg trenger nøkkelen**, **Jeg trenger hjelp**.\n\nFor something you need to do, say **Jeg må**: **Jeg må betale**."
+   },
+   "its-in": {
+    "text": "Den er i _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "skip": [
+     "inngang",
+     "utgang"
+    ],
+    "point": "nb.i_paa"
+   },
+   "on-the-table": {
+    "text": "_ er på bordet",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "skip": [
+     "bord"
+    ],
+    "point": "nb.i_paa"
+   },
+   "under-the-table": {
+    "text": "_ er under bordet",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "skip": [
+     "bord"
+    ],
+    "point": "nb.i_paa"
+   },
+   "have-a-new": {
+    "text": "Jeg har en ny _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg har en ny _"
+     },
+     "f": {
+      "text": "Jeg har ei ny _"
+     },
+     "n": {
+      "text": "Jeg har et nytt _"
+     }
+    },
+    "point": "nb.adjectives"
+   },
+   "the-is-new": {
+    "text": "_ er ny",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "_ er ny"
+     },
+     "f": {
+      "text": "_ er ny"
+     },
+     "n": {
+      "text": "_ er nytt"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.adjectives"
+   },
+   "i-did": {
+    "text": "Jeg _ i går",
+    "english": "I {} yesterday.",
+    "form": "past · jeg",
+    "point": "nb.past",
+    "withObject": {
+     "text": "Jeg _ det i går"
+    }
+   },
+   "didnt-yesterday": {
+    "text": "Jeg _ ikke i går",
+    "form": "past · jeg",
+    "point": "nb.past",
+    "withObject": {
+     "text": "Jeg _ det ikke i går"
+    }
+   },
+   "right-now": {
+    "text": "Nå _ jeg",
+    "form": "present · jeg",
+    "point": "nb.word_order",
+    "withObject": {
+     "text": "Nå _ jeg det"
+    }
+   },
+   "every-day": {
+    "text": "Hver dag _ jeg",
+    "form": "present · jeg",
+    "point": "nb.word_order",
+    "withObject": {
+     "text": "Hver dag _ jeg det"
+    }
+   },
+   "last": {
+    "text": "Forrige _",
+    "only": [
+     "mandag",
+     "tirsdag",
+     "onsdag",
+     "torsdag",
+     "fredag",
+     "lørdag",
+     "søndag",
+     "uke",
+     "måned",
+     "helg",
+     "sommer",
+     "vinter"
+    ],
+    "lesson": "**Forrige** is \"last\" with a day, a week or a month, and it never changes: **forrige mandag**, **forrige uke**. The noun has no ending.\n\nLast year is a word of its own, **i fjor**, and last night is **i går kveld**. After any of them the verb comes next: **Forrige uke jobbet jeg**, \"Last week I worked\"."
+   },
+   "see-you": {
+    "text": "Vi ses på _",
+    "only": [
+     "mandag",
+     "tirsdag",
+     "onsdag",
+     "torsdag",
+     "fredag",
+     "lørdag",
+     "søndag"
+    ],
+    "lesson": "**Vi ses** is \"see you\", word for word \"we see each other\", and a day takes **på**: **Vi ses på mandag**.\n\nWith other times there is no **på**: **Vi ses i morgen**, **Vi ses senere**. On its own, **Vi ses!** says goodbye."
+   },
+   "please-do": {
+    "text": "_, er du snill",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · du",
+    "point": "nb.imperative",
+    "withObject": {
+     "text": "_ det, er du snill"
+    }
+   },
+   "dont": {
+    "text": "Ikke _!",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · du",
+    "point": "nb.imperative",
+    "withObject": {
+     "text": "Ikke _ det!"
+    }
+   },
+   "where-is": {
+    "text": "Hvor er _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Hvor er...?** asks where something is, and the noun takes its ending for \"the\": **Hvor er stasjonen?**, **Hvor er toalettet?**\n\nTo a stranger, start with **unnskyld**: **Unnskyld, hvor er banken?**"
+   },
+   "go-to": {
+    "text": "Jeg vil dra til _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "skip": [
+     "bad",
+     "toalett",
+     "kjøkken",
+     "stue",
+     "soverom",
+     "rom",
+     "gang",
+     "hjørne",
+     "inngang",
+     "utgang",
+     "gate",
+     "vei"
+    ],
+    "lesson": "**Dra til** is \"go to\", for any trip that isn't only on foot: **Jeg vil dra til museet**. **Gå** is walking: **Jeg går til butikken**.\n\nFor going to school, to work and home, the words are fixed: **på skolen**, **på jobb**, **hjem**."
+   },
+   "get-to": {
+    "text": "Hvordan kommer jeg til _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "skip": [
+     "bad",
+     "toalett",
+     "kjøkken",
+     "stue",
+     "soverom",
+     "rom",
+     "gang",
+     "hjørne",
+     "inngang",
+     "utgang",
+     "gate",
+     "vei"
+    ],
+    "lesson": "**Hvordan kommer jeg til...?** asks the way, word for word \"how come I to?\": **Hvordan kommer jeg til stasjonen?**\n\nA city has no ending: **Hvordan kommer jeg til Bergen?**"
+   },
+   "next-to": {
+    "text": "Det er ved siden av _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Ved siden av** is \"next to\", word for word \"by the side of\": **Det er ved siden av banken**.\n\n**Bak** is \"behind\" and **foran** is \"in front of\": **bak kirken**, **foran museet**."
+   },
+   "like-to": {
+    "text": "Jeg liker å _",
+    "point": "nb.infinitive",
+    "withObject": {
+     "text": "Jeg liker å _ det"
+    }
+   },
+   "planning": {
+    "text": "Jeg planlegger å _",
+    "point": "nb.infinitive",
+    "withObject": {
+     "text": "Jeg planlegger å _ det"
+    }
+   },
+   "ready-to": {
+    "text": "Er du klar til å _?",
+    "point": "nb.infinitive",
+    "withObject": {
+     "text": "Er du klar til å _ det?"
+    }
+   },
    "need-to": {
     "text": "Jeg må _",
     "lesson": "After **må**, the next verb stays in its infinitive with no **å** (**Jeg må gå**). **Må** is the same for everyone.",
@@ -11950,26 +12736,573 @@
      "text": "Jeg må _ det"
     }
    },
-   "want-to": {
-    "text": "Jeg vil _",
-    "lesson": "After **vil**, the next verb stays in its infinitive with no **å** (**Jeg vil spise**). **Vil** is the same for everyone.",
+   "work-at": {
+    "text": "Jeg jobber i en _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg jobber i en _"
+     },
+     "f": {
+      "text": "Jeg jobber i ei _"
+     },
+     "n": {
+      "text": "Jeg jobber i et _"
+     }
+    },
+    "nouns": [
+     "count"
+    ],
+    "lesson": "**Jeg jobber** says where you work, with **i** for some places and **på** for others: **Jeg jobber i en butikk**, but **Jeg jobber på en skole**, **på et sykehus**, **på et kontor**.\n\nTo say what you do, there is no word for \"a\": **Jeg er lærer**."
+   },
+   "still": {
+    "text": "Jeg _ fortsatt",
+    "form": "present · jeg",
+    "lesson": "**Fortsatt** is \"still\", and it goes after the verb: **Jeg jobber fortsatt**. A verb of two words has it in between: **Jeg lager fortsatt mat**.\n\n**Ennå** and **enda** mean the same. \"Not yet\" is **ikke ennå**.",
     "withObject": {
-     "text": "Jeg vil _ det"
+     "text": "Jeg _ det fortsatt"
     }
    },
-   "should": {
-    "text": "Du bør _",
-    "lesson": "After **bør**, the next verb stays in its infinitive with no **å** (**Du bør hvile**). **Bør** is the same for everyone.",
+   "going-to": {
+    "text": "Jeg skal _",
+    "skip": [
+     "glemme",
+     "miste",
+     "våkne",
+     "sovne",
+     "falle",
+     "forstå",
+     "tro",
+     "gråte",
+     "ødelegge",
+     "høre",
+     "huske",
+     "finne",
+     "le",
+     "hende"
+    ],
+    "point": "nb.future",
     "withObject": {
-     "text": "Du bør _ det"
+     "text": "Jeg skal _ det"
     }
    },
-   "i-did": {
-    "text": "Jeg _",
+   "shall-we": {
+    "text": "Skal vi _?",
+    "point": "nb.future",
+    "withObject": {
+     "text": "Skal vi _ det?"
+    }
+   },
+   "wont": {
+    "text": "Jeg kommer ikke til å _",
+    "point": "nb.future",
+    "later": true,
+    "withObject": {
+     "text": "Jeg kommer ikke til å _ det"
+    }
+   },
+   "think-its": {
+    "text": "Jeg tror at det er _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "point": "nb.at"
+   },
+   "think-ill": {
+    "text": "Jeg tror at jeg skal _",
+    "skip": [
+     "glemme",
+     "miste",
+     "våkne",
+     "sovne",
+     "falle",
+     "forstå",
+     "tro",
+     "gråte",
+     "ødelegge",
+     "høre",
+     "huske",
+     "finne",
+     "le",
+     "hende"
+    ],
+    "point": "nb.at",
+    "withObject": {
+     "text": "Jeg tror at jeg skal _ det"
+    }
+   },
+   "hope-you": {
+    "text": "Jeg håper at du _",
+    "form": "present · jeg",
+    "point": "nb.at",
+    "withObject": {
+     "text": "Jeg håper at du _ det"
+    }
+   },
+   "id-like-to": {
+    "text": "Jeg har lyst til å _",
+    "lesson": "**Jeg har lyst til å** says what you feel like doing: **Jeg har lyst til å danse**, \"I'd like to dance\". **Lyst** on its own is \"desire\".\n\nFor food or a thing, it is **lyst på**: **Jeg har lyst på kaffe**. To ask, say **Har du lyst til å...?**",
+    "withObject": {
+     "text": "Jeg har lyst til å _ det"
+    }
+   },
+   "help": {
+    "text": "Kan du hjelpe meg med _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "point": "nb.object_pronouns"
+   },
+   "for-you": {
+    "text": "Jeg skal _ det for deg",
+    "point": "nb.object_pronouns"
+   },
+   "visit": {
+    "text": "Jeg skal besøke _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg skal besøke _ min"
+     },
+     "f": {
+      "text": "Jeg skal besøke _ mi"
+     },
+     "n": {
+      "text": "Jeg skal besøke _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I'm visiting my {}.",
+    "lesson": "**Besøke** is \"to visit\": **Jeg skal besøke bestemoren min**. With **skal** it is a plan, and that is how Norwegian says \"I'm visiting\" of a visit to come.\n\nTo be there already is **på besøk**: **Jeg er på besøk hos broren min**."
+   },
+   "miss": {
+    "text": "Jeg savner _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg savner _ min"
+     },
+     "f": {
+      "text": "Jeg savner _ mi"
+     },
+     "n": {
+      "text": "Jeg savner _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I miss my {}.",
+    "lesson": "**Savne** is \"to miss\" someone or something: **Jeg savner broren min**, **Jeg savner deg**.\n\nIt isn't for a bus or a train. Missing one of those is **ikke rekke**: **Jeg rakk ikke bussen**."
+   },
+   "go-with": {
+    "text": "Jeg skal dra med _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg skal dra med _ min"
+     },
+     "f": {
+      "text": "Jeg skal dra med _ mi"
+     },
+     "n": {
+      "text": "Jeg skal dra med _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I'm going with my {}.",
+    "lesson": "**Med** is \"with\": **Jeg skal dra med søsteren min**. After it, the words for people are **meg**, **deg**, **ham** and **henne**: **Bli med meg!**, \"Come with me!\""
+   },
+   "live-with": {
+    "text": "Jeg bor sammen med _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg bor sammen med _ min"
+     },
+     "f": {
+      "text": "Jeg bor sammen med _ mi"
+     },
+     "n": {
+      "text": "Jeg bor sammen med _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I live with my {}.",
+    "lesson": "**Sammen med** is \"together with\", and it says who you live with: **Jeg bor sammen med kjæresten min**.\n\nWith your parents, people say **hos**, \"at the home of\": **Jeg bor hos foreldrene mine**. To live alone is **alene**: **Jeg bor alene**."
+   },
+   "take-this": {
+    "text": "Jeg tar denne _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg tar denne _"
+     },
+     "f": {
+      "text": "Jeg tar denne _"
+     },
+     "n": {
+      "text": "Jeg tar dette _"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.demonstratives"
+   },
+   "how-much-that": {
+    "text": "Hva koster den _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Hva koster den _?"
+     },
+     "f": {
+      "text": "Hva koster den _?"
+     },
+     "n": {
+      "text": "Hva koster det _?"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.demonstratives"
+   },
+   "want-thing": {
+    "text": "Vil du ha den nye _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Vil du ha den nye _?"
+     },
+     "f": {
+      "text": "Vil du ha den nye _?"
+     },
+     "n": {
+      "text": "Vil du ha det nye _?"
+     }
+    },
+    "form": "definite · singular",
+    "english": "Do you want the new {}?",
+    "slot": [
+     "thing"
+    ],
+    "point": "nb.double_definite"
+   },
+   "looking-for": {
+    "text": "Jeg leter etter den nye _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg leter etter den nye _"
+     },
+     "f": {
+      "text": "Jeg leter etter den nye _"
+     },
+     "n": {
+      "text": "Jeg leter etter det nye _"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I'm looking for the new {}.",
+    "point": "nb.double_definite"
+   },
+   "ill-take-it": {
+    "text": "_? Jeg tar den",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "_? Jeg tar den"
+     },
+     "f": {
+      "text": "_? Jeg tar den"
+     },
+     "n": {
+      "text": "_? Jeg tar det"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.den_det"
+   },
+   "dont-have-it": {
+    "text": "_? Jeg har den ikke",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "_? Jeg har den ikke"
+     },
+     "f": {
+      "text": "_? Jeg har den ikke"
+     },
+     "n": {
+      "text": "_? Jeg har det ikke"
+     }
+    },
+    "form": "definite · singular",
+    "point": "nb.den_det"
+   },
+   "favorite": {
+    "text": "_ er favoritten min",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Favoritten min** is \"my favorite\", with **min** after the noun, and it is the same for anything: **Kjolen er favoritten min**, **Skjerfet er favoritten min**.\n\nBefore another word it joins on: **yndlingsfargen min** or **favorittfargen min**, \"my favorite color\"."
+   },
+   "too": {
+    "text": "Den er for _",
+    "skip": [
+     "perfekt",
+     "fantastisk",
+     "forferdelig",
+     "nydelig",
+     "utmerket",
+     "ung",
+     "sjenert",
+     "gift",
+     "alene",
+     "flink",
+     "kjekk",
+     "snill",
+     "hyggelig",
+     "rik",
+     "tynn",
+     "tykk"
+    ],
+    "lesson": "**For** before a describing word is \"too\": **Den er for stor**, \"It's too big\".\n\nThe describing word still matches the thing: **Jakken er for stor**, **Skjørtet er for stort**, **Skoene er for store**."
+   },
+   "its-today": {
+    "text": "Det er _ i dag",
+    "point": "nb.det_regner",
+    "names": [
+     {
+      "text": "kaldt",
+      "english": "cold"
+     },
+     {
+      "text": "varmt",
+      "english": "warm"
+     },
+     {
+      "text": "sol",
+      "english": "sunny"
+     },
+     {
+      "text": "overskyet",
+      "english": "cloudy"
+     },
+     {
+      "text": "glatt",
+      "english": "slippery"
+     }
+    ]
+   },
+   "not-feeling": {
+    "text": "Jeg er ikke _",
+    "lesson": "**Jeg er ikke** says how you don't feel, with **ikke** after the verb: **Jeg er ikke sulten**, \"I'm not hungry\".\n\nIn a question, **ikke** goes after the person: **Er du ikke sulten?**"
+   },
+   "a-little": {
+    "text": "Jeg er litt _",
+    "skip": [
+     "perfekt",
+     "fantastisk",
+     "forferdelig",
+     "nydelig",
+     "utmerket",
+     "klar",
+     "frisk",
+     "glad",
+     "rolig",
+     "stolt"
+    ],
+    "lesson": "**Litt** is \"a little\", before a describing word: **Jeg er litt kald**, \"I'm a little cold\".\n\nWith a thing it needs nothing else: **litt vann**, \"a little water\"."
+   },
+   "so": {
+    "text": "Den er så _!",
+    "skip": [
+     "ung",
+     "sjenert",
+     "gift",
+     "alene",
+     "flink",
+     "kjekk",
+     "snill",
+     "hyggelig",
+     "rik",
+     "tynn",
+     "tykk"
+    ],
+    "lesson": "**Så** before a describing word is \"so\", as in English: **Den er så fin!** Of the weather, or of things in general, say **det** and add **-t**: **Det er så kaldt!**\n\n\"How nice!\" is **Så fint!**"
+   },
+   "i-early": {
+    "text": "Jeg _ tidlig",
+    "form": "present · jeg",
+    "only": [
+     "legge seg",
+     "kle på seg",
+     "vaske seg",
+     "barbere seg",
+     "sette seg",
+     "skynde seg"
+    ],
+    "point": "nb.reflexive"
+   },
+   "do-you-early": {
+    "text": "_ du tidlig?",
+    "form": "present · jeg",
+    "only": [
+     "legge seg",
+     "kle på seg",
+     "vaske seg",
+     "barbere seg",
+     "sette seg",
+     "skynde seg"
+    ],
+    "point": "nb.reflexive"
+   },
+   "first": {
+    "text": "Først _ jeg",
+    "form": "present · jeg",
+    "only": [
+     "legge seg",
+     "kle på seg",
+     "vaske seg",
+     "barbere seg",
+     "sette seg",
+     "skynde seg"
+    ],
+    "point": "nb.reflexive"
+   },
+   "did-not": {
+    "text": "Jeg _ ikke",
     "form": "past · jeg",
-    "point": "nb.past",
+    "only": [
+     "legge seg",
+     "kle på seg",
+     "vaske seg",
+     "barbere seg",
+     "sette seg",
+     "skynde seg"
+    ],
+    "point": "nb.reflexive"
+   },
+   "do-you-often": {
+    "text": "Pleier du å _?",
+    "english": "Do you usually {}?",
+    "point": "nb.pleier",
     "withObject": {
-     "text": "Jeg _ det"
+     "text": "Pleier du å _ det?"
+    }
+   },
+   "before-bed": {
+    "text": "Jeg pleier å _ før jeg legger meg",
+    "english": "I usually {} before bed.",
+    "point": "nb.pleier",
+    "withObject": {
+     "text": "Jeg pleier å _ det før jeg legger meg"
+    }
+   },
+   "used-to": {
+    "text": "Jeg pleide å _",
+    "point": "nb.pleier",
+    "later": true,
+    "withObject": {
+     "text": "Jeg pleide å _ det"
+    }
+   },
+   "dont-have-to": {
+    "text": "Du trenger ikke å _",
+    "lesson": "**Du trenger ikke å** is \"you don't have to\": **Du trenger ikke å vente**. The **å** is often left out: **Du trenger ikke vente**.\n\nIt doesn't forbid anything. \"You mustn't\" is **Du må ikke**: **Du må ikke røyke her**.",
+    "withObject": {
+     "text": "Du trenger ikke å _ det"
+    }
+   },
+   "one-must": {
+    "text": "Man må _",
+    "point": "nb.man",
+    "withObject": {
+     "text": "Man må _ det"
+    }
+   },
+   "can-here": {
+    "text": "Her kan man _",
+    "point": "nb.man",
+    "withObject": {
+     "text": "Her kan man _ det"
+    }
+   },
+   "cant-here": {
+    "text": "Her kan man ikke _",
+    "point": "nb.man",
+    "withObject": {
+     "text": "Her kan man ikke _ det"
+    }
+   },
+   "craving": {
+    "text": "Jeg har lyst på _",
+    "nouns": [
+     "mass"
+    ],
+    "lesson": "**Jeg har lyst på** is \"I feel like having\": **Jeg har lyst på kaffe**. For one of something, add **en**, **ei** or **et**: **Jeg har lyst på et eple**.\n\nFor something you feel like doing, it is **lyst til å**: **Jeg har lyst til å danse**."
+   },
+   "allergic": {
+    "text": "Jeg er allergisk mot _",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "nouns": [
+     "count"
+    ],
+    "lesson": "**Allergisk mot** is \"allergic to\", word for word \"allergic against\": **Jeg er allergisk mot nøtter**, **Jeg er allergisk mot melk**.\n\nYou can also say **Jeg tåler ikke nøtter**, \"I can't have nuts\"."
+   },
+   "pass-me": {
+    "text": "Kan du gi meg _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Kan du gi meg...?** asks someone to hand you something, word for word \"can you give me\": **Kan du gi meg saltet?**\n\nAt a table, people also say **Kan du sende meg saltet?**"
+   },
+   "so-i-can": {
+    "text": "Jeg sparer penger for å _",
+    "point": "nb.for_aa",
+    "withObject": {
+     "text": "Jeg sparer penger for å _ det"
+    }
+   },
+   "how-long": {
+    "text": "Hvor lang tid tar det å komme til _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "skip": [
+     "bad",
+     "toalett",
+     "kjøkken",
+     "stue",
+     "soverom",
+     "rom",
+     "gang",
+     "hjørne",
+     "inngang",
+     "utgang",
+     "gate",
+     "vei"
+    ],
+    "lesson": "**Hvor lang tid tar det?** asks how long something takes, and **å komme til** adds where to: **Hvor lang tid tar det å komme til flyplassen?**\n\nThe answer is **Det tar en time**."
+   },
+   "dont-forget": {
+    "text": "Ikke glem _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Ikke glem** tells someone not to forget something: **Ikke glem passet**. As with every command, **ikke** can come first.\n\nBefore a verb, it takes **å**: **Ikke glem å ringe**."
+   },
+   "bus-goes-to": {
+    "text": "Går denne bussen til _?",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "A bus or a train \"walks\" in Norwegian: **Går denne bussen til flyplassen?** For a train, say **Går dette toget til Bergen?**\n\n**Gå** is also for when it leaves: **Når går bussen?**"
+   },
+   "thanks-for-the": {
+    "text": "Takk for _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "lesson": "**Takk for** thanks someone for something, and the noun takes its ending: **Takk for hjelpen**, **Takk for turen**.\n\nSome are said every day: **Takk for maten** after a meal, **Takk for i dag** at the end of a class or a day at work, and **Takk for sist** when you meet again."
+   },
+   "have-done": {
+    "text": "Jeg har allerede _",
+    "form": "perfect · participle",
+    "point": "nb.perfect",
+    "withObject": {
+     "text": "Jeg har allerede _ det"
     }
    },
    "i-have": {
@@ -11980,6 +13313,274 @@
      "text": "Jeg har _ det"
     }
    },
+   "ever": {
+    "text": "Har du noen gang _?",
+    "form": "perfect · participle",
+    "point": "nb.perfect",
+    "withObject": {
+     "text": "Har du noen gang _ det?"
+    }
+   },
+   "most": {
+    "text": "Det er den _ stranden",
+    "english": "That's the {} beach.",
+    "point": "nb.superlative",
+    "names": [
+     {
+      "text": "største",
+      "english": "big"
+     },
+     {
+      "text": "minste",
+      "english": "small"
+     },
+     {
+      "text": "fineste",
+      "english": "nice"
+     },
+     {
+      "text": "beste",
+      "english": "good"
+     }
+    ]
+   },
+   "like-most": {
+    "text": "Jeg liker _ best",
+    "nouns": [
+     "mass"
+    ],
+    "point": "nb.superlative"
+   },
+   "been-to": {
+    "text": "Har du noen gang vært i _?",
+    "nouns": [
+     "name"
+    ],
+    "lesson": "**Har du noen gang vært i...?** asks whether someone has ever been to a place: **Har du noen gang vært i Bergen?** **Vært** is from **være**, \"to be\".\n\nTo answer, say **Ja, to ganger** or **Nei, aldri**. An island and some towns inland take **på**: **på Svalbard**, **på Lillehammer**."
+   },
+   "hurts": {
+    "text": "Jeg har vondt i _",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "point": "nb.vondt"
+   },
+   "hurt-many": {
+    "text": "Jeg har vondt i _",
+    "commonNouns": true,
+    "form": "definite · plural",
+    "inflect": "plural",
+    "point": "nb.vondt"
+   },
+   "since": {
+    "text": "Siden _",
+    "only": [
+     "mandag",
+     "tirsdag",
+     "onsdag",
+     "torsdag",
+     "fredag",
+     "lørdag",
+     "søndag"
+    ],
+    "lesson": "**Siden** says since when: **Siden mandag**, **Siden i går**.\n\nAfter an amount of time, the same word is \"ago\": **for to dager siden**, \"two days ago\". How long something has gone on takes **i**: **Jeg har vært syk i to dager**, \"I've been sick for two days\"."
+   },
+   "should": {
+    "text": "Du bør _",
+    "lesson": "After **bør**, the next verb stays in its infinitive with no **å** (**Du bør hvile**). **Bør** is the same for everyone.\n\n**Du burde** is a little softer, and people say it as often.",
+    "withObject": {
+     "text": "Du bør _ det"
+    }
+   },
+   "feel": {
+    "text": "Jeg føler meg _",
+    "lesson": "**Jeg føler meg** is \"I feel\", word for word \"I feel me\", with a describing word after it: **Jeg føler meg syk**, **Jeg føler meg bedre**.\n\nFor being hungry, thirsty or cold, people say **Jeg er**: **Jeg er sulten**."
+   },
+   "that-i-like": {
+    "text": "_ som jeg liker",
+    "commonNouns": true,
+    "form": "definite · singular",
+    "point": "nb.som"
+   },
+   "afraid-of": {
+    "text": "Jeg er redd for _",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "slot": [
+     "thing"
+    ],
+    "nouns": [
+     "count"
+    ],
+    "lesson": "**Redd for** is \"afraid of\": **Jeg er redd for slanger**. Before a verb, it is **redd for å**: **Jeg er redd for å fly**.\n\nOn its own, **Jeg er redd** is \"I'm afraid\"."
+   },
+   "hate": {
+    "text": "Jeg hater _",
+    "commonNouns": true,
+    "form": "indefinite · plural",
+    "inflect": "plural",
+    "nouns": [
+     "count"
+    ],
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "lesson": "**Jeg hater** is \"I hate\", with no article for things in general: **Jeg hater mygg**, **Jeg hater edderkopper**.\n\nIt is a strong word. For something milder, say **Jeg liker ikke**."
+   },
+   "because-must": {
+    "text": "Jeg blir fordi jeg må _",
+    "point": "nb.fordi",
+    "withObject": {
+     "text": "Jeg blir fordi jeg må _ det"
+    }
+   },
+   "tired-because": {
+    "text": "Jeg er sliten fordi jeg _",
+    "form": "past · jeg",
+    "point": "nb.fordi",
+    "withObject": {
+     "text": "Jeg er sliten fordi jeg _ det"
+    }
+   },
+   "very": {
+    "text": "Jeg er veldig _",
+    "skip": [
+     "perfekt",
+     "fantastisk",
+     "forferdelig",
+     "nydelig",
+     "utmerket"
+    ],
+    "lesson": "**Veldig** is \"very\", before a describing word: **Jeg er veldig glad**.\n\nWith a verb, \"very much\" is **veldig godt** or **kjempegodt**: **Jeg liker det veldig godt**."
+   },
+   "why-are-you": {
+    "text": "Hvorfor er du _?",
+    "lesson": "**Hvorfor** is \"why\", and the verb comes right after it: **Hvorfor er du trist?**\n\nThe answer starts with **fordi**, \"because\": **Fordi jeg må dra**, \"Because I have to go\"."
+   },
+   "worried": {
+    "text": "Jeg er bekymret for _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg er bekymret for _ min"
+     },
+     "f": {
+      "text": "Jeg er bekymret for _ mi"
+     },
+     "n": {
+      "text": "Jeg er bekymret for _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I'm worried about my {}.",
+    "lesson": "**Bekymret for** is \"worried about\": **Jeg er bekymret for moren min**, **Jeg er bekymret for deg**.\n\nTo tell someone not to worry, say **Slapp av!**, \"Relax!\", or **Ikke vær bekymret**."
+   },
+   "proud-of": {
+    "text": "Jeg er stolt av _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg er stolt av _ min"
+     },
+     "f": {
+      "text": "Jeg er stolt av _ mi"
+     },
+     "n": {
+      "text": "Jeg er stolt av _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I'm proud of my {}.",
+    "lesson": "**Stolt av** is \"proud of\": **Jeg er stolt av datteren min**, **Jeg er stolt av deg**.\n\nFor something you did, it is **stolt av at**: **Jeg er stolt av at jeg klarte det**, \"I'm proud that I managed it\"."
+   },
+   "more": {
+    "text": "Han er _ enn meg",
+    "english": "He's {} than me.",
+    "point": "nb.comparative",
+    "names": [
+     {
+      "text": "høyere",
+      "english": "tall"
+     },
+     {
+      "text": "eldre",
+      "english": "old"
+     },
+     {
+      "text": "yngre",
+      "english": "young"
+     },
+     {
+      "text": "sterkere",
+      "english": "strong"
+     }
+    ]
+   },
+   "like-more": {
+    "text": "Jeg liker _ bedre enn kaffe",
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "kaffe",
+     "en kaffe"
+    ],
+    "point": "nb.comparative"
+   },
+   "not-very": {
+    "text": "Den er ikke så _",
+    "skip": [
+     "perfekt",
+     "fantastisk",
+     "forferdelig",
+     "nydelig",
+     "utmerket",
+     "ung",
+     "sjenert",
+     "gift",
+     "alene",
+     "flink",
+     "kjekk",
+     "snill",
+     "hyggelig",
+     "rik",
+     "tynn",
+     "tykk"
+    ],
+    "lesson": "**Ikke så** is the everyday \"not very\": **Den er ikke så dyr**, word for word \"it is not so expensive\". Of a person, say **han** or **hun**: **Han er ikke så høy**.\n\nIt softens a criticism: **Det var ikke så bra** means it was rather bad."
+   },
+   "trust": {
+    "text": "Jeg stoler på _ min",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Jeg stoler på _ min"
+     },
+     "f": {
+      "text": "Jeg stoler på _ mi"
+     },
+     "n": {
+      "text": "Jeg stoler på _ mitt"
+     }
+    },
+    "form": "definite · singular",
+    "english": "I trust my {}.",
+    "lesson": "**Stole på** is \"to trust\", and the person comes after **på**: **Jeg stoler på venninnen min**, **Jeg stoler på deg**.\n\nIt has nothing to do with **en stol**, \"a chair\"."
+   },
+   "you-look": {
+    "text": "Du ser _ ut",
+    "lesson": "**Se ut** is \"to look\", and the describing word goes in the middle: **Du ser glad ut**, \"You look happy\".\n\nFor looking like someone, it is **ligne på**: **Du ligner på broren din**."
+   },
+   "while-i": {
+    "text": "Noen ringte da jeg _",
+    "english": "Someone called when I was {}.",
+    "form": "past · jeg",
+    "point": "nb.da",
+    "withObject": {
+     "text": "Noen ringte da jeg _ det"
+    }
+   },
    "i-had": {
     "text": "Jeg hadde _",
     "form": "perfect · participle",
@@ -11988,9 +13589,91 @@
      "text": "Jeg hadde _ det"
     }
    },
-   "favorite": {
-    "text": "_ er favoritten min",
-    "lesson": "In Norwegian, **min** comes after the noun: **favoritten min** is \"my favorite\"."
+   "just": {
+    "text": "Jeg har nettopp _",
+    "form": "perfect · participle",
+    "lesson": "**Nettopp** with **har** is \"just\", for something that ended a moment ago: **Jeg har nettopp spist**, \"I've just eaten\". It goes between **har** and the other verb.\n\n\"Only\" is another word, **bare**: **Jeg har bare en**, \"I just have one\".",
+    "withObject": {
+     "text": "Jeg har nettopp _ det"
+    }
+   },
+   "forgot-to": {
+    "text": "Jeg glemte å _",
+    "lesson": "**Jeg glemte å** says what you forgot to do: **Jeg glemte å betale**. Leaving something behind is **glemme igjen**: **Jeg glemte igjen paraplyen**.\n\nThe opposite is **huske**: **Husk å ringe!**, \"Remember to call!\"",
+    "withObject": {
+     "text": "Jeg glemte å _ det"
+    }
+   },
+   "want-you-to": {
+    "text": "Jeg vil at du skal _",
+    "point": "nb.vil_at",
+    "withObject": {
+     "text": "Jeg vil at du skal _ det"
+    }
+   },
+   "wish-you": {
+    "text": "Jeg ønsker deg _",
+    "nouns": [
+     "mass"
+    ],
+    "lesson": "**Jeg ønsker deg** wishes someone something, with no article: **Jeg ønsker deg lykke**.\n\n\"Good luck!\" is **Lykke til!** On a birthday, people say **Gratulerer med dagen!**"
+   },
+   "if-time": {
+    "text": "Hvis du har tid, kan vi _",
+    "point": "nb.hvis",
+    "withObject": {
+     "text": "Hvis du har tid, kan vi _ det"
+    }
+   },
+   "if-tell": {
+    "text": "Hvis jeg _, sier jeg fra",
+    "form": "present · jeg",
+    "point": "nb.hvis",
+    "withObject": {
+     "text": "Hvis jeg _ det, sier jeg fra"
+    }
+   },
+   "would": {
+    "text": "Hvis jeg var deg, ville jeg _",
+    "english": "If I were you, I would {}.",
+    "point": "nb.ville",
+    "withObject": {
+     "text": "Hvis jeg var deg, ville jeg _ det"
+    }
+   },
+   "might": {
+    "text": "Jeg skal kanskje _",
+    "skip": [
+     "glemme",
+     "miste",
+     "våkne",
+     "sovne",
+     "falle",
+     "forstå",
+     "tro",
+     "gråte",
+     "ødelegge",
+     "høre",
+     "huske",
+     "finne",
+     "le",
+     "hende"
+    ],
+    "lesson": "Norwegian has no word like \"might\". It says **kanskje**, \"maybe\", after **skal**: **Jeg skal kanskje flytte**, \"I might move\".\n\nPut first, it is often followed by the person, not the verb: **Kanskje jeg flytter**.",
+    "withObject": {
+     "text": "Jeg skal kanskje _ det"
+    }
+   },
+   "could-you": {
+    "text": "Kunne du _?",
+    "lesson": "**Kunne du...?** politely asks someone to do something, and the next verb has no **å**: **Kunne du gjenta det?** **Kan du...?** is just as polite with friends.\n\nTo say please, add **være så snill å**: **Kunne du være så snill å vente?**",
+    "withObject": {
+     "text": "Kunne du _ det?"
+    }
+   },
+   "what-means": {
+    "text": "Hva betyr «_»?",
+    "lesson": "**Hva betyr...?** asks what a word means: **Hva betyr «kos»?** Norwegian writes its quotation marks as **«** and **»**.\n\nTo ask how to say something, use **Hvordan sier man...?**: **Hvordan sier man «thank you» på norsk?**"
    }
   },
   "el": {
