@@ -17,7 +17,7 @@ import { SAID_AS } from '../support/saidAs';
 const MOST_WORDS = 3;
 
 /** Lessons whose names give an example ("Calling someone (mamo, Aniu)", "il est parti"), which any other word shows as well, or the ending of the word in the gap (ます). */
-const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'ja.masu', 'ja.te_iru', 'ja.tai'];
+const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'de.plural', 'de.separable', 'de.reflexive', 'ja.masu', 'ja.te_iru', 'ja.tai'];
 
 /** What every Thai sentence ends with, added to each as it's asked, so no pattern has it. */
 const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
@@ -55,13 +55,14 @@ function namedWords(point: GrammarPointInfo): string[] {
 const explainedOnly = (point: GrammarPointInfo): string[] =>
   [...new Set([...point.explanation.matchAll(/\*\*([^*]+)\*\* \([^)]+\)/g)].map((m) => lower(m[1])))].filter((w) => !says(said(point), w, point.language));
 
-type CourseLanguage = 'es' | 'fr' | 'pl' | 'ru' | 'th';
+type CourseLanguage = 'de' | 'es' | 'fr' | 'pl' | 'ru' | 'th';
 
 /**
  * Small words no unit teaches: grammar, learned from the lesson that is for them. Not a place for a word with a meaning of
  * its own (in, to look for): those are taught as words, before the lesson or with it.
  */
 const SMALL_WORDS: Readonly<Record<CourseLanguage, readonly string[]>> = {
+  de: ['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 'einem', 'einer', 'im', 'zum', 'zur', 'würde', 'hatte'],
   es: ['el', 'la', 'un', 'una', 'los', 'las', 'me', 'te', 'se', 'lo', 'al', 'del', 'aquel', 'he', 'has', 'había'],
   // Before a vowel they are l', n', c' and qu'. "Elle est déjà _e" leaves an e of its own.
   fr: ['le', 'l', 'la', 'les', 'un', 'des', 'du', 'au', 'aux', 'ne', 'n', 'pas', 'y', 'en', 'ce', 'c', 'qu', 'e'],
@@ -81,6 +82,9 @@ const FORMS: Readonly<Record<string, string>> = {
   soy: 'ser', eres: 'ser', es: 'ser', son: 'ser', 'está': 'estar', estoy: 'estar', tengo: 'tener', tienes: 'tener', gusta: 'gustar', gustan: 'gustar', quiero: 'querer', cuesta: 'costar', voy: 'ir', creo: 'creer',
   llamando: 'llamar', 'extraño': 'extrañar', llevo: 'llevar', esta: 'este', esa: 'ese', nuestra: 'nuestro', nueva: 'nuevo', puede: 'poder', podemos: 'poder', ahorrando: 'ahorrar', duele: 'doler', duelen: 'doler', quedo: 'quedarse', 'llamó': 'llamar',
   espero: 'esperar', aviso: 'avisar', 'gustaría': 'gustar',
+  bin: 'sein', bist: 'sein', ist: 'sein', sind: 'sein', habe: 'haben', hast: 'haben', mag: 'mögen', 'möchte': 'mögen', 'möchtest': 'mögen', nehme: 'nehmen', helfe: 'helfen', gehe: 'gehen', fahre: 'fahren', kostet: 'kosten', glaube: 'glauben', muss: 'müssen',
+  kann: 'können', 'können': 'können', darf: 'dürfen', spare: 'sparen', 'gefällt': 'gefallen', tut: 'wehtun', tun: 'wehtun', weh: 'wehtun', bleibe: 'bleiben', komme: 'kommen', hoffe: 'hoffen', rief: 'anrufen', an: 'anrufen', sage: 'bescheid sagen', bescheid: 'bescheid sagen',
+  meine: 'mein', meinem: 'mein', meiner: 'mein', deine: 'dein', unsere: 'unser', diesen: 'dieser', diese: 'dieser', dieses: 'dieser', neuen: 'neu', neue: 'neu', neues: 'neu', keinen: 'kein', keine: 'kein', gibt: 'es gibt', werde: 'werden',
   меня: 'я', мне: 'я', тебя: 'ты', тебе: 'ты', вас: 'вы', нас: 'мы', люблю: 'любить', говорим: 'говорить', думаю: 'думать', иду: 'идти', еду: 'ехать', хожу: 'ходить', езжу: 'ездить', работаю: 'работать',
   интересуюсь: 'интересоваться', помогаю: 'помогать', звоню: 'звонить', скучаю: 'скучать', возьму: 'взять', стоит: 'стоить', буду: 'быть', будет: 'быть', болит: 'болеть', болят: 'болеть',
   остаюсь: 'оставаться', коплю: 'копить', можем: 'мочь',
@@ -101,7 +105,8 @@ function wordsOf(sentence: string, language: CourseLanguage, taught: ReadonlySet
   const found: string[] = [];
   for (let rest = lower(sentence).replace(/^[^\p{L}]+/u, ''); rest;) {
     const word = known.find((w) => rest.startsWith(w) && ends(rest, w)) ?? /^[\p{L}\p{M}]+/u.exec(rest)![0];
-    found.push(formsOf(language)[word] ?? word);
+    // A word its own course teaches is itself, whatever it's a form of (German's es).
+    found.push(taught.has(word) ? word : formsOf(language)[word] ?? word);
     rest = rest.slice(word.length).replace(/^[^\p{L}]+/u, '');
   }
   return found;

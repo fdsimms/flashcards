@@ -6,13 +6,14 @@ import type { Language } from '../src/reader/api';
 import { LANGUAGES } from '../src/reader/languages';
 import { hash, seeded, type WordTraits } from './learner';
 import { FRENCH_WORD_FACTS } from './frenchWords';
+import { GERMAN_WORD_FACTS } from './germanWords';
 import { RUSSIAN_WORD_FACTS } from './russianWords';
 import { SPANISH_WORD_FACTS } from './spanishWords';
 import { THAI_WORD_FACTS } from './thaiWords';
 import { WORD_FACTS, type WordFacts } from './words';
 
 /** The languages whose course words have their facts written down: a course can only be checked (course.ts) for one of these. */
-const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS, ru: RUSSIAN_WORD_FACTS, es: SPANISH_WORD_FACTS, fr: FRENCH_WORD_FACTS };
+const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS, ru: RUSSIAN_WORD_FACTS, es: SPANISH_WORD_FACTS, fr: FRENCH_WORD_FACTS, de: GERMAN_WORD_FACTS };
 
 /** What's written down of a course's words, by entry, or undefined for a language with no course. */
 export const wordFactsFor = (language: Language): ReadonlyMap<string, WordFacts> | undefined => FACTS[language];

@@ -25,12 +25,12 @@ const NOUNS = {
   illness: 'illness, sickness, disease, symptom, fever, cold, flu, cough, headache, stomachache, toothache, pain, infection, wound, allergy',
   measure: 'kilo, kilogram, gram, liter, meter, centimeter, kilometer, mile, inch, pound, degree, percent, dollar, euro, zloty, baht, yen, ruble, krone, crown, half, quarter, dozen, piece, number, amount, height, weight, length, width, speed, distance, price',
   trait: 'hunger, thirst, sleepiness, age, size, color, shape, temperature, health, happiness, luck, bad luck, joy, love, hate, anger, sadness, fear, feeling, mood, emotion, personality, character, looks, appearance, youth, beauty, strength, courage, patience, peace, freedom, success, the future, future, past, life, death, name, first name, last name, surname, nationality, occupation, smell, taste, flavor, relationship, friendship, background, reality, truth',
-  thought: 'time, idea, plan, goal, dream, wish, thought, memory, opinion, reason, cause, example, chance, opportunity, experience, problem, trouble, mistake, error, question, answer, word, letter (of the alphabet), sentence, meaning, grammar, language, story, matter, news, information, conversation, secret, lie, promise, decision, choice, change, difference, result, situation, event, tradition, culture, religion, law, rule, task, project, homework, job, work, music, song, money, salary, forecast, line, turn, habit, thing, stuff, way, kind, type, part, side, end, beginning',
+  thought: 'time, idea, plan, goal, dream, wish, thought, memory, opinion, reason, cause, example, chance, opportunity, experience, problem, trouble, mistake, error, question, answer, word, letter (of the alphabet), sentence, meaning, grammar, language, story, matter, news, information, conversation, secret, lie, promise, decision, choice, change, difference, result, situation, event, tradition, culture, religion, law, rule, task, project, homework, job, work, music, song, money, salary, forecast, help, line, turn, habit, thing, stuff, way, kind, type, part, side, end, beginning',
   trouble: 'problem, trouble, mistake, error, lie, fear, death, war, accident, traffic jam, bill',
   transit: 'bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, vehicle, traffic light, tuk-tuk, bridge, road, street, sign, view, statue, cow, elephant, pig, sheep, bear, monkey, tiger, lion',
-  large: 'car, bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, motorbike, motorcycle, tuk-tuk, bicycle, bike, vehicle, bed, wardrobe, closet, table, sofa, couch, desk, refrigerator, fridge, stove, oven, washing machine, bathtub, sink, toilet, shower, air conditioner, air conditioning, tree, horse, cow, elephant, pig, sheep, bear, monkey, tiger, lion, animal, statue, view, reservation, movie, traffic light',
+  large: 'car, bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, motorbike, motorcycle, tuk-tuk, bicycle, bike, vehicle, seat, bed, wardrobe, closet, table, sofa, couch, desk, refrigerator, fridge, stove, oven, washing machine, bathtub, sink, toilet, shower, air conditioner, air conditioning, tree, horse, cow, elephant, pig, sheep, bear, monkey, tiger, lion, animal, statue, view, reservation, movie, traffic light',
   animal: 'animal, pet, dog, cat, bird, horse, cow, elephant, pig, sheep, goat, bear, monkey, tiger, lion, snake, mouse, rat, rabbit, frog, insect, spider, mosquito, ant, bee, fly',
-  errand: 'check, bill, prescription, medicine, reservation, ticket, message, passport, cash, card, forecast, document, receipt, form, visa, appointment, time, task, answer',
+  errand: 'check, bill, prescription, medicine, medication, reservation, ticket, message, passport, cash, card, forecast, document, receipt, form, visa, appointment, time, task, answer',
   seasoning: 'sugar, salt, pepper, oil, butter, onion, garlic, egg, flour, vinegar, sauce, fish sauce, spice, chili, shallot, basil, holy basil, lime, cilantro, soy sauce, oyster sauce, paste, shrimp paste, breakfast',
   papers: 'passport, id card, credit card, card, receipt, document, form, visa, homework, address, phone number, license, certificate',
   dull: 'lid, plug, trash can, garbage bag, garbage, trash, sign, receipt, drinking straw, straw, id card, credit card, basket, box, towel, socket, cable, charger',
@@ -82,19 +82,26 @@ const PART_OF_DAY = 'morning, early morning, late morning, noon, afternoon, even
 const NOT_OWNED = words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet), bear, spider, snake, mosquito');
 const MET_AT_WORK = words('customer, client, guest, guide, driver, doctor');
 
+/** What a shop's customer never asks for, though it can be on a counter. */
+const NOT_SOLD = 'bill, check, letter, message, package, parcel, mosquito, spider, email, snake, help';
+
+/** What there is one of, or one each, so never more than one of it: "I like suns a lot." */
+const ONLY_ONE = words('sun, moon, sky, earth, world, life, weather');
+
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
-  { in: /^(?:What kinds of|I'll take this|The \{\}\? I'll take it|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, message, package, parcel, mosquito, spider, email, snake, help') },
+  { in: /^(?:I'll take this|The \{\}\? I'll take it)/, not: [...NOT_GOODS, 'papers'], nor: words(`${NOT_SOLD}, money, cash`) },
+  { in: /^(?:What kinds of|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words(NOT_SOLD) },
   // French du and de la, some of what isn't counted.
   { in: /^(?:I'd like some \{\} too|\{\}\? (?:Do you want some|We don't have any))/, not: NOT_GOODS, nor: words('breakfast, lunch, dinner, meal') },
   // Said to a waiter, so not of a dog, which can be asked about ("Do you have any dogs?") and bought.
   { in: /^(?:No \{\}, please|I'd like \{\} too|(?:A|Two|Five) \{\}, please)/, not: [...NOT_GOODS, 'papers', 'animal'], nor: words('bill, check, letter, message, email, package, parcel') },
-  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, message, bill, check, package, parcel, mosquito, spider, snake, help') },
+  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words(`${NOT_SOLD}, money, cash`) },
   { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station', 'animal'], nor: words('passport, id card, message, email') },
   // What a home or a shop has a supply of, so not a phone, which is only ever sold out.
   {
     in: /^We're out of/,
-    only: words('paper, tissue, napkin, soap, shampoo, toothpaste, detergent, sunscreen, medicine, pill, battery, gas, gasoline, money, cash, change, time, ticket, bag, plastic bag, garbage bag, envelope, stamp, straw, drinking straw, chopsticks, ice, candle, cigarette, ink, mask, bandage'),
+    only: words('paper, tissue, napkin, soap, shampoo, toothpaste, detergent, sunscreen, medicine, medication, pill, battery, gas, gasoline, money, cash, change, time, ticket, bag, plastic bag, garbage bag, envelope, stamp, straw, drinking straw, chopsticks, ice, candle, cigarette, ink, mask, bandage'),
     nor: words('breakfast, lunch, dinner, meal'),
     waitsFor: 'words for something you run out of (milk, paper, soap)',
   },
@@ -103,18 +110,18 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^Can I borrow the/, not: [...NOT_GOODS, 'large', 'unseen', 'animal', 'papers', 'errand', 'dull'], nor: words('tissue, toilet paper, soap, shampoo, toothpaste, toothbrush, pill, ice, cigarette, flower, gift, present, package, parcel, letter, menu, souvenir') },
   { in: /^(?:Bring the|Take the|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'], nor: words('seat, help') },
   { in: /\{\}(?: is| that's) (?:on|under) the table/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'], nor: words('seat, help, email, appointment, reservation') },
-  { in: /^(?:I need the|I want the|Do you want the|The \{\}\? I don't have it)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign, language, mosquito, spider, snake, time, problem, view') },
+  { in: /^(?:I need the|I want the|Do you want the|The \{\}\? I don't have it)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign, language, bear, mosquito, mouse, spider, snake, time, problem, view') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
   { in: /^I don't have any/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, forecast, flu') },
   { in: /^I have a new /, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: NOT_OWNED, who: 'close', whoToo: MET_AT_WORK },
   { in: /^(?:I have a|Do you have a) /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: NOT_OWNED, who: 'close', whoToo: MET_AT_WORK },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season, forecast, ground') },
-  { in: /^There's a \{\} here/, not: ['sky', 'weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
+  { in: /^There's a \{\} here/, not: ['sky', 'weather', 'body', 'illness', 'measure', 'trait', 'thought'], nor: words('floor, ground') },
   { in: /^The \{\} is new/, not: ['sky', 'weather', 'land', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'], nor: words('breakfast, lunch, dinner, meal, food') },
   { in: /^Whose/, not: NOT_GOODS },
   { in: /^This is (?:my|your|our) \{\}/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
-  { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'], nor: words('mosquito, spider, language, snake') },
+  { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'], nor: words('bear, mosquito, mouse, spider, language, snake') },
   // Liking and disliking.
   { in: /^I like \{\} more than coffee/, not: ['seasoning'], nor: words('coffee, potato, fruit, vegetable') },
   { in: /^I like \{\}/, needs: ['liked'], unlisted: ENJOYED },
@@ -124,14 +131,14 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm sick of/, needs: ['tiresome'], unlisted: ENJOYED },
   { in: /^I'm used to/, needs: ['usual'], waitsFor: 'words for something you get used to (weather, bed, city)' },
   // About one particular thing, so a glass can be the favorite or the one I like, which nobody says of glasses.
-  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet), seat, email, money, mosquito') },
+  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, floor, ground, pill, sentence, question, answer, word, letter (of the alphabet), seat, email, money, mosquito, help') },
   // The people in the learner's life.
   { in: /^I live with/, who: 'close', nor: words('teacher, student, boss, coworker, colleague, doctor, neighbor, ex, classmate'), waitsFor: 'words for people in your life (mother, friend, husband)' },
   { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
   // Where they live, so not the people the learner lives with.
   { in: /^I'm going to my \{\}'s place/, who: 'mine', nor: words('wife, husband, child, baby'), waitsFor: 'words for people in your life (mother, friend, sister)' },
   // A language with one word for "my" here (Spanish's "a mi _") asks it of the learner's own people, never "my waiter".
-  { in: /^(?:I'm going to see|I'm going with|I'm calling|I trust) my/, who: 'mine', waitsFor: 'words for people in your life (mother, friend, boss)' },
+  { in: /^(?:I'm going to see|I'm going with|I'm calling|I'm helping|I'm visiting|I trust) my/, who: 'mine', waitsFor: 'words for people in your life (mother, friend, boss)' },
   // What it is and what it's called.
   { in: /^Is this your/, not: ['body', 'measure', 'trait', 'sky', 'weather', 'land', 'illness', 'building'], nor: words('man, woman, boy, girl, person, people, police, foreigner, tourist, thief, bear, snake, spider, mosquito, world, view, ground, subway, train, plane, climate, forecast, sun, cloud, time, help') },
   { in: /^(?:Is this|This is|These are|It's (?:not )?the|I think it's the)/, not: ['body', 'measure', 'trait'] },
@@ -178,7 +185,7 @@ const NOUN_RULES: readonly NounRule[] = [
     waitsFor: 'words for a wish (health, luck, success)',
   },
   { in: /^I'm interested in/, only: words(`${NOUNS.animal}, ${NOUNS.sky}, book, music, song, movie, photo, picture, art, computer, language, word, story, history, car, train, plane, bike, map, plant, tree, flower, garden, weather, money, recipe, idea, plan, dream, project, sport, game, culture, religion, tradition, law, news, clothes, the future, future, health, politics, science, technology, question, problem, job, work, apartment, reservation, ticket, offer`) },
-  { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`), nor: words('snack, beverage, drink, soup, candy, breakfast, lunch, dinner, meal, food') },
+  { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, medication, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`), nor: words('cold (an illness), snack, beverage, drink, soup, candy, breakfast, lunch, dinner, meal, food') },
   // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day", and a part of the day has a
   // word of its own ("last night"). Nothing has gone on since a day that hasn't come.
   { in: /^Since /, nor: words(`${SHORT_TIMES}, ${PART_OF_DAY}, today, tonight, tomorrow, now, season`) },
@@ -225,7 +232,7 @@ const NOT_PLANNED = 'hurry, find, be careful, look, look at, touch, hold, catch,
 /** What someone does at a place others would ask about. */
 const AT_A_PLACE = { needs: 'chosen busy', also: 'live, stay, go, get on, get off, sit down', not: 'hurry, try, try hard, decide, choose, follow, move, help, carry, hold, correct, compare, pay attention, wear, complain, laugh, smile, whisper, look, look at, look for, search, check, explain, tell a story, think, think about, take medicine, park, stop, call, translate, shout, lift, decorate, compete, scroll on the phone, push, pull' };
 /** What was done over and over, or was so for a long time. */
-const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love, hate, forget, be late, be afraid, lose, win, go, come, lie, hope, be happy' };
+const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love, hate, forget, be late, be afraid, lose, win, go, come, lie, hope, be happy', not: 'get dressed, get undressed, start, begin' };
 /** What there is a moment of nearly having done. */
 const NEARLY = { needs: 'ends', not: 'study, learn, practice, exercise, look, look at, watch, use, try, work out, ask, say, taste, celebrate, hear, visit, stop, park' };
 const PLEASANT = { needs: 'fun', also: 'sleep, rest, meet, see, go, come, stay, help, speak, talk, hear, hold, use, try, go home, touch, buy, win' };
@@ -278,7 +285,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   'Could you {}?': { needs: 'favor', not: 'search' },
   "I'll {} it for you.": { needs: 'favor', not: 'give, lend, show, say, keep, recommend, suggest, share, answer, drop off' },
   'Thank you for {}.': { needs: 'favor', also: 'remember, understand, visit, believe', not: 'hang up' },
-  'Please {}.': { needs: 'chosen', also: 'remember, understand, breathe, wake up', not: 'get lost, steal, quit, refuse, run away, compete' },
+  'Please {}.': { needs: 'chosen', also: 'remember, understand, breathe, wake up', not: 'get lost, steal, quit, refuse, run away, compete, smoke' },
   // Meaning to, wanting to, having to, being able to.
   "I'm going to {}.": { needs: 'chosen|mishap', also: 'win, succeed, know, arrive' },
   "I'm planning to {}.": { needs: 'chosen', not: NOT_PLANNED },
@@ -380,10 +387,11 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   'Have you {} yet?': { needs: 'ends', not: 'fall asleep, stop, park, fall, fall down, get lost, fail, trip, spill, drop, break' },
   "I haven't {} yet.": { needs: 'ends', not: 'stop, park, fall, fall down, look' },
   "I didn't {} yesterday.": { needs: 'chosen|ends|wished' },
-  'If I {}, I\'ll tell you.': { needs: 'ends|wished' },
+  'If I {}, I\'ll tell you.': { needs: 'ends|wished', not: 'get dressed, get undressed, lie down, laugh, mix, wash' },
   // Before now, and how often.
   "I've {} before.": { needs: 'rare|it', not: 'remember, confirm, choose, find' },
   'Have you ever {}?': { needs: 'rare|it', not: 'remember, confirm, choose, find' },
+  'I like to {}.': { needs: 'fun', also: 'work, exercise, smoke, eat, drink, sleep, rest, help, learn, study, practice, teach, speak, talk, clean, clean up, explain, laugh, visit, invite, stay' },
   'I used to {}.': HABIT,
   'He used to {}.': HABIT,
   'I want to {} every day.': { needs: 'fun', also: 'work, exercise, go, rest, sleep, train, work out, meditate, jog, listen' },
@@ -413,6 +421,8 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "Do you {}, ma'am?": HABITUAL,
   'Excuse me, do you {}?': HABITUAL,
   'Hi, do you {}?': HABITUAL,
+  'Excuse me, do you {} here?': HABITUAL,
+  'Hi, do you {} here?': HABITUAL,
 };
 
 /** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */
@@ -445,11 +455,13 @@ export const nounRule = (template: string): NounRule | undefined => NOUN_RULES.f
 /**
  * Whether a noun makes nonsense of the sentence. `as` is what it is there: the kinds of word it is that the slot takes, and
  * whether it is a name (`en::name`). A city or a country is something anyone gets used to, and the table can't list them.
+ * `several` is whether the sentence says more than one of it.
  */
-export function oddNoun(template: string, meaning: string, as: { kinds: readonly FrameCategory[]; name: boolean }): boolean {
+export function oddNoun(template: string, meaning: string, as: { kinds: readonly FrameCategory[]; name: boolean; several: boolean }): boolean {
+  const found = nounNames(meaning);
+  if (as.several && found.some((n) => ONLY_ONE.has(n))) return true;
   const rule = nounRule(template);
   if (!rule) return false;
-  const found = nounNames(meaning);
   if (as.kinds.includes('person')) {
     if (rule.who && !nounFacts(meaning)?.has(rule.who) && !found.some((n) => rule.whoToo?.has(n))) return true;
   } else if (rule.needs) {

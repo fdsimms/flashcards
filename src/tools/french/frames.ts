@@ -13,11 +13,8 @@ import type { FramePattern } from '../frames';
 /** A sentence whose words agree with a masculine or a feminine noun, listed by its masculine. Never before a name (la France). */
 const agreeing = (m: string, f: string): Pick<FramePattern, 'text' | 'genders' | 'commonNouns'> => ({ text: m, commonNouns: true, genders: { m: { text: m }, f: { text: f } } });
 
-/** Things there is one of. */
-const ONLY_ONE = ['soleil', 'ciel', 'lune', 'terre', 'monde'];
-
 /** A sentence that says more than one, which is the same for both: the noun's plural goes in. */
-const many = (text: string): Pick<FramePattern, 'text' | 'commonNouns' | 'form' | 'inflect' | 'skip'> => ({ text, commonNouns: true, form: 'plural', inflect: 'plural', skip: ONLY_ONE });
+const many = (text: string): Pick<FramePattern, 'text' | 'commonNouns' | 'form' | 'inflect'> => ({ text, commonNouns: true, form: 'plural', inflect: 'plural' });
 
 /** French verbs whose passé composé takes être (il est allé), so "Il a ___" doesn't fit them. */
 const ETRE_VERBS = ['aller', 'venir', 'arriver', 'partir', 'entrer', 'sortir', 'monter', 'descendre', 'naître', 'mourir', 'rester', 'tomber', 'retourner', 'rentrer', 'revenir', 'devenir', 'passer'];
@@ -164,7 +161,7 @@ export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'want-thing': { ...agreeing('Du _ ? Tu en veux ?', 'De la _ ? Tu en veux ?'), english: '{}? Do you want some?', slot: ['food'], nouns: ['mass'], point: 'fr.en' },
   'dont-have': { ...agreeing("Du _ ? On n'en a pas", "De la _ ? On n'en a pas"), english: "{}? We don't have any.", slot: ['food'], nouns: ['mass'], point: 'fr.en' },
   'craving': { ...agreeing("J'ai envie d'un _", "J'ai envie d'une _"), nouns: ['count'], english: "I'm craving a {}.", lesson: "**J'ai envie de** says you feel like having something: **J'ai envie d'un croissant**. With something you don't count, **de** is enough: **J'ai envie de chocolat**.\n\nIt works with a verb too, in its infinitive: **J'ai envie de dormir**, \"I feel like sleeping\"." },
-  'allergic': { ...many('Je suis allergique aux _'), skip: [...ONLY_ONE, 'rhume'], lesson: "**Je suis allergique à** is \"I'm allergic to\", the same for a man and a woman. What you are allergic to takes its article, and **à** and **les** join into **aux**: **Je suis allergique aux noix**.\n\nFor something you don't count, it is **au** or **à la**: **Je suis allergique au lait**." },
+  'allergic': { ...many('Je suis allergique aux _'), skip: ['rhume'], lesson: "**Je suis allergique à** is \"I'm allergic to\", the same for a man and a woman. What you are allergic to takes its article, and **à** and **les** join into **aux**: **Je suis allergique aux noix**.\n\nFor something you don't count, it is **au** or **à la**: **Je suis allergique au lait**." },
 
   // Getting around.
   'thanks-for-the': { ...agreeing('Merci pour le _', 'Merci pour la _'), point: 'fr.pour' },

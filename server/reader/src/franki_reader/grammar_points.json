@@ -1351,7 +1351,7 @@
       "id": "de.perfect",
       "language": "de",
       "name": "Perfect",
-      "level": 2,
+      "level": 16,
       "note": "Has done",
       "example": "ich habe gesagt, sie ist gegangen",
       "forms": [
@@ -1367,7 +1367,7 @@
       "id": "de.past",
       "language": "de",
       "name": "Simple past",
-      "level": 3,
+      "level": 37,
       "note": "Did",
       "example": "ich war, er ging, wir machten",
       "forms": [
@@ -1382,7 +1382,7 @@
       "id": "de.pluperfect",
       "language": "de",
       "name": "Pluperfect",
-      "level": 7,
+      "level": 38,
       "note": "Had done",
       "example": "ich hatte gesagt, sie war gegangen",
       "needs": [
@@ -1398,7 +1398,7 @@
       "id": "de.future",
       "language": "de",
       "name": "Future",
-      "level": 5,
+      "level": 43,
       "note": "Will do",
       "example": "ich werde gehen, es wird regnen",
       "explanation": "The future is **werden** plus an infinitive at the end: **ich werde morgen arbeiten**, \"I'll work tomorrow\". The forms are **werde, wirst, wird, werden, werdet, werden**.\n\n| | werden + infinitive |\n| ich | **werde** arbeiten |\n| du | **wirst** arbeiten |\n| er / sie / es | **wird** arbeiten |\n| wir | **werden** arbeiten |\n| ihr | **werdet** arbeiten |\n| sie / Sie | **werden** arbeiten |\n\nIn everyday German the present often does the job when a time is given: **morgen fahre ich nach Berlin**, \"I'm going to Berlin tomorrow\".\n\nwerden with an infinitive also makes a guess about now: **er wird schon zu Hause sein**, \"he'll be home by now\".\n\nOn its own, werden means \"to become\": **es wird kalt**, \"it's getting cold\". With a participle instead of an infinitive it's the passive: **das wird gemacht**, \"that's being done\".",
@@ -1411,7 +1411,7 @@
       "id": "de.subjunctive",
       "language": "de",
       "name": "Subjunctive II",
-      "level": 8,
+      "level": 44,
       "note": "Would, could",
       "example": "ich würde gehen, wenn ich Zeit hätte",
       "forms": [
@@ -1427,7 +1427,7 @@
       "id": "de.passive",
       "language": "de",
       "name": "Passive",
-      "level": 6,
+      "level": 41,
       "note": "Is done",
       "example": "das Haus wird gebaut, er wurde gefragt",
       "needs": [
@@ -1442,7 +1442,7 @@
       "id": "de.modals",
       "language": "de",
       "name": "Modal verbs",
-      "level": 1,
+      "level": 10,
       "note": "Can, must, may, should, want to, would like to",
       "example": "kann, muss, darf, soll, will, möchte + infinitive",
       "explanation": "Modal verbs go with an infinitive at the end of the clause: **ich kann schwimmen**, \"I can swim\"; **wir müssen gehen**, \"we have to go\".\n\nThey are **können** (can), **müssen** (must, have to), **dürfen** (may, be allowed to), **sollen** (should, be supposed to), **wollen** (want to), **mögen** (like) and **möchte** (would like).\n\n| | können | müssen | dürfen | sollen | wollen | mögen |\n| ich | kann | muss | darf | soll | will | mag |\n| du | kannst | musst | darfst | sollst | willst | magst |\n| er / sie / es | kann | muss | darf | soll | will | mag |\n| wir | können | müssen | dürfen | sollen | wollen | mögen |\n| ihr | könnt | müsst | dürft | sollt | wollt | mögt |\n| sie / Sie | können | müssen | dürfen | sollen | wollen | mögen |\n\nIn the singular most change their vowel, and the ich and er forms are the same: **ich kann, er kann**; **ich will, er will**; **ich muss, er muss**.\n\n**Nicht müssen** means \"not have to\", not \"mustn't\": **du musst nicht kommen**, \"you don't have to come\". For \"mustn't\", use **nicht dürfen**: **du darfst nicht rauchen**, \"you mustn't smoke\".",
@@ -1454,12 +1454,17 @@
     {
       "id": "de.subordinate",
       "language": "de",
-      "name": "Verb last after weil, dass, obwohl",
-      "level": 4,
+      "name": "Verb last after weil and obwohl",
+      "level": 35,
       "note": "Verb at the end of the clause",
-      "example": "weil ich müde bin, dass er kommt",
-      "explanation": "After **weil** (because), **dass** (that), **obwohl** (although) and similar words, the conjugated verb goes to the end of its clause: **Ich bleibe zu Hause, weil ich müde bin**, \"I'm staying home because I'm tired\".\n\nWith two verbs, the conjugated one comes last: **…, dass er kommen kann**; **…, weil ich es gesehen habe**.\n\nWhen this clause comes first, the main clause starts with its verb: **Weil ich müde bin, bleibe ich zu Hause.**\n\n**Denn** also means \"because\" but keeps normal word order: **Ich bleibe zu Hause, denn ich bin müde.**",
+      "example": "weil ich müde bin, obwohl er arbeitet",
+      "words": [
+        "weil",
+        "obwohl"
+      ],
+      "explanation": "After **weil** (because), **obwohl** (even though) and similar words, the conjugated verb goes to the end of its clause: **Ich bleibe zu Hause, weil ich müde bin**, \"I'm staying home because I'm tired\".\n\nWith two verbs, the conjugated one comes last: **weil ich arbeiten muss**; **obwohl ich es gesehen habe**.\n\nWhen this clause comes first, the main clause starts with its verb: **Weil ich müde bin, bleibe ich zu Hause.**\n\n**Denn** also means \"because\" but keeps normal word order: **Ich bleibe zu Hause, denn ich bin müde.**",
       "related": [
+        "de.dass",
         "de.modals"
       ]
     },
@@ -1467,14 +1472,15 @@
       "id": "de.accusative",
       "language": "de",
       "name": "Accusative",
-      "level": 9,
+      "level": 7,
       "note": "The direct object, and after für, durch, ohne",
       "example": "ich sehe den Mann, ich habe einen Hund",
       "forms": [
         "accusative"
       ],
-      "explanation": "The accusative marks the direct object: **ich sehe den Mann**, \"I see the man\"; **ich habe einen Hund**, \"I have a dog\". Only masculine words change: **der** becomes **den**, **ein** becomes **einen**, **er** becomes **ihn**. Feminine, neuter and plural words look the same as the subject.\n\n| | masculine | feminine | neuter | plural |\n| the | **den** | die | das | die |\n| a | **einen** | eine | ein | none |\n| him, her, it, them | **ihn** | sie | es | sie |\n\nSome prepositions always take it: **für**, **durch**, **ohne**, **gegen**, **um**: **für meinen Vater**. Others take it for where to: **ich gehe in den Garten**, \"I'm going into the garden\".\n\n**Den** is also the dative plural (**mit den Kindern**), so it's only counted before a singular noun that can't be a plural.",
+      "explanation": "The accusative marks the direct object, the thing you order, see or have: **Ich möchte den Kuchen**, \"I'd like the cake\"; **Einen Kaffee, bitte**, \"A coffee, please\".\n\nOnly masculine words change: **der** becomes **den**, **ein** becomes **einen**, **er** becomes **ihn**. Feminine, neuter and plural words look the same as the subject.\n\n|  | masculine | feminine | neuter | plural |\n| the | **den** | die | das | die |\n| a | **einen** | eine | ein | none |\n| him, her, it, them | **ihn** | sie | es | sie |\n\nSome prepositions always take it: **für**, **durch**, **ohne**, **gegen**, **um**: **für meinen Vater**. Others take it for where to: **ich gehe in den Garten**, \"I'm going into the garden\".\n\n**Den** is also the dative plural (**mit den Kindern**), so it's only counted before a singular noun that can't be a plural.",
       "related": [
+        "de.haben",
         "de.dative",
         "de.genitive"
       ],
@@ -1484,7 +1490,7 @@
       "id": "de.dative",
       "language": "de",
       "name": "Dative",
-      "level": 10,
+      "level": 21,
       "note": "To or for someone, and after mit, von, zu, bei, aus",
       "example": "ich gebe dem Kind ein Buch, mit meinem Freund",
       "forms": [
@@ -1501,7 +1507,7 @@
       "id": "de.genitive",
       "language": "de",
       "name": "Genitive",
-      "level": 11,
+      "level": 42,
       "note": "Of, and after wegen, trotz, während",
       "example": "das Auto des Vaters, wegen des Wetters",
       "forms": [
@@ -1513,6 +1519,603 @@
         "de.accusative"
       ],
       "known": true
+    },
+    {
+      "id": "de.sein",
+      "word_named": true,
+      "language": "de",
+      "name": "Ich bin, du bist (I am, you are)",
+      "level": 1,
+      "note": "Saying who someone is, how they are and where they're from",
+      "example": "Ich bin müde. Bist du aus Kanada?",
+      "words": [
+        "sein"
+      ],
+      "explanation": "**Sein** is \"to be\": **Ich bin aus Kanada**, \"I'm from Canada\"; **Ich bin müde**, \"I'm tired\".\n\n|  | sein |\n| ich | **bin** |\n| du | **bist** |\n| er / sie / es | **ist** |\n| wir | **sind** |\n| ihr | **seid** |\n| sie / Sie | **sind** |\n\nTo ask, put the verb first: **Bist du aus Kanada?**\n\nA job or a nationality has no word for \"a\": **Ich bin Student**, \"I'm a student\".\n\n**Aus** is where you were born or grew up. The city you live in now is another sentence: **Ich wohne in Berlin**.",
+      "related": [
+        "de.present",
+        "de.du_sie"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.present",
+      "language": "de",
+      "name": "Present tense",
+      "level": 2,
+      "note": "What is happening or usually happens",
+      "example": "ich lerne, du sprichst, er kommt",
+      "forms": [
+        "present"
+      ],
+      "explanation": "German has one present, for \"I learn\" and \"I'm learning\" alike: **Ich lerne Deutsch** is both.\n\nThe ending says who:\n\n|  | lernen | sprechen | lesen |\n| ich | lern**e** | sprech**e** | les**e** |\n| du | lern**st** | spr**i**ch**st** | l**ie**s**t** |\n| er / sie / es | lern**t** | spr**i**ch**t** | l**ie**s**t** |\n| wir | lern**en** | sprech**en** | les**en** |\n| ihr | lern**t** | sprech**t** | les**t** |\n| sie / Sie | lern**en** | sprech**en** | les**en** |\n\nIn many common verbs the vowel changes after du and er, as in **sprechen** and **lesen**. The **ich** form never changes that way. The app shows each verb's forms on its card.\n\nTo ask, put the verb first: **Sprichst du Deutsch?**, \"Do you speak German?\" There is no word for \"do\".\n\nIn a statement the verb is always the second thing said, whatever comes first: **Ich lerne heute**, but **Heute lerne ich**.",
+      "related": [
+        "de.sein",
+        "de.gerade"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.du_sie",
+      "word_named": true,
+      "language": "de",
+      "name": "Du and Sie (you)",
+      "level": 3,
+      "note": "Speaking to a friend or politely to a stranger",
+      "example": "Hallo, wohnst du hier? Entschuldigung, wohnen Sie hier?",
+      "words": [
+        "du",
+        "Sie"
+      ],
+      "explanation": "**Du** is for friends, family, children, and most people your own age. **Sie** is for strangers, officials and anyone you'd call by their last name: **Entschuldigung, sprechen Sie Englisch?**\n\n**Sie** takes the plain **-en** form of the verb, the same one as **wir**.\n\n|  | To a friend | Politely |\n| Do you speak...? | Sprichst **du**...? | Sprechen **Sie**...? |\n| How are you? | Wie geht's **dir**? | Wie geht es **Ihnen**? |\n| Where are you from? | Woher kommst **du**? | Woher kommen **Sie**? |\n| your | **dein** | **Ihr** |\n\nWith a small s, **sie** is \"she\" or \"they\". The verb tells them apart: **sie kommt**, \"she comes\"; **sie kommen**, \"they come\". The polite **Sie** always has its capital.\n\nWhen in doubt, start with **Sie**. Someone who prefers du will offer it. Two or more friends are **ihr**.",
+      "related": [
+        "de.present",
+        "de.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.articles",
+      "word_named": true,
+      "language": "de",
+      "name": "Der, die, das, ein (the, a)",
+      "level": 4,
+      "note": "The words for \"the\" and \"a\"",
+      "example": "der Hund, die Katze, das Buch, ein Haus",
+      "explanation": "Every noun is masculine, feminine or neuter, and \"the\" shows which: **der**, **die** or **das**. \"A\" is **ein**, and **eine** before a feminine noun.\n\n|  | Masculine | Feminine | Neuter |\n| the | **der** Hund | **die** Katze | **das** Buch |\n| a | **ein** Hund | **eine** Katze | **ein** Buch |\n| the (more than one) | **die** Hunde | **die** Katzen | **die** Bücher |\n\nFor more than one, all three are **die**.\n\nPeople mostly go by who they are: **der Bruder**, **die Schwester**. **Das Mädchen** is neuter, as every word in **-chen** is.\n\nSome endings help: words in **-ung**, **-heit** and **-keit** are feminine, and most in **-e** are too. For the rest, learn each noun with its article. The app shows it on the card.\n\nEvery noun is written with a capital.",
+      "related": [
+        "de.plural",
+        "de.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.possessive",
+      "word_named": true,
+      "language": "de",
+      "name": "Mein, dein, unser (my, your, our)",
+      "level": 5,
+      "note": "Whose something is",
+      "example": "mein Bruder, deine Schwester, unser Haus",
+      "words": [
+        "mein",
+        "dein",
+        "unser"
+      ],
+      "explanation": "**Mein**, **dein** and **unser** go before the noun and change as **ein** does: they add **-e** before a feminine noun, and for more than one.\n\n|  | Masculine or neuter | Feminine, or more than one |\n| my | **mein** Bruder | **meine** Schwester |\n| your (to a friend) | **dein** Bruder | **deine** Schwester |\n| our | **unser** Bruder | **unsere** Schwester |\n| his, its | **sein** Bruder | **seine** Schwester |\n| her, their | **ihr** Bruder | **ihre** Schwester |\n| your (politely) | **Ihr** Bruder | **Ihre** Schwester |\n\nThe ending goes by the thing, not by whose it is: a man says **meine Schwester** too.\n\nFor a person's name, add **-s** with no apostrophe: **Annas Haus**.",
+      "related": [
+        "de.articles",
+        "de.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.haben",
+      "word_named": true,
+      "language": "de",
+      "name": "Ich habe, du hast (I have, you have)",
+      "level": 6,
+      "note": "Having something",
+      "example": "Ich habe einen Bruder. Hast du eine Katze?",
+      "words": [
+        "haben"
+      ],
+      "explanation": "**Haben** is \"to have\": **Ich habe eine Schwester**, \"I have a sister\"; **Hast du ein Handy?**, \"Do you have a cell phone?\"\n\n|  | haben |\n| ich | **habe** |\n| du | **hast** |\n| er / sie / es | **hat** |\n| wir | **haben** |\n| ihr | **habt** |\n| sie / Sie | **haben** |\n\nAfter it, **ein** becomes **einen** before a masculine noun: **Das ist ein Hund**, but **Ich habe einen Hund**. **Eine Katze** and **ein Buch** stay as they are.\n\nYour age is not something you have, as it is in Spanish or French. It takes sein: **Ich bin dreißig**, \"I'm thirty\".",
+      "related": [
+        "de.accusative",
+        "de.kein"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.moegen",
+      "word_named": true,
+      "language": "de",
+      "name": "Ich mag (I like)",
+      "level": 8,
+      "note": "Saying what you like",
+      "example": "Ich mag Kaffee. Ich mag Hunde sehr.",
+      "words": [
+        "mögen"
+      ],
+      "explanation": "**Ich mag** is \"I like\", for things and people: **Ich mag Kaffee**, **Ich mag Hunde sehr**. As in English, there is no \"the\" for a kind of thing.\n\n|  | mögen |\n| ich | **mag** |\n| du | **magst** |\n| er / sie / es | **mag** |\n| wir | **mögen** |\n| ihr | **mögt** |\n| sie / Sie | **mögen** |\n\nIt isn't for things you like doing. Those take **gern**, a later lesson.\n\n**Ich möchte** comes from the same verb and means \"I would like\": **Ich mag Tee** is always true, and **Ich möchte Tee** is what you say to order one.",
+      "related": [
+        "de.gern",
+        "de.nicht"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.nicht",
+      "word_named": true,
+      "language": "de",
+      "name": "Nicht (not)",
+      "level": 9,
+      "note": "Saying not",
+      "example": "Ich möchte nicht bezahlen. Das ist nicht der Kellner.",
+      "words": [
+        "nicht"
+      ],
+      "explanation": "**Nicht** is \"not\". It goes before the word it says no to: **Das ist nicht der Kellner**, \"That's not the waiter\".\n\nWhen it says no to the whole sentence, it goes to the end: **Ich mag den Kuchen nicht**, \"I don't like the cake\". A second verb still comes after it: **Ich möchte nicht bezahlen**.\n\nThere is no word for \"do\": **Ich komme nicht**, \"I'm not coming\" or \"I don't come\".\n\nBefore a noun with ein, or with no article at all, German says **kein** instead. That is a later lesson.",
+      "related": [
+        "de.kein",
+        "de.moegen"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.plural",
+      "language": "de",
+      "name": "Plural nouns (Äpfel, Eier, Tomaten)",
+      "level": 11,
+      "note": "More than one",
+      "example": "zwei Äpfel, fünf Tomaten, drei Brötchen",
+      "explanation": "German makes its plurals in several ways, and the article for all of them is **die**.\n\n| What changes | One | More than one |\n| -e, often with an umlaut | der Fisch, die Wurst | die Fisch**e**, die W**ü**rst**e** |\n| -er, often with an umlaut | das Ei, das Haus | die Ei**er**, die H**ä**us**er** |\n| -n or -en | die Tomate, die Wohnung | die Tomate**n**, die Wohnung**en** |\n| -s | das Kilo, das Auto | die Kilo**s**, die Auto**s** |\n| only an umlaut, or nothing | der Apfel, das Brötchen | die **Ä**pfel, die Brötchen |\n\nMost feminine nouns take **-n** or **-en**. Many short words borrowed from other languages take **-s**. For the rest, learn the plural with the word: the app has it with each noun's forms.\n\nAfter a number, a measure stays as it is: **zwei Kilo Äpfel**, **fünf Euro**.",
+      "related": [
+        "de.articles",
+        "de.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.kein",
+      "word_named": true,
+      "language": "de",
+      "name": "Kein (no, not any)",
+      "level": 12,
+      "note": "Not having any",
+      "example": "Ich habe kein Bargeld. Wir haben keine Eier.",
+      "words": [
+        "kein"
+      ],
+      "explanation": "**Kein** is \"no\" or \"not any\" before a noun. Where a sentence would have **ein** or no article, it takes **kein**: **Ich habe ein Handy**, **Ich habe kein Handy**.\n\n|  | Masculine | Feminine | Neuter | More than one |\n| Das ist | **kein** Apfel | **keine** Tomate | **kein** Brot |  |\n| Das sind |  |  |  | **keine** Eier |\n| Ich habe | **keinen** Apfel | **keine** Tomate | **kein** Brot | **keine** Eier |\n\nIts endings are those of **mein**.\n\n**Nicht** is for everything else: a verb, a describing word, or a noun with **der**, **die** or **das**.",
+      "related": [
+        "de.nicht",
+        "de.haben"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.es_gibt",
+      "word_named": true,
+      "language": "de",
+      "name": "Es gibt (there is, there are)",
+      "level": 13,
+      "note": "Saying something is there",
+      "example": "Es gibt hier einen Markt. Es gibt kein Brot.",
+      "words": [
+        "es gibt"
+      ],
+      "explanation": "**Es gibt** is both \"there is\" and \"there are\", and it never changes: **Es gibt hier einen Markt**, **Es gibt zwei Märkte**.\n\nWhat there is takes the same form as after **ich habe**: **einen**, **eine** or **ein**.\n\nTo say there isn't any, use kein: **Es gibt kein Brot**, \"There's no bread\".\n\nTo ask, put the verb first: **Gibt es hier einen Supermarkt?**, \"Is there a supermarket here?\"\n\n**Es gibt** brings up something new. For where a thing you both know is, use sein: **Die Bank ist dort**, \"The bank is over there\".",
+      "related": [
+        "de.kein",
+        "de.place"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.place",
+      "word_named": true,
+      "language": "de",
+      "name": "Im, in der, auf dem (in, on)",
+      "level": 14,
+      "note": "Saying where something is",
+      "example": "Es ist in der Küche. Der Schlüssel ist auf dem Tisch.",
+      "words": [
+        "in",
+        "auf",
+        "unter"
+      ],
+      "explanation": "**In** is \"in\", **auf** is \"on\" and **unter** is \"under\". Where something is, the article after them changes: **der** and **das** become **dem**, and **die** becomes **der**.\n\n|  | Masculine | Feminine | Neuter |\n| the | der Schrank | die Küche | das Bad |\n| in the | **im** Schrank | **in der** Küche | **im** Bad |\n| on the | **auf dem** Schrank | **auf der** Karte | **auf dem** Bett |\n| under the | **unter dem** Schrank | **unter der** Lampe | **unter dem** Bett |\n\n**In** and **dem** are said as one word, **im**.\n\nIt is the same after ein: **in einem Schrank**, **in einer Küche**.\n\nThis is the dative case, for where something is. Where something is going takes the accusative: **Ich gehe in die Küche**, \"I'm going into the kitchen\".",
+      "related": [
+        "de.dative",
+        "de.es_gibt"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.adjectives",
+      "word_named": true,
+      "language": "de",
+      "name": "Neu, neue, neues (describing words)",
+      "level": 15,
+      "note": "Making a describing word match its noun",
+      "example": "Der Tisch ist neu. Ich habe eine neue Lampe.",
+      "words": [
+        "neu"
+      ],
+      "explanation": "After **ist**, a describing word never changes: **Der Tisch ist neu**, **Die Lampe ist neu**.\n\nBefore its noun it takes an ending, which goes by the noun:\n\n|  | Masculine | Feminine | Neuter |\n| Das ist | ein neu**er** Tisch | eine neu**e** Lampe | ein neu**es** Bett |\n| Ich habe | einen neu**en** Tisch | eine neu**e** Lampe | ein neu**es** Bett |\n| in | einem neu**en** Schrank | einer neu**en** Küche | einem neu**en** Bett |\n\nAfter **der**, **die** and **das** the ending is simpler: **-e** as the subject (**der neue Tisch**, **das neue Bett**), and **-en** for more than one (**die neuen Betten**).\n\nGerman has more of these endings than anyone learns in a week. Start with **neue** and **neues** after **ein**: people understand you with a wrong one.",
+      "related": [
+        "de.articles",
+        "de.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.zum_zur",
+      "word_named": true,
+      "language": "de",
+      "name": "Zum, zur (to the)",
+      "level": 17,
+      "note": "Saying where you're going",
+      "example": "Ich möchte zum Bahnhof. Ich fahre zur Schule.",
+      "words": [
+        "zu"
+      ],
+      "explanation": "**Zu** is \"to\" a place, and it joins with the article after it: **zum** before a masculine or a neuter noun, and **zur** before a feminine one.\n\n|  | With zu | Example |\n| der Bahnhof | **zum** | zum Bahnhof |\n| das Museum | **zum** | zum Museum |\n| die Schule | **zur** | zur Schule |\n\nWith **ich möchte** you can leave out the verb for going: **Ich möchte zum Bahnhof**, \"I want to go to the station\".\n\nA city or a country takes **nach**: **Ich fahre nach Berlin**. Going home is **nach Hause**.\n\nTo go into a place to stay a while, people also say **ins** or **in die**: **Ich gehe ins Kino**, **Ich fahre in die Stadt**.",
+      "related": [
+        "de.place",
+        "de.dative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.gerade",
+      "word_named": true,
+      "language": "de",
+      "name": "Gerade (right now)",
+      "level": 18,
+      "note": "What is happening at the moment",
+      "example": "Ich arbeite gerade. Ich warte gerade nicht.",
+      "words": [
+        "gerade"
+      ],
+      "explanation": "**Gerade** is \"right now\". German has no form like \"I'm working\", so this word says it is happening at this moment: **Ich arbeite gerade**.\n\nIt goes right after the verb, or after **es**: **Ich schicke es gerade**.\n\n**Nicht** goes after it: **Ich arbeite gerade nicht**, \"I'm not working right now\".\n\nWith the perfect it is \"just\": **Ich habe gerade gegessen**, \"I've just eaten\".",
+      "related": [
+        "de.present",
+        "de.perfect"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.gern",
+      "word_named": true,
+      "language": "de",
+      "name": "Gern (to like doing something)",
+      "level": 19,
+      "note": "Saying what you like to do",
+      "example": "Ich schwimme gern. Ich spiele gern Fußball.",
+      "words": [
+        "gern"
+      ],
+      "explanation": "To say you like doing something, say that you do it, and add **gern**: **Ich schwimme gern**, \"I like to swim\". Word for word it is \"I swim gladly\".\n\nIt goes right after the verb: **Ich spiele gern Fußball**, **Ich höre gern Musik**.\n\n| I like to... | **Ich lese gern.** |\n| I don't like to... | **Ich lese nicht gern.** |\n| Do you like to...? | **Liest du gern?** |\n| I'd rather... | **Ich lese lieber.** |\n| I like to... most of all | **Ich lese am liebsten.** |\n\nFor a thing or a person, use **ich mag**: **Ich mag Musik**.\n\nYou will also hear **gerne**. It is the same word.",
+      "related": [
+        "de.moegen",
+        "de.comparative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.dass",
+      "word_named": true,
+      "language": "de",
+      "name": "Ich glaube, dass (I think that)",
+      "level": 20,
+      "note": "Saying what you think",
+      "example": "Ich glaube, dass das der Film ist.",
+      "words": [
+        "glauben",
+        "dass"
+      ],
+      "explanation": "**Dass** is \"that\", after a verb such as **glauben**. A comma always goes before it.\n\nAfter **dass** the verb goes to the very end: **Das ist der Film**, but **Ich glaube, dass das der Film ist**.\n\nWith two verbs, the one that changes comes last: **Ich glaube, dass ich arbeiten muss**, \"I think that I have to work\".\n\nYou can leave **dass** out, as in English. Then the order is the usual one: **Ich glaube, das ist der Film**.\n\n**Das** with one s is \"the\" or \"that one\". **Dass** with two only joins two parts of a sentence.",
+      "related": [
+        "de.subordinate",
+        "de.hoffe_dass"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.dieser",
+      "word_named": true,
+      "language": "de",
+      "name": "Dieser, diese, dieses (this)",
+      "level": 22,
+      "note": "Pointing something out",
+      "example": "Wie viel kostet dieser Pullover? Ich nehme diesen Pullover.",
+      "words": [
+        "dieser"
+      ],
+      "explanation": "**Dieser** is \"this\", and it takes the endings of **der**, **die** and **das**.\n\n|  | Masculine | Feminine | Neuter | More than one |\n| the | der Rock | die Jacke | das Hemd | die Schuhe |\n| this | **dieser** Rock | **diese** Jacke | **dieses** Hemd | **diese** Schuhe |\n| I'll take this | **diesen** Rock | **diese** Jacke | **dieses** Hemd | **diese** Schuhe |\n\nIn speech, people often just say **der**, **die** or **das** more loudly and point: **Ich nehme den hier**, \"I'll take this one\".\n\nOn its own, for something you haven't named, it is **das**: **Was ist das?**, \"What is this?\"",
+      "related": [
+        "de.articles",
+        "de.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.ihn_sie_es",
+      "word_named": true,
+      "language": "de",
+      "name": "Ihn, sie, es (it)",
+      "level": 23,
+      "note": "Saying it, for something already named",
+      "example": "Der Mantel? Ich nehme ihn.",
+      "words": [
+        "ihn"
+      ],
+      "explanation": "\"It\" goes by the noun it stands for: **ihn** for a masculine one, **sie** for a feminine one and **es** for a neuter one.\n\n|  | I'll take it. |\n| der Mantel | Ich nehme **ihn**. |\n| die Jacke | Ich nehme **sie**. |\n| das Kleid | Ich nehme **es**. |\n| die Schuhe | Ich nehme **sie**. |\n\n**Ihn** is also \"him\", and **sie** is also \"her\" and \"them\": **Ich kenne ihn**, \"I know him\".\n\nAs the subject, a masculine \"it\" is **er**: **Der Mantel? Er ist schön.**\n\n**Nicht** goes after it: **Ich habe ihn nicht**, \"I don't have it\".",
+      "related": [
+        "de.accusative",
+        "de.dieser"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.es_ist",
+      "word_named": true,
+      "language": "de",
+      "name": "Es ist (it is, for the weather)",
+      "level": 24,
+      "note": "Saying what the weather is like",
+      "example": "Heute ist es kalt. Es ist sonnig.",
+      "words": [
+        "es"
+      ],
+      "explanation": "The weather takes **es**, as \"it\" does in English: **Es ist kalt**, **Es ist sonnig**.\n\nWhen the day comes first, the verb stays second and **es** goes after it: **Heute ist es kalt**.\n\nRain and snow have verbs of their own: **Es regnet**, \"It's raining\"; **Es schneit**, \"It's snowing\".\n\nTo ask, say **Wie ist das Wetter?**",
+      "related": [
+        "de.mir_ist",
+        "de.sein"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.mir_ist",
+      "word_named": true,
+      "language": "de",
+      "name": "Mir ist kalt (I'm cold)",
+      "level": 25,
+      "note": "Feeling cold, hot or sick",
+      "example": "Mir ist kalt. Mir ist schlecht.",
+      "words": [
+        "mir"
+      ],
+      "explanation": "Feeling cold, warm or hot is said **mir ist**, word for word \"to me it is\": **Mir ist kalt**. **Ich bin kalt** would say you are a cold person, or cold to the touch.\n\n**Mir ist schlecht** is \"I feel sick\", as in about to throw up.\n\n| I'm cold. | **Mir** ist kalt. |\n| Are you cold? | Ist **dir** kalt? |\n| He's cold. | **Ihm** ist kalt. |\n| She's cold. | **Ihr** ist kalt. |\n| We're cold. | **Uns** ist kalt. |\n\nHunger and thirst are things you have: **Ich habe Hunger**, **Ich habe Durst**. For \"very\", add **großen**: **Ich habe großen Hunger**.",
+      "related": [
+        "de.es_ist",
+        "de.dative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.separable",
+      "language": "de",
+      "name": "Verbs that split (ich stehe auf)",
+      "level": 26,
+      "note": "A verb whose first part goes to the end",
+      "example": "Ich stehe früh auf. Wann kommst du zurück?",
+      "explanation": "Many verbs start with a small word such as **auf**, **an**, **ein**, **aus** or **zurück**. In a sentence that part comes off and goes to the end: **aufstehen**, **Ich stehe früh auf**.\n\n| The verb | In a sentence |\n| **auf**stehen | Ich stehe früh **auf**. |\n| **ein**kaufen | Ich kaufe heute **ein**. |\n| **an**rufen | Rufst du mich **an**? |\n| **zurück**kommen | Wann kommst du **zurück**? |\n\nIt stays whole in three places: after a verb such as **müssen** (**Ich muss früh aufstehen**), after **weil** or **dass** (**weil ich früh aufstehe**), and in the perfect, with **-ge-** inside it (**aufgestanden**).\n\nYou can hear which verbs split: the stress is on the first part, as in **aufstehen**. In **verstehen** and **besuchen** it isn't, and they stay in one piece.",
+      "related": [
+        "de.present",
+        "de.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.reflexive",
+      "language": "de",
+      "name": "Verbs with mich and dich (ich wasche mich)",
+      "level": 27,
+      "note": "What you do to yourself",
+      "example": "Ich wasche mich. Beeilst du dich?",
+      "explanation": "Some verbs come with a word for \"yourself\", listed as **sich**: **sich waschen**, **sich beeilen**. It changes with who is speaking: **Ich wasche mich**, \"I wash\".\n\n|  | sich waschen |\n| ich | wasche **mich** |\n| du | wäschst **dich** |\n| er / sie / es | wäscht **sich** |\n| wir | waschen **uns** |\n| ihr | wascht **euch** |\n| sie / Sie | waschen **sich** |\n\nIt goes right after the verb, or after the person when the verb comes first: **Zuerst wasche ich mich**.\n\nWith a part of the body, it is **mir** and **dir**: **Ich wasche mir die Hände**, \"I wash my hands\".\n\nThe English often has no \"myself\" at all, so learn these verbs with their **sich**.",
+      "related": [
+        "de.separable",
+        "de.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.imperative",
+      "language": "de",
+      "name": "Commands",
+      "level": 28,
+      "note": "Telling someone what to do",
+      "example": "Komm bitte! Warten Sie bitte.",
+      "forms": [
+        "imperative"
+      ],
+      "explanation": "To a friend, a command is the **du** form without its ending and without **du**: **du kommst**, **Komm!**\n\n|  | To a friend | To several friends | Politely |\n| come | **Komm!** | **Kommt!** | **Kommen Sie!** |\n| wait | **Warte!** | **Wartet!** | **Warten Sie!** |\n| take | **Nimm!** | **Nehmt!** | **Nehmen Sie!** |\n| open | **Mach auf!** | **Macht auf!** | **Machen Sie auf!** |\n| be | **Sei!** | **Seid!** | **Seien Sie!** |\n\nAn umlaut goes away: **du schläfst**, **Schlaf gut!** An **i** or **ie** stays: **Iss!**, **Lies!**\n\nA command on its own can sound sharp. **Bitte** makes it a request, and so does **mal**: **Komm mal her**.\n\n\"Don't\" is only **nicht** after it: **Rauch nicht!**",
+      "related": [
+        "de.du_sie",
+        "de.separable"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.man_kann",
+      "word_named": true,
+      "language": "de",
+      "name": "Man kann, man darf nicht (you can, you can't)",
+      "level": 29,
+      "note": "What anyone can, must or may not do",
+      "example": "Hier kann man parken. Hier darf man nicht rauchen.",
+      "words": [
+        "man",
+        "dürfen"
+      ],
+      "explanation": "**Man** is \"you\" or \"people\", for anyone at all: **Hier kann man gut essen**, \"You can eat well here\". It takes the same verb form as **er**.\n\n| what is possible | Hier **kann man** sitzen. |\n| what is allowed | Hier **darf man** rauchen. |\n| what isn't allowed | Hier **darf man nicht** rauchen. |\n| what has to be done | **Man muss** warten. |\n| what doesn't have to be done | **Man muss nicht** warten. |\n\n**Darf** is from **dürfen**, \"to be allowed to\". So \"you mustn't\" is **man darf nicht**, and **man muss nicht** is \"you don't have to\".\n\n**Man** with one n is \"you\". **Der Mann** with two is \"the man\".",
+      "related": [
+        "de.modals",
+        "de.nicht"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.fuer",
+      "word_named": true,
+      "language": "de",
+      "name": "Für, ohne (for, without)",
+      "level": 30,
+      "note": "Who or what something is for, or goes without",
+      "example": "Danke für den Kaffee. Ohne Salz, bitte.",
+      "words": [
+        "für",
+        "ohne"
+      ],
+      "explanation": "**Für** is \"for\" and **ohne** is \"without\". After both, a masculine **der** becomes **den**, and **ein** becomes **einen**: **Danke für den Kaffee**.\n\n|  | Masculine | Feminine | Neuter |\n| for the | **für den** Bus | **für die** Hilfe | **für das** Glas |\n| for my | **für meinen** Bruder | **für meine** Mutter | **für mein** Kind |\n\n**Ohne** usually has no article at all: **ohne Zucker**, **ohne Geld**.\n\nFor how long you have been doing something, German uses **seit**, not **für**: **Ich lerne seit zwei Jahren Deutsch**.",
+      "related": [
+        "de.accusative",
+        "de.um_zu"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.um_zu",
+      "word_named": true,
+      "language": "de",
+      "name": "Um zu (in order to)",
+      "level": 31,
+      "note": "Saying what something is for",
+      "example": "Ich spare, um zu reisen.",
+      "words": [
+        "um",
+        "zu"
+      ],
+      "explanation": "**Um ... zu** says what you do something for: **Ich spare, um zu reisen**, \"I'm saving up to travel\".\n\n**Um** opens the second part, after a comma. **Zu** goes right before the verb, at the very end: **um ein Auto zu kaufen**, \"to buy a car\".\n\nIn a verb that splits, **zu** goes inside it, and it is written as one word: **um früh aufzustehen**, **um einzukaufen**.\n\nIt works only when both parts are about the same person. For someone else, use **damit**: **Ich spare, damit du reisen kannst**.",
+      "related": [
+        "de.zu_infinitive",
+        "de.fuer"
+      ]
+    },
+    {
+      "id": "de.superlative",
+      "word_named": true,
+      "language": "de",
+      "name": "Der größte, am besten (the biggest, best of all)",
+      "level": 32,
+      "note": "The most of all",
+      "example": "Das ist die größte Insel. Am besten gefällt mir Wien.",
+      "words": [
+        "am besten"
+      ],
+      "explanation": "Before a noun, add **-ste** to the describing word: **schön**, **die schönste Insel**. Many short words also take an umlaut, and a few take **-este**.\n\n|  | more | the most |\n| klein | kleiner | **der kleinste** |\n| alt | älter | **der älteste** |\n| groß | größer | **der größte** |\n| gut | besser | **der beste** |\n| viel | mehr | **das meiste** |\n\nWith no noun after it, it is **am ... -sten**: **Dieser Strand ist am schönsten**.\n\n**Am besten** is \"best of all\": **Am besten gefällt mir der Strand**, \"I like the beach most of all\". For something you do, it is **am liebsten**: **Ich schwimme am liebsten**.",
+      "related": [
+        "de.comparative",
+        "de.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.tut_weh",
+      "word_named": true,
+      "language": "de",
+      "name": "Tut weh, tun weh (it hurts, they hurt)",
+      "level": 33,
+      "note": "Saying what hurts",
+      "example": "Mein Kopf tut weh. Meine Augen tun weh.",
+      "words": [
+        "wehtun"
+      ],
+      "explanation": "What hurts comes first: **Mein Kopf tut weh**, \"My head hurts\". For more than one thing it is **tun weh**: **Meine Augen tun weh**.\n\n**Wehtun** splits, so **weh** goes to the end: **Mein Arm tut heute sehr weh**.\n\nPeople also say **mir** with **der**, **die** or **das**: **Mir tut der Kopf weh**.\n\nMany aches have a word of their own, with **-schmerzen**: **Ich habe Kopfschmerzen**, \"I have a headache\".",
+      "related": [
+        "de.possessive",
+        "de.separable"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.relative",
+      "word_named": true,
+      "language": "de",
+      "name": "Der, die, das (that, which, who)",
+      "level": 34,
+      "note": "Saying which one you mean",
+      "example": "Das ist der Vogel, den ich mag.",
+      "explanation": "\"That\", \"which\" and \"who\" after a noun are the same words as \"the\": **der**, **die** and **das**. They go by the noun before them, and the verb goes to the end: **die Katze, die ich mag**, \"the cat I like\".\n\nA masculine noun has two forms. It is **der** when it does something, and **den** when something is done to it.\n\n|  | It does something | Something is done to it |\n| der Hund | der Hund, **der** hier wohnt | der Hund, **den** ich mag |\n| die Kuh | die Kuh, **die** hier wohnt | die Kuh, **die** ich mag |\n| das Pferd | das Pferd, **das** hier wohnt | das Pferd, **das** ich mag |\n| die Tiere | die Tiere, **die** hier wohnen | die Tiere, **die** ich mag |\n\nA comma always goes before it, and it is never left out: \"the cat I like\" can't be die Katze ich mag.",
+      "related": [
+        "de.dass",
+        "de.subordinate"
+      ]
+    },
+    {
+      "id": "de.comparative",
+      "word_named": true,
+      "language": "de",
+      "name": "Größer als (bigger than)",
+      "level": 36,
+      "note": "Comparing two things",
+      "example": "Er ist größer als ich. Ich mag Tee lieber als Kaffee.",
+      "words": [
+        "als",
+        "lieber"
+      ],
+      "explanation": "Add **-er** to the describing word, and **als** for \"than\": **Er ist größer als ich**, \"He's taller than me\". It works for long words too, with no word for \"more\": **interessanter**.\n\n|  | more |  |\n| klein | klein**er** | no umlaut |\n| alt | **ä**lt**er** | short words often take one |\n| teuer | teu**rer** | an e goes |\n| gut | **besser** | irregular |\n| viel | **mehr** | irregular |\n| gern | **lieber** | irregular |\n\n**Lieber** is for what you like more: **Ich mag Tee lieber als Kaffee**, **Ich schwimme lieber**.\n\nFor two things that are the same, say **so ... wie**: **Er ist so alt wie ich**, \"He's as old as me\".",
+      "related": [
+        "de.superlative",
+        "de.gern"
+      ],
+      "known": true
+    },
+    {
+      "id": "de.zu_infinitive",
+      "word_named": true,
+      "language": "de",
+      "name": "Zu (to do something)",
+      "level": 39,
+      "note": "A second verb after words such as vergessen and Angst haben",
+      "example": "Ich habe vergessen, dich anzurufen.",
+      "words": [
+        "zu"
+      ],
+      "explanation": "After most verbs, a second verb takes **zu**, right before it at the end: **Ich habe vergessen, zu fragen**, \"I forgot to ask\"; **Ich habe Angst, zu fragen**, \"I'm afraid to ask\".\n\nIn a verb that splits, **zu** goes inside: **Ich habe vergessen, einzukaufen**.\n\n| With zu | Without zu |\n| Ich **versuche**, zu schlafen. | Ich **kann** schlafen. |\n| Ich **habe vor**, zu reisen. | Ich **möchte** reisen. |\n| Ich **habe Lust**, zu tanzen. | Ich **werde** tanzen. |\n| Es ist schön, hier zu sein. | Ich **gehe** schwimmen. |\n\nThe verbs without it are können, müssen, dürfen, sollen, wollen, möchte and werden, and a few such as gehen and lassen.",
+      "related": [
+        "de.um_zu",
+        "de.modals"
+      ]
+    },
+    {
+      "id": "de.hoffe_dass",
+      "word_named": true,
+      "language": "de",
+      "name": "Ich hoffe, dass du (I hope you)",
+      "level": 40,
+      "note": "What you hope, want or thank someone for",
+      "example": "Ich hoffe, dass du kommst. Danke, dass du hilfst.",
+      "words": [
+        "hoffen"
+      ],
+      "explanation": "**Hoffen** is \"to hope\". What you hope someone does goes after **dass**, with the verb last: **Ich hoffe, dass du kommst**, \"I hope you come\".\n\nWanting someone to do something is said the same way, as German can't say \"I want you to come\": **Ich möchte, dass du kommst**.\n\nSo is thanking someone for what they do: **Danke, dass du hilfst**, \"Thank you for helping\".\n\nA verb that splits is whole again here: **Ich hoffe, dass du mitkommst**.\n\nIn all three the verb is in its plain present. German needs no special form for a wish.",
+      "related": [
+        "de.dass",
+        "de.subordinate"
+      ]
+    },
+    {
+      "id": "de.wenn",
+      "word_named": true,
+      "language": "de",
+      "name": "Wenn (if, when)",
+      "level": 45,
+      "note": "If something happens, or every time it does",
+      "example": "Wenn du Zeit hast, können wir spielen.",
+      "words": [
+        "wenn"
+      ],
+      "explanation": "**Wenn** is both \"if\" and \"when\", and the verb goes to the end after it: **wenn du Zeit hast**, \"if you have time\".\n\nThe part after the comma then starts with its verb: **Wenn du Zeit hast, können wir spielen**.\n\nIt is \"when\" for something still to come, or that happens every time: **Wenn ich ankomme, rufe ich an**, \"When I arrive, I'll call\".\n\n| something in the past, once | **als** | Als ich ankam, regnete es. |\n| a question | **wann** | Wann kommst du an? |\n| \"whether\" | **ob** | Ich weiß nicht, ob er kommt. |\n\nFor something you only imagine, both parts take subjunctive II: **Wenn ich Zeit hätte, würde ich reisen**.",
+      "related": [
+        "de.subordinate",
+        "de.subjunctive"
+      ]
     },
     {
       "id": "fr.passe_compose",

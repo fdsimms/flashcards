@@ -54,6 +54,14 @@ CASES: list[tuple[Code, str, str, list[str]]] = [
         ["gekauft", "gehört"],
     ),
     ("de", "Wir sind spät aufgestanden und gegangen.", "de.perfect", ["aufgestanden"]),
+    # A participle that is also the infinitive.
+    (
+        "de",
+        "Ich habe es vergessen, und er hat Geld bekommen.",
+        "de.perfect",
+        ["vergessen", "bekommen"],
+    ),
+    ("de", "Ich hatte es vergessen.", "de.pluperfect", ["vergessen"]),
     # sein: only verbs of movement and change (ist gegangen), not a state (ist verkauft).
     (
         "de",
@@ -328,6 +336,12 @@ PLAIN = {
 
 
 EVERYDAY = {
+    "de.sein",
+    "de.present",
+    "de.articles",
+    "de.plural",
+    "de.place",
+    "de.adjectives",
     "pl.present",
     "pl.plural",
     "ru.present",
@@ -351,7 +365,8 @@ EVERYDAY = {
 @pytest.mark.parametrize("language", list(PLAIN))
 def test_a_plain_present_tense_text_uses_no_point(language: Code) -> None:
     # Case and aspect are in every text, tense or not (test_grammar_morph.py has theirs), and so are
-    # Polish's present and plural, and Russian's present, you, "I have" and "there is no", and French's small words.
+    # Polish's present and plural, Russian's present, you, "I have" and "there is no", French's small
+    # words, and German's "is", present, articles, plural, places and describing words.
     assert {
         pid: m
         for pid, m in found(PLAIN[language], language).items()
