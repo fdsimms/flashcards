@@ -19,7 +19,9 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   haptic (`haptic`). Text is kit's `Text` and a field kit's `TextInput`, never react-native's: they
   give Thai the room a `type.*` style lacks, or tone marks and lower vowels are clipped
   (`tests/noBareText.test.ts`). A field typed in a known language passes `keyboardLanguage`, which
-  opens that keyboard and gives a Thai field its room before the first letter, so the box doesn't grow.
+  opens that keyboard, puts the language's marked letters in a bar over it (`src/ui/AccentBar.tsx`: always
+  the whole set, since one that follows the question gives the answer away) and gives a Thai field its room
+  before the first letter, so the box doesn't grow.
 - **No button is words alone** (the owner's choice, 22 December 2026): words with nothing behind them
   don't read as something to press. A small action is kit's `TextButton` (gold words on a faint gold
   pill, `destructive` for taking something away), a larger one `Button`, never a `Tappable` around a

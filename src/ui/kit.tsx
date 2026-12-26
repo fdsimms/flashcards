@@ -12,6 +12,7 @@ import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withT
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
+import { useAccentBar } from './AccentBar';
 import { splitFailure } from '../core/failure';
 import { inputShowsThai, showsThai, sizedForNestedThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
@@ -69,26 +70,32 @@ export function Text(props: React.ComponentProps<typeof RNText>) {
  * taller `minHeight`, since iOS puts a single-line field's text off centre under a line height.
  *
  * `keyboardLanguage` is the language the field is typed in (a speech tag, th-TH): it opens on that
- * language's keyboard when the person has it (useKeyboardLanguage), and a Thai field has its room from
+ * language's keyboard when the person has it (useKeyboardLanguage), with the language's marked letters
+ * in a bar over it (useAccentBar), and a Thai field has its room from
  * the start, so the box doesn't grow at the first letter typed. A field with no language takes the
  * room once its text (or its placeholder, while empty) has Thai, and keeps it while it's on screen, so
  * clearing the text doesn't shrink the box only for it to grow again.
  */
 export function TextInput({ ref, keyboardLanguage, onFocus, onBlur, ...props }: TextInputProps & { keyboardLanguage?: string | null; ref?: React.Ref<TextInputInstance> }) {
   const keyboard = useKeyboardLanguage(keyboardLanguage);
+  const accents = useAccentBar(keyboardLanguage, props);
   const thaiSeen = useRef(false);
   const ghost = useGhost();
   if (inputShowsThai({ language: keyboardLanguage, value: props.value, defaultValue: props.defaultValue, placeholder: props.placeholder })) thaiSeen.current = true;
   const room = thaiSeen.current ? thaiInputRoomOver(StyleSheet.flatten(props.style) ?? {}, !!props.multiline) : null;
   if (ghost) return <GhostText style={[props.style, room, props.multiline ? null : { justifyContent: 'center' } as TextStyle]}>{props.value || props.placeholder}</GhostText>;
   return (
-    <RNTextInput
-      ref={ref}
-      {...props}
-      onFocus={(e) => { keyboard.onFocus(); onFocus?.(e); }}
-      onBlur={(e) => { keyboard.onBlur(); onBlur?.(e); }}
-      style={room ? [props.style, room] : props.style}
-    />
+    <>
+      <RNTextInput
+        ref={ref}
+        {...props}
+        {...accents.input}
+        onFocus={(e) => { keyboard.onFocus(); onFocus?.(e); }}
+        onBlur={(e) => { keyboard.onBlur(); onBlur?.(e); }}
+        style={room ? [props.style, room] : props.style}
+      />
+      {accents.bar}
+    </>
   );
 }
 /** react-native's, for code that asks which field has focus (`useKeyboardScroll`). */
