@@ -17,7 +17,7 @@ import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import type { Table } from '../tools/conjugationTables';
 import { ConjugationTable } from './ConjugationTable';
 import { grammarCue, grammarPoint } from '../core/grammar';
-import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
+import { drillMissedMonths, drillMissedSentences, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth, noteDrillSentence } from '../tools/drillSeenStorage';
 import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
 import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
 import { insteadOf } from '../tools/oddSentence';
@@ -254,7 +254,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       ? aspectRound(drill.language, drill.verbs ?? []).map((set): DrillQuestion => ({ kind: 'contrast', setId: set.id, index: 0, set }))
       : drill.step.group === 'verbs' || drill.step.group === 'nouns'
       ? (drill.verbs?.[0] ? verbCardQuestions(drill.language, drill.verbs[0], drill.tenses ?? [], drill.practice ?? [], dayStartsAtHour) : []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
-      : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
+      : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later, drillMissedSentences(drill.language, drill.step.id));
     if (!questions.length) return undefined;
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
@@ -306,6 +306,16 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     const given = live.shown ? -1 : undefined; // an answer already shown was timed: that time goes with its question
     setState({ ...live, question: to, shown: false, heard: undefined, askedAt: Date.now(), times: live.times.slice(0, given), spoken: live.spoken.slice(0, given) });
     return true;
+  };
+  /**
+   * A mark is kept for the card's next round, which asks what was missed first: a dates drill's month (`nextMonth`), or a grammar
+   * card's or a frame's sentence (`missedSentences`). `right` undefined takes the last mark back, to be made again; `instead`
+   * replaces one that was a mistake.
+   */
+  const noteMark = (question: DrillQuestion, right: boolean | undefined, instead = false) => {
+    if (!drill) return;
+    if (question.kind === 'date' && right !== undefined) noteDrillMonth(drill.language, drill.step.id, question.date.month, right);
+    if (question.kind === 'frame') noteDrillSentence(drill.language, drill.step.id, questionKey(question), right && instead ? undefined : right, studyDayKey(new Date(), dayStartsAtHour));
   };
   // Whether the answer showing is right, where that's known without the learner saying: what Next marks, and the strip's segment fills with it at once.
   const checked = ((): boolean | undefined => {
@@ -441,8 +451,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       const verdict: Verdict = live.typed ? (live.typed.counted ? 'right' : live.typed.verdict) : right ? 'right' : 'wrong';
       const verdicts = [...live.verdicts, verdict];
       const last = results.length >= live.total;
-      // A dates drill's next round asks a month missed here first, until it's had right (`nextMonth`).
-      if (drill && live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
+      noteMark(live.question, right);
       if (cardId) markDrillRight(cardId, questionKey(live.question), right);
       const missed = right ? live.missed : [...live.missed, live.question];
       const next: DrillState = { named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live], skipped: live.skipped };
@@ -472,8 +481,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       const i = live.results.length - 1;
       if (live.results[i] === right) return;
       const question = live.trail[i].question;
-      // A dates drill's next round asks a month missed first: the month is noted again as the new mark says.
-      if (drill && question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, question.date.month, right);
+      noteMark(question, right, true);
       if (cardId) markDrillRight(cardId, questionKey(question), right);
       const results = live.results.map((r, j) => (j === i ? right : r));
       const verdicts = live.verdicts.map((v, j): Verdict => (j === i ? (right ? 'right' : 'wrong') : v));
@@ -486,6 +494,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (!live || !live.trail.length) return;
       const previous = live.trail[live.trail.length - 1];
       if (cardId) markDrillRight(cardId, questionKey(previous.question), false);
+      if (!live.results[live.results.length - 1]) noteMark(previous.question, undefined);
       const next = { ...previous, askedAt: Date.now(), trail: live.trail.slice(0, -1) };
       if (cardId) keepMarks(cardId, next);
       setState(next);
