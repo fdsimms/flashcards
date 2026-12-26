@@ -1,5 +1,5 @@
 import type { Language } from '../reader/api';
-import { isCaseForm } from './lessonKeys';
+import { isAdjectives, isCaseForm } from './lessonKeys';
 
 /**
  * How a question says which form it wants, wherever a form is typed: Practice the forms, a tense or verb card, Practice
@@ -54,14 +54,18 @@ export function taughtName(language: Language | undefined, group: string, label 
   return names?.[`${group} · ${label}`] ?? names?.[group] ?? (language ? tenseName(language, group) : group);
 }
 
-/** What the verbs of a tense are headed where they're picked from: "Verbs in the present", "Verbs after να", "Nouns in the genitive". */
-export function verbsTitle(language: Language, tense: string): string {
+/**
+ * What the verbs of a tense are headed where they're picked from: "Verbs in the present", "Verbs after να", "Nouns in the genitive".
+ * An adjective's lesson can be on several kinds of form, so `group` says which is being picked for: "Adjectives in the past".
+ */
+export function verbsTitle(language: Language, tense: string, group = tense): string {
+  if (group === 'before a noun') return 'Adjectives before a noun';
   if (isCaseForm(tense)) return `Nouns in the ${taughtName(language, tense)}`;
   if (tense === 'imperative') return 'Verbs in commands';
   if (language === 'el' && tense === 'subjunctive') return 'Verbs after να';
   // Japanese's are names of forms, not of times: "the polite form", but "the past".
-  const form = language === 'ja' && !/form$|^past$/.test(tense) ? ' form' : '';
-  return `Verbs in the ${taughtName(language, tense)}${form}`;
+  const form = language === 'ja' && !/form$|^past$/.test(group) ? ' form' : '';
+  return `${isAdjectives(tense) ? 'Adjectives' : 'Verbs'} in the ${taughtName(language, group)}${form}`;
 }
 
 /** Whether a form's name already holds its label ("polite past negative"), so nothing says the label beside it. */

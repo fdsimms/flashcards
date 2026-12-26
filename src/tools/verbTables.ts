@@ -1,6 +1,8 @@
 import type { Language } from '../reader/api';
 import { beforeBlank, formBase, formLead, formNote, spokenPerson, taughtName } from './formAsk';
-import { inLesson, isCaseForm } from './lessonKeys';
+import { adjectiveRows, adjectivesTitle, lessonLines } from './adjectiveRows';
+import { DEFINITE_TITLE, isDefinite } from './norwegian/definitePhrases';
+import { inLesson, isAdjectives, isCaseForm } from './lessonKeys';
 import { englishPerson } from './personLabels';
 import type { TenseVerb } from './tenseCards';
 import { modelForms, tenseGroups, tenseLabels, type VerbGroup } from './verbGroups';
@@ -11,7 +13,14 @@ import { modelForms, tenseGroups, tenseLabels, type VerbGroup } from './verbGrou
 export interface TableShape {
   columns: readonly string[];
   /** `person` is how the row is named; empty for a tense with one form for everyone, whose verbs are the rows instead. */
-  rows: readonly { person: string; labels: readonly string[] }[];
+  rows: readonly {
+    person: string;
+    labels: readonly string[];
+    /** What `person` is in English, where it's a phrase of the language ("en bil"). */
+    english?: string;
+    /** The word as the dictionary has it: shown in the table, never typed. */
+    given?: true;
+  }[];
 }
 
 /** Polish's past names only the first and third persons in the Forms field: the rest are made from those, the same way for every verb. */
@@ -41,6 +50,7 @@ const isPolishPast = (language: Language, tense: string): boolean => language ==
 export function tableShape(language: Language, tense: string): TableShape | undefined {
   if (!tenseGroups(language, tense).length) return undefined;
   if (isPolishPast(language, tense)) return POLISH_PAST;
+  if (isAdjectives(tense)) return { columns: [], rows: adjectiveRows(tense).map(({ label, head, english, keys }) => ({ person: head, labels: [label], ...(english ? { english } : {}), ...(keys.length ? {} : { given: true as const }) })) };
   const labels = tenseLabels(language, tense);
   if (labels.length === 1) return { columns: [], rows: [{ person: '', labels }] };
   // Greek's θα stands right before each blank (`tableLead`); que goes before the person ("que yo (I)").
@@ -51,7 +61,8 @@ export function tableShape(language: Language, tense: string): TableShape | unde
   return { columns: [], rows: labels.map((label) => ({ person: row(label), labels: [label] })) };
 }
 
-export const shapeLabels = (shape: TableShape): string[] => shape.rows.flatMap((r) => r.labels);
+/** The forms to learn: every row's but the word's own. */
+export const shapeLabels = (shape: TableShape): string[] => shape.rows.flatMap((r) => (r.given ? [] : r.labels));
 
 /** The word printed right before each blank of a tense's table: Greek's θα or να, which its forms are written with. */
 export const tableLead = (language: Language, tense: string): string | undefined => {
@@ -61,6 +72,8 @@ export const tableLead = (language: Language, tense: string): string | undefined
 
 /** What a tense is headed: "Future with θα", "Present subjunctive". */
 export const tableTitle = (language: Language, tense: string): string => {
+  if (isAdjectives(tense)) return adjectivesTitle(tense);
+  if (isDefinite(language, tense)) return DEFINITE_TITLE;
   const name = taughtName(language, tense);
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
@@ -87,9 +100,9 @@ export interface TableVerb {
   phrase?: { kase: string; others: readonly { text: string; name: string }[] };
 }
 
-/** The cells of a tense a verb's forms fill, the Polish past's made ones with them. A cell it has no form for is left out. */
-function cellsOf(language: Language, tense: string, shape: TableShape, answersFor: (label: string) => readonly string[] | undefined): Record<string, readonly string[]> {
-  const cells: Record<string, readonly string[]> = {};
+/** The cells of a tense a verb's forms fill, the Polish past's made ones with them, and an adjective's own (`entry`). A cell it has no form for is left out. */
+function cellsOf(language: Language, tense: string, shape: TableShape, entry: string, answersFor: (label: string) => readonly string[] | undefined): Record<string, readonly string[]> {
+  const cells: Record<string, readonly string[]> = Object.fromEntries(shape.rows.flatMap((row) => (row.given ? [[row.labels[0], [entry]]] : [])));
   for (const label of shapeLabels(shape)) {
     const made = isPolishPast(language, tense) ? POLISH_MADE[label] : undefined;
     const answers = answersFor(made ? made.from : label);
@@ -102,11 +115,11 @@ function cellsOf(language: Language, tense: string, shape: TableShape, answersFo
 /** A verb's table with the forms it has in a tense, or undefined with none: some verbs have only a third person. */
 export function tableVerb(verb: TenseVerb, language: Language, tense: string): TableVerb | undefined {
   const shape = tableShape(language, tense);
-  if (!shape || verb.adjective) return undefined;
+  if (!shape || !!verb.adjective !== isAdjectives(tense)) return undefined;
   const noun = isCaseForm(tense);
-  const lines = new Map(verb.forms.filter((f) => inLesson(f, tense)).map((f) => [noun ? f.key : f.label, f.answers]));
-  const cells = cellsOf(language, tense, shape, (label) => lines.get(label));
-  const [first] = Object.keys(cells);
+  const lines = new Map(lessonLines(tense, verb.forms).filter((f) => inLesson(f, tense)).map((f) => [noun ? f.key : f.label, f.answers]));
+  const cells = cellsOf(language, tense, shape, verb.entry, (label) => lines.get(label));
+  const first = shapeLabels(shape).find((label) => cells[label]);
   if (!first) return undefined;
   const typing = formNote(language, { tense, person: first, entry: verb.entry, answers: cells[first] });
   const from = formBase(language, tense);
@@ -129,5 +142,5 @@ export function completeVerb(verb: TenseVerb, language: Language, tense: string)
 export function modelVerb(language: Language, tense: string, group: VerbGroup, index: number): TableVerb {
   const forms = modelForms(language, tense, group, index);
   const { entry, meaning } = group.models[index];
-  return { noteId: '', entry, meaning, cells: cellsOf(language, tense, tableShape(language, tense)!, (label) => forms[label]), forms: [] };
+  return { noteId: '', entry, meaning, cells: cellsOf(language, tense, tableShape(language, tense)!, entry, (label) => forms[label]), forms: [] };
 }

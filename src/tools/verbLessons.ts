@@ -1,13 +1,13 @@
 import type { Language } from '../reader/api';
-import { adjectiveQuestions } from './adjectiveDrills';
+import { adjectiveQuestions, adjectivesOf, askedAdjective } from './adjectiveDrills';
 import { CASE_LADDERS } from './caseCards';
-import { FRAME_PATTERNS, type FrameFiller } from './frames';
-import { phraseCase } from './lessonKeys';
+import type { FrameFiller } from './frames';
+import { isAdjectives, isPhrases, phraseCase } from './lessonKeys';
 import { hasSentenceWords } from './oddSentence';
 import type { ArticleStep, CaseStep, DrillQuestion, DrillStep, TenseStep } from './skills';
 import { askedForms, tenseVerbCount, type TenseVerb } from './tenseCards';
 import { lessonOf, lessonsOn, type VerbGroup } from './verbGroups';
-import { stepTenses, taughtFillers, taughtVerbs, type Teaching } from './verbTeaching';
+import { frameTense, stepTenses, taughtFillers, taughtVerbs, type Newcomers, type Teaching } from './verbTeaching';
 
 /** What a skill card may ask of the verbs, nouns or phrases it draws from, now that they're taught a group at a time (verbTeaching.ts). */
 
@@ -49,7 +49,7 @@ export function cardLesson<D extends VerbDrill>(drill: D, t: Teaching): CardLess
   }
   const tenses = stepTenses(step, language);
   if (!tenses.length) return undefined;
-  if (step.group === 'articles') return phraseLesson(drill, t, tenses, nextOf);
+  if (step.group === 'articles') return (tenses.some(isAdjectives) ? adjectiveLesson : phraseLesson)(drill, t, tenses, nextOf);
   const next = nextOf(tenses);
   if (step.group === 'tenses' || step.group === 'declension') {
     const verbs = taughtVerbs(t, tenses, drill.verbs ?? []);
@@ -75,9 +75,27 @@ function phraseLesson<D extends VerbDrill>(drill: D, t: Teaching, tenses: readon
   return { tenses, drill: asks || next ? { ...drill, verbs, cases } : drill, blocked: !!next && !asks, ...(next ? { next } : {}) };
 }
 
-/** The verb a question asks a form of, and in which tense: undefined for a question about anything else. */
-export function askedVerb(question: DrillQuestion, language: Language): { noteId: string; tense: string } | undefined {
-  if (question.kind === 'tense') return { noteId: question.noteId, tense: lessonOf(language, question.key) };
-  const form = question.kind === 'frame' ? FRAME_PATTERNS[language]?.[question.frame]?.form : undefined;
-  return form && question.kind === 'frame' ? { noteId: question.filler.id, tense: lessonOf(language, form) } : undefined;
+/**
+ * A Norwegian or a Japanese adjectives card's: a kind of adjective at a time, and it goes on with the kinds taught while the others
+ * are to come. Norwegian's "the big ..." is a lesson after them, which its card can ask nothing without.
+ */
+function adjectiveLesson<D extends VerbDrill>(drill: D, t: Teaching, tenses: readonly string[], nextOf: (tenses: readonly string[]) => CardLesson<D>['next']): CardLesson<D> {
+  const { step, language } = drill;
+  const next = nextOf(tenses);
+  // Only the adjectives the card asks, or a new one it can't ask would always be the next one brought in.
+  const asked = new Set(adjectivesOf(language, drill.verbs ?? []).map((a) => a.noteId));
+  const words = (drill.verbs ?? []).filter((v) => !v.adjective || asked.has(v.noteId));
+  const taught = (newcomers: Newcomers) => taughtVerbs(t, tenses, words, newcomers);
+  const asks = (verbs: readonly TenseVerb[]) => adjectiveQuestions(language, (step as ArticleStep).rung, verbs, drill.fillers ?? [], Math.random, 1).length > 0;
+  const verbs = taught('one');
+  const blocked = !!next && (tenses.some((tense) => isPhrases(tense) && t.next(tense)) || !asks(taught('none')));
+  // With nothing left to teach and nothing to ask of what was, it goes on with every word.
+  return { tenses, drill: next || asks(verbs) ? { ...drill, verbs } : drill, blocked, ...(next ? { next } : {}) };
+}
+
+/** The verb or the adjective a question of a card asks a form of, and in which lesson: undefined for a question about anything else. */
+export function askedVerb(question: DrillQuestion, { step, language }: Pick<VerbDrill, 'step' | 'language'>): { noteId: string; tense: string } | undefined {
+  if (question.kind === 'tense') return step.group === 'articles' ? askedAdjective(language, question) : { noteId: question.noteId, tense: lessonOf(language, question.key) };
+  const tense = question.kind === 'frame' ? frameTense(language, question.frame) : undefined;
+  return tense && question.kind === 'frame' ? { noteId: question.filler.id, tense } : undefined;
 }

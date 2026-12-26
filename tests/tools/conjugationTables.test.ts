@@ -6,7 +6,8 @@ import { shapeLabels, tableVerb } from '../../src/tools/verbTables';
 import { groupKey, teachingIn } from '../../src/tools/verbTeaching';
 import type { Language } from '../../src/reader/api';
 import type { Note } from '../../src/core/types';
-import { phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { adjectiveTense, phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { JAPANESE, NORWEGIAN, NORWEGIAN_NOUNS } from '../support/adjectives';
 import { GERMAN, POLISH } from '../support/nouns';
 import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
@@ -148,7 +149,7 @@ describe('a lesson on nouns', () => {
   it('shows every kind known in its first case, with their endings, and two of them after that', () => {
     const same = lessonOf('pl', sg('accusative'), 'same', polish, ['a', 'alive']);
     expect([same.beside.map((v) => v.entry), same.shown.map((v) => v.entry), same.cases]).toEqual([['kobieta', 'ptak'], ['telefon', 'okno', 'noc'], ['accusative']]);
-    expect(same.beside.map((v, i) => picked(v.cells[sg('accusative')][0], besidePart(same, i, sg('accusative'))))).toEqual(['kobiet[ę]', 'ptak[a]']);
+    expect(same.beside.map((v, i) => picked(v.cells[sg('accusative')][0], besidePart('pl', same, i, sg('accusative'))))).toEqual(['kobiet[ę]', 'ptak[a]']);
     expect(shown('pl', same)).toBe('[]telefon');
   });
 
@@ -183,5 +184,43 @@ describe('a lesson on articles', () => {
     expect(page.rows.map((r) => r.head)).toEqual(['das Auto', 'die Autos', 'die Lampe', 'der Tisch']);
     const ask = cellAsk('de', tense, page.rows[3].cells[0].verb, page.rows[3].cells[0].label);
     expect(['dem Tisch', 'den Tisch', 'der Tisch'].map((typed) => checkTense(typed, ask))).toEqual(['right', 'wrong', 'wrong']);
+  });
+});
+
+describe('a lesson on a kind of adjective', () => {
+  const tense = adjectiveTense('indefinite');
+  const norwegian = Object.values(NORWEGIAN);
+
+  it('fills in every form but the word itself, and takes the noun typed with it', () => {
+    const lesson = lessonOf('nb', tense, 't', norwegian);
+    const [page, more] = fillPages(lesson);
+    expect([page.verb?.entry, more.verb?.entry]).toEqual(['dyr', 'grønn']);
+    expect(page.rows.map((r) => r.head)).toEqual(['et hus', 'to biler']);
+    const ask = cellAsk('nb', tense, page.verb!, 'et hus');
+    expect(['dyrt', 'et dyrt hus', 'dyr', 'dyre'].map((typed) => checkTense(typed, ask))).toEqual(['right', 'right', 'wrong', 'wrong']);
+    const mixed = mixedPrompts('nb', lessonOf('nb', tense, '-', norwegian, ['t']), new Set(), () => 0.5);
+    expect(new Set(mixed.map((p) => p.person))).toEqual(new Set(['et hus', 'to biler']));
+    expect(mixed.some((p) => p.verb.entry === 'billig')).toBe(true);
+  });
+
+  it('says what the forms are for before the first Norwegian kind only', () => {
+    expect(tenseUse(lessonOf('nb', tense, 't', norwegian), 'nb')).toMatchObject({ page: 'nb.adjectives' });
+    expect(tenseUse(lessonOf('nb', tense, '-', norwegian), 'nb')).toBeUndefined();
+    expect(tenseUse(lessonOf('ja', adjectiveTense('negative'), 'い', Object.values(JAPANESE)), 'ja')).toBeUndefined();
+  });
+
+  it('gives "a big ..." and takes "the big ..."', () => {
+    const definite = phraseTense('definite');
+    const notes = [NORWEGIAN.dyr, NORWEGIAN.sulten, ...Object.values(NORWEGIAN_NOUNS)];
+    const t = teachingIn('nb', notes.map(verbOf), [`nb|${tense}|t`]);
+    const lesson = groupLesson(t, definite, verbGroup('nb', definite, 'definite')!)!;
+    expect(lesson.cases).toEqual(['indefinite', 'definite']);
+    expect(tenseUse(lesson, 'nb')).toBeUndefined();
+    const said = Object.fromEntries(lesson.verbs.map((v) => [v.entry, v.cells[definite]]));
+    // Sulten's own forms are still to come.
+    expect(said).toEqual({
+      'en dyr stol': ['den dyre stolen'], 'dyre stoler': ['de dyre stolene'], 'et dyrt bord': ['det dyre bordet'], 'dyre bord': ['de dyre bordene'],
+      'ei dyr flaske': ['den dyre flaska', 'den dyre flasken'], 'dyre flasker': ['de dyre flaskene'],
+    });
   });
 });

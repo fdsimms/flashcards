@@ -5,14 +5,15 @@ import type { Card, Note } from '../core/types';
 import { headword } from '../core/forms';
 import { SKILL_TAG } from '../core/skillTag';
 import type { Language } from '../reader/api';
-import { categoriesOf, FRAME_PATTERNS, type FrameFiller } from './frames';
+import { categoriesOf, frameSaying, type FrameFiller } from './frames';
 import { framesOfPoint } from './grammarCards';
-import { inLesson, isPhrases, phraseTense } from './lessonKeys';
+import { adjectiveLine, isBeforeNoun, kindsOf, lessonLines } from './adjectiveRows';
+import { inLesson, isAdjectives, isPhrases, phraseTense } from './lessonKeys';
 import { phrasesIn } from './phraseLessons';
 import type { ArticleStep, CaseStep, DrillStep, FramesStep, GrammarStep, TenseStep } from './skills';
 import { tenseVerbOf, type TenseVerb } from './tenseCards';
 import { completeVerb, type TableVerb } from './verbTables';
-import { groupOf, lessonOf, lessonsOn, tenseGroups, type VerbGroup } from './verbGroups';
+import { groupOf, lessonOf, lessonsOn, tenseGroups, wordLesson, type VerbGroup } from './verbGroups';
 
 /**
  * What the learner has been taught of a language's verbs: the groups whose tables they've practiced (verbGroups.ts), one
@@ -21,7 +22,8 @@ import { groupOf, lessonOf, lessonsOn, tenseGroups, type VerbGroup } from './ver
  * card asks for it, once the groups of that tense are done.
  *
  * Nouns are taught the same way, a case and a number at a time (nounRules.ts), and so are articles and adjectives, a case at
- * a time (phraseGroups.ts): "tense" and "verb" are theirs too here.
+ * a time (phraseGroups.ts), and the forms of Norwegian's and Japanese's adjectives, a kind at a time (adjectiveRows.ts): "tense" and
+ * "verb" are theirs too here.
  */
 
 /** A tense's place in the list of tables practiced: its group's, or the tense's alone where it has only one. */
@@ -82,10 +84,10 @@ const tierOf = (v: TenseVerb): string => (v.note && isTierDeck(v.note.deck) ? v.
  */
 export function teachingIn(language: Language, studied: readonly TenseVerb[], done: readonly string[], practice: readonly PracticeRecord[] = []): Teaching {
   const keys = new Set(done);
-  const met = new Set(practice.map((r) => `${r.noteId}|${lessonOf(language, r.key)}`));
   const groups = new Map<string, readonly TeachableGroup[]>();
   const verbs = [...studied].sort(byTier);
   const byNote = new Map(verbs.map((v) => [v.noteId, v]));
+  const met = new Set(practice.map((r) => `${r.noteId}|${wordLesson(language, r.key, !!byNote.get(r.noteId)?.adjective)}`));
   const groupsIn = (tense: string): readonly TeachableGroup[] => {
     let found = groups.get(tense);
     // Articles and adjectives: a case is taught once some of the deck's nouns have been in it.
@@ -99,7 +101,7 @@ export function teachingIn(language: Language, studied: readonly TenseVerb[], do
     if (!found) {
       const byGroup = new Map<VerbGroup, TableVerb[]>();
       for (const v of verbs) {
-        const group = v.adjective ? undefined : groupOf(language, tense, v);
+        const group = !!v.adjective === isAdjectives(tense) ? groupOf(language, tense, v) : undefined;
         const verb = group && completeVerb(v, language, tense);
         if (group && verb) byGroup.set(group, [...(byGroup.get(group) ?? []), verb]);
       }
@@ -114,7 +116,7 @@ export function teachingIn(language: Language, studied: readonly TenseVerb[], do
   const isDone = (tense: string, group: VerbGroup): boolean =>
     keys.has(groupKey(language, tense, group)) || (keys.has(tenseKey(language, tense)) && groupsIn(tense)[0]?.group === group);
   const place = (verb: TenseVerb, tense: string): VerbPlace => {
-    if (verb.adjective || !tenseGroups(language, tense).length) return 'taught';
+    if (!!verb.adjective !== isAdjectives(tense) || !tenseGroups(language, tense).length) return 'taught';
     const group = groupOf(language, tense, verb);
     if (group && isDone(tense, group)) return 'taught';
     // A group none of the deck's verbs could fill a table for is never taught, so its verbs are on their own.
@@ -131,7 +133,7 @@ export function teachingIn(language: Language, studied: readonly TenseVerb[], do
 /** The new verb of its own a tense brings in next: the first tier's before the rest, and none while a group is still to come. */
 function newcomer(t: Teaching, tense: string, verbs: readonly TenseVerb[]): string | undefined {
   if (t.next(tense)) return undefined;
-  return verbs.filter((v) => v.forms.some((f) => inLesson(f, tense)) && t.place(v, tense) === 'new')
+  return verbs.filter((v) => lessonLines(tense, v.forms).some((f) => inLesson(f, tense)) && t.place(v, tense) === 'new')
     .sort(byTier)[0]?.noteId;
 }
 
@@ -160,8 +162,16 @@ export function taughtFillers(t: Teaching, tenses: readonly string[], fillers: r
   const untaught = new Map(taughtVerbs(t, tenses, verbs, newcomers).flatMap((v) => (v.untaught ? [[v.noteId, v.untaught] as const] : [])));
   return fillers.map((f) => {
     const without = untaught.get(f.id);
-    return without && f.forms ? { ...f, forms: Object.fromEntries(Object.entries(f.forms).filter(([key]) => !without.has(lessonOf(t.language, key)))) } : f;
+    return without && f.forms ? { ...f, forms: Object.fromEntries(Object.entries(f.forms).filter(([key]) => !without.has(wordLesson(t.language, key, !!t.verb(f.id)?.adjective)))) } : f;
   });
+}
+
+/** The lesson on the form a frame's sentences take: an adjective's own where one goes in the slot. */
+export function frameTense(language: Language, frame: string): string | undefined {
+  const saying = frameSaying(language, frame);
+  if (!saying?.form) return undefined;
+  if (!saying.slot.every((kind) => kind === 'quality' || kind === 'feeling')) return lessonOf(language, saying.form);
+  return isBeforeNoun(saying.form) ? undefined : adjectiveLine(language, saying.form)?.tense;
 }
 
 /**
@@ -169,10 +179,10 @@ export function taughtFillers(t: Teaching, tenses: readonly string[], fillers: r
  * December 2026), its articles' or adjectives', or the ones on the forms a grammar point's or a frame's sentences take.
  */
 export function stepTenses(step: DrillStep, language: Language): string[] {
-  const patterns = (ids: readonly string[]) => ids.flatMap((id) => FRAME_PATTERNS[language]?.[id]?.form ?? []).map((form) => lessonOf(language, form));
+  const patterns = (ids: readonly string[]) => ids.flatMap((id) => frameTense(language, id) ?? []);
   const tenses = step.group === 'tenses' ? [(step as TenseStep).tense]
     : step.group === 'declension' ? lessonsOn(language, (step as CaseStep).tense)
-    : step.group === 'articles' ? [phraseTense((step as ArticleStep).rung)]
+    : step.group === 'articles' ? [kindsOf(language, (step as ArticleStep).rung), phraseTense((step as ArticleStep).rung)]
     // A case's point is on its singular, which its sentences ask.
     : step.group === 'grammar' ? [...(grammarPoint((step as GrammarStep).point)?.forms ?? []).flatMap((form) => lessonsOn(language, form).slice(0, 1)), ...patterns(framesOfPoint(language, (step as GrammarStep).point, true))]
     : step.group === 'frames' ? patterns([(step as FramesStep).frame])

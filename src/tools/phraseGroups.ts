@@ -1,14 +1,19 @@
 import type { Language } from '../reader/api';
 import { phrase, type ArticleRung, type GermanNoun, type Kase } from './german/declension';
 import { isPhrases, phraseTense, rungOf } from './lessonKeys';
+import { INDEFINITE } from './norwegian/definitePhrases';
 import type { TenseGroups, VerbGroup } from './verbRules';
 
 /**
  * The lessons of the articles and adjectives drill (adjectiveDrills.ts), a case at a time: what der, die and das become in
  * the dative, how a Polish adjective ends in the genitive. A lesson's group is a case, taught in the order its language's
  * cases are, and its table has a row for each kind of noun and a column for each case known (the owner's choice from a mock,
- * 26 December 2026). The practice uses phrases of the deck's own words (phraseLessons.ts).
+ * 26 December 2026). The practice uses phrases of the deck's own words (phraseLessons.ts). Norwegian has one more like them, on
+ * "the big ..." (norwegian/definitePhrases.ts).
  */
+
+/** What a lesson's phrases are given in: as the dictionary has them, or Norwegian's "en stor bil". */
+export const phraseBase = (language: Language): string => (language === 'nb' ? INDEFINITE : 'nominative');
 
 /** The kinds of noun a table has a row for, and one of them: "masculine", Mann. */
 export interface PhraseRow { head: string; noun: string; /** Its phrase in each case, a word to a line; the noun too, where it changes. */ forms: Readonly<Record<string, readonly string[]>> }

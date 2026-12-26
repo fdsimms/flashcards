@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { groupMiss } from '../../src/tools/groupMiss';
-import { pl, sg } from '../../src/tools/lessonKeys';
+import { adjectiveMiss, groupMiss } from '../../src/tools/groupMiss';
+import { adjectiveTense, pl, sg } from '../../src/tools/lessonKeys';
+import { JAPANESE, NORWEGIAN } from '../support/adjectives';
 import { nounNote, POLISH } from '../support/nouns';
 import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
@@ -53,5 +54,27 @@ describe("a noun's ending", () => {
     expect(groupMiss('pl', sen, sg('genitive'), 'snu', 'senu')).toBe('sen is a noun whose vowel changes: snu, not senu.');
     const rok = verbOf(nounNote('pl', 'm', 'rok rok roku roku rokiem rokowi', 'lata lata lat latach latami latom'));
     expect(groupMiss('pl', rok, pl('genitive'), 'lat', 'roków')).toBeUndefined();
+  });
+});
+
+describe("another kind of adjective's form", () => {
+  const nb = (entry: keyof typeof NORWEGIAN, label: string, answer: string, typed: string) => groupMiss('nb', verbOf(NORWEGIAN[entry]), `${adjectiveTense('indefinite')} · ${label}`, answer, typed);
+
+  it('is named, with the two forms whole', () => {
+    expect(nb('billig', 'et hus', 'billig', 'billigt')).toBe('You used the pattern for most adjectives. billig is an adjective with no -t: billig, not billigt.');
+    expect(nb('dyr', 'et hus', 'dyrt', 'et dyr hus')).toBe('You used the pattern for adjectives with no -t. dyr is an adjective with -t: dyrt, not dyr.');
+    expect(nb('sulten', 'to biler', 'sultne', 'sultene')).toBe('You used the pattern for most adjectives. sulten is an adjective in -en, -el or -er: sultne, not sultene.');
+  });
+
+  it("is found in a card's phrase, and in a Japanese card's own forms", () => {
+    const words = [...Object.values(NORWEGIAN), ...Object.values(JAPANESE)].map(verbOf);
+    const phrase = (typed: string) => adjectiveMiss('nb', words, { key: 'nb|indefinite|singular|billig|bord', noteId: 'bord', answers: ['et billig bord'] }, typed);
+    expect(phrase('et billigt bord')).toContain('billig, not billigt.');
+    // The noun or the article is what's wrong.
+    expect([phrase('en billig bord'), phrase('billigt')]).toEqual([undefined, undefined]);
+    expect(adjectiveMiss('nb', words, { key: 'nb|definite|singular|billig|bord', noteId: 'bord', answers: ['det billige bordet'] }, 'det billig bordet')).toBeUndefined();
+    expect(adjectiveMiss('ja', words, { key: 'negative · plain', noteId: 'きらい', answers: ['きらいじゃない', 'きらいではない'] }, 'きらくない')).toBe('You used the pattern for い adjectives. きらい is a な adjective: きらいじゃない, not きらくない.');
+    expect(adjectiveMiss('ja', words, { key: 'polite · past', noteId: '新しい', answers: ['新しかったです'] }, '新しいでした')).toBe('You used the pattern for な adjectives. 新しい is an い adjective: 新しかったです, not 新しいでした.');
+    expect(adjectiveMiss('pl', words, { key: 'pl|x', noteId: 'dom', answers: ['x'] }, 'y')).toBeUndefined();
   });
 });

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Note } from '../../src/core/types';
 import type { Language } from '../../src/reader/api';
 import { groupLesson } from '../../src/tools/conjugationTables';
-import { phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { adjectiveTense, phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { JAPANESE, NORWEGIAN, NORWEGIAN_NOUNS } from '../support/adjectives';
 import { columnsThatFit, lessonTable, type LessonTable } from '../../src/tools/lessonTable';
 import { tenseGroups, verbGroup } from '../../src/tools/verbGroups';
 import { groupKey, studiedVerbs, teachingIn } from '../../src/tools/verbTeaching';
@@ -16,7 +17,7 @@ const table = (...args: Parameters<typeof lessonOf>) => lessonTable(args[0], les
 /** A table in short, each form's marked part in brackets. */
 const drawn = ({ columns, rows }: LessonTable) => [
   columns.map((c) => c.head).join(' | '),
-  ...rows.map((r) => `${r.head}: ${r.cells.map((cell) => cell.map(({ text, part }) => (part.end > part.start ? `${text.slice(0, part.start)}[${text.slice(part.start, part.end)}]${text.slice(part.end)}` : text)).join(' ')).join(' | ')}`),
+  ...rows.map((r) => `${r.head}: ${r.cells.map((cell) => cell.map(({ text, parts }) => parts.reduceRight((t, p) => (p.end > p.start ? `${t.slice(0, p.start)}[${t.slice(p.start, p.end)}]${t.slice(p.end)}` : t), text)).join(' ')).join(' | ')}`),
 ];
 const spanish = Object.values(SPANISH);
 const polish = Object.values(POLISH);
@@ -65,6 +66,33 @@ describe("a lesson's table", () => {
     expect(drawn(table('pl', [...polish, NOWY], adjectives, 'accusative', every('pl', sg('accusative')))!)).toEqual([
       'nominative | accusative', 'masculine: duży | duży', 'masculine, alive: duży | duż[ego]', 'feminine: duża | duż[ą]', 'neuter: duże | duże',
     ]);
+  });
+});
+
+describe("an adjective lesson's table", () => {
+  const kinds = adjectiveTense('indefinite');
+  const norwegian = [...Object.values(NORWEGIAN), ...Object.values(NORWEGIAN_NOUNS)];
+
+  it('has its forms down the side, with nothing beside the first kind', () => {
+    const first = table('nb', norwegian, kinds, 't', [])!;
+    expect(drawn(first)).toEqual(['stor', 'en bil: stor', 'et hus: stor[t]', 'to biler: stor[e]']);
+    expect(first.rows[1]).toMatchObject({ sub: 'a house', spoken: true });
+    expect(drawn(table('nb', norwegian, kinds, 'en', [`nb|${kinds}|t`, `nb|${kinds}|-`])!)).toEqual([
+      'stor | viktig | åpen', 'en bil: stor | viktig | åpen', 'et hus: stor[t] | viktig | åpen[t]', 'to biler: stor[e] | viktig[e] | åpn[e]',
+    ]);
+  });
+
+  it('has the い adjective beside the な one', () => {
+    const linking = adjectiveTense('linking');
+    const na = table('ja', [JAPANESE.新しい, JAPANESE.便利, JAPANESE.元気な], linking, 'な', [`ja|${linking}|い`])!;
+    expect(drawn(na)).toEqual(['高い | 静か', 'て form: 高[くて] | 静か[で]', 'adverb: 高[く] | 静か[に]', 'before a noun: 高い | 静か[な]', 'if: 高[ければ] | 静か[なら]']);
+    expect(na.headLetters).toBe('before'.length);
+  });
+
+  it('sets "the big ..." beside "a big ...", both endings picked out', () => {
+    const definite = phraseTense('definite');
+    const the = table('nb', norwegian, definite, 'definite', [`nb|${kinds}|t`])!;
+    expect(drawn(the)).toEqual(['a | the', 'en: en stor bil | den stor[e] bil[en]', 'ei: ei stor bok | den stor[e] bok[a]', 'et: et stort hus | det stor[e] hus[et]', 'more: store biler | de store bil[ene]']);
   });
 });
 

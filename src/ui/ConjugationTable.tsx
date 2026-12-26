@@ -19,9 +19,14 @@ const PERSON_LETTER = 8;
 const HEAD_GROWS = 1.5;
 
 /** A form with what matters in it in the accent color: its ending, or what its group changes. */
-function Marked({ form, part }: { form: string; part: Part }) {
+function Marked({ form, parts }: { form: string; parts: readonly Part[] }) {
   const c = useTheme();
-  return <>{form.slice(0, part.start)}<Text style={{ color: c.accentInk }}>{form.slice(part.start, part.end)}</Text>{form.slice(part.end)}</>;
+  return (
+    <>
+      {parts.map((part, i) => <React.Fragment key={part.start}>{form.slice(parts[i - 1]?.end ?? 0, part.start)}<Text style={{ color: c.accentInk }}>{form.slice(part.start, part.end)}</Text></React.Fragment>)}
+      {form.slice(parts.at(-1)?.end ?? 0)}
+    </>
+  );
 }
 
 /** One verb shown whole: a row per person, what changes from form to form in the accent color. `head` is left out where the verb is the page's title. */
@@ -44,7 +49,7 @@ export function VerbTable({ language, shape, verb, head = true, form }: { langua
           {row.labels.map((label) => (
             // One word shrinks to fit rather than break in the middle, at the largest text sizes.
             <Text key={label} selectable {...(verb.cells[label]?.[0].includes(' ') ? {} : { numberOfLines: 1, adjustsFontSizeToFit: true })} accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, flex: 1 }}>
-              {!verb.cells[label] ? null : form ? form(label) : <Marked form={verb.cells[label][0]} part={endingPart(verb, label)} />}
+              {!verb.cells[label] ? null : form ? form(label) : <Marked form={verb.cells[label][0]} parts={[endingPart(verb, label)]} />}
             </Text>
           ))}
         </View>
@@ -65,7 +70,7 @@ export function GroupTable({ language, lesson }: { language: Language; lesson: G
   const table = useMemo(() => lessonTable(language, lesson), [language, lesson]);
   if (table) return <SideBySide language={language} table={table} />;
   if (shape.rows.length === 1) return <OneFormTable language={language} lesson={lesson} />;
-  return <VerbTable language={language} shape={shape} verb={shown[0]} form={(label) => <Marked form={shown[0].cells[label][0]} part={shownPart(language, lesson, 0, label)} />} />;
+  return <VerbTable language={language} shape={shape} verb={shown[0]} form={(label) => <Marked form={shown[0].cells[label][0]} parts={[shownPart(language, lesson, 0, label)]} />} />;
 }
 
 /** What's known already beside what's new, whose column is the last and tinted (lessonTable.ts). */
@@ -104,14 +109,14 @@ function SideBySide({ language, table }: { language: Language; table: LessonTabl
       {table.rows.map((row) => (
         <View key={row.head} style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
           <View style={{ width: headWidth }}>
-            <Text accessibilityLabel={row.label} maxFontSizeMultiplier={HEAD_GROWS} style={{ ...type.subhead, color: c.textSecondary }}>{row.head}</Text>
-            {row.sub ? <Text accessibilityLanguage={speech} maxFontSizeMultiplier={HEAD_GROWS} style={{ ...type.footnote, color: c.textSecondary }}>{row.sub}</Text> : null}
+            <Text accessibilityLabel={row.label} accessibilityLanguage={row.spoken ? speech : undefined} maxFontSizeMultiplier={HEAD_GROWS} style={{ ...type.subhead, color: c.textSecondary }}>{row.head}</Text>
+            {row.sub ? <Text accessibilityLanguage={row.spoken ? undefined : speech} maxFontSizeMultiplier={HEAD_GROWS} style={{ ...type.footnote, color: c.textSecondary }}>{row.sub}</Text> : null}
           </View>
           {shown.map((at) => (
             <View key={at} style={cell}>
               {row.cells[at].map((line) => (
-                <Text key={line.text} selectable numberOfLines={1} adjustsFontSizeToFit accessibilityLanguage={speech} style={{ ...(line.noun ? type.footnote : type.callout), fontWeight: '600', color: line.noun ? c.textSecondary : c.text }}>
-                  <Marked form={line.text} part={line.part} />
+                <Text key={line.text} selectable {...(line.wraps ? {} : { numberOfLines: 1, adjustsFontSizeToFit: true })} accessibilityLanguage={speech} style={{ ...(line.noun ? type.footnote : type.callout), fontWeight: '600', color: line.noun ? c.textSecondary : c.text }}>
+                  <Marked form={line.text} parts={line.parts} />
                 </Text>
               ))}
             </View>
@@ -133,12 +138,12 @@ function OneFormTable({ language, lesson }: { language: Language; lesson: GroupL
         <Text accessibilityLanguage={speech} style={{ ...type.body, color: c.text }}>{verb.entry}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary }}>{verb.meaning}</Text>
       </View>
-      <Text selectable accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, flex: 1 }}><Marked form={verb.cells[label][0]} part={part} /></Text>
+      <Text selectable accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, flex: 1 }}><Marked form={verb.cells[label][0]} parts={[part]} /></Text>
     </View>
   );
   return (
     <View style={{ gap: space.s }}>
-      {lesson.beside.length ? <View>{lesson.beside.map((v, i) => row(v, lesson.cases ? besidePart(lesson, i, label) : NOTHING, i === 0))}</View> : null}
+      {lesson.beside.length ? <View>{lesson.beside.map((v, i) => row(v, lesson.cases ? besidePart(language, lesson, i, label) : NOTHING, i === 0))}</View> : null}
       <View style={{ backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth }}>
         {lesson.shown.map((v, i) => row(v, shownPart(language, lesson, i, label), i === 0))}
       </View>

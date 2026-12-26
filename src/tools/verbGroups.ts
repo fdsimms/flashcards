@@ -1,13 +1,16 @@
 import type { WordForm } from '../core/forms';
 import type { Language } from '../reader/api';
+import { adjectiveLine, adjectiveRows, lessonLines } from './adjectiveRows';
 import { DERIVED_FORMS, FORM_LABELS } from './frames';
 import { FRENCH } from './french/verbGroups';
 import { GERMAN } from './german/verbGroups';
 import { GREEK_NOUN_GROUPS } from './greek/nounGroups';
 import { GREEK } from './greek/verbGroups';
+import { JAPANESE_ADJECTIVES } from './japanese/adjectiveGroups';
 import { JAPANESE } from './japanese/verbGroups';
+import { NORWEGIAN_ADJECTIVES } from './norwegian/adjectiveGroups';
 import { NORWEGIAN } from './norwegian/verbGroups';
-import { isCaseForm, isPhrases, lineKey, pl, sg } from './lessonKeys';
+import { isAdjectives, isCaseForm, isPhrases, lineKey, pl, sg } from './lessonKeys';
 import { PHRASE_GROUPS } from './phraseGroups';
 import { POLISH_NOUN_GROUPS } from './polish/nounGroups';
 import { POLISH } from './polish/verbGroups';
@@ -26,10 +29,13 @@ export type { ModelVerb, VerbGroup } from './verbRules';
  *
  * A noun's cases are taught the same way (`<language>/nounGroups.ts`): Polish's nouns in -a in the genitive, then people and
  * animals. There a "tense" is one case in one number (lessonKeys.ts), and a "verb" is a noun. So are articles and
- * adjectives, whose groups are the cases (phraseGroups.ts).
+ * adjectives, whose groups are the cases (phraseGroups.ts). Norwegian's and Japanese's adjectives have groups of their own
+ * (`<language>/adjectiveGroups.ts`): there a "tense" is one card's forms (adjectiveRows.ts), and a "verb" an adjective.
  */
 const VERB_GROUPS: Partial<Record<Language, TenseGroups>> = {
-  es: SPANISH, fr: FRENCH, nb: NORWEGIAN, ja: JAPANESE,
+  es: SPANISH, fr: FRENCH,
+  nb: { ...NORWEGIAN, ...NORWEGIAN_ADJECTIVES },
+  ja: { ...JAPANESE, ...JAPANESE_ADJECTIVES },
   de: { ...GERMAN, ...PHRASE_GROUPS.de },
   pl: { ...POLISH, ...POLISH_NOUN_GROUPS, ...PHRASE_GROUPS.pl },
   ru: { ...RUSSIAN, ...RUSSIAN_NOUN_GROUPS, ...PHRASE_GROUPS.ru },
@@ -43,12 +49,15 @@ export const verbGroup = (language: Language, tense: string, id: string): VerbGr
 
 /** The lesson a Forms line is taught in: its own where that's a noun's case and number, or else its tense. */
 export const lessonOf = (language: Language, key: string): string => (tenseGroups(language, key).length ? key : key.split(' · ')[0]);
+/** The same for a word's own line: an adjective's shares its name with a verb's or a noun's ("negative · plain"). */
+export const wordLesson = (language: Language, key: string, adjective: boolean): string => (adjective ? adjectiveLine(language, key)?.tense ?? key.split(' · ')[0] : lessonOf(language, key));
 
 /** The lessons there are on a tense, or on a noun's case: its singular's, then its plural's. */
 export const lessonsOn = (language: Language, group: string): string[] => [group, sg(group), pl(group)].filter((key) => tenseGroups(language, key).length > 0);
 
 /** The labels of a tense's Forms lines, in the order the fill writes them and a group's rule gives them. A noun's lesson is on one line, whose label is its whole key. */
-export const tenseLabels = (language: Language, tense: string): string[] => (isCaseForm(tense) || isPhrases(tense) ? [tense] : (FORM_LABELS[language] ?? []).flatMap((key) => {
+export const tenseLabels = (language: Language, tense: string): string[] => (isAdjectives(tense) ? adjectiveRows(tense).filter((row) => row.keys.length).map((row) => row.label)
+  : isCaseForm(tense) || isPhrases(tense) ? [tense] : (FORM_LABELS[language] ?? []).flatMap((key) => {
   const [group, label] = key.split(' · ');
   return group === tense && label && !DERIVED_FORMS[key] ? [label] : [];
 }));
@@ -96,7 +105,7 @@ export function groupOf(language: Language, tense: string, verb: { entry: string
 function findGroup(language: Language, tense: string, { entry, forms }: { entry: string; forms: Forms }): VerbGroup | undefined {
   const groups = tenseGroups(language, tense);
   if (!groups.length) return undefined;
-  const lines = new Map(forms.map((f) => [f.key, f.answers]));
+  const lines = new Map(lessonLines(tense, forms).map((f) => [f.key, f.answers]));
   const has = tenseLabels(language, tense).map((label) => lines.get(lineKey(tense, label))?.map((a) => new Set(wordsOf(language, tense, a))));
   if (has.every((a) => !a)) return undefined;
   const at = formAt({ forms }, language, tense);
@@ -131,7 +140,7 @@ export function labelsMadeBy(language: Language, tense: string, group: VerbGroup
   const made = bareVerbs(language, tense, verb.entry, verb.forms).flatMap((v) => group.make(v, formAt(verb, language, tense)));
   if (!made.length) return undefined;
   return tenseLabels(language, tense).filter((label, i) => {
-    const said = verb.forms.find((f) => f.key === lineKey(tense, label))?.answers.map((a) => new Set(wordsOf(language, tense, a))) ?? [];
+    const said = lessonLines(tense, verb.forms).find((f) => f.key === lineKey(tense, label))?.answers.map((a) => new Set(wordsOf(language, tense, a))) ?? [];
     return made.some((forms) => said.some((a) => madeWords(language, tense, forms[i]).every((w) => a.has(w))));
   });
 }

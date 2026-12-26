@@ -1,7 +1,9 @@
 import type { Language } from '../reader/api';
+import { askedAdjective } from './adjectiveDrills';
+import { adjectiveLine, withoutNoun } from './adjectiveRows';
 import { formLead, spokenPerson, taughtName } from './formAsk';
-import { isCaseForm } from './lessonKeys';
-import type { TenseVerb } from './tenseCards';
+import { isAdjectives, isCaseForm, lineKey } from './lessonKeys';
+import type { TenseQuestion, TenseVerb } from './tenseCards';
 import { groupedTenses, groupOf, groupTyped, lessonOf, tenseGroups } from './verbGroups';
 import type { VerbGroup } from './verbRules';
 
@@ -22,12 +24,28 @@ export function groupMiss(language: Language, verb: Pick<TenseVerb, 'entry' | 'f
   const used = own && groupTyped(language, tense, verb, label, given);
   if (!own?.name || !used) return undefined;
   const right = strip(language, tense, label, answer);
-  const [now, not] = own.change || used.change ? [right, given] : apart(right, given);
+  if (given === right) return undefined;
+  const [now, not] = own.change || used.change || isAdjectives(tense) ? [right, given] : apart(right, given);
   const is = `${verb.entry} is ${own.one}: ${now}, not ${not}.`;
   // Pensar with -ar endings has the right ones: it's the change that was left out.
   if (own.change && !used.change) return is;
   if (used.ending) return `You used the ${used.ending} ${/ (and|or) /.test(used.ending) ? 'endings' : 'ending'}. ${is}`;
   return used.name ? `You used the pattern for ${used.name}. ${is}` : is;
+}
+
+/**
+ * The same for an adjectives card: its question's key isn't the lesson's, and Norwegian asks a phrase, where the adjective is the
+ * middle word. Undefined in the languages taught a case at a time, and for "the big ...", where every adjective ends in -e.
+ */
+export function adjectiveMiss(language: Language, words: readonly TenseVerb[], q: Pick<TenseQuestion, 'key' | 'noteId' | 'answers'>, typed: string): string | undefined {
+  const asked = askedAdjective(language, q);
+  const adjective = asked && words.find((w) => w.noteId === asked.noteId);
+  if (!adjective) return undefined;
+  if (language !== 'nb') return groupMiss(language, adjective, lineKey(asked.tense, adjectiveLine(language, q.key)!.label), q.answers[0], typed);
+  const [, rung, number] = q.key.split('|');
+  const [said, given] = [q.answers[0], typed.trim().toLocaleLowerCase()].map((text) => text.split(/\s+/));
+  const label = rung !== 'indefinite' ? undefined : number === 'plural' ? 'to biler' : said[0] === 'et' ? 'et hus' : undefined;
+  return label && said.length === given.length ? groupMiss(language, adjective, lineKey(asked.tense, label), said[1], given[1]) : undefined;
 }
 
 /** Two forms by the endings they differ in, or whole where they have too little in common or one is the other with more on it. */
@@ -86,5 +104,5 @@ function endings(noun: string, right: string, given: string): [string, string] {
 function strip(language: Language, tense: string, label: string, text: string): string {
   let form = text.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
   for (const printed of [spokenPerson(label), formLead(language, tense)]) if (printed && form.startsWith(`${printed.toLocaleLowerCase()} `)) form = form.slice(printed.length + 1);
-  return form;
+  return withoutNoun(tense, label, form);
 }

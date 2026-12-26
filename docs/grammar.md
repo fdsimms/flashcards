@@ -165,6 +165,16 @@ They're practiced as phrases of the deck's own words (`src/tools/phraseLessons.t
 (den Kindern). In Polish, Russian and Greek a case's adjectives wait for its nouns, so a phrase never asks a noun's form that
 hasn't been taught.
 
+**Norwegian and Japanese adjectives are a kind at a time**, since they have no case endings but don't all change the same way
+(`src/tools/norwegian/adjectiveGroups.ts`, `src/tools/japanese/adjectiveGroups.ts`; the rows of their tables and the Forms lines each
+is read from are `src/tools/adjectiveRows.ts`). Norwegian: most adjectives, those with no -t (viktig), those in -en, -el and -er
+(åpen), those that end in a vowel (ny), and then "the big car" for all of them at once (`definitePhrases.ts`). Its table has the
+adjective on its own under "en bil, et hus, to biler" (the owner's choice from a mock, 26 December 2026, over whole phrases).
+Japanese: い adjectives, then な adjectives, on each of its three cards in turn (the owner's choice, 26 December 2026, over all of the
+い forms first). Which kind an adjective is of is read off its own forms, never its spelling: きれい ends in い and is a な adjective,
+and fersk takes a -t that norsk doesn't. Liten, bra and いい are of no kind and are met on their own. A lesson's key is the card's
+rung (`adjectives negative`), as a German article's is.
+
 ## A course for each language
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty

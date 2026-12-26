@@ -213,6 +213,10 @@ nb perfect | te | kjøpe: kjøpt; spise: spist; begynne: begynt
 nb perfect | de | prøve: prøvd; leve: levd; bygge: bygd
 nb perfect | dde | bo: bodd; tro: trodd; snu: snudd
 nb imperative | all | snakke: snakk; kjøpe: kjøp; vente: vent
+nb adjectives indefinite | t | stor: stort, store; fin: fint, fine; trygg: trygt, trygge
+nb adjectives indefinite | - | viktig: viktig, viktige; norsk: norsk, norske; glad: glad, glade
+nb adjectives indefinite | en | åpen: åpent, åpne; gammel: gammelt, gamle; vakker: vakkert, vakre
+nb adjectives indefinite | tt | ny: nytt, nye; fri: fritt, frie; stri: stritt, strie
 ja polite | る | 食べる: 食べます/たべます, 食べました/たべました, 食べません/たべません, 食べませんでした/たべませんでした; 見る: 見ます/みます, 見ました/みました, 見ません/みません, 見ませんでした/みませんでした
 ja polite | う | 書く: 書きます/かきます, 書きました/かきました, 書きません/かきません, 書きませんでした/かきませんでした; 飲む: 飲みます/のみます, 飲みました/のみました, 飲みません/のみません, 飲みませんでした/のみませんでした
 ja polite | する | する: します, しました, しません, しませんでした; 勉強する: 勉強します/べんきょうします, 勉強しました/べんきょうしました, 勉強しません/べんきょうしません, 勉強しませんでした/べんきょうしませんでした
@@ -236,3 +240,9 @@ ja conditional | する | する: したら, すれば; 勉強する: 勉強し�
 ja causative | る | 食べる: 食べさせる/たべさせる; 見る: 見させる/みさせる
 ja causative | う | 書く: 書かせる/かかせる; 飲む: 飲ませる/のませる
 ja causative | する | する: させる; 勉強する: 勉強させる/べんきょうさせる
+ja adjectives negative | い | 高い: 高くない/たかくない, 高かった/たかかった, 高くなかった/たかくなかった; 安い: 安くない/やすくない, 安かった/やすかった, 安くなかった/やすくなかった; 大きい: 大きくない/おおきくない, 大きかった/おおきかった, 大きくなかった/おおきくなかった
+ja adjectives negative | な | 静か: 静かじゃない/しずかじゃない, 静かだった/しずかだった, 静かじゃなかった/しずかじゃなかった; 簡単: 簡単じゃない/かんたんじゃない, 簡単だった/かんたんだった, 簡単じゃなかった/かんたんじゃなかった; きれい: きれいじゃない, きれいだった, きれいじゃなかった
+ja adjectives polite | い | 高い: 高かったです/たかかったです, 高くないです/たかくないです, 高くなかったです/たかくなかったです; 安い: 安かったです/やすかったです, 安くないです/やすくないです, 安くなかったです/やすくなかったです; 大きい: 大きかったです/おおきかったです, 大きくないです/おおきくないです, 大きくなかったです/おおきくなかったです
+ja adjectives polite | な | 静か: 静かでした/しずかでした, 静かじゃないです/しずかじゃないです, 静かじゃなかったです/しずかじゃなかったです; 簡単: 簡単でした/かんたんでした, 簡単じゃないです/かんたんじゃないです, 簡単じゃなかったです/かんたんじゃなかったです; きれい: きれいでした, きれいじゃないです, きれいじゃなかったです
+ja adjectives linking | い | 高い: 高くて/たかくて, 高く/たかく, 高い/たかい, 高ければ/たかければ; 安い: 安くて/やすくて, 安く/やすく, 安い/やすい, 安ければ/やすければ; 大きい: 大きくて/おおきくて, 大きく/おおきく, 大きい/おおきい, 大きければ/おおきければ
+ja adjectives linking | な | 静か: 静かで/しずかで, 静かに/しずかに, 静かな/しずかな, 静かなら/しずかなら; 簡単: 簡単で/かんたんで, 簡単に/かんたんに, 簡単な/かんたんな, 簡単なら/かんたんなら; きれい: きれいで, きれいに, きれいな, きれいなら

@@ -4,8 +4,9 @@ import { askedForms } from '../../src/tools/tenseCards';
 import { verbStep } from '../../src/tools/verbCards';
 import { askedVerb, cardLesson, type VerbDrill } from '../../src/tools/verbLessons';
 import { groupKey, ownKey, studiedVerbs, teachingIn } from '../../src/tools/verbTeaching';
-import { phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { adjectiveTense, phraseTense, pl, sg } from '../../src/tools/lessonKeys';
 import { tenseGroups } from '../../src/tools/verbGroups';
+import { JAPANESE, NORWEGIAN, NORWEGIAN_NOUNS } from '../support/adjectives';
 import { GERMAN, NOWY, POLISH } from '../support/nouns';
 import { SPANISH, verbNote, verbOf, wordCard } from '../support/verbs';
 
@@ -52,9 +53,17 @@ describe('a card that asks no form taught in groups', () => {
 });
 
 describe('the verb a question asks', () => {
+  it("is the adjective's in Norwegian and Japanese, whose cards and sentences ask one", () => {
+    const step = DRILL_STEPS.find((s) => s.group === 'articles' && (s as ArticleStep).language === 'ja')!;
+    expect(askedVerb({ kind: 'tense', noteId: '静か', key: 'past · plain' } as never, { step, language: 'ja' })).toEqual({ noteId: '静か', tense: adjectiveTense('negative') });
+    expect(askedVerb({ kind: 'frame', frame: 'its-not', filler: { id: 'いい' } } as never, { step, language: 'ja' })).toEqual({ noteId: 'いい', tense: adjectiveTense('polite') });
+    expect(askedVerb({ kind: 'frame', frame: 'want-to', filler: { id: '食べる' } } as never, { step, language: 'ja' })).toEqual({ noteId: '食べる', tense: 'desire' });
+  });
+
   it("is a typed form's, and none for any other question", () => {
-    expect(askedVerb({ kind: 'tense', noteId: 'tener', key: 'present · yo' } as never, 'es')).toEqual({ noteId: 'tener', tense: 'present' });
-    expect(askedVerb({ kind: 'date' } as never, 'es')).toBeUndefined();
+    const step = (group: string) => DRILL_STEPS.find((s) => s.group === group)!;
+    expect(askedVerb({ kind: 'tense', noteId: 'tener', key: 'present · yo' } as never, { step: step('tenses'), language: 'es' })).toEqual({ noteId: 'tener', tense: 'present' });
+    expect(askedVerb({ kind: 'date' } as never, { step: step('dates'), language: 'es' })).toBeUndefined();
   });
 });
 
@@ -123,5 +132,49 @@ describe('an articles and adjectives card', () => {
     const taught = at([`pl|${sg('accusative')}|a`, `pl|${phraseTense('singular')}|accusative`]);
     expect(taught.drill.cases).toEqual(['accusative']);
     expect(taught.blocked).toBe(false);
+  });
+});
+
+describe('a Norwegian or a Japanese adjectives card', () => {
+  const card = (language: 'nb' | 'ja', name: string, words: ReturnType<typeof read>, done: string[]) => {
+    const step = (DRILL_STEPS.filter((s) => s.group === 'articles') as ArticleStep[]).find((s) => s.rung === name && s.language === language)!;
+    return cardLesson<VerbDrill>({ step, language, verbs: words, fillers: [] }, teachingIn(language, words, done))!;
+  };
+  const asked = (found: ReturnType<typeof card>, tense: string) => found.drill.verbs!.filter((v) => v.adjective && !v.untaught?.has(tense)).map((v) => v.entry);
+  const kinds = adjectiveTense('indefinite');
+  const norwegian = read([...Object.values(NORWEGIAN), ...Object.values(NORWEGIAN_NOUNS)]);
+
+  it('teaches a kind at a time and asks the ones taught', () => {
+    expect(card('nb', 'indefinite', norwegian, [])).toMatchObject({ blocked: true, next: { tense: kinds, group: { id: 't' } } });
+    const one = card('nb', 'indefinite', norwegian, [`nb|${kinds}|t`]);
+    expect(one).toMatchObject({ blocked: false, next: { tense: kinds, group: { id: '-' } } });
+    expect(asked(one, kinds)).toEqual(['dyr', 'grønn']);
+  });
+
+  it('brings in the adjectives of no kind one at a time once the kinds are done, and none the card never asks', () => {
+    const done = ['t', '-', 'en'].map((id) => `nb|${kinds}|${id}`);
+    const all = card('nb', 'indefinite', norwegian, done);
+    expect(all.next).toBeUndefined();
+    expect(asked(all, kinds)).toEqual(expect.arrayContaining(['dyr', 'grønn', 'billig', 'sulten']));
+    expect(asked(all, kinds).filter((w) => ['bra', 'liten'].includes(w))).toHaveLength(1);
+    // Sunn isn't tagged as a quality.
+    expect(all.drill.verbs!.some((v) => v.entry === 'sunn')).toBe(false);
+  });
+
+  it('waits for the lesson on "the big ..." after every kind', () => {
+    const definite = phraseTense('definite');
+    const at = (done: string[]) => card('nb', 'definite', norwegian, done.map((id) => `nb|${kinds}|${id}`));
+    expect(at(['t'])).toMatchObject({ blocked: true, next: { tense: kinds, group: { id: '-' } } });
+    expect(at(['t', '-', 'en'])).toMatchObject({ blocked: true, next: { tense: definite, group: { id: 'definite' } } });
+    expect(card('nb', 'definite', norwegian, [...['t', '-', 'en'].map((id) => `nb|${kinds}|${id}`), groupKey('nb', definite, tenseGroups('nb', definite)[0])])).toMatchObject({ blocked: false });
+  });
+
+  it("asks a Japanese card's own forms, い adjectives before な ones", () => {
+    const words = read(Object.values(JAPANESE));
+    const tense = adjectiveTense('polite');
+    expect(card('ja', 'polite', words, [`ja|${adjectiveTense('negative')}|い`])).toMatchObject({ blocked: true, next: { tense, group: { id: 'い' } } });
+    const one = card('ja', 'polite', words, [`ja|${tense}|い`]);
+    expect(one).toMatchObject({ blocked: false, next: { tense, group: { id: 'な' } } });
+    expect(asked(one, tense).sort()).toEqual(['かわいい', '新しい']);
   });
 });

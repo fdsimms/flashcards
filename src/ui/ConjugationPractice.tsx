@@ -15,7 +15,8 @@ import { LANGUAGES } from '../reader/languages';
 import { formBase, helperNote } from '../tools/formAsk';
 import { checkTense, tenseNudge } from '../tools/tenseCards';
 import { lessonBand } from '../tools/formBand';
-import { isPhrases, lessonKind, lineKey } from '../tools/lessonKeys';
+import { isAdjectives, isPhrases, lessonKind, lineKey } from '../tools/lessonKeys';
+import { phraseBase } from '../tools/phraseGroups';
 import { phraseMiss } from '../tools/phraseLessons';
 import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
@@ -45,8 +46,8 @@ const GHOST_ROWS = 3;
 /**
  * A verb group's practice (conjugationTables.ts): a verb of the deck's filled in, then forms of the group in mixed order with
  * the groups known already. Finishing lets the cards that ask it go on, and takes every mixed form typed right: one missed comes
- * back, and a cell missed in the table is among them. A kind of noun's in one case is the same, and so is a case's articles or
- * adjectives, practiced with phrases of the deck's words.
+ * back, and a cell missed in the table is among them. A kind of noun's in one case is the same, and a kind of adjective's, and so is a
+ * case's articles or adjectives, practiced with phrases of the deck's words.
  */
 export function ConjugationPractice({ repo, language, tense, group: id, deck, lessonFirst, onDone }: {
   repo: Repo;
@@ -104,7 +105,7 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
   const phrases = isPhrases(tense);
   if (lesson === undefined && group && shape && !error) {
     if (reading) {
-      const sample = { tense, group, shape, beside: [], besideGroups: [], shown: phrases ? [] : group.models.slice(0, shape.rows.length > 1 ? 1 : SHOWN_OF_ONE).map((_, n) => modelVerb(language, tense, group, n)), fill: [], verbs: [], known: [], ...(phrases ? { cases: ['nominative', id] } : {}) };
+      const sample = { tense, group, shape, beside: [], besideGroups: [], shown: phrases ? [] : group.models.slice(0, shape.rows.length > 1 ? 1 : SHOWN_OF_ONE).map((_, n) => modelVerb(language, tense, group, n)), fill: [], verbs: [], known: [], ...(phrases ? { cases: [phraseBase(language), id] } : {}) };
       return (
         <Screen title="Lesson" largeTitle={false} {...sheetFooter(paper, <Ghost quiet><Button label={title} onPress={nothing} /></Ghost>)}>
           <SheetSkeleton><VerbGroupLesson language={language} lesson={sample} /></SheetSkeleton>
@@ -122,7 +123,7 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
       <Screen title={title} largeTitle={false}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           {lesson === null
-            ? <EmptyState icon="textformat" {...(phrases ? NO_PHRASES : lessonKind(tense) === 'noun' ? NO_NOUNS : NO_VERBS)} />
+            ? <EmptyState icon="textformat" {...(phrases ? NO_PHRASES : isAdjectives(tense) ? NO_ADJECTIVES : lessonKind(tense) === 'noun' ? NO_NOUNS : NO_VERBS)} />
             : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
         </ScrollView>
       </Screen>
@@ -164,6 +165,7 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
 
 const NO_VERBS = { title: 'No verbs to practice', body: "Practice needs a verb of this kind you've studied in this deck, with its forms filled in." };
 const NO_NOUNS = { title: 'No nouns to practice', body: "Practice needs a noun of this kind you've studied in this deck, with its forms filled in." };
+const NO_ADJECTIVES = { title: 'No adjectives to practice', body: "Practice needs an adjective of this kind you've studied in this deck, with its forms filled in." };
 const NO_PHRASES = { title: 'No phrases to practice', body: "Practice needs nouns and adjectives you've studied in this deck, with their forms filled in." };
 
 interface Cell { text: string; verdict?: Verdict; tried?: Tried }
@@ -211,12 +213,13 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
     <Screen
       title={title}
       largeTitle={false}
-      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); } : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
+      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); } : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
-          {band ? <FormBand band={band} boxed /> : <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>}
+          {/* A lesson with no band and no groups to name is headed by its own title below. */}
+          {band ? <FormBand band={band} boxed /> : verb || groupTitle(language, tense, group) !== tableTitle(language, tense) ? <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text> : null}
           {verb ? (
             <Form loading={loading} gap={space.s}>
               <Unread>

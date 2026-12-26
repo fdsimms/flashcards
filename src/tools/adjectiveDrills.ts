@@ -3,6 +3,7 @@ import { htmlToText } from '../core/html';
 import { feminineDefinites } from '../core/nounAnswer';
 import type { WordForm } from '../core/forms';
 import type { Language } from '../reader/api';
+import { adjectiveKeys, adjectiveLine, kindsOf } from './adjectiveRows';
 import { CASE_LANGUAGES, type GovernedCase, type Governor } from './cases';
 import { categoriesOf } from './frames';
 import { ARTICLE_RUNGS, ARTICLE_SELF_CHECK, ARTICLE_TITLES, articleMissing, articleQuestions, germanNouns, qualityWords, type ArticleRung } from './german/declension';
@@ -223,18 +224,18 @@ function declinedQuestions(language: Language, number: Count, nouns: readonly No
 const NORWEGIAN_PLURAL_WORDS = ['to', 'tre', 'mange'];
 
 /** A Norwegian phrase: "et stort hus", "mange store biler", "den store bilen", "de små husene" (with a feminine's other spellings). */
-function norwegianPhrase(noun: Noun, adjective: Adjective, rung: 'indefinite' | 'definite', number: Count, before: string): string[] | undefined {
+export function norwegianPhrase(noun: Noun, adjective: Adjective, rung: 'indefinite' | 'definite', number: Count, before = ''): string[] | undefined {
   const a = (key: string) => adjective.forms.get(key)?.[0];
   if (rung === 'indefinite') {
     if (number === 'plural') {
       const form = a('indefinite · plural');
       const plural = noun.forms.get('indefinite · plural')?.[0];
-      return form && plural ? [`${before} ${form} ${plural}`] : undefined;
+      return form && plural ? [[before, form, plural].filter(Boolean).join(' ')] : undefined;
     }
     const form = noun.gender === 'n' ? a('indefinite · neuter') : adjective.entry;
     if (!form) return undefined;
-    // A feminine takes ei or en (ei stor bok, en stor bok).
-    return noun.gender === 'n' ? [`et ${form} ${noun.entry}`] : noun.gender === 'f' ? [`ei ${form} ${noun.entry}`, `en ${form} ${noun.entry}`] : [`en ${form} ${noun.entry}`];
+    // A feminine takes ei or en (ei stor bok, en stor bok). Liten is the one adjective with a form of its own after ei: ei lita bok.
+    return noun.gender === 'n' ? [`et ${form} ${noun.entry}`] : noun.gender === 'f' ? [`ei ${form === 'liten' ? 'lita' : form} ${noun.entry}`, `en ${form} ${noun.entry}`] : [`en ${form} ${noun.entry}`];
   }
   const form = a(number === 'plural' ? 'indefinite · plural' : 'definite · singular');
   const definite = noun.forms.get(`definite · ${number}`)?.[0];
@@ -279,15 +280,8 @@ function norwegianQuestions(rung: 'indefinite' | 'definite', nouns: readonly Nou
 
 // ==== Japanese ====
 
-/** The lines each Japanese card asks (server/reader conjugation.ADJECTIVE_ROWS). */
-const JAPANESE_LINES: Record<string, readonly string[]> = {
-  negative: ['negative · plain', 'past · plain', 'negative · plain past'],
-  polite: ['polite · past', 'polite · negative', 'polite · past negative'],
-  linking: ['te-form · plain', 'adverb · plain', 'before a noun · plain', 'conditional · ば', 'conditional · なら'],
-};
-
 function japaneseQuestions(rung: string, adjectives: readonly Adjective[], random: () => number, count: number): TenseQuestion[] {
-  const lines = JAPANESE_LINES[rung] ?? [];
+  const lines = adjectiveKeys(rung);
   const pool = shuffled(adjectives.flatMap((a) => lines.filter((k) => a.forms.has(k)).map((key) => ({ a, key }))), random);
   const out: TenseQuestion[] = [];
   // A different adjective each where there are enough.
@@ -310,6 +304,13 @@ function japaneseQuestions(rung: string, adjectives: readonly Adjective[], rando
     }
   }
   return shuffled(out, random);
+}
+
+/** The adjective a question asks a form of, and the lesson its kind is taught in: undefined in the languages taught a case at a time. */
+export function askedAdjective(language: Language, { key, noteId }: Pick<TenseQuestion, 'key' | 'noteId'>): { noteId: string; tense: string } | undefined {
+  if (language === 'nb') { const [, rung, , adjective] = key.split('|'); return adjective ? { noteId: adjective, tense: kindsOf(language, rung) } : undefined; }
+  const line = adjectiveLine(language, key);
+  return line && { noteId, tense: line.tense };
 }
 
 // ==== A card's round, and what it waits for ====
@@ -342,7 +343,8 @@ export function adjectiveQuestions(language: Language, rung: string, words: read
 
 function drawQuestions(language: Language, rung: string, words: readonly Word[], fillers: readonly Pick<FrameFiller, 'text' | 'categories'>[], random: () => number, count: number, cases: readonly string[] | undefined): TenseQuestion[] {
   if (language === 'de') return articleQuestions(rung as ArticleRung, germanNouns(words), qualityWords(fillers), random, count, cases);
-  const adjectives = adjectivesOf(language, words);
+  // Not one whose kind hasn't been taught (`taughtVerbs`).
+  const adjectives = adjectivesOf(language, words.filter((w) => !w.untaught?.has(kindsOf(language, rung))));
   if (language === 'ja') return japaneseQuestions(rung, adjectives, random, count);
   if (language === 'nb') return norwegianQuestions(rung as 'indefinite' | 'definite', nounsOf(words), adjectives, random, count);
   if (DECLINING.includes(language)) return declinedQuestions(language, rung === 'plural' ? 'plural' : 'singular', nounsOf(words), adjectives, random, count, cases);
@@ -365,7 +367,7 @@ export function adjectiveMissing(language: Language, rung: string, words: readon
   if (language === 'de') return articleMissing(rung as ArticleRung, germanNouns(words), qualityWords(fillers), running);
   const adjectives = adjectivesOf(language, words);
   if (language === 'ja') {
-    const have = adjectives.filter((a) => (JAPANESE_LINES[rung] ?? []).some((k) => a.forms.has(k))).length;
+    const have = adjectives.filter((a) => adjectiveKeys(rung).some((k) => a.forms.has(k))).length;
     return have >= (running ? JAPANESE_KEEP : JAPANESE_MIN) ? undefined : more(JAPANESE_MIN - have, 'adjective', 'adjectives', 'with their forms filled in');
   }
   const nouns = nounsOf(words);

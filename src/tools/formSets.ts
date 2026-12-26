@@ -5,8 +5,9 @@ import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { fillCount } from './conjugationTables';
+import { adjectiveLesson, lessonLines } from './adjectiveRows';
 import { taughtName, verbsTitle } from './formAsk';
-import { inLesson, isCaseForm, sg } from './lessonKeys';
+import { inLesson, isAdjectives, isCaseForm, sg } from './lessonKeys';
 import { languageOfDeck } from './skills';
 import { tenseVerbOf, type TenseVerb } from './tenseCards';
 import { groupOf, lessonOf, lessonsOn, tenseGroups, tenseLabels, type VerbGroup } from './verbGroups';
@@ -18,7 +19,8 @@ import { byTier, studiedVerbs, teachingIn, type Teaching } from './verbTeaching'
  * (verbGroups.ts), so a learner can practice only -ir verbs, and other words by their part of speech. A group is a rule
  * for one tense, so each kind of form picked has choices of its own. A group whose lesson hasn't been practiced opens the
  * lesson rather than being asked (the owner's choice, 26 December 2026, over asking its forms with no lesson). A noun's case
- * has its singular's kinds and its plural's apart, as their lessons are.
+ * has its singular's kinds and its plural's apart, as their lessons are. A Norwegian or a Japanese adjective's lesson is on several
+ * kinds of form (adjectiveRows.ts), and each of those has the kinds of adjective to pick from.
  */
 
 export interface FormSet {
@@ -63,6 +65,11 @@ const titled = (name: string): string => (/^[a-z]{3}/.test(name) ? name.charAt(0
 /** Where a lesson comes among a kind of form's, the words of none last. */
 const orderIn = (order: readonly string[], lesson: string): number => { const at = order.indexOf(lesson); return at < 0 ? order.length : at; };
 
+/** What a lesson's words are: "Other nouns". */
+const wordsIn = (tense: string): string => (isCaseForm(tense) ? 'nouns' : isAdjectives(tense) ? 'adjectives' : 'verbs');
+/** A set's id under a kind of form. An adjective's lesson is under several, which are picked apart. */
+const idIn = (kind: string, tense: string, id: string): string => (isAdjectives(tense) ? `${kind}|${id}` : id);
+
 interface Placed { language?: Language; verb?: TenseVerb; group?: VerbGroup; deck?: string; teaching?: Teaching; id: string; name: string }
 
 /** `done`: the lessons practiced and the verbs shown (`Repo.formTablesDone`). `cards`: at least the ones of the language `deck` is in. */
@@ -89,7 +96,8 @@ export function formSets(deck: string, { notes, cards, done, practice }: { notes
   const lessonAt = (word: PracticeWord, form: WordForm): string | undefined => {
     const { language } = spoken(word.note);
     const verb = tenseVerbOf(word.note);
-    if (!language || !verb || verb.adjective) return form.group;
+    if (!language || !verb) return form.group;
+    if (verb.adjective) return adjectiveLesson(language, form) ?? form.group;
     return form.key === sg('nominative') && lessonsOn(language, form.group).length ? undefined : lessonOf(language, form.key);
   };
 
@@ -102,11 +110,11 @@ export function formSets(deck: string, { notes, cards, done, practice }: { notes
     const { language, deck: at } = spoken(word.note);
     const id = (set: string) => [language ?? '', tense, set].join('|');
     const verb = language && at && tenseGroups(language, tense).length ? tenseVerbOf(word.note) : undefined;
-    if (!language || !at || !verb || verb.adjective) return { language, id: id(`~${patternOf(word.note)}`), name: patternOf(word.note) };
+    if (!language || !at || !verb || !!verb.adjective !== isAdjectives(tense)) return { language, id: id(`~${patternOf(word.note)}`), name: patternOf(word.note) };
     const teaching = teachingOf(language, at);
     const place = teaching.place(verb, tense);
     const group = place === 'taught' || place === 'waiting' ? groupOf(language, tense, verb) : undefined;
-    return { language, verb, deck: at, teaching, group, id: id(group?.id ?? OWN), name: group ? group.name : isCaseForm(tense) ? 'Other nouns' : 'Other verbs' };
+    return { language, verb, deck: at, teaching, group, id: id(group?.id ?? OWN), name: group ? group.name : `Other ${wordsIn(tense)}` };
   };
 
   // A verb of no group is met one at a time, or a few in a tense of one form, so a round doesn't open with a page of tables.
@@ -116,7 +124,7 @@ export function formSets(deck: string, { notes, cards, done, practice }: { notes
     let some = brought.get(key);
     if (!some) {
       const fresh = words.flatMap((w) => {
-        if (spoken(w.note).language !== language || !w.forms.some((f) => inLesson(f, tense))) return [];
+        if (spoken(w.note).language !== language || !lessonLines(tense, w.forms).some((f) => inLesson(f, tense))) return [];
         const { verb, teaching } = placeOf(w, tense);
         return verb && teaching?.place(verb, tense) === 'new' ? [verb] : [];
       });
@@ -146,25 +154,25 @@ export function formSets(deck: string, { notes, cards, done, practice }: { notes
       }
     }
     return [...byLanguage].flatMap(([language, mine]) => {
-      const order = language ? lessonsOn(language, kind) : [];
+      // Verbs or nouns, then adjectives, then other words.
+      const order = language ? [...lessonsOn(language, kind), ...[...mine.keys()].filter(isAdjectives)] : [];
       return [...mine.values()].sort((a, b) => orderIn(order, a.tense) - orderIn(order, b.tense)).map((found) => ({ ...found, others: mine.size > 1 }));
     }).map(({ language, tense, sets: found, verbs, others }) => {
       const taught = language ? tenseGroups(language, tense) : [];
-      const words = isCaseForm(tense) ? 'nouns' : 'verbs';
       // The groups as they're taught, then the verbs of none, then other words.
       const rank = (p: Placed) => (p.group ? taught.indexOf(p.group) : p.verb ? taught.length : taught.length + 1);
       const list = [...found.values()].sort((a, b) => rank(a) - rank(b));
       const sets = list.map((p): FormSet => {
         const waiting = !!p.group && !!p.teaching && !p.teaching.isDone(tense, p.group);
         return {
-          id: p.id,
+          id: idIn(kind, tense, p.id),
           // A tense with one way of making it for every verb has no name for that group.
-          name: titled(p.name || `${list.length > 1 ? 'most' : 'all'} ${words}`),
+          name: titled(p.name || `${list.length > 1 ? 'most' : 'all'} ${wordsIn(tense)}`),
           on: p.met && !waiting,
           ...(waiting ? { lesson: { language: language!, tense, group: p.group!.id, deck: p.deck! } } : {}),
         };
       });
-      const title = language && verbs ? verbsTitle(language, tense) : `${others ? 'Other words' : 'Words'} in the ${taughtName(language, tense)}`;
+      const title = language && verbs ? verbsTitle(language, tense, kind) : `${others ? 'Other words' : 'Words'} in the ${taughtName(language, tense)}`;
       return {
         title: several && language ? `${LANGUAGES[language].name} ${title.charAt(0).toLowerCase()}${title.slice(1)}` : title,
         sets,
@@ -181,7 +189,7 @@ export function formSets(deck: string, { notes, cards, done, practice }: { notes
       const tense = lessonAt(word, form);
       if (tense === undefined) return undefined;
       const { id, language, verb, teaching } = placeOf(word, tense);
-      return verb && language && teaching?.place(verb, tense) === 'new' && !bringsIn(language, tense).has(verb.noteId) ? undefined : id;
+      return verb && language && teaching?.place(verb, tense) === 'new' && !bringsIn(language, tense).has(verb.noteId) ? undefined : idIn(form.group, tense, id);
     },
     tables: (prompts) => {
       const byNote = new Map(words.map((w) => [w.note.id, w]));

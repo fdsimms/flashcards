@@ -4,7 +4,7 @@ import { cut, model, type TenseGroups, type VerbGroup } from '../verbRules';
 
 /** An infinitive without its -e. A double consonant is written once before another one, or at the end of an m word: bestille, bestilte; komme, kom. */
 const stem = (verb: string): string | undefined => cut(verb, 'e');
-const single = (s: string): string => s.replace(/([bdfgklmnprst])\1$/, '$1');
+export const single = (s: string): string => s.replace(/([bdfgklmnprst])\1$/, '$1');
 
 /** One group's form: the stem with `ending`. */
 const ended = (ending: string, double = false) => (verb: string): string[][] => { const s = stem(verb); return s ? [[(double ? s : single(s)) + ending]] : []; };

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DRILL_STEPS } from '../../src/tools/skills';
+import { DRILL_STEPS, type ArticleStep } from '../../src/tools/skills';
 import { askedForms } from '../../src/tools/tenseCards';
 import { verbGroup } from '../../src/tools/verbGroups';
-import { groupKey, isOwnKey, ownKey, stepTenses, studiedVerbs, taughtFillers, taughtVerbs, teachingIn } from '../../src/tools/verbTeaching';
-import { phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { frameTense, groupKey, isOwnKey, ownKey, stepTenses, studiedVerbs, taughtFillers, taughtVerbs, teachingIn } from '../../src/tools/verbTeaching';
+import { adjectiveTense, phraseTense, pl, sg } from '../../src/tools/lessonKeys';
 import { adjectiveNote, GERMAN, NOWY, POLISH } from '../support/nouns';
 import { SPANISH, verbOf, wordCard } from '../support/verbs';
 
@@ -152,12 +152,23 @@ describe('articles and adjectives', () => {
 });
 
 describe('the lessons a card asks for', () => {
-  const of = (id: string, language: 'pl' | 'de' | 'es') => stepTenses(DRILL_STEPS.find((s) => s.id === id)!, language);
+  const of = (id: string, language: 'pl' | 'de' | 'es' | 'ja') => stepTenses(DRILL_STEPS.find((s) => s.id === id)!, language);
   it("are a case's singular, then its plural, or an articles card's own", () => {
     expect(of('case-pl-genitive', 'pl')).toEqual([sg('genitive'), pl('genitive')]);
     expect(of('case-pl-nominative', 'pl')).toEqual([pl('nominative')]);
     const articles = DRILL_STEPS.find((s) => s.group === 'articles' && 'rung' in s && s.rung === 'definite')!;
     expect(stepTenses(articles, 'de')).toEqual([phraseTense('definite')]);
+  });
+
+  it("are the kinds of adjective for a Norwegian or a Japanese card, and for a sentence with one in it", () => {
+    const articles = (language: 'nb' | 'ja', rung: string) => stepTenses((DRILL_STEPS.filter((s) => s.group === 'articles') as ArticleStep[]).find((s) => s.language === language && s.rung === rung)!, language);
+    expect(articles('nb', 'indefinite')).toEqual([adjectiveTense('indefinite')]);
+    expect(articles('nb', 'definite')).toEqual([adjectiveTense('indefinite'), phraseTense('definite')]);
+    expect(articles('ja', 'linking')).toEqual([adjectiveTense('linking')]);
+    expect(frameTense('ja', 'its-not')).toBe(adjectiveTense('polite'));
+    // Taught by the point itself, and a verb's.
+    expect([frameTense('ja', 'one-thats'), frameTense('ja', 'wont')]).toEqual([undefined, 'polite']);
+    expect(of('grammar-ja.adjective_negative', 'ja')).toEqual([adjectiveTense('polite')]);
   });
 
   it("are the singular's for a point on a case", () => {

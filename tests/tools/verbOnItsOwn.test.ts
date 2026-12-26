@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ownVerb } from '../../src/tools/verbOnItsOwn';
 import { teachingIn } from '../../src/tools/verbTeaching';
+import { adjectiveTense } from '../../src/tools/lessonKeys';
+import { JAPANESE, NORWEGIAN } from '../support/adjectives';
 import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
 const verbs = Object.values(SPANISH).map(verbOf);
@@ -30,5 +32,24 @@ describe('a verb learned on its own', () => {
     expect(own('tener', [...groups, 'es|present|=tener'])).toBeUndefined();
     expect(own('cantar')).toBeUndefined();
     expect(ownVerb(teachingIn('es', verbs, groups), verbOf(SPANISH.tener), 'preterite')).toBeUndefined();
+  });
+});
+
+describe('an adjective of no kind', () => {
+  const nb = Object.values(NORWEGIAN).map(verbOf);
+  const ja = Object.values(JAPANESE).map(verbOf);
+
+  it('says what there is to know of it, with its forms in the table', () => {
+    const tense = adjectiveTense('indefinite');
+    const t = teachingIn('nb', nb, [`nb|${tense}|t`]);
+    expect(ownVerb(t, verbOf(NORWEGIAN.bra), tense)).toMatchObject({ lines: ['bra never changes.'], unusual: new Set(), verb: { cells: { 'en bil': ['bra'], 'et hus': ['bra'], 'to biler': ['bra'] } } });
+    expect(ownVerb(t, verbOf(NORWEGIAN.liten), tense)?.lines).toEqual(["liten isn't in any group, so it's learned on its own."]);
+    // Adjectives with no -t make its "bra", but there is still nothing to mark.
+    expect(ownVerb(teachingIn('nb', nb, [`nb|${tense}|-`]), verbOf(NORWEGIAN.bra), tense)?.unusual).toEqual(new Set());
+    const polite = adjectiveTense('polite');
+    const lines = (id: keyof typeof JAPANESE) => ownVerb(teachingIn('ja', ja, []), verbOf(JAPANESE[id]), polite)?.lines;
+    const linking = adjectiveTense('linking');
+    expect(ownVerb(teachingIn('ja', ja, [`ja|${linking}|い`]), verbOf(JAPANESE.いい), linking)?.unusual).toEqual(new Set(['て form', 'adverb', 'if']));
+    expect([lines('いい'), lines('かっこいい'), lines('かわいい')]).toEqual([['いい changes to よ before its endings.'], ['かっこいい changes to かっこよ before its endings.'], undefined]);
   });
 });
