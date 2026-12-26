@@ -34,7 +34,7 @@ export function forgetSeen(seen: DrillSeen, list: string, key: string): DrillSee
 
 /**
  * The list a step's misses are kept in, beside its asked questions, to ask first next time: a dates drill's months
- * (`nextMonth`), or a grammar card's sentences (`markSentence`).
+ * (`nextMonth`), or the sentences of a grammar, frame or Which word fits card (`markSentence`).
  */
 export const missedList = (language: string, stepId: string): string => `${seenList(language, stepId)}:missed`;
 
