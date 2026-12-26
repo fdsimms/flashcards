@@ -43,7 +43,8 @@ export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, 
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
-          returnKeyType="done"
+          // On a number pad, which has no return key, this adds a floating Done bar over the screen. The button does its job.
+          returnKeyType={keyboardType === 'number-pad' ? undefined : 'done'}
           submitBehavior="submit"
         />
       </View>
