@@ -147,7 +147,7 @@ const QUARTER: Partial<Record<Language, string>> = { es: 'cuarto', fr: 'quart', 
 /** The currency each language's Counting money drills are in (`CURRENCY_OF`), by the name it's said with. */
 const CURRENCY: Partial<Record<Language, [string, string]>> = {
   th: ['บาท', 'Thai baht'], es: ['peso', 'currency of Mexico'], fr: ['euro', 'euro'], de: ['Euro', 'euro'], el: ['ευρώ', 'euro'],
-  ja: ['円', 'yen'], nb: ['krone', 'Norwegian krone'], pl: ['złoty', 'Polish zloty'], ru: ['рубль', 'Russian ruble'],
+  ja: ['円', 'yen'], nb: ['krone', 'currency of Norway'], pl: ['złoty', 'currency of Poland'], ru: ['рубль', 'Russian ruble'],
 };
 
 const single = (table: Partial<Record<Language, string>>, meaning: string, pos?: string): WordSet['words'] =>
