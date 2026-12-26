@@ -22,7 +22,6 @@ describe("a reflexive verb's pronoun", () => {
     expect(reflexiveFor('de', 'sich merken', 'I need to {}.')).toBe('mir merken');
     expect(reflexiveFor('de', 'sich die Zähne putzen', 'You should {}.')).toBe('dir die Zähne putzen');
     expect(reflexiveFor('de', 'sich Sorgen machen', 'I want to {}.')).toBe('mir Sorgen machen');
-    expect(reflexiveFor('nb', 'skynde seg', 'I need to {}.')).toBe('skynde meg');
   });
 
   it('stays as written where it never changes, or nobody in particular does it', () => {

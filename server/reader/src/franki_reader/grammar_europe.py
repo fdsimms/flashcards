@@ -1015,21 +1015,27 @@ _NB_PAST_IRREGULAR = _words(
     "skrev fant ga gav sov løp fløy dro holdt lo slo sang traff vant solgte fortalte spurte la",
 )
 _NB_SUBJECTS = _words("jeg du han hun vi dere de den det man")
+# Neuter nouns that end in -e, whose "the" is built as a verb's past is (hodet, bildet).
+_NB_NEUTER_E = _words("bilde eple øye øre hode møte belte stykke hjerte teppe skjørte rike")
 
 
 def _nb_past(ws: list[str], i: int) -> bool:
-    w = ws[i]
+    w, after = ws[i], ws[i + 1] if i + 1 < len(ws) else ""
+    if w == "kom" and i == 0 and after not in _NB_SUBJECTS:
+        return False  # kom hit!
     if w in _NB_PAST_IRREGULAR:
         return True
     lem = _nb_verb(w)
     # A verb's infinitive ends in a vowel; huset and barnet are nouns with their article.
-    if lem is None or lem[-1] not in "aeiouyæøå":
+    if lem is None or lem[-1] not in "aeiouyæøå" or lem in _NB_NEUTER_E:
         return False
     stem = lem.removesuffix("e")
     if w in (stem + "te", stem + "de", lem + "dde"):
         return True
-    # -et is also a neuter noun's ending (eplet), so only straight after a subject: jeg snakket.
-    return w == stem + "et" and i > 0 and ws[i - 1] in _NB_SUBJECTS
+    # -et is also a neuter noun's ending (ekteskapet), so only beside a subject: jeg snakket, i går
+    # snakket vi.
+    beside = {ws[i - 1] if i else "", after}
+    return w == stem + "et" and bool(beside & _NB_SUBJECTS)
 
 
 _NB_PARTICIPLE_IRREGULAR = _words(
@@ -1045,7 +1051,7 @@ def _nb_participle(word: str) -> bool:
     if word in _NB_PARTICIPLE_IRREGULAR:
         return True
     lem = _nb_verb(word)
-    if lem is None or lem[-1] not in "aeiouyæøå":
+    if lem is None or lem[-1] not in "aeiouyæøå" or lem in _NB_NEUTER_E:
         return False
     stem = lem.removesuffix("e")
     # gått, stått and sett are the verb's own +tt; nytt and fritt are adjectives.
@@ -1061,8 +1067,11 @@ _NB_TT = _words("gå stå slå få se le flå")
 def _nb_future(ws: list[str]) -> list[Span]:
     out: list[Span] = []
     for i, w in enumerate(ws):
-        if ws[i : i + 3] == ["kommer", "til", "å"]:
-            out.append((i, i + 3))
+        if w == "kommer":
+            # Kommer til å, with who it is or ikke between: jeg kommer ikke til å jobbe.
+            for j in range(i + 1, min(i + 4, len(ws) - 1)):
+                if ws[j : j + 2] == ["til", "å"]:
+                    out.append((i, j + 2))
         elif w == "skal" and any(_lemma(x, "nb") == x for x in ws[i + 1 : i + 3]):
             out.append((i, i + 1))
     return out

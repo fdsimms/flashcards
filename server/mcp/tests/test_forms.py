@@ -403,6 +403,33 @@ def test_a_german_reflexive_gets_its_pronoun_after_the_verb(tmp_path):
     assert "present · er: reimt sich zusammen" in lines and "present · wir: reimen uns zusammen" in lines
 
 
+def test_a_norwegian_verb_of_several_words_changes_its_first(tmp_path):
+    assert planned_lines(tmp_path, "spise frokost", "norwegian") == [
+        "present · jeg: spiser frokost", "past · jeg: spiste frokost", "perfect · participle: spist frokost", "imperative · du: spis frokost"]
+    assert planned_lines(tmp_path, "kaste ut", "norwegian")[:2] == ["present · jeg: kaster ut", "past · jeg: kastet ut"]
+
+
+def test_a_norwegian_command_keeps_the_e_it_cant_be_said_without():
+    nb = forms.TABLES["norwegian"]
+    commands = {"åpne": "åpn", "endre": "endr", "handle": "handl", "våkne": "våkn", "fjerne": "fjern", "begynne": "begynn", "fortelle": "fortell"}
+    shown = {verb: forms.form_lines(nb, _forms(f"{form} V;IMP"), nb.lookups(verb)[0][1]) for verb, form in commands.items()}
+    assert shown == {verb: [f"imperative · du: {said}"] for verb, said in {
+        "åpne": "åpne", "endre": "endre", "handle": "handle", "våkne": "våkne", "fjerne": "fjern", "begynne": "begynn", "fortelle": "fortell"}.items()}
+
+
+def test_a_norwegian_noun_everyone_says_one_way_is_written_so():
+    nb = forms.TABLES["norwegian"]
+    pairs = (["jenta", "jenten"], ["barna", "barnene"], ["øynene", "øyene", "øya"], ["idéen", "ideen"], ["boka", "boken"], ["husa", "husene"],
+             ["klara", "klaret", "klarte"], ["snakka", "snakket"], ["kolleger", "kollegaer"], ["mødre", "mødrer"])
+    assert [nb.prefer(two) for two in pairs] == ["jenta", "barna", "øynene", "ideen", "boken", "husene", "klarte", "snakket", "kolleger", "mødre"]
+
+
+def test_a_norwegian_neuter_of_several_syllables_takes_er_in_the_plural():
+    nb = forms.TABLES["norwegian"]
+    pairs = (["vindu", "vinduer"], ["eksempel", "eksempler"], ["problem", "problemer"], ["bord", "border"], ["spisebord", "spiseborder"])
+    assert [nb.prefer(two) for two in pairs] == ["vinduer", "eksempler", "problemer", "bord", "spisebord"]
+
+
 def test_a_norwegian_reflexive_gets_seg_after_each_form(tmp_path):
     assert planned_lines(tmp_path, "skynde seg", "norwegian") == ["present · jeg: skynder seg", "past · jeg: skyndet seg", "perfect · participle: skyndet seg",
                                                                   "imperative · du: skynd seg"]

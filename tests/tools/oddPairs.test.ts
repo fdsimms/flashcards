@@ -42,6 +42,9 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('Have you ever been to {}?', 'Krakow', 'kitchen', 'exit', 'park')).toEqual(['kitchen', 'exit']);
     expect(noun('This is my {}.', 'phone', 'sun', 'fever')).toEqual(['sun', 'fever']);
     expect(nounAs('person')('This is my {}.', 'sister', 'friend', 'waiter', 'man')).toEqual(['waiter', 'man']);
+    expect(nounAs('person')('This is our {}.', 'sister', 'wife', 'husband', 'boyfriend')).toEqual(['wife', 'husband', 'boyfriend']);
+    for (const s of ['This is my {}.', 'This is our {}.']) expect(noun(s, 'dog', 'horse', 'spider', 'mosquito', 'moose'), s).toEqual(['spider', 'mosquito', 'moose']);
+    for (const s of ['Do you want the new {}?', "I'm looking for the new {}."]) expect(noun(s, 'phone', 'jacket', 'river', 'cow', 'present', 'idea'), s).toEqual(['river', 'cow', 'present', 'idea']);
     expect(noun('The {} is under the table.', 'bag', 'train', 'idea')).toEqual(['train', 'idea']);
     expect(noun("It's in the {}.", 'bag', 'refrigerator', 'fork', 'chair', 'fan')).toEqual(['fork', 'chair', 'fan']);
     expect(nounAs('place')("It's in the {}.", 'market')).toEqual([]);
@@ -295,6 +298,12 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(verb('I {} before bed.', 'to read', 'to take a shower', 'to drive', 'to work')).toEqual(['to drive', 'to work']);
     expect(verb('Could you {} again?', 'to explain', 'to wait', 'to hurry')).toEqual(['to wait', 'to hurry']);
     expect(verb("I'm tired because I {}.", 'to work', 'to swim', 'to sit')).toEqual(['to sit']);
+  });
+
+  it('are what people do that often in a question about it, and in the evening before bed', () => {
+    expect(verb('Do you usually {}?', 'to eat', 'to walk', 'to shave', 'to fall', 'to wait', 'to get married')).toEqual(['to fall', 'to wait', 'to get married']);
+    for (const s of ['I {} before bed.', 'I usually {} before bed.']) expect(verb(s, 'to read', 'to take a shower', 'to get up', 'to drive'), s).toEqual(['to get up', 'to drive']);
+    expect(verb('If I were you, I would {}.', 'to wait', 'to quit', 'to forget', 'to fall')).toEqual(['to forget', 'to fall']);
   });
 
   it('are done before leaving, by accident or on purpose, as the sentence has it', () => {

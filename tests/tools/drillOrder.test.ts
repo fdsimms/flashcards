@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
+import { LANGUAGES } from '../../src/reader/languages';
 import { COURSES, courseUnitOf } from '../../src/tools/courses';
 import { drillRank, drillRules, LAST, noteRank } from '../../src/tools/drillOrder';
 import { drillStep, DRILL_STEPS, GRAMMAR_STEPS, stepIn } from '../../src/tools/skills';
 
 const rank = (language: Language, id: string) => drillRank(language, drillStep(id)!);
+/** The app's languages still without a course, whichever they are. English has no cards of its own. */
+const NO_COURSE = (Object.keys(LANGUAGES) as Language[]).filter((l) => l !== 'en' && !COURSES[l]);
 
 describe('drillRank', () => {
   it("puts a unit's grammar first, then its sentences, then the next unit's grammar", () => {
@@ -35,10 +38,12 @@ describe('drillRank', () => {
   });
 
   it('starts with the grammar, in its own order, in a language with no course', () => {
-    const norwegian = GRAMMAR_STEPS.filter((s) => s.language === 'nb').map((s) => drillRank('nb', s));
-    expect(norwegian.length).toBeGreaterThan(1);
-    expect(norwegian).toEqual(norwegian.map((_, i) => i));
-    expect(rank('nb', 'time-hours')).toBe(LAST);
+    for (const language of NO_COURSE) {
+      const ranks = GRAMMAR_STEPS.filter((s) => s.language === language).map((s) => drillRank(language, s));
+      expect(ranks.length, language).toBeGreaterThan(1);
+      expect(ranks, language).toEqual(ranks.map((_, i) => i));
+      expect(rank(language, 'time-hours'), language).toBe(LAST);
+    }
   });
 
   it('puts a choice a lesson explains right after that lesson', () => {
@@ -62,9 +67,7 @@ describe('drillRank', () => {
     expect(inUnit('ru', 'hearing-ru-y-i')).toBe(unitOf('ru', 'stress'));
     expect(inUnit('es', 'hearing-es-stress')).toBe(unitOf('es', 'stress'));
     expect(inUnit('de', 'hearing-de-long-short')).toBe(unitOf('de', 'vowels'));
-    const norwegian = DRILL_STEPS.filter((s) => s.group === 'hearing' && stepIn(s, 'nb')).map((s) => drillRank('nb', s));
-    expect(norwegian.length).toBeGreaterThan(0);
-    expect(norwegian).toEqual(norwegian.map(() => LAST));
+    for (const language of NO_COURSE) for (const s of DRILL_STEPS.filter((d) => d.group === 'hearing' && stepIn(d, language))) expect(drillRank(language, s), s.id).toBe(LAST);
   });
 
   it('gives every card a place', () => {

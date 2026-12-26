@@ -75,7 +75,7 @@ describe('every language with patterns of its own', () => {
 
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
-    // Thai, Spanish, French, German, Greek, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
+    // Thai, Spanish, French, German, Greek, Norwegian, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
     expect(points('th')).toEqual(coursePointOrder('th'));
     expect(points('es')).toEqual(coursePointOrder('es'));
     // Three of German's tell its forms apart in a text (modals, the passive, the genitive) and have no card.
@@ -83,7 +83,7 @@ describe('every language with patterns of its own', () => {
     expect(points('fr')).toEqual(coursePointOrder('fr'));
     expect(points('pl')).toEqual(coursePointOrder('pl'));
     expect(points('ru')).toEqual(coursePointOrder('ru'));
-    expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
+    expect(points('nb')).toEqual(coursePointOrder('nb'));
     expect(points('el')).toEqual(coursePointOrder('el'));
   });
 
@@ -169,7 +169,7 @@ describe('every language with patterns of its own', () => {
     expect(said('fr', 'he-would-do', manger)).toEqual(['He would eat.', 'Il mangerait']);
     expect(said('fr', 'want-him-to', manger)).toEqual(['I want him to eat.', "Je veux qu'il mange"]);
     const spise = word('spise', 'to eat', 'action', { 'past · jeg': { text: 'spiste' }, 'perfect · participle': { text: 'spist' } });
-    expect(said('nb', 'i-did', spise)).toEqual(['I ate.', 'Jeg spiste']);
+    expect(said('nb', 'i-did', spise)).toEqual(['I ate yesterday.', 'Jeg spiste i går']);
     expect(said('nb', 'i-have', spise)).toEqual(['I have eaten.', 'Jeg har spist']);
     expect(said('nb', 'i-had', spise)).toEqual(['I had eaten.', 'Jeg hadde spist']);
     const essen = word('essen', 'to eat', 'action', { 'past · ich': { text: 'aß' }, 'perfect · participle': { text: 'gegessen' } });

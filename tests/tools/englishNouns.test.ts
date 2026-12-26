@@ -136,6 +136,8 @@ describe('how many the answer says', () => {
     // The article is the sentence's own.
     expect(said('I have a new {}.', 'one')).toBe('phone');
     expect(said('I have a new {}.', 'one', 'water', 'mass')).toBeUndefined();
+    expect(said('Do you want the new {}?', 'one')).toBe('phone');
+    expect(said('Do you want the new {}?', 'one', 'Oslo', 'name')).toBeUndefined();
   });
 
   it("leaves a noun that isn't counted alone", () => {

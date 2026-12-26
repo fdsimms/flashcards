@@ -5773,8 +5773,128 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Norwegian · Grammar: Er (am, is, are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg er ___</b></div><div><b>Er du fra ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.vaere",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg ___ også</b></div><div><b>Jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.present",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Questions</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hvor ___ du?</b></div><div><b>Hei, ___ du her?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.questions",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: En, ei, et (a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Har du en ___?</b></div><div><b>Er dette en ___?</b></div><div><b>En ___, takk</b></div><div><b>Jeg har en ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.articles",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: The definite ending</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dette er ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.definite",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Min, din, vår (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dette er ___ min</b></div><div><b>Er dette ___ din?</b></div><div><b>Dette er ___ vår</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.possessive",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Jeg liker (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg liker ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.like",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Ikke (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg vil ikke ___</b></div><div><b>Det er ikke ___</b></div><div><b>Jeg liker ikke ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.ikke",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Plural nouns</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg liker ___ godt</b></div><div><b>To ___, takk</b></div><div><b>Fem ___, takk</b></div><div><b>Dette er ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.plural",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Det er (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Det er ikke noe ___</b></div><div><b>Det er en ___ her</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.det_er",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: I, på, under (in, on, under)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Den er i ___</b></div><div><b>___ er på bordet</b></div><div><b>___ er under bordet</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.i_paa",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Adjectives (ny, nytt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ er ny</b></div><div><b>Jeg har en ny ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.adjectives",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Jeg ___ ikke i går</b></div><div><b>Jeg ___ i går</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-nb.past",
@@ -5783,8 +5903,148 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Norwegian · Grammar: Word order (the verb comes second)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Nå ___ jeg</b></div><div><b>Hver dag ___ jeg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.word_order",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ikke ___!</b></div><div><b>___, er du snill</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.imperative",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Å (to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg planlegger å ___</b></div><div><b>Jeg liker å ___</b></div><div><b>Er du klar til å ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.infinitive",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg skal ___</b></div><div><b>Skal vi ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.future",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: At (that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg håper at du ___</b></div><div><b>Jeg tror at jeg skal ___</b></div><div><b>Jeg tror at det er ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.at",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Meg, deg (me, you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Kan du hjelpe meg med ___?</b></div><div><b>Jeg skal ___ det for deg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.object_pronouns",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Denne, den (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg tar denne ___</b></div><div><b>Hva koster den ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.demonstratives",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: The new car (den nye bilen)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg leter etter den nye ___</b></div><div><b>Vil du ha den nye ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.double_definite",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Den, det (it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___? Jeg tar den</b></div><div><b>___? Jeg har den ikke</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.den_det",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Det er kaldt (it's cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Det er ___ i dag</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.det_regner",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Verbs with seg (jeg legger meg)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg ___ ikke</b></div><div><b>Jeg ___ tidlig</b></div><div><b>___ du tidlig?</b></div><div><b>Først ___ jeg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.reflexive",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Pleier å (usually)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Pleier du å ___?</b></div><div><b>Jeg pleier å ___ før jeg legger meg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.pleier",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Man (you, people)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Man må ___</b></div><div><b>Her kan man ___</b></div><div><b>Her kan man ikke ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.man",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: For å (in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg sparer penger for å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.for_aa",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Jeg har ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Jeg har allerede ___</b></div><div><b>Har du noen gang ___?</b></div><div><b>Jeg har ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-nb.perfect",
@@ -5793,11 +6053,61 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Norwegian · Grammar: Superlative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Det er den ___ stranden</b></div><div><b>Jeg liker ___ best</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-nb.future",
+         "skill::drill::grammar-nb.superlative",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Jeg har vondt i (my ... hurts)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg har vondt i ___</b></div><div><b>Jeg har vondt i ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.vondt",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Som (that, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ som jeg liker</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.som",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Fordi (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg blir fordi jeg må ___</b></div><div><b>Jeg er sliten fordi jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.fordi",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Comparative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Han er ___ enn meg</b></div><div><b>Jeg liker ___ bedre enn kaffe</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.comparative",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Da (when)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Noen ringte da jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.da",
          "skill::lang::nb"
         ],
         "suspended": true
@@ -5808,6 +6118,187 @@
         "tags": [
          "skill",
          "skill::drill::grammar-nb.pluperfect",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Jeg vil at du skal (I want you to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg vil at du skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.vil_at",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Hvis (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hvis jeg ___, sier jeg fra</b></div><div><b>Hvis du har tid, kan vi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.hvis",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Ville (would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hvis jeg var deg, ville jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.ville",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Kan jeg få ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-can-i-have",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Hva koster ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-how-much",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jeg trenger ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-need",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Jeg er allergisk mot ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-allergic",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jeg vil dra til ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-go-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Hvor er ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-where-is",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Hvordan kommer jeg til ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-get-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Hvor lang tid tar det å komme til ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-how-long",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Har du noen gang vært i ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-been-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Går denne bussen til ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-bus-goes-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ikke glem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-dont-forget",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Kunne du ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-could-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Hva betyr «___»?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-what-means",
          "skill::lang::nb"
         ],
         "suspended": true
@@ -5828,6 +6319,233 @@
          "skill::lang::nb"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm visiting my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg skal besøke ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-visit",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg er bekymret for ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-worried",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg savner ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-miss",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jeg jobber i en ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-work-at",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm proud of my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg er stolt av ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-proud-of",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg stoler på ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-trust",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jeg er redd for ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-afraid-of",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Jeg hater ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-hate",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm craving ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Jeg har lyst på ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-craving",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Jeg heter ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-my-name-is",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jeg er fra ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-im-from",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Takk for ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-thanks-for-the",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jeg ønsker deg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-wish-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I feel ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg føler meg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-feel",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg er veldig ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-very",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm a little ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg er litt ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-a-little",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm not ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg er ikke ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-not-feeling",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: You look ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Du ser ___ ut</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-you-look",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Why are you ___?</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Hvorfor er du ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-why-are-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg bor sammen med ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-live-with",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Forrige ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-last",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Vi ses på ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-see-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -5836,6 +6554,16 @@
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg har nettopp ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-just",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Norwegian · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Jeg kan ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -5857,6 +6585,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Norwegian · Sentence frames: I might ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg skal kanskje ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-might",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm still ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg ___ fortsatt</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-still",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Jeg vil ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -5872,6 +6620,106 @@
         "tags": [
          "skill",
          "skill::drill::frames-nb-should",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'd like to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg har lyst til å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-id-like-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg skal dra med ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-go-with",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's next to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Det er ved siden av ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-next-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Siden ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-since",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Den er ikke så ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-not-very",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Den er så ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-so",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Could you pass me ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Kan du gi meg ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-pass-me",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Den er for ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-too",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Du trenger ikke å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-dont-have-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg glemte å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-forgot-to",
          "skill::lang::nb"
         ],
         "suspended": true
@@ -13336,8 +14184,128 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Norwegian · Grammar: Er (am, is, are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg er ___</b></div><div><b>Er du fra ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.vaere",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg ___ også</b></div><div><b>Jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.present",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Questions</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hvor ___ du?</b></div><div><b>Hei, ___ du her?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.questions",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: En, ei, et (a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Har du en ___?</b></div><div><b>Er dette en ___?</b></div><div><b>En ___, takk</b></div><div><b>Jeg har en ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.articles",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: The definite ending</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dette er ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.definite",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Min, din, vår (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dette er ___ min</b></div><div><b>Er dette ___ din?</b></div><div><b>Dette er ___ vår</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.possessive",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Jeg liker (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg liker ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.like",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Ikke (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg vil ikke ___</b></div><div><b>Det er ikke ___</b></div><div><b>Jeg liker ikke ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.ikke",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Plural nouns</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg liker ___ godt</b></div><div><b>To ___, takk</b></div><div><b>Fem ___, takk</b></div><div><b>Dette er ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.plural",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Det er (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Det er ikke noe ___</b></div><div><b>Det er en ___ her</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.det_er",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: I, på, under (in, on, under)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Den er i ___</b></div><div><b>___ er på bordet</b></div><div><b>___ er under bordet</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.i_paa",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Adjectives (ny, nytt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ er ny</b></div><div><b>Jeg har en ny ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.adjectives",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Jeg ___ ikke i går</b></div><div><b>Jeg ___ i går</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-nb.past",
@@ -13346,8 +14314,148 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Norwegian · Grammar: Word order (the verb comes second)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Nå ___ jeg</b></div><div><b>Hver dag ___ jeg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.word_order",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ikke ___!</b></div><div><b>___, er du snill</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.imperative",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Å (to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg planlegger å ___</b></div><div><b>Jeg liker å ___</b></div><div><b>Er du klar til å ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.infinitive",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg skal ___</b></div><div><b>Skal vi ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.future",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: At (that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg håper at du ___</b></div><div><b>Jeg tror at jeg skal ___</b></div><div><b>Jeg tror at det er ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.at",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Meg, deg (me, you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Kan du hjelpe meg med ___?</b></div><div><b>Jeg skal ___ det for deg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.object_pronouns",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Denne, den (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg tar denne ___</b></div><div><b>Hva koster den ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.demonstratives",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: The new car (den nye bilen)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg leter etter den nye ___</b></div><div><b>Vil du ha den nye ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.double_definite",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Den, det (it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___? Jeg tar den</b></div><div><b>___? Jeg har den ikke</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.den_det",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Det er kaldt (it's cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Det er ___ i dag</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.det_regner",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Verbs with seg (jeg legger meg)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg ___ ikke</b></div><div><b>Jeg ___ tidlig</b></div><div><b>___ du tidlig?</b></div><div><b>Først ___ jeg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.reflexive",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Pleier å (usually)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Pleier du å ___?</b></div><div><b>Jeg pleier å ___ før jeg legger meg</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.pleier",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Man (you, people)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Man må ___</b></div><div><b>Her kan man ___</b></div><div><b>Her kan man ikke ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.man",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: For å (in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg sparer penger for å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.for_aa",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Jeg har ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Jeg har allerede ___</b></div><div><b>Har du noen gang ___?</b></div><div><b>Jeg har ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-nb.perfect",
@@ -13356,11 +14464,61 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Norwegian · Grammar: Superlative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Det er den ___ stranden</b></div><div><b>Jeg liker ___ best</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-nb.future",
+         "skill::drill::grammar-nb.superlative",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Jeg har vondt i (my ... hurts)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg har vondt i ___</b></div><div><b>Jeg har vondt i ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.vondt",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Som (that, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ som jeg liker</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.som",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Fordi (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg blir fordi jeg må ___</b></div><div><b>Jeg er sliten fordi jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.fordi",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Comparative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Han er ___ enn meg</b></div><div><b>Jeg liker ___ bedre enn kaffe</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.comparative",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Da (when)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Noen ringte da jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.da",
          "skill::lang::nb"
         ],
         "suspended": true
@@ -13371,6 +14529,187 @@
         "tags": [
          "skill",
          "skill::drill::grammar-nb.pluperfect",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Jeg vil at du skal (I want you to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg vil at du skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.vil_at",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Hvis (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hvis jeg ___, sier jeg fra</b></div><div><b>Hvis du har tid, kan vi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.hvis",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Ville (would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hvis jeg var deg, ville jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.ville",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Kan jeg få ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-can-i-have",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Hva koster ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-how-much",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jeg trenger ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-need",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Jeg er allergisk mot ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-allergic",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jeg vil dra til ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-go-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Hvor er ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-where-is",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Hvordan kommer jeg til ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-get-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Hvor lang tid tar det å komme til ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-how-long",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Har du noen gang vært i ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-been-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Går denne bussen til ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-bus-goes-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ikke glem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-dont-forget",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Kunne du ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-could-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Hva betyr «___»?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-what-means",
          "skill::lang::nb"
         ],
         "suspended": true
@@ -13391,6 +14730,233 @@
          "skill::lang::nb"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm visiting my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg skal besøke ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-visit",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg er bekymret for ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-worried",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg savner ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-miss",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jeg jobber i en ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-work-at",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm proud of my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg er stolt av ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-proud-of",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg stoler på ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-trust",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jeg er redd for ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-afraid-of",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Jeg hater ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-hate",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm craving ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Jeg har lyst på ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-craving",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Jeg heter ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-my-name-is",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jeg er fra ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-im-from",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Takk for ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-thanks-for-the",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jeg ønsker deg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-wish-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I feel ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg føler meg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-feel",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg er veldig ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-very",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm a little ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg er litt ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-a-little",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm not ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jeg er ikke ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-not-feeling",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: You look ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Du ser ___ ut</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-you-look",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Why are you ___?</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Hvorfor er du ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-why-are-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg bor sammen med ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-live-with",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Forrige ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-last",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Vi ses på ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-see-you",
+         "skill::lang::nb"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -13399,6 +14965,16 @@
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg har nettopp ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-just",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Norwegian · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Jeg kan ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -13420,6 +14996,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Norwegian · Sentence frames: I might ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg skal kanskje ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-might",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm still ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg ___ fortsatt</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-still",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Jeg vil ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -13435,6 +15031,106 @@
         "tags": [
          "skill",
          "skill::drill::frames-nb-should",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'd like to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg har lyst til å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-id-like-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Jeg skal dra med ___ min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-go-with",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's next to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Det er ved siden av ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-next-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Siden ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-since",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Den er ikke så ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-not-very",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Den er så ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-so",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: Could you pass me ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Kan du gi meg ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-pass-me",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Den er for ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-too",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Du trenger ikke å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-dont-have-to",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Jeg glemte å ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-forgot-to",
          "skill::lang::nb"
         ],
         "suspended": true

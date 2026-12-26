@@ -26,6 +26,9 @@ export const EVERY_FRAME_FILLERS: FrameFiller[] = [
   // Greek's days, and its verbs in -μαι of a morning and an evening.
   ...([['Δευτέρα', 'Monday', 'f'], ['Τρίτη', 'Tuesday', 'f'], ['Σάββατο', 'Saturday', 'n']] as const).map(([text, meaning, gender]) => ({ id: text, text, roman: text, meaning, noun: 'name' as const, categories: ['time'] as FrameCategory[], gender, forms: forms(text, text) })),
   ...([['σηκώνομαι', 'to get up'], ['ντύνομαι', 'to get dressed'], ['κοιμάμαι', 'to sleep']] as const).map(([text, meaning]) => ({ id: text, text, roman: text, meaning, transitive: false, categories: ['action'] as FrameCategory[], forms: forms(text, text) })),
+  // Norwegian's days, the times it says "last" of, and its verbs with seg.
+  ...([['mandag', 'Monday', 'name'], ['tirsdag', 'Tuesday', 'name'], ['onsdag', 'Wednesday', 'name'], ['uke', 'week', 'count'], ['måned', 'month', 'count'], ['helg', 'weekend', 'count']] as const).map(([text, meaning, noun]) => ({ id: text, text, roman: text, meaning, noun, categories: ['time'] as FrameCategory[], gender: 'm' as const, forms: forms(text, text) })),
+  ...([['legge seg', 'to go to bed'], ['kle på seg', 'to get dressed'], ['vaske seg', 'to wash up'], ['barbere seg', 'to shave'], ['sette seg', 'to sit down']] as const).map(([text, meaning]) => ({ id: text, text, roman: text, meaning, transitive: false, categories: ['action'] as FrameCategory[], forms: forms(text, text) })),
   ...[['หัว', 'head'], ['มือ', 'hand'], ['ตา', 'eye'], ['ฟัน', 'tooth'], ['หมา', 'dog'], ['แมงมุม', 'spider']].map(([text, meaning], i) => ({ id: meaning, text, roman: meaning, meaning, noun: 'count' as const, categories: ['thing'] as FrameCategory[], gender: (['m', 'f'] as const)[i % 2], forms: forms(meaning, meaning) })),
   ...['slow', 'fast', 'cheap'].map((meaning, i) => ({ id: `q${i}`, text: `q${i}`, roman: `q${i}`, meaning, categories: ['quality'] as FrameCategory[] })),
 ];
