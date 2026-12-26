@@ -33,8 +33,8 @@ const FOR_CALLING = /^(?:sir|madam|ma'am|miss|mister|mr|mrs|ms|you)\.?$/i;
 /** The article before the slot that a noun's own words replace. */
 const DETERMINER = /(\b(?:a|the|any) )?\{\}/i;
 
-/** Countries whose names take "the": "I'm from the United States." */
-const WITH_THE = /^(?:United (?:States|Kingdom|Arab Emirates)|Netherlands|Philippines|Czech Republic|U\.?S\.?A?\.?|U\.?K\.?)$/i;
+/** Countries whose names take "the" ("I'm from the United States."), and the future, which nobody says without it. */
+const WITH_THE = /^(?:United (?:States|Kingdom|Arab Emirates)|Netherlands|Philippines|Czech Republic|U\.?S\.?A?\.?|U\.?K\.?|future)$/i;
 const named = (noun: string): string => (WITH_THE.test(noun) ? `the ${noun}` : noun);
 
 const article = (phrase: string): string => (/^(?:hour|honest|honou?r)|^(?!uni|use|usu|eu|one\b)[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
@@ -97,8 +97,7 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   if (/\b(?:I'm|Are you) from $/.test(before)) return kind === 'name' ? named(noun) : undefined;
   // Calling someone: "Thank you, doctor!"
   if (/, $/.test(before)) return noun;
-  if (kind === 'name') return named(noun);
-  if (kind === 'mass') return noun;
+  if (kind === 'name' || kind === 'mass') return named(noun);
   // "There's no phone.": "is" takes one of them, whatever the language says.
   if (/\bThere's no $/i.test(before)) return noun;
   // "I miss my mother", not "the mother", and "He's proud of his wife".

@@ -642,20 +642,73 @@ def test_choices_reach_the_request_for_their_own_language_only() -> None:
 
 # ==== JLPT levels (Japanese) ====
 
+JAPANESE_N5 = {
+    "ja.masu",
+    "ja.past",
+    "ja.te_iru",
+    "ja.tai",
+    "ja.te_kudasai",
+    "ja.desu",
+    "ja.ka",
+    "ja.no",
+    "ja.imasu",
+    "ja.to",
+    "ja.wo",
+    "ja.suki",
+    "ja.kono",
+    "ja.counters",
+    "ja.arimasu",
+    "ja.naka_ue_shita",
+    "ja.question_words",
+    "ja.ni_iku",
+    "ja.tonari",
+    "ja.kara_made",
+    "ja.de",
+    "ja.mo",
+    "ja.masenka",
+    "ja.no_ga_suki",
+    "ja.adjective_negative",
+    "ja.adjective_noun",
+    "ja.ne",
+    "ja.deshou",
+    "ja.adjective_past",
+    "ja.te_kara",
+    "ja.mae_ni",
+    "ja.mou_mada",
+    "ja.ta_koto",
+    "ja.ichiban",
+    "ja.hou_ga_ii",
+    "ja.nakereba",
+    "ja.te_mo_ii",
+    "ja.kara_node",
+    "ja.yori",
+    "ja.tsumori",
+    "ja.toki",
+}
+JAPANESE_N4 = {
+    "ja.volitional",
+    "ja.conditional",
+    "ja.causative",
+    "ja.te_shimau",
+    "ja.sugiru",
+    "ja.te_miru",
+    "ja.kata",
+    "ja.sou",
+    "ja.relative",
+    "ja.to_omou",
+    "ja.tame_ni",
+    "ja.te_ageru",
+    "ja.koto_ga_dekiru",
+}
+
 
 def test_each_japanese_point_has_a_jlpt_level_and_other_languages_have_none() -> None:
-    assert {p.id: p.jlpt for p in points_for("ja")} == {
-        "ja.masu": 5,
-        "ja.past": 5,
-        "ja.te_iru": 5,
-        "ja.tai": 5,
-        "ja.te_kudasai": 5,
-        "ja.volitional": 4,
-        "ja.conditional": 4,
-        "ja.causative": 4,
-        "ja.te_shimau": 4,
-        "ja.keigo": 3,
-    }
+    levels = {p.id: p.jlpt for p in points_for("ja")}
+    assert {i for i, level in levels.items() if level == 4} == JAPANESE_N4
+    assert {i for i, level in levels.items() if level == 3} == {"ja.keigo"}
+    # The rest of what its course teaches is N5's.
+    assert {i for i, level in levels.items() if level not in (3, 4)} == JAPANESE_N5
+    assert {levels[i] for i in JAPANESE_N5} == {5}
     assert {p.jlpt for p in points_for("es")} == {0}
     body = client("ja")[0].get("/api/grammar", headers=AUTH).json()
     assert {p["id"]: p.get("jlpt") for p in body["points"]}["ja.keigo"] == 3
@@ -666,20 +719,8 @@ def test_knowing_through_a_level_sets_what_is_above_it_to_dont_know_it() -> None
     c, e = client("ja")
     body = c.put("/api/grammar/level", json={"through": 5}, headers=AUTH).json()
     states = {p["id"]: p["state"] for p in body["points"]}
-    assert {i for i, s in states.items() if s == "normal"} == {
-        "ja.masu",
-        "ja.past",
-        "ja.te_iru",
-        "ja.tai",
-        "ja.te_kudasai",
-    }
-    assert {i for i, s in states.items() if s == "avoid"} == {
-        "ja.volitional",
-        "ja.conditional",
-        "ja.causative",
-        "ja.te_shimau",
-        "ja.keigo",
-    }
+    assert {i for i, s in states.items() if s == "normal"} == JAPANESE_N5
+    assert {i for i, s in states.items() if s == "avoid"} == JAPANESE_N4 | {"ja.keigo"}
     body = c.put("/api/grammar/level", json={"through": 1}, headers=AUTH).json()
     assert {p["state"] for p in body["points"]} == {"normal"}
     assert store.load_grammar(e.conn)["ja.keigo"] == "normal"
@@ -903,8 +944,50 @@ WORD_NAMED = {
     "ja.te_iru",
     "ja.tai",
     "ja.te_kudasai",
-    "ja.te_shimau",
     "ja.conditional",
+    "ja.te_shimau",
+    "ja.desu",
+    "ja.ka",
+    "ja.no",
+    "ja.imasu",
+    "ja.to",
+    "ja.wo",
+    "ja.suki",
+    "ja.kono",
+    "ja.counters",
+    "ja.arimasu",
+    "ja.naka_ue_shita",
+    "ja.question_words",
+    "ja.ni_iku",
+    "ja.tonari",
+    "ja.kara_made",
+    "ja.de",
+    "ja.mo",
+    "ja.masenka",
+    "ja.no_ga_suki",
+    "ja.adjective_negative",
+    "ja.sugiru",
+    "ja.ne",
+    "ja.deshou",
+    "ja.te_kara",
+    "ja.mae_ni",
+    "ja.mou_mada",
+    "ja.te_miru",
+    "ja.kata",
+    "ja.ta_koto",
+    "ja.ichiban",
+    "ja.hou_ga_ii",
+    "ja.nakereba",
+    "ja.te_mo_ii",
+    "ja.kara_node",
+    "ja.sou",
+    "ja.yori",
+    "ja.tsumori",
+    "ja.to_omou",
+    "ja.tame_ni",
+    "ja.te_ageru",
+    "ja.koto_ga_dekiru",
+    "ja.toki",
 }
 
 

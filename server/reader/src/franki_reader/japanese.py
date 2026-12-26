@@ -42,6 +42,8 @@ _DATA = Path(__file__).parent / "data"
 _NOUN, _VERB, _ADJECTIVE, _AUXILIARY, _PARTICLE = "名詞", "動詞", "形容詞", "助動詞", "助詞"
 _NA_ADJECTIVE, _PREFIX, _SUFFIX, _SYMBOL, _SPACE = "形状詞", "接頭辞", "接尾辞", "補助記号", "空白"
 _INFLECTING = {_VERB, _ADJECTIVE, _AUXILIARY, _NA_ADJECTIVE}
+# い-adjectives that Sudachi reads as a verb and ない, as they once were (つまらない: つまる, ない).
+ONCE_NEGATIVE = {"つまらない", "くだらない", "たまらない"}
 # Joining particles that belong to the verb or adjective before them.
 _JOINING = {"て", "で", "ば", "ちゃ", "じゃ"}
 _FUNCTION = {_PARTICLE, _AUXILIARY}
@@ -66,6 +68,9 @@ class Morpheme:
     form: str = ""  # the conjugation form (意志推量形 for 会おう), for grammar_japanese.py
     kind: str = (
         ""  # the conjugation type (五段-ラ行 for 帰る, 下一段-バ行 for 食べる), for conjugation.py
+    )
+    pos3: str = (
+        ""  # ends in 形状詞可能 for a noun that is a な-adjective too (元気), for conjugation.py
     )
 
     @property
@@ -138,6 +143,7 @@ def morphemes(text: str, short: bool = False) -> list[Morpheme]:
             m.part_of_speech()[1],
             m.part_of_speech()[5],
             m.part_of_speech()[4],
+            m.part_of_speech()[2],
         )
         for m in _tokenizer().tokenize(text, mode)
     ]

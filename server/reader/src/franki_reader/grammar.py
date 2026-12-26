@@ -88,11 +88,12 @@ class Point:
 def words(plain: str, lexicon: Checker) -> list[str]:
     """A parsed line's words, in order, as the finders see them: Thai as segmented; a spaced
     language as the checker splits it (French l'homme as l', homme), lowercased, with a deck
-    phrase's words separate here."""
-    tokens = [t for t in lexicon.segment(plain) if is_word(t)]
+    phrase's words separate here. A sentence's last word in Japanese knows that it is
+    (grammar_japanese.LastWord), or 読む。猫が would read as "a cat that reads"."""
+    tokens = lexicon.segment(plain)
     if lexicon.spaced:
-        return [w.lower() for t in tokens for w in t.split()]
-    return tokens
+        return [w.lower() for t in tokens if is_word(t) for w in t.split()]
+    return grammar_japanese.with_ends(tokens, is_word)
 
 
 def count_words(token: str, spaced: bool) -> int:

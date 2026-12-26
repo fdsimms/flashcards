@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTransitive, FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
+import { isTransitive, FRAME_THEMES, builtinFrames, linesFor, patternForms, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
 import { COURSES } from '../../src/tools/courses';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, PERSON_PRONOUNS, type FrameFiller } from '../../src/tools/frames';
@@ -206,6 +206,14 @@ describe('English wording', () => {
     expect(english('he-will', 'to take (someone) along; to take (someone) somewhere')).toBe("He'll take him along.");
     expect(english('need-to', 'to give someone a ride')).toBe('I need to give him a ride.');
     expect(english('need-to', 'to drop (hope in someone/something)')).toBe('I need to drop it (hope in someone/something).');
+  });
+  it("says whose something is of whoever does it", () => {
+    const brush = { id: 'v', text: '歯を磨く', meaning: 'to brush your teeth', categories: ['action' as const], forms: Object.fromEntries(patternForms('ja').map((label) => [label, { text: 'x' }])) };
+    const english = (frame: string) => frameView('ja', { frame, filler: brush })?.english;
+    expect(english('will-do')).toBe("I'll brush my teeth.");
+    expect(english('make-him')).toBe("I'll make him brush his teeth.");
+    expect(english('shall-we')).toBe('Shall we brush our teeth?');
+    expect(english('should')).toBe('You should brush your teeth.');
   });
   it("uses the language's word for a person where its word for \"it\" is for things", () => {
     const answer = (language: 'de' | 'pl' | 'nb' | 'fr' | 'ru', frame: string, meaning: string) =>
@@ -466,6 +474,41 @@ describe('the Grammar words frames', () => {
     // Nothing is made up for a word without the form, or one a caller didn't ask for.
     expect(withDerivedForms({ 'te-form · plain': { text: '食べて' } }, wanted)).toEqual({ 'te-form · plain': { text: '食べて' } });
     expect(withDerivedForms({ 'desire · plain': { text: '食べたい' } }, new Set())).toEqual({ 'desire · plain': { text: '食べたい' } });
+  });
+  it('makes the stem of a Japanese verb, where one is used by itself', () => {
+    const wanted = new Set(['polite · stem', 'negative · stem']);
+    const made = (present: string, negative: string) => withDerivedForms({ 'polite · present': { text: present }, 'negative · plain': { text: negative } }, wanted);
+    expect(made('使います', '使わない')).toMatchObject({ 'polite · stem': { text: '使い' }, 'negative · stem': { text: '使わ' } });
+    // 運転の仕方 and 薬の飲み方, never 運転し方 or 薬を飲み方, though both can be "must".
+    for (const [present, negative, stem] of [['運転します', '運転しない', '運転し'], ['薬を飲みます', '薬を飲まない', '薬を飲ま']]) {
+      expect(made(present, negative)?.['polite · stem'], present).toBeUndefined();
+      expect(made(present, negative)?.['negative · stem'], present).toEqual({ text: stem });
+    }
+  });
+  it('makes what a Japanese describing word is before a noun and before すぎます', () => {
+    const wanted = new Set(['before a noun · plain', 'adjective · stem']);
+    const high = withDerivedForms({ 'polite · present': { text: '高いです', roman: 'たかいです' }, 'negative · plain': { text: '高くない', roman: 'たかくない' } }, wanted);
+    expect(high).toMatchObject({ 'before a noun · plain': { text: '高い', roman: 'たかい' }, 'adjective · stem': { text: '高', roman: 'たか' } });
+    // A な adjective's own line stays, and いい goes by よくない.
+    const quiet = withDerivedForms({ 'before a noun · plain': { text: '静かな' }, 'polite · present': { text: '静かです' }, 'negative · plain': { text: '静かじゃない' } }, wanted);
+    expect(quiet).toMatchObject({ 'before a noun · plain': { text: '静かな' }, 'adjective · stem': { text: '静か' } });
+    expect(withDerivedForms({ 'negative · plain': { text: 'よくない' } }, wanted)?.['adjective · stem']).toEqual({ text: 'よ' });
+    expect(linesFor('polite · stem')).toEqual(['polite · stem', 'polite · present', 'negative · plain']);
+    expect(linesFor('past · plain')).toEqual(['past · plain']);
+  });
+  it('takes no verb where Japanese puts a particle straight after a noun', () => {
+    // 旅行が好きです, but 旅行するのが好きです.
+    const fitting = (id: string, words: FrameFiller[]) => fillersFor(words, frameSaying('ja', id)!).map((f) => f.id);
+    const trip: FrameFiller = { id: '旅行', text: '旅行', meaning: 'trip', categories: ['activity'], noun: 'count' };
+    const travel: FrameFiller = { id: '旅行する', text: '旅行する', meaning: 'to travel', categories: ['activity'] };
+    for (const id of ['like', 'dont-like', 'hate', 'sick-of', 'interested-in', 'hooked-on']) expect(fitting(id, [trip, travel]), id).not.toContain('旅行する');
+    expect(fitting('interested-in', [trip, travel])).toEqual(['旅行']);
+    expect(fitting('like-to', [trip, { ...travel, forms: Object.fromEntries(patternForms('ja').map((label) => [label, { text: '旅行する' }])) }])).toEqual(['旅行する']);
+  });
+  it('offers a sentence for things no animal, which Japanese says is there with another verb', () => {
+    const there = frameSaying('ja', 'do-you-have')!;
+    const thing = (id: string, meaning: string): FrameFiller => ({ id, text: id, meaning, categories: ['thing'], noun: 'count' });
+    expect(fillersFor([thing('犬', 'dog'), thing('椅子', 'chair'), thing('鳥', 'bird (small)')], there).map((f) => f.id)).toEqual(['椅子']);
   });
   it('offers a pattern only the words that have the form it asks for', () => {
     const plain = word('1', '食べる', 'to eat', 'action');

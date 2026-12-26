@@ -75,6 +75,8 @@ describe('inFormOf', () => {
     expect(inFormOf('eat', 'gerund')).toBe('eating');
     expect(inFormOf('big', 'comparative')).toBe('bigger');
     expect(inFormOf('big', 'superlative')).toBe('biggest');
+    // The -le of "simple" isn't a syllable more, and "terrible" has two without it.
+    expect(['simple', 'terrible', 'comfortable', 'bitter', 'sour'].map((w) => inFormOf(w, 'comparative'))).toEqual(['simpler', 'more terrible', 'more comfortable', 'more bitter', 'more sour']);
     expect(inFormOf('coffee', 'plural')).toBe('coffees');
   });
 });

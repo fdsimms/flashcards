@@ -5,7 +5,7 @@ import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, pluralOf, type EnglishForm } from './englishVerbs';
 import { addsLast, afterPreposition, nounPhrase, type EnglishNoun, type NounNumber } from './englishNouns';
-import { objectElsewhere, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './oddPairs';
+import { isAnimal, objectElsewhere, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './oddPairs';
 import { FRENCH_FRAMES } from './french/frames';
 import { GERMAN_FRAMES } from './german/frames';
 import { germanOrder } from './german/wordOrder';
@@ -375,6 +375,8 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   // Two clauses with one slot, as `if-tell` has: the other half is fixed.
   { id: 'tired-because', theme: 'grammar', english: "I'm tired because I {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
   { id: 'cant-go-because', theme: 'grammar', english: "I can't go because I have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  // Written for Japanese, whose describing words have a past of their own (暑かったです).
+  { id: 'it-was', theme: 'grammar', english: 'It was {}.', slot: ['quality'], kind: 'statement' },
 ];
 
 /**
@@ -431,9 +433,10 @@ export const GAP = '_';
 
 /**
  * The forms of a word a pattern can ask for, by the label an Omnilanguage verb note's Forms field gives them
- * ("te-form · plain: 食べて / たべて"). Only Japanese verbs carry them; a word without the form is not offered to the pattern.
+ * ("te-form · plain: 食べて / たべて"). A Japanese describing word has some of the same lines (高くないです), and two forms of its
+ * own (`ADJECTIVE_FORM_LABELS`). A word without the form is not offered to the pattern.
  */
-export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'conditional · たら', 'conditional · ば', 'causative · plain', 'desire · negative', 'desire · past', 'causative · polite'] as const;
+export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'conditional · たら', 'conditional · ば', 'causative · plain', 'desire · negative', 'desire · past', 'causative · polite', 'volitional · plain', 'polite · stem', 'negative · stem'] as const;
 
 /** A verb's past participle, the form its perfect is made with (j'ai parlé, jeg har spist, ich habe gesagt). */
 const PERFECT_FORM = 'perfect · participle';
@@ -483,33 +486,65 @@ export const NOUN_FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
 
 /**
  * The forms of a describing word a pattern can ask for: the Entry is its masculine, and Greek says what a thing is like in the
- * neuter when it hasn't been named ("Είναι ακριβό", "It's expensive"). Lines of an adjective's Forms field.
+ * neuter when it hasn't been named ("Είναι ακριβό", "It's expensive"). A Japanese one changes before a noun (静かな店) and
+ * before すぎます (高すぎます). Lines of an adjective's Forms field, or made from them (`DERIVED_FORMS`).
  */
-export const ADJECTIVE_FORM_LABELS: Partial<Record<Language, readonly string[]>> = { el: ['nominative · neuter'] };
+export const ADJECTIVE_FORM_LABELS: Partial<Record<Language, readonly string[]>> = { el: ['nominative · neuter'], ja: ['before a noun · plain', 'adjective · stem'] };
 
 /** Every form a pattern can ask for in a language (`FramePattern.form`): a verb's (`FORM_LABELS`), a noun's (`CASE_FORM_LABELS`, `NOUN_FORM_LABELS`) or a describing word's (`ADJECTIVE_FORM_LABELS`). */
 export const patternForms = (language: Language): readonly string[] => [...(FORM_LABELS[language] ?? []), ...(CASE_FORM_LABELS[language] ?? []), ...(NOUN_FORM_LABELS[language] ?? []), ...(ADJECTIVE_FORM_LABELS[language] ?? [])];
 
+/** How a form a note's Forms field doesn't list is made from one it does. */
+interface DerivedForm {
+  from: string;
+  /** The ending taken off the written form and its reading. A form with none of these endings has no such form. */
+  drop: readonly string[];
+  /** What goes on in its place. */
+  add: string;
+  /** Not made for a word whose other form ends so, or whose own is written this way. */
+  unless?: { form: string; ends: string; written: RegExp };
+}
+
 /**
  * Forms a note's Forms field doesn't list, made from one it does: たい changes like an い adjective, so 食べたい gives
- * 食べたくない and 食べたかった. `drop` is the ending taken off the written form and its reading, `add` what goes on.
+ * 食べたくない and 食べたかった.
  */
-export const DERIVED_FORMS: Readonly<Record<string, { from: string; drop: string; add: string }>> = {
-  'desire · negative': { from: 'desire · plain', drop: 'い', add: 'くない' },
-  'desire · past': { from: 'desire · plain', drop: 'い', add: 'かった' },
+export const DERIVED_FORMS: Readonly<Record<string, DerivedForm>> = {
+  'desire · negative': { from: 'desire · plain', drop: ['い'], add: 'くない' },
+  'desire · past': { from: 'desire · plain', drop: ['い'], add: 'かった' },
   // Every causative is a る verb (食べさせる, 行かせる), so its polite form is made the same way for all.
-  'causative · polite': { from: 'causative · plain', drop: 'る', add: 'ます' },
+  'causative · polite': { from: 'causative · plain', drop: ['る'], add: 'ます' },
+  // 食べ方. A verb with する has 仕方 in place of it (運転の仕方, not 運転し方), and one written with its object says の (薬の飲み方).
+  'polite · stem': { from: 'polite · present', drop: ['ます'], add: '', unless: { form: 'negative · plain', ends: 'しない', written: /.[をにが]./ } },
+  // 食べなければ, 食べなくても.
+  'negative · stem': { from: 'negative · plain', drop: ['ない'], add: '' },
+  // An い adjective goes before a noun as it is (高い店); a な adjective's な has a line of its own.
+  'before a noun · plain': { from: 'polite · present', drop: ['です'], add: '' },
+  // 高すぎます, 静かすぎます, and よすぎます, which is why it isn't made from いい.
+  'adjective · stem': { from: 'negative · plain', drop: ['くない', 'じゃない'], add: '' },
+};
+
+/** The lines of a Forms field that `label` needs read: its own, or the ones it is made from. */
+export const linesFor = (label: string): string[] => {
+  const rule = DERIVED_FORMS[label];
+  return [label, ...(rule ? [rule.from] : []), ...(rule?.unless ? [rule.unless.form] : [])];
 };
 
 /** `forms` with each derived form `wanted` asks for added, where the form it is made from is there and ends as expected. */
 export function withDerivedForms(forms: FrameFiller['forms'], wanted: ReadonlySet<string>): FrameFiller['forms'] {
   if (!forms) return forms;
   const out = { ...forms };
-  for (const [label, rule] of Object.entries(DERIVED_FORMS)) {
-    const from = forms[rule.from];
-    if (!wanted.has(label) || out[label] || !from?.text.endsWith(rule.drop)) continue;
-    const change = (t: string) => `${t.slice(0, -rule.drop.length)}${rule.add}`;
-    out[label] = { text: change(from.text), ...(from.roman?.endsWith(rule.drop) ? { roman: change(from.roman) } : {}) };
+  for (const [label, { from: source, drop, add, unless }] of Object.entries(DERIVED_FORMS)) {
+    const from = forms[source];
+    if (!wanted.has(label) || out[label] || !from) continue;
+    if (unless && (forms[unless.form]?.text.endsWith(unless.ends) || unless.written.test(from.text))) continue;
+    const change = (t: string): string | undefined => {
+      const ending = drop.find((d) => t.endsWith(d) && t.length > d.length);
+      return ending && `${t.slice(0, -ending.length)}${add}`;
+    };
+    const text = change(from.text);
+    const roman = from.roman && change(from.roman);
+    if (text) out[label] = { text, ...(roman ? { roman } : {}) };
   }
   return out;
 }
@@ -592,6 +627,11 @@ export interface FramePattern {
    * without. Set in the app's own patterns only.
    */
   commonNouns?: true;
+  /**
+   * Only what isn't alive fits: Japanese says that an animal is there with いる, and that a thing is with ある. Goes by the
+   * meaning (`isAnimal`). Set in the app's own patterns only.
+   */
+  inanimate?: true;
   /**
    * Only nouns that count this way in English (their `en::` tag) fit, where the language says the others another way: Spanish
    * "¿Tienen _?" has no article before a mass noun (¿Tienen leche?), and one before a thing that can be counted. Set in the
@@ -778,11 +818,12 @@ export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, 
   return fit;
 }
 
-type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'singular' | 'dropsObject' | 'leftOut'>> & { pattern: Pick<FramePattern, 'only' | 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'nouns' | 'last' | 'impersonal'> };
+type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'singular' | 'dropsObject' | 'leftOut'>> & { pattern: Pick<FramePattern, 'only' | 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'inanimate' | 'nouns' | 'last' | 'impersonal'> };
 
 const fitsSlot = (f: FrameFiller, saying: FillerSlot): boolean =>
   f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text) && !saying.leftOut?.includes(f.text) && (saying.pattern.only?.includes(f.text) ?? true)
     && !(saying.pattern.commonNouns && f.noun === 'name')
+    && !(saying.pattern.inanimate && isAnimal(firstSense(f.meaning)))
     && (!saying.pattern.nouns || (!!f.noun && saying.pattern.nouns.includes(f.noun)))
     && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !objectElsewhere(saying.english))
     && (!!saying.pattern.last || !addsLast(saying.english, f.noun))
@@ -900,6 +941,15 @@ function verbInSentence(sense: string, object: boolean | undefined): string {
   return object && bare !== whole ? `${whole} it` : withGloss(bare, object);
 }
 
+/** Whose something is, by who the sentence is about, for `doersOwn`. */
+const POSSESSIVE: Readonly<Record<string, string>> = { i: 'my', me: 'my', he: 'his', him: 'his', she: 'her', her: 'her', we: 'our', us: 'our', "let's": 'our', they: 'their', them: 'their' };
+
+/** A verb's phrase with its "your" said of whoever does it, the last person named before the slot: "to brush your teeth" is "I'll brush my teeth." and "Can you brush your teeth?" */
+function doersOwn(phrase: string, template: string): string {
+  const who = [...template.split('{}')[0].toLowerCase().matchAll(/\b(?:let's|i|me|you|he|him|she|her|we|us|they|them)\b/g)].pop()?.[0];
+  return phrase.replace(/\byour\b/g, (who && POSSESSIVE[who]) || 'your');
+}
+
 /** The kinds of word that are nouns, unless the meaning says a verb ("to swim"). */
 const NOUN_CATEGORIES: readonly FrameCategory[] = ['place', 'thing', 'food', 'activity', 'person', 'time'];
 
@@ -948,7 +998,7 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
   if (/\bone's\b|\boneself\b/.test(sense)) return undefined;
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
-  const bare = saying.verb ? verbInSentence(sense, f.transitive) : afterPreposition(template, verbal ? sense : bareSense(sense));
+  const bare = saying.verb ? doersOwn(verbInSentence(sense, f.transitive), template) : afterPreposition(template, verbal ? sense : bareSense(sense));
   // As what the sentence is about, a verb is "Listening to music makes me happy.", not "To listen to music ...".
   if (verbal && !saying.verb && !saying.inflect && template.startsWith('{}')) return { slot: /\{\}/, text: inFormOf(bare.replace(/^to\s+/, ''), 'gerund') };
   return { slot: /\{\}/, text: shape(bare) };
@@ -965,7 +1015,10 @@ function oddTogether(f: FrameFiller, saying: SlotSaying): boolean {
   if (verbMeaning(sense)) return !!saying.verb && oddVerb(saying.english, sense, { it: f.english ? /\bit\b/.test(f.english) : !!f.transitive, phrase: f.english });
   const matched = f.categories.filter((c) => saying.slot.includes(c));
   if (matched.includes('quality') && oddQuality(saying.english, sense, saying.inflect === 'comparative' || saying.inflect === 'superlative')) return true;
-  return matched.some((c) => NOUN_CATEGORIES.includes(c)) && oddNoun(saying.english, sense, { kinds: matched, name: f.noun === 'name', several: saying.inflect === 'plural' });
+  if (!matched.some((c) => NOUN_CATEGORIES.includes(c))) return false;
+  // Where the language's noun doesn't say how many (Thai, Japanese), the English may still say several: "I like suns."
+  const several = saying.inflect === 'plural' || (f.noun === 'count' && !!slotEnglish(f, saying)?.text.endsWith(pluralOf(bareSense(sense))));
+  return oddNoun(saying.english, sense, { kinds: matched, name: f.noun === 'name', several });
 }
 
 /** A verb whose last word is part of it, not a preposition waiting for something: "check in" is not "check". */

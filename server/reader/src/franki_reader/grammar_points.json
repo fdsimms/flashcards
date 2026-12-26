@@ -5297,44 +5297,44 @@
       "id": "ja.masu",
       "language": "ja",
       "name": "Polite ます form",
-      "level": 1,
+      "level": 7,
       "jlpt": 5,
       "note": "Polite verbs",
       "example": "行きます, 食べました, 飲みません",
       "forms": [
         "polite"
       ],
-      "known": true,
       "explanation": "Adding **ます** to a verb's stem makes it polite, the way you talk to strangers, colleagues and store staff: **行きます**, \"I go\" or \"I'll go\". Friends and family use the plain form instead (**行く**).\n\nIt has its own past and negative: **行きました** (went), **行きません** (don't go), **行きませんでした** (didn't go). **行きましょう** is \"let's go\".\n\nThe stem is the form before ます: **食べる** gives **食べます**, **飲む** gives **飲みます**, and the two irregular verbs give **します** (する) and **来ます** (来る).\n\n| | Polite | Polite negative | Polite past |\n| 食べる | 食べ**ます** | 食べ**ません** | 食べ**ました** |\n| 飲む | 飲み**ます** | 飲み**ません** | 飲み**ました** |\n| する | し**ます** | し**ません** | し**ました** |\n| 来る | 来**ます** | 来**ません** | 来**ました** |",
       "related": [
         "ja.past",
         "ja.keigo"
-      ]
+      ],
+      "known": true
     },
     {
       "id": "ja.past",
       "language": "ja",
       "name": "Past tense",
-      "level": 2,
+      "level": 14,
       "jlpt": 5,
       "note": "Finished events",
       "example": "行った, 食べた, 高かった",
       "forms": [
         "past"
       ],
-      "known": true,
       "explanation": "The past ends in **た** (or **だ** after some verbs): **食べた**, \"ate\"; **読んだ**, \"read\". The polite past is **ました**: **食べました**.\n\nIt's formed like the て form, with た in place of て: **行って** becomes **行った**, **書いて** becomes **書いた**, **飲んで** becomes **飲んだ**.\n\n| Verb ends in | Example | て form | た form |\n| う, つ, る | 買う | 買**って** | 買**った** |\n| む, ぶ, ぬ | 飲む | 飲**んで** | 飲**んだ** |\n| く | 書く | 書**いて** | 書**いた** |\n| ぐ | 泳ぐ | 泳**いで** | 泳**いだ** |\n| す | 話す | 話**して** | 話**した** |\n| る (group 2) | 食べる | 食べ**て** | 食べ**た** |\n| an exception | 行く | 行**って** | 行**った** |\n| する | する | **して** | **した** |\n| 来る | 来る | 来**て** | 来**た** |\n\nAdjectives take it too: **高い** becomes **高かった**, \"was expensive\". After a noun or a な adjective it's **だった** (plain) or **でした** (polite): **静かだった**, \"it was quiet\".",
       "related": [
         "ja.masu",
         "ja.te_iru"
-      ]
+      ],
+      "known": true
     },
     {
       "id": "ja.te_iru",
       "word_named": true,
       "language": "ja",
       "name": "ている",
-      "level": 5,
+      "level": 20,
       "jlpt": 5,
       "note": "Going on, or a state",
       "example": "食べている, 住んでいる",
@@ -5352,15 +5352,15 @@
       "word_named": true,
       "language": "ja",
       "name": "Want to (たい)",
-      "level": 4,
+      "level": 11,
       "jlpt": 5,
       "note": "Wanting to do",
       "example": "行きたい, 食べたくない",
-      "forms": [
-        "desire"
-      ],
       "needs": [
         "ja.masu"
+      ],
+      "forms": [
+        "desire"
       ],
       "explanation": "**たい** on a verb's stem says what you want to do: **日本に行きたい**, \"I want to go to Japan\"; **何か飲みたい**, \"I want something to drink\".\n\nIt changes like an い adjective: **食べたくない** (don't want to eat), **見たかった** (wanted to see). Add **です** to be polite: **行きたいです**.\n\n| | Plain | Polite |\n| want to go | 行き**たい** | 行き**たいです** |\n| don't want to go | 行き**たくない** | 行き**たくないです** |\n| wanted to go | 行き**たかった** | 行き**たかったです** |\n| didn't want to go | 行き**たくなかった** | 行き**たくなかったです** |\n\nIt's for your own wishes, or a question to the person you're talking to. For someone else, Japanese says **行きたがっている** or **行きたいそうです** instead.",
       "related": [
@@ -5373,7 +5373,7 @@
       "word_named": true,
       "language": "ja",
       "name": "てください",
-      "level": 3,
+      "level": 18,
       "jlpt": 5,
       "note": "Polite requests",
       "example": "待ってください, 見てください",
@@ -5390,15 +5390,15 @@
       "id": "ja.volitional",
       "language": "ja",
       "name": "Let's (volitional)",
-      "level": 6,
+      "level": 23,
       "jlpt": 4,
       "note": "Let's, I'll",
       "example": "行こう, 食べよう, 行きましょう",
-      "forms": [
-        "volitional"
-      ],
       "needs": [
         "ja.masu"
+      ],
+      "forms": [
+        "volitional"
       ],
       "explanation": "The volitional is \"let's\" or \"I'll\": **行こう**, \"let's go\"; **食べよう**, \"let's eat\". The polite form is **ましょう**: **行きましょう**.\n\nGroup 1 verbs change their last sound to **o** and add **う** (**会う** to **会おう**, **書く** to **書こう**); group 2 verbs take **よう** (**見る** to **見よう**). する and 来る give **しよう** and **来よう**.\n\n| | Plain | Volitional | Polite |\n| group 1 | 書く | 書**こう** | 書き**ましょう** |\n| group 1 | 会う | 会**おう** | 会い**ましょう** |\n| group 2 | 見る | 見**よう** | 見**ましょう** |\n| する | する | **しよう** | **しましょう** |\n| 来る | 来る | **来よう** | **来ましょう** |\n\nWith **と思う** it's a plan: **明日行こうと思う**, \"I think I'll go tomorrow\". **ましょうか** offers help: **持ちましょうか**, \"shall I carry it?\"",
       "related": [
@@ -5411,15 +5411,15 @@
       "word_named": true,
       "language": "ja",
       "name": "Conditionals (たら, ば)",
-      "level": 7,
+      "level": 51,
       "jlpt": 4,
       "note": "If, when",
       "example": "行ったら, 雨だったら, 行けば",
-      "forms": [
-        "conditional"
-      ],
       "needs": [
         "ja.past"
+      ],
+      "forms": [
+        "conditional"
       ],
       "explanation": "**たら** is the everyday \"if\" or \"when\", made like the past with ら: **雨が降ったら**, \"if it rains\"; **家に着いたら電話して**, \"call me when you get home\". After a noun it's **だったら**.\n\n**ば** is a little more about the condition itself, often with advice or what follows naturally: **早く行けば間に合う**, \"if you go early you'll make it\". Verbs change their last sound to **e** and add ば: **行く** to **行けば**; い adjectives take **ければ**: **安ければ**.\n\n| | たら | ば |\n| 行く | 行**ったら** | 行**けば** |\n| 食べる | 食べ**たら** | 食べ**れば** |\n| する | **したら** | **すれば** |\n| 安い | 安**かったら** | 安**ければ** |\n\nWhen both work, たら is the safer choice in conversation.",
       "related": [
@@ -5430,7 +5430,7 @@
       "id": "ja.causative",
       "language": "ja",
       "name": "Causative",
-      "level": 9,
+      "level": 54,
       "jlpt": 4,
       "note": "Make or let someone do",
       "example": "食べさせる, 行かせる",
@@ -5447,7 +5447,7 @@
       "word_named": true,
       "language": "ja",
       "name": "てしまう",
-      "level": 8,
+      "level": 52,
       "jlpt": 4,
       "note": "Done completely, or by mistake",
       "example": "忘れてしまった, 食べちゃった",
@@ -5464,7 +5464,7 @@
       "id": "ja.keigo",
       "language": "ja",
       "name": "Respectful and humble verbs",
-      "level": 10,
+      "level": 55,
       "jlpt": 3,
       "note": "Respectful and humble speech",
       "example": "いらっしゃる, おっしゃる, 申す, いただく",
@@ -5473,6 +5473,907 @@
         "ja.masu",
         "ja.te_kudasai"
       ]
+    },
+    {
+      "id": "ja.desu",
+      "word_named": true,
+      "language": "ja",
+      "name": "は and です (this is, I am)",
+      "level": 1,
+      "jlpt": 5,
+      "note": "Saying who someone is or what something is",
+      "example": "私は学生です。これは本です。",
+      "words": [
+        "私",
+        "これ"
+      ],
+      "explanation": "**は** marks what you are talking about, and **です** ends a polite sentence that says what it is: **私は学生です**, \"I'm a student\"; **これは本です**, \"This is a book\".\n\n**は** is said \"wa\" here. It is written with the letter for \"ha\", and said \"wa\" only when it is this small word.\n\n|  | Japanese |\n| I'm a doctor. | **私は**医者**です** |\n| This is a pen. | **これは**ペン**です** |\n| My name is Tanaka. | 私の名前**は**田中**です** |\n\n**です** never changes for who it is about, and there is no word for \"a\" or \"the\".\n\nLeave out what everyone already knows. When you give your name, **田中です** is enough. Don't add さん to your own name.",
+      "related": [
+        "ja.ka",
+        "ja.no",
+        "ja.masu"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.ka",
+      "word_named": true,
+      "language": "ja",
+      "name": "か (asking a question)",
+      "level": 2,
+      "jlpt": 5,
+      "note": "Turning a sentence into a question",
+      "example": "これは本ですか。学生ですか。",
+      "words": [
+        "これ"
+      ],
+      "explanation": "Add **か** to the end of a polite sentence to make it a question. Nothing else changes, and the words stay in the same order: **これは辞書です**, \"This is a dictionary\"; **これは辞書ですか**, \"Is this a dictionary?\"\n\n|  | Statement | Question |\n| a pen | これはペンです | これはペンです**か** |\n| a student | 学生です | 学生です**か** |\n\nAnswer with **はい** or **いいえ**: **はい、そうです**, \"Yes, it is\"; **いいえ、違います**, \"No, it isn't\".\n\nA question with か usually ends in 。 and not in a question mark. Friends often drop か and let their voice rise.",
+      "related": [
+        "ja.desu",
+        "ja.question_words"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.no",
+      "word_named": true,
+      "language": "ja",
+      "name": "の (my, whose, my mother's)",
+      "level": 3,
+      "jlpt": 5,
+      "note": "Whose something is",
+      "example": "私の本, 母の車, 誰の車ですか",
+      "words": [
+        "私",
+        "誰"
+      ],
+      "explanation": "**の** goes between two nouns, and the owner comes first, like 's in English: **母の車**, \"my mother's car\".\n\nIt also makes \"my\" and \"whose\": **私の車**, \"my car\"; **誰の車**, \"whose car\".\n\n|  | Japanese |\n| my book | **私の**本 |\n| my friend's book | **友達の**本 |\n| whose book? | **誰の**本 |\n| a Japanese teacher | **日本語の**先生 |\n\nThe last row shows its other job: the first noun says what kind of thing the second one is. **日本語の先生** teaches Japanese.\n\nIf it's clear what you mean, stop after の: **私のです**, \"It's mine\".",
+      "related": [
+        "ja.desu"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.imasu",
+      "word_named": true,
+      "language": "ja",
+      "name": "がいます (I have a brother)",
+      "level": 4,
+      "jlpt": 5,
+      "note": "Having family and friends, and people or animals being there",
+      "example": "兄がいます。猫がいます。",
+      "words": [
+        "いる"
+      ],
+      "explanation": "**いる** says that a person or an animal is there. Japanese says you \"have\" a brother the same way: **兄がいます**, \"I have an older brother\".\n\n**が** marks who is there.\n\n|  | Japanese |\n| I have a child. | 子供**がいます** |\n| I don't have any children. | 子供**がいません** |\n| Do you have any children? | お子さん**がいますか** |\n\nYour own family and someone else's have different words. Your mother is **母** when you talk about her to others, and someone else's mother is **お母さん**.\n\nFor things, Japanese has another verb, **ある**. That is a later lesson.",
+      "related": [
+        "ja.arimasu",
+        "ja.no"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.to",
+      "word_named": true,
+      "language": "ja",
+      "name": "と (with someone)",
+      "level": 5,
+      "jlpt": 5,
+      "note": "Who you do something with",
+      "example": "母と住んでいます。友達と行きます。",
+      "words": [
+        "住む",
+        "行く"
+      ],
+      "explanation": "**と** after a person means \"with\": **友達と行きます**, \"I'm going with a friend\".\n\nThe person comes first, and the verb ends the sentence.\n\n|  | Japanese |\n| I live with my mother. | 母**と**住んでいます |\n| I'm going with a friend. | 友達**と**行きます |\n| We're going together. | 一緒に行きます |\n\n**住んでいます** is **住む**, \"to live\", in the form for something that goes on being so. **行きます** is the polite form of **行く**, \"to go\".\n\nBetween two nouns, **と** is \"and\": **犬と猫**, \"a dog and a cat\".",
+      "related": [
+        "ja.no",
+        "ja.de"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.wo",
+      "word_named": true,
+      "language": "ja",
+      "name": "を (what the verb is done to)",
+      "level": 6,
+      "jlpt": 5,
+      "note": "Asking for something, and what you wait for, eat or drink",
+      "example": "水をください。友達を待っています。",
+      "words": [
+        "ください",
+        "待つ"
+      ],
+      "explanation": "**を** marks what the verb is done to, and the verb comes after it: **コーヒーを飲みます**, \"I drink coffee\". It is said \"o\".\n\nTo ask for something, name it and add **をください**: **水をください**, \"Water, please\".\n\n|  | Japanese |\n| Can I have the menu? | メニュー**をください** |\n| I'm waiting for my friend. | 友達**を**待っています |\n| I eat sushi. | 寿司**を**食べます |\n\nEnglish has \"for\" in \"wait for\", but **待つ** takes a plain **を**.\n\n**を** is only ever this small word. No other word is written with it.",
+      "related": [
+        "ja.masu",
+        "ja.suki"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.suki",
+      "word_named": true,
+      "language": "ja",
+      "name": "が好きです (I like)",
+      "level": 8,
+      "jlpt": 5,
+      "note": "Saying what you like and don't like",
+      "example": "猫が好きです。ビールが好きではありません。",
+      "words": [
+        "好き"
+      ],
+      "explanation": "**好き** is a describing word, \"liked\", and not a verb. So what you like takes **が** and not を: **コーヒーが好きです**, \"I like coffee\".\n\n|  | Japanese |\n| I like dogs. | 犬**が好きです** |\n| I don't like dogs. | 犬**が好きではありません** |\n| Do you like dogs? | 犬**が好きですか** |\n\nIn conversation, \"don't like\" is often **好きじゃないです**. Both are polite.\n\nTo soften it, add **あまり**: **お酒はあまり好きではありません**, \"I don't like alcohol very much\". When you say no to something, that sounds kinder.",
+      "related": [
+        "ja.no_ga_suki",
+        "ja.ichiban",
+        "ja.wo"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.kono",
+      "word_named": true,
+      "language": "ja",
+      "name": "この, その, あの (this, that)",
+      "level": 9,
+      "jlpt": 5,
+      "note": "Pointing to one of several things",
+      "example": "このりんごをください。あの魚はいくらですか。",
+      "words": [
+        "この",
+        "その",
+        "あの"
+      ],
+      "explanation": "Put one of these before a noun to say which one you mean.\n\n|  | Before a noun | On its own |\n| near me | **この**りんご | これ |\n| near you | **その**りんご | それ |\n| far from both of us | **あの**りんご | あれ |\n\nJapanese has two words for \"that\". **その** is for what the other person has or is close to, and **あの** for what is away from both of you.\n\nWith no noun after them, they become **これ**, **それ** and **あれ**: **これをください**, \"This one, please\".\n\nこの can't stand alone, and これ can't come before a noun: **この本**, not これ本.",
+      "related": [
+        "ja.desu",
+        "ja.no"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.counters",
+      "word_named": true,
+      "language": "ja",
+      "name": "一つ, 二つ, 五つ (counting things)",
+      "level": 10,
+      "jlpt": 5,
+      "note": "Saying how many you want",
+      "example": "りんごを二つください。",
+      "words": [
+        "一つ",
+        "二つ",
+        "五つ"
+      ],
+      "explanation": "Say the thing, then **を**, then how many, then **ください**: **りんごを二つください**, \"Two apples, please\". The noun itself never changes.\n\n| Number | Word | Number | Word |\n| 1 | **一つ** (ひとつ) | 6 | 六つ (むっつ) |\n| 2 | **二つ** (ふたつ) | 7 | 七つ (ななつ) |\n| 3 | 三つ (みっつ) | 8 | 八つ (やっつ) |\n| 4 | 四つ (よっつ) | 9 | 九つ (ここのつ) |\n| 5 | **五つ** (いつつ) | 10 | 十 (とお) |\n\nThese count most small things, and anything you don't know the counter for. From 11 on, use the plain number.\n\nMany things have counters of their own: **本** for long ones such as bottles, **枚** for flat ones such as tickets, **冊** for books, **人** for people. Counting, in Practice, has them.",
+      "related": [
+        "ja.wo",
+        "ja.kono"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.arimasu",
+      "word_named": true,
+      "language": "ja",
+      "name": "があります (there is)",
+      "level": 12,
+      "jlpt": 5,
+      "note": "Saying that a thing is there, or isn't",
+      "example": "ここに椅子があります。牛乳がありません。",
+      "words": [
+        "ある",
+        "ここ"
+      ],
+      "explanation": "**ある** says that a thing is there: **ここに椅子があります**, \"There's a chair here\". **に** marks where it is and **が** what it is.\n\n\"There isn't\" is **ありません**: **卵がありません**, \"There are no eggs\".\n\n|  | Things, plants, places | People and animals |\n| there is | **あります** | います |\n| there isn't | **ありません** | いません |\n\nIt also means \"to have\": **車があります**, \"I have a car\".\n\nTo ask in a shop whether they have something, say **はありますか**: **パンはありますか**, \"Do you have any bread?\"",
+      "related": [
+        "ja.imasu",
+        "ja.naka_ue_shita"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.naka_ue_shita",
+      "word_named": true,
+      "language": "ja",
+      "name": "の中, の上, の下 (in, on, under)",
+      "level": 13,
+      "jlpt": 5,
+      "note": "Saying exactly where something is",
+      "example": "箱の中にあります。鍵はテーブルの上にあります。",
+      "words": [
+        "中",
+        "上",
+        "下"
+      ],
+      "explanation": "Say the thing you measure from, then **の**, then the place word: **箱の中**, \"in the box\", word for word \"the box's inside\".\n\nThen add **にあります**, \"is there\".\n\n|  | Japanese |\n| It's in the bag. | かばん**の中に**あります |\n| The key is on the table. | 鍵はテーブル**の上に**あります |\n| The key is under the table. | 鍵はテーブル**の下に**あります |\n\nFor being in a room or a building, **に** alone is enough: **台所にあります**, \"It's in the kitchen\".\n\n**上** also covers \"above\", and **下** covers \"below\".",
+      "related": [
+        "ja.arimasu",
+        "ja.tonari"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.question_words",
+      "word_named": true,
+      "language": "ja",
+      "name": "何, いつ, どこ (what, when, where)",
+      "level": 15,
+      "jlpt": 5,
+      "note": "Asking what, when and where",
+      "example": "何を食べますか。いつ行きますか。どこで買いますか。",
+      "words": [
+        "何",
+        "いつ",
+        "どこ"
+      ],
+      "explanation": "A question word stays where the answer would be. Nothing moves to the front, and **か** ends the sentence as usual.\n\n|  | Question | Answer |\n| what | **何を**食べますか | 寿司を食べます |\n| when | **いつ**行きますか | 明日行きます |\n| where | **どこで**買いますか | スーパーで買います |\n\nEach takes the small word its answer has: **何を** for what the verb is done to, **どこで** for where you do something, **どこに** for where you go. **いつ** takes none.\n\n**何** is said なに before を and が, and なん before です: **これは何ですか**, \"What is this?\"",
+      "related": [
+        "ja.ka",
+        "ja.de"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.ni_iku",
+      "word_named": true,
+      "language": "ja",
+      "name": "に行きます (going somewhere)",
+      "level": 16,
+      "jlpt": 5,
+      "note": "Where you are going",
+      "example": "駅に行きたいです。毎日学校に歩いて行きます。",
+      "words": [
+        "歩く",
+        "毎日"
+      ],
+      "explanation": "**に** marks where you are going: **駅に行きます**, \"I'm going to the station\".\n\n|  | Japanese |\n| I'm going to the bank. | 銀行**に行きます** |\n| I want to go to the bank. | 銀行**に行きたいです** |\n| I walk to school every day. | **毎日**学校**に**歩いて**行きます** |\n| I'm going home. | 家**に**帰ります |\n\nGoing on foot is **歩いて行く**, \"to go walking\", from **歩く**, \"to walk\".\n\n**へ**, said \"e\", can take the place of **に** here. In everyday speech the two mean the same.\n\n**来る** and **帰る** take **に** as well: it marks where someone ends up.",
+      "related": [
+        "ja.tai",
+        "ja.de",
+        "ja.tonari"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.tonari",
+      "word_named": true,
+      "language": "ja",
+      "name": "の隣, の前, の後ろ (next to, in front of, behind)",
+      "level": 17,
+      "jlpt": 5,
+      "note": "Saying where a building is",
+      "example": "銀行の隣にあります。駅の前にあります。",
+      "words": [
+        "隣",
+        "前",
+        "後ろ"
+      ],
+      "explanation": "These work like **中** and **上**: say the place you measure from, then **の**, then the place word: **銀行の隣にあります**, \"It's next to the bank\".\n\n|  | Japanese |\n| next to the bank | 銀行**の隣** |\n| in front of the bank | 銀行**の前** |\n| behind the bank | 銀行**の後ろ** |\n\n**隣** is for the next thing of the same kind: the building beside a building, or the seat beside a seat.\n\nThe area in front of a station has a word of its own, **駅前** (えきまえ), which signs and maps use.",
+      "related": [
+        "ja.naka_ue_shita",
+        "ja.ni_iku"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.kara_made",
+      "word_named": true,
+      "language": "ja",
+      "name": "から and まで (from, until)",
+      "level": 19,
+      "jlpt": 5,
+      "note": "When something started, and how far or how long",
+      "example": "月曜日からです。駅までどのくらいかかりますか。",
+      "words": [
+        "どのくらい",
+        "かかる"
+      ],
+      "explanation": "**から** is \"from\" or \"since\", and **まで** is \"to\", \"as far as\" or \"until\". Both go after the word they are about.\n\n|  | Japanese |\n| since Monday | 月曜日**から** |\n| to the station | 駅**まで** |\n| from 9 to 5 | 九時**から**五時**まで** |\n| from here to the station | ここ**から**駅**まで** |\n\nTo ask how long a trip takes, say **までどのくらいかかりますか**: **空港までどのくらいかかりますか**, \"How long does it take to get to the airport?\" The answer has the same verb, **かかる**: **三十分かかります**, \"It takes thirty minutes\".\n\nTo answer \"Since when?\", a time and **からです** are enough: **昨日からです**, \"Since yesterday\".",
+      "related": [
+        "ja.ni_iku",
+        "ja.kara_node"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.de",
+      "word_named": true,
+      "language": "ja",
+      "name": "で (where you do something, how you get there)",
+      "level": 21,
+      "jlpt": 5,
+      "note": "Where something happens, and what you do it with",
+      "example": "銀行で働いています。車で会社に行きます。",
+      "words": [
+        "働く",
+        "車"
+      ],
+      "explanation": "**で** marks the place where you do something: **銀行で働いています**, \"I work at a bank\".\n\nIt also marks what you do it with: **車で行きます**, \"I'm going by car\"; **日本語で話します**, \"I'll speak in Japanese\".\n\n|  | で | に |\n| What it marks | where you do something | where you go, or where something is |\n| Example | 図書館**で**勉強します | 図書館**に**行きます |\n\nSo the verb decides which one a place takes: **レストランで食べます**, \"I eat at a restaurant\", but **レストランに行きます**, \"I'm going to a restaurant\".\n\n**働く** takes で, and **住む**, \"to live\", takes に: **東京に住んでいます**, \"I live in Tokyo\".",
+      "related": [
+        "ja.ni_iku",
+        "ja.to"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.mo",
+      "word_named": true,
+      "language": "ja",
+      "name": "も (too, also)",
+      "level": 22,
+      "jlpt": 5,
+      "note": "Adding one more person or thing",
+      "example": "私も働きます。水もください。",
+      "words": [
+        "私"
+      ],
+      "explanation": "**も** goes right after the word it adds: **私も行きます**, \"I'm going too\"; **水もください**, \"Water too, please\".\n\nIt takes the place of **は**, **が** and **を**, and never stands beside them.\n\n|  | Without も | With も |\n| I | 私**は**行きます | 私**も**行きます |\n| water | 水**を**ください | 水**も**ください |\n\nAfter に or で, it is added: **銀行にも行きます**, \"I'm going to the bank too\".\n\nTo agree with someone, say **私もです**, \"Me too\". With a negative it is \"either\": **私も行きません**, \"I'm not going either\".",
+      "related": [
+        "ja.wo",
+        "ja.de"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.masenka",
+      "word_named": true,
+      "language": "ja",
+      "name": "ませんか (do you want to?)",
+      "level": 24,
+      "jlpt": 5,
+      "note": "Inviting someone",
+      "example": "時間があれば、映画を見ませんか。",
+      "words": [
+        "時間"
+      ],
+      "needs": [
+        "ja.masu"
+      ],
+      "explanation": "A polite negative question is how Japanese invites someone: **食べませんか**, \"Do you want to eat?\" Word for word it is \"Won't you eat?\"\n\n|  | Japanese | When |\n| Do you want to go? | 行き**ませんか** | you don't know yet if they do |\n| Shall we go? | 行き**ましょうか** | they probably do |\n| Let's go. | 行き**ましょう** | you have agreed |\n\nA gentle way to begin is **時間があれば**, \"if you have time\".\n\nDon't invite someone with たいですか. 行きたいですか asks what they feel like doing, and can sound too direct.\n\nTo accept, say **いいですね**, \"Sounds good\". To say no kindly, **ちょっと…** is enough.",
+      "related": [
+        "ja.volitional",
+        "ja.masu"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.no_ga_suki",
+      "word_named": true,
+      "language": "ja",
+      "name": "のが好きです (I like to)",
+      "level": 25,
+      "jlpt": 5,
+      "note": "Liking to do something",
+      "example": "泳ぐのが好きです。",
+      "words": [
+        "好き"
+      ],
+      "needs": [
+        "ja.suki"
+      ],
+      "explanation": "**好き** needs a noun before it. To say what you like doing, put **の** after the verb's dictionary form, which makes a noun of it: **泳ぐのが好きです**, \"I like to swim\".\n\n|  | Japanese |\n| I like music. | 音楽**が好きです** |\n| I like to sing. | 歌う**のが好きです** |\n| I don't like to run. | 走る**のが好きではありません** |\n| He's good at singing. | 彼は歌う**のが上手です** |\n\nThe verb stays plain in front of の. Only the end of the sentence is polite.\n\n**上手** is for other people. About yourself it sounds like showing off, so say that you like it.",
+      "related": [
+        "ja.suki",
+        "ja.tai"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.adjective_negative",
+      "word_named": true,
+      "language": "ja",
+      "name": "くないです, じゃないです (it's not expensive)",
+      "level": 26,
+      "jlpt": 5,
+      "note": "Saying what something isn't like",
+      "example": "高くないです。静かじゃないです。あまり安くないです。",
+      "words": [
+        "あまり"
+      ],
+      "explanation": "Japanese has two kinds of describing words, and each says \"not\" its own way.\n\n|  | It's ... | It's not ... |\n| い adjective | 高いです | 高**くないです** |\n| な adjective | 簡単です | 簡単**じゃないです** |\n| good | いいです | よ**くないです** |\n\nAn い adjective ends in い, and that い turns into **く** before ない: **安い**, **安くないです**. The word for \"good\" goes back to an older form, よい.\n\nA な adjective works like a noun and takes **じゃない**. A few of them end in い all the same: **きれいじゃないです**, \"It's not clean\".\n\nWith **あまり**, it is \"not very\": **あまり高くないです**, \"It's not very expensive\".",
+      "related": [
+        "ja.adjective_noun",
+        "ja.adjective_past",
+        "ja.suki"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.adjective_noun",
+      "language": "ja",
+      "name": "A describing word before a noun (高い店, 静かな店)",
+      "level": 27,
+      "jlpt": 5,
+      "note": "い as it is, and な adjectives with な",
+      "example": "もっと大きいのはありますか。静かな部屋です。",
+      "words": [
+        "もっと"
+      ],
+      "explanation": "An い adjective goes before a noun as it is. A な adjective takes **な** there, which is where its name comes from.\n\n|  | Alone | Before a noun |\n| い adjective | 店は高いです | **高い**店 |\n| な adjective | 店は静かです | **静かな**店 |\n| な adjective that ends in い | 店はきれいです | **きれいな**店 |\n\n**の** can stand for a noun you don't need to repeat, like \"one\" in English: **大きいの**, \"a big one\"; **きれいなの**, \"a pretty one\".\n\nTo ask in a shop for something different, put **もっと**, \"more\", first: **もっと安いのはありますか**, \"Do you have one that's cheaper?\"\n\nJapanese has no ending like \"-er\", so **もっと安い** is \"cheaper\".",
+      "related": [
+        "ja.adjective_negative",
+        "ja.relative"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.sugiru",
+      "word_named": true,
+      "language": "ja",
+      "name": "すぎます (too big, too expensive)",
+      "level": 28,
+      "jlpt": 4,
+      "note": "More than is good",
+      "example": "大きすぎます。食べすぎました。",
+      "words": [],
+      "explanation": "**すぎます** says that something goes past what is good. Take the last い off an い adjective and add it. A な adjective takes it as it is.\n\n|  | It's ... | It's too ... |\n| い adjective | 大きいです | 大き**すぎます** |\n| な adjective | 静かです | 静か**すぎます** |\n| good | いいです | よ**すぎます** |\n\nIt goes on a verb too, in place of ます: **食べすぎました**, \"I ate too much\"; **飲みすぎました**, \"I drank too much\".\n\nIts dictionary form is **すぎる**, and it changes as any verb does: **高すぎました**, \"It was too expensive\".",
+      "related": [
+        "ja.adjective_negative",
+        "ja.te_shimau"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.ne",
+      "word_named": true,
+      "language": "ja",
+      "name": "ね (isn't it?)",
+      "level": 29,
+      "jlpt": 5,
+      "note": "Expecting someone to agree",
+      "example": "寒いですね。",
+      "words": [],
+      "explanation": "**ね** at the end of a sentence asks someone to agree about what you both can see: **暑いですね**, \"It's hot, isn't it?\"\n\n|  | Japanese | What it does |\n| ね | 寒いです**ね** | shares a feeling, or checks that you agree |\n| よ | 寒いですよ | tells you something you may not know |\n| か | 寒いですか | asks |\n\nThe usual answer agrees and gives it back: **そうですね**, \"It is, isn't it\".\n\nMany conversations start with a remark about the weather and **ね**. Without it, the same sentence can sound like a report.",
+      "related": [
+        "ja.ka",
+        "ja.deshou"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.deshou",
+      "word_named": true,
+      "language": "ja",
+      "name": "でしょう (probably)",
+      "level": 30,
+      "jlpt": 5,
+      "note": "What you think is likely",
+      "example": "明日は多分寒いでしょう。",
+      "words": [
+        "多分"
+      ],
+      "explanation": "**でしょう** in place of です says that something is probably so: **明日は寒いでしょう**, \"It will probably be cold tomorrow\". Weather forecasts are full of it.\n\n**多分**, \"probably\", often comes earlier in the sentence and tells the listener what is coming.\n\n|  | Sure | Probably |\n| い adjective | 寒いです | 寒い**でしょう** |\n| な adjective | 静かです | 静か**でしょう** |\n| noun | 雨です | 雨**でしょう** |\n| verb | 雪が降ります | 雪が降る**でしょう** |\n\nThe word before it is plain, never です or ます.\n\nWith your voice rising, it asks for agreement: **寒いでしょう？**, \"It's cold, right?\"",
+      "related": [
+        "ja.ne",
+        "ja.to_omou"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.adjective_past",
+      "language": "ja",
+      "name": "It was hot, it was quiet (暑かったです, 静かでした)",
+      "level": 31,
+      "jlpt": 5,
+      "note": "The past of describing words",
+      "example": "昨日は暑かったです。公園は静かでした。",
+      "words": [],
+      "needs": [
+        "ja.past"
+      ],
+      "explanation": "An い adjective has a past of its own: い becomes **かった**, and です stays as it is. A な adjective or a noun changes です to **でした**.\n\n|  | It is | It was | It wasn't |\n| い adjective | 暑いです | 暑**かったです** | 暑**くなかったです** |\n| な adjective | 静かです | 静か**でした** | 静か**じゃなかったです** |\n| good | いいです | よ**かったです** | よ**くなかったです** |\n\nDon't say 暑いでした. It is a common mistake, because です looks like the part that should change.\n\n**よかったです** alone means \"I'm glad\" or \"That's good to hear\".",
+      "related": [
+        "ja.past",
+        "ja.adjective_negative"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.te_kara",
+      "word_named": true,
+      "language": "ja",
+      "name": "てから (first one thing, then another)",
+      "level": 32,
+      "jlpt": 5,
+      "note": "Doing one thing after another",
+      "example": "食べてから、行きます。",
+      "words": [],
+      "needs": [
+        "ja.te_kudasai"
+      ],
+      "explanation": "A verb's て form and **から** say what you do first: **食べてから、行きます**, \"I'll eat first, then go\".\n\n|  | Japanese |\n| eat, then go | 食べ**てから**、行きます |\n| go home, then study | 帰っ**てから**、勉強します |\n| read, then sleep | 読ん**でから**、寝ます |\n\nAfter a verb with んで or いで, it is **でから**.\n\nTo say what you do in order, the て form alone is enough: **起きて、食べて、出かけます**, \"I get up, eat and go out\". **てから** makes it clear that the first thing comes first.\n\nThe verb before から shows no time. The last verb does: **食べてから、行きました**, \"I ate first, then went\".",
+      "related": [
+        "ja.mae_ni",
+        "ja.kara_made"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.mae_ni",
+      "word_named": true,
+      "language": "ja",
+      "name": "前に (before doing)",
+      "level": 33,
+      "jlpt": 5,
+      "note": "Doing something before something else",
+      "example": "寝る前に歯を磨きます。",
+      "words": [
+        "前",
+        "寝る"
+      ],
+      "explanation": "A verb's dictionary form and **前に** mean \"before\": **寝る前に本を読みます**, \"I read a book before I go to bed\".\n\n|  | Japanese |\n| before I go to bed | 寝る**前に** |\n| before I eat | 食べる**前に** |\n| before work | 仕事の**前に** |\n| three days ago | 三日**前に** |\n\nThe verb stays in its dictionary form for the past as well: **寝る前に読みました**, \"I read before I went to bed\".\n\nA noun takes **の** first. A length of time takes nothing, and the meaning is \"ago\".",
+      "related": [
+        "ja.te_kara",
+        "ja.toki"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.mou_mada",
+      "word_named": true,
+      "language": "ja",
+      "name": "もう and まだ (already, not yet)",
+      "level": 34,
+      "jlpt": 5,
+      "note": "What is done and what isn't yet",
+      "example": "もう食べましたか。まだ食べていません。",
+      "words": [
+        "もう",
+        "まだ"
+      ],
+      "needs": [
+        "ja.te_iru"
+      ],
+      "explanation": "**もう** with a past verb asks or says that something is done: **もう食べましたか**, \"Have you eaten yet?\"\n\nIf it isn't done, answer with **まだ** and ていません: **まだ食べていません**, \"I haven't eaten yet\".\n\n|  | Japanese |\n| Have you eaten yet? | **もう**食べましたか |\n| Yes, I have. | はい、**もう**食べました |\n| No, I haven't eaten yet. | いいえ、**まだ**食べていません |\n| Not yet. | **まだ**です |\n\nThe past alone doesn't say \"not yet\": 食べませんでした is \"I didn't eat\", and that is over.\n\nWith a verb that isn't negative, **まだ** is \"still\": **まだ食べています**, \"I'm still eating\".",
+      "related": [
+        "ja.past",
+        "ja.te_iru"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.te_miru",
+      "word_named": true,
+      "language": "ja",
+      "name": "てみる (try and see)",
+      "level": 35,
+      "jlpt": 4,
+      "note": "Trying something to find out what it's like",
+      "example": "食べてみてください。着てみます。",
+      "words": [],
+      "needs": [
+        "ja.te_kudasai"
+      ],
+      "explanation": "A verb's て form and みる mean to do something and see how it is: **使ってみてください**, \"Try using it\"; **着てみます**, \"I'll try it on\".\n\n|  | Japanese |\n| I'll try it. (food) | 食べ**てみます** |\n| Please try it. | 食べ**てみてください** |\n| I want to try it. | 食べ**てみたいです** |\n| I tried it. | 食べ**てみました** |\n\nThis みる is the verb \"to see\". Here it is written in kana, since you don't need your eyes for it.\n\nIt says that you do it and find out. \"I tried to open it, but couldn't\" is something else: **開けようとしました**.",
+      "related": [
+        "ja.te_kudasai",
+        "ja.kata"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.kata",
+      "word_named": true,
+      "language": "ja",
+      "name": "方 (how to do something)",
+      "level": 36,
+      "jlpt": 4,
+      "note": "Knowing the way to do something",
+      "example": "作り方を知っています。",
+      "words": [
+        "知る"
+      ],
+      "needs": [
+        "ja.masu"
+      ],
+      "explanation": "Take ます off a verb and add **方** (かた) for \"how to\": **作ります** gives **作り方**, \"how to make it\".\n\nIt is a noun, so what the verb is done to takes **の**: **寿司の作り方**, \"how to make sushi\".\n\n|  | Verb | How to |\n| to make | 作ります | 作り**方** |\n| to eat | 食べます | 食べ**方** |\n| to swim | 泳ぎます | 泳ぎ**方** |\n| to drive | 運転します | 運転の仕**方** |\n\nA verb with する has **の仕方** (のしかた) in place of します.\n\n**知っています**, from **知る**, is \"I know\". \"I don't know\" is **知りません**, not 知っていません: **使い方を知りません**, \"I don't know how to use it\".",
+      "related": [
+        "ja.koto_ga_dekiru",
+        "ja.te_miru"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.ta_koto",
+      "word_named": true,
+      "language": "ja",
+      "name": "ことがあります (have done before)",
+      "level": 37,
+      "jlpt": 5,
+      "note": "What you have done at least once",
+      "example": "日本に行ったことがあります。",
+      "words": [],
+      "needs": [
+        "ja.past"
+      ],
+      "explanation": "A verb's た form and **ことがあります** say that you have done something at some time in your life: **京都に行ったことがあります**, \"I've been to Kyoto\".\n\n|  | Japanese |\n| I've been there. | 行った**ことがあります** |\n| Have you ever been there? | 行った**ことがありますか** |\n| I've never been there. | 行った**ことがありません** |\n\nIt is for experience, not for when. With a time such as \"yesterday\" or \"last year\", use the plain past: **去年行きました**, \"I went last year\".\n\nTo say how many times, put it before the verb: **三回行ったことがあります**, \"I've been three times\".",
+      "related": [
+        "ja.past",
+        "ja.koto_ga_dekiru"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.ichiban",
+      "word_named": true,
+      "language": "ja",
+      "name": "一番 (the most)",
+      "level": 38,
+      "jlpt": 5,
+      "note": "The best, the biggest, your favorite",
+      "example": "これが一番安いです。夏が一番好きです。",
+      "words": [
+        "一番"
+      ],
+      "explanation": "**一番** is \"number one\". Before a describing word it means \"most\": **これが一番安いです**, \"This is the cheapest\".\n\nThe one that comes first takes **が**.\n\n|  | Japanese |\n| This is the best. | これが**一番**いいです |\n| I like summer most. | 夏が**一番**好きです |\n| Which is the cheapest? | どれが**一番**安いですか |\n\nTo say out of what, use の中で: **果物の中で、りんごが一番好きです**, \"Of all fruit, I like apples most\". For a place it is で alone: **日本で一番高い山**, \"the highest mountain in Japan\".",
+      "related": [
+        "ja.yori",
+        "ja.suki"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.hou_ga_ii",
+      "word_named": true,
+      "language": "ja",
+      "name": "ほうがいいです (you should)",
+      "level": 39,
+      "jlpt": 5,
+      "note": "Giving advice",
+      "example": "休んだほうがいいです。",
+      "words": [],
+      "needs": [
+        "ja.past"
+      ],
+      "explanation": "A verb's た form and **ほうがいいです** give advice: **休んだほうがいいです**, \"You should rest\".\n\nTo advise against something, use the ない form: **行かないほうがいいです**, \"You shouldn't go\".\n\n|  | Japanese |\n| You should go. | 行った**ほうがいいです** |\n| You shouldn't go. | 行かない**ほうがいいです** |\n\nThe verb is in the past, but the advice is about now or later.\n\nIt is quite firm, as if something bad may happen otherwise. For a light suggestion, say **休んだらどうですか**, \"How about resting?\"",
+      "related": [
+        "ja.nakereba",
+        "ja.yori"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.nakereba",
+      "word_named": true,
+      "language": "ja",
+      "name": "なければなりません, なくてもいいです (have to, don't have to)",
+      "level": 40,
+      "jlpt": 5,
+      "note": "What someone must do, and needn't",
+      "example": "行かなければなりません。行かなくてもいいです。",
+      "words": [],
+      "needs": [
+        "ja.te_kudasai"
+      ],
+      "explanation": "Both start from the ない form. Take ない off **行かない** and you have **行か**.\n\n**なければなりません** is \"have to\": **行かなければなりません**, \"I have to go\". Word for word it is \"it won't do if I don't go\".\n\n**なくてもいいです** is \"don't have to\": **行かなくてもいいです**, \"You don't have to go\". Word for word it is \"it's fine even if you don't go\".\n\n|  | Japanese |\n| I have to rest. | 休ま**なければなりません** |\n| Do I have to rest? | 休ま**なければなりませんか** |\n| You don't have to rest. | 休ま**なくてもいいです** |\n\nIn conversation, \"have to\" is often shorter: **行かないといけません**, or 行かなきゃ among friends.",
+      "related": [
+        "ja.te_mo_ii",
+        "ja.hou_ga_ii"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.te_mo_ii",
+      "word_named": true,
+      "language": "ja",
+      "name": "てもいいです, てはいけません (may, must not)",
+      "level": 41,
+      "jlpt": 5,
+      "note": "Asking permission, and what isn't allowed",
+      "example": "ここで食べてもいいですか。ここで泳いではいけません。",
+      "words": [
+        "ここ"
+      ],
+      "needs": [
+        "ja.te_kudasai"
+      ],
+      "explanation": "A verb's て form and **もいいですか** ask permission: **ここで食べてもいいですか**, \"Can I eat here?\" Word for word it is \"Is it fine even if I eat here?\"\n\n|  | Japanese |\n| Can I eat here? | **ここ**で食べ**てもいいですか** |\n| You can eat here. | **ここ**で食べ**てもいいです** |\n| You can't eat here. | **ここ**で食べ**てはいけません** |\n\n**てはいけません** is strict: rules, signs, a parent to a child. To ask someone not to, say 食べないでください, \"Please don't eat\".\n\nTo give permission, **はい、どうぞ**, \"Yes, go ahead\", is friendlier than repeating the verb.\n\nWhat you do somewhere takes で. Where you sit takes に: **ここに座ってもいいですか**, \"Can I sit here?\"",
+      "related": [
+        "ja.nakereba",
+        "ja.te_kudasai"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.kara_node",
+      "word_named": true,
+      "language": "ja",
+      "name": "から and ので (because, so)",
+      "level": 42,
+      "jlpt": 5,
+      "note": "Giving a reason",
+      "example": "高いですから。働いたから、疲れました。忙しいので、行きません。",
+      "words": [
+        "疲れる"
+      ],
+      "needs": [
+        "ja.past"
+      ],
+      "explanation": "Both go after the reason, and the reason comes first: **働いたから、疲れました**, \"I worked, so I'm tired\". **疲れる** is \"to get tired\", so \"I'm tired\" is its past.\n\nAlone, a reason with **から** answers \"Why?\": **高いですから**, \"Because it's expensive\".\n\n|  | から | ので |\n| verb | 働いた**から** | 働いた**ので** |\n| い adjective | 高い**から** | 高い**ので** |\n| な adjective | 静かだ**から** | 静かな**ので** |\n| noun | 雨だ**から** | 雨な**ので** |\n\n**ので** is softer. Use it to explain yourself politely, or to say no to something: **仕事があるので**, \"because I have work\".\n\nAfter a noun, から is \"from\" or \"since\": **月曜日から**. After a whole sentence, it is \"because\".",
+      "related": [
+        "ja.kara_made",
+        "ja.nakereba"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.sou",
+      "word_named": true,
+      "language": "ja",
+      "name": "そうです (you look happy)",
+      "level": 43,
+      "jlpt": 4,
+      "note": "How someone or something looks to you",
+      "example": "嬉しそうです。おいしそうです。",
+      "words": [],
+      "explanation": "**そうです** says how someone or something looks to you: **嬉しそうですね**, \"You look happy\"; **おいしそうです**, \"It looks delicious\".\n\nTake the last い off an い adjective. A な adjective takes it as it is.\n\n|  | It is | It looks |\n| い adjective | 眠いです | 眠**そうです** |\n| な adjective | 大変です | 大変**そうです** |\n| good | いいです | よさ**そうです** |\n\nUse it for other people's feelings. **悲しいです** is only for your own, since you can't know just what someone else feels.\n\nAfter a whole sentence, そうです is \"I hear that\", and the い stays: 寒いそうです, \"I hear it's cold\".",
+      "related": [
+        "ja.deshou",
+        "ja.adjective_negative"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.yori",
+      "word_named": true,
+      "language": "ja",
+      "name": "より and のほうが (more than)",
+      "level": 44,
+      "jlpt": 5,
+      "note": "Comparing two things",
+      "example": "コーヒーよりお茶のほうが好きです。こちらのほうが安いです。",
+      "words": [
+        "こちら"
+      ],
+      "explanation": "The describing word doesn't change when you compare. **のほうが** marks the one that is more, and **より** the one you compare it with: **コーヒーよりお茶のほうが好きです**, \"I like tea more than coffee\".\n\n|  | Japanese |\n| This one is cheaper. | **こちら**の**ほうが**安いです |\n| It's cheaper than this one. | これ**より**安いです |\n| I like tea more than coffee. | コーヒー**より**お茶**のほうが**好きです |\n\nLeave out whatever is clear: **こちらのほうが安いです**, \"This one is cheaper\", needs no \"than\".\n\nTo ask, use **どちらのほうが**: **どちらのほうが安いですか**, \"Which one is cheaper?\"",
+      "related": [
+        "ja.ichiban",
+        "ja.adjective_noun"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.relative",
+      "language": "ja",
+      "name": "A noun with a sentence before it (私が好きな店)",
+      "level": 45,
+      "jlpt": 4,
+      "note": "Saying which one you mean, such as the shop you like",
+      "example": "私が好きな店, 昨日買った本",
+      "words": [],
+      "needs": [
+        "ja.past"
+      ],
+      "explanation": "English adds \"that I like\" after the noun. Japanese puts it before, with no word for \"that\": **私が好きな店**, \"the shop that I like\".\n\n|  | Japanese |\n| the shop that I like | **私が好きな**店 |\n| the book that I bought | **私が買った**本 |\n| the person who came yesterday | **昨日来た**人 |\n| a house that isn't big | **大きくない**家 |\n\nWhat comes before the noun is plain, never です or ます: **買った本**. Only the end of the sentence is polite.\n\nInside it, whoever does it takes **が** or **の**, not は: **私が買った本** or **私の買った本**.\n\nThe whole thing can stand anywhere a noun can: **私が好きな店はここです**, \"The shop that I like is here\".",
+      "related": [
+        "ja.adjective_noun",
+        "ja.no"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.tsumori",
+      "word_named": true,
+      "language": "ja",
+      "name": "つもりです (planning to)",
+      "level": 46,
+      "jlpt": 5,
+      "note": "What you mean to do",
+      "example": "引っ越すつもりです。",
+      "words": [],
+      "explanation": "A verb's dictionary form and **つもりです** say what you mean to do: **引っ越すつもりです**, \"I'm planning to move\".\n\n|  | Japanese |\n| I'm planning to go. | 行く**つもりです** |\n| I'm planning not to go. | 行かない**つもりです** |\n| I was planning to go. | 行く**つもりでした** |\n\nIt is something you have made up your mind about. For something already arranged, say **予定です**: **明日行く予定です**, \"I'm going tomorrow, as planned\".\n\nTo ask someone about their plans, say 行きますか. 行くつもりですか can sound as if you object.",
+      "related": [
+        "ja.to_omou",
+        "ja.tai"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.to_omou",
+      "word_named": true,
+      "language": "ja",
+      "name": "と思います (I think)",
+      "level": 47,
+      "jlpt": 4,
+      "note": "Your opinion, and what you think you'll do",
+      "example": "安いと思います。帰ろうと思います。",
+      "words": [
+        "思う"
+      ],
+      "needs": [
+        "ja.volitional"
+      ],
+      "explanation": "Say what you think in plain speech, then add **と思います**, from **思う**, \"to think\": **高いと思います**, \"I think it's expensive\". **と** works like \"that\".\n\n|  | Plain | I think |\n| い adjective | 高い | 高い**と思います** |\n| な adjective | 静かだ | 静かだ**と思います** |\n| noun | 雨だ | 雨だ**と思います** |\n| verb | 来る | 来る**と思います** |\n\nAfter the volitional, it is what you think you'll do: **帰ろうと思います**, \"I think I'll go home\". It is softer than **帰ります**.\n\nFor \"I don't think\", make the first part negative: **高くないと思います**, \"I don't think it's expensive\".\n\nと思います is for what you think yourself. For what someone else thinks, it is と思っています.",
+      "related": [
+        "ja.deshou",
+        "ja.tsumori"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.tame_ni",
+      "word_named": true,
+      "language": "ja",
+      "name": "ために (in order to)",
+      "level": 48,
+      "jlpt": 4,
+      "note": "What something is for",
+      "example": "旅行するために貯金しています。",
+      "words": [
+        "貯金する"
+      ],
+      "explanation": "A verb's dictionary form and **ために** give the goal, and what you do for it comes after: **旅行するために貯金しています**, \"I'm saving up so I can travel\". **貯金する** is \"to save money\".\n\n|  | Japanese |\n| in order to travel | 旅行する**ために** |\n| for my family | 家族の**ために** |\n\nA noun takes **の** first, and then it is \"for\" or \"for the good of\".\n\nThe goal is something you do yourself. For what you can do, or what happens, use ように: **話せるように練習しています**, \"I'm practicing so that I can speak it\".",
+      "related": [
+        "ja.tsumori",
+        "ja.kara_node"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.te_ageru",
+      "word_named": true,
+      "language": "ja",
+      "name": "てあげる, てくれる, てもらう (doing things for people)",
+      "level": 49,
+      "jlpt": 4,
+      "note": "Who does something for whom",
+      "example": "開けてあげます。手伝ってくれてありがとうございます。待ってもらえますか。",
+      "words": [
+        "あげる",
+        "くれる",
+        "もらう"
+      ],
+      "needs": [
+        "ja.te_kudasai"
+      ],
+      "explanation": "Japanese says who a kindness is for. The verbs for giving and getting a present go after a て form: **あげる**, **くれる** and **もらう**.\n\n|  | A present | A favor |\n| I give | **あげます** | 開けて**あげます** |\n| someone gives me | **くれます** | 開けて**くれます** |\n| I get | **もらいます** | 開けて**もらいます** |\n\nTo thank someone for what they did, say **てくれてありがとうございます**: **手伝ってくれてありがとうございます**, \"Thank you for helping\".\n\nTo ask politely, use **てもらえますか**: **待ってもらえますか**, \"Could you wait?\" Word for word it is \"Can I get you to wait?\"\n\nBe careful with **てあげます**. It says that you are doing a favor, so it fits friends and children. To anyone else, offer with ましょうか: **開けましょうか**, \"Shall I open it?\"",
+      "related": [
+        "ja.te_kudasai"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.koto_ga_dekiru",
+      "word_named": true,
+      "language": "ja",
+      "name": "ことができます (can)",
+      "level": 50,
+      "jlpt": 4,
+      "note": "What you can and can't do",
+      "example": "泳ぐことができます。食べることができません。",
+      "words": [],
+      "explanation": "A verb's dictionary form and **ことができます** mean \"can\": **泳ぐことができます**, \"I can swim\". **こと** makes a noun of the verb, and **できる** is \"can\".\n\n|  | Japanese |\n| I can read it. | 読む**ことができます** |\n| I can't read it. | 読む**ことができません** |\n| I can speak Japanese. | 日本語が**できます** |\n\nA language, a sport or an instrument needs no other verb: **テニスができます**, \"I can play tennis\".\n\nVerbs also have a shorter form for \"can\", which you hear more in conversation: **読めます**, **食べられます**. The long one is a little more formal, and it works with every verb.\n\nFor \"Can I?\", asking permission, use **てもいいですか**.",
+      "related": [
+        "ja.kata",
+        "ja.ta_koto",
+        "ja.te_mo_ii"
+      ],
+      "known": true
+    },
+    {
+      "id": "ja.toki",
+      "word_named": true,
+      "language": "ja",
+      "name": "時に (when, while)",
+      "level": 53,
+      "jlpt": 5,
+      "note": "What was going on at the time",
+      "example": "寝ている時に電話がありました。",
+      "words": [
+        "時"
+      ],
+      "needs": [
+        "ja.te_iru"
+      ],
+      "explanation": "Put a plain verb before **時に** to say when something happened: **寝ている時に電話がありました**, \"Someone called while I was sleeping\". **電話がありました** is \"there was a call\".\n\n|  | Japanese |\n| while I was eating | 食べている**時に** |\n| when I was a child | 子供の**時に** |\n| when it's cold | 寒い**時に** |\n| when I'm free | 暇な**時に** |\n\nThe verb before **時** shows what came first. **日本に行く時に買いました** is \"I bought it on my way to Japan\", and **日本に行った時に買いました** is \"I bought it when I was in Japan\".\n\nIt isn't for \"if\". For something that may not happen, use たら.",
+      "related": [
+        "ja.mae_ni",
+        "ja.conditional"
+      ],
+      "known": true
     }
   ]
 }

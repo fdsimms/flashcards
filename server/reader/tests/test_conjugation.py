@@ -121,6 +121,22 @@ def test_an_i_adjective_and_ii() -> None:
     assert ii["polite · present"] == "かっこいいです" and ii["negative · plain"] == "かっこよくない"
 
 
+def test_an_i_adjective_that_only_looks_like_ii_or_a_negative_verb() -> None:
+    assert forms("かわいい")["negative · plain"] == "かわいくない"
+    assert forms("可愛い")["polite · past"] == "可愛かったです / かわいかったです"
+    assert forms("つまらない")["negative · plain"] == "つまらなくない"
+    # A verb's own negative is still no dictionary form.
+    assert form_lines("食べない") is None and form_lines("分からない") is None
+
+
+def test_a_na_adjective_that_is_a_noun_too() -> None:
+    f = forms("便利", "べんり")
+    assert f["before a noun · plain"] == "便利な / べんりな"
+    assert f["polite · past"] == "便利でした / べんりでした"
+    assert all(form_lines(w) for w in ("元気", "幸せ", "暇", "心配", "必要", "親切"))
+    assert form_lines("学生") is None and form_lines("東京") is None
+
+
 def test_a_na_adjective_even_one_ending_in_i() -> None:
     f = forms("静かな", "しずか(な)")
     assert f["negative · plain"] == "静かじゃない / 静かではない / しずかじゃない / しずかではない"

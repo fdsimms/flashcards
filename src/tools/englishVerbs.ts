@@ -104,15 +104,15 @@ export function presentParticiple(phrase: string): string {
   return first ? [gerundOf(first), ...rest].join(' ') : phrase;
 }
 
-const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'], fun: ['more fun', 'most fun'], wrong: ['more wrong', 'most wrong'], right: ['more right', 'most right'] };
+const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'], fun: ['more fun', 'most fun'], wrong: ['more wrong', 'most wrong'], right: ['more right', 'most right'], bitter: ['more bitter', 'most bitter'], sour: ['more sour', 'most sour'] };
 
-/** A short word takes -er and -est; a long one takes "more" and "most". Two syllables take -er only when they end in -y, -le, -ow or -er. */
+/** A short word takes -er and -est; a long one takes "more" and "most". Two syllables take -er only when they end in -y, -ow or -er. The -le of "simple" isn't counted, so "terrible" counts two and is long. */
 function gradeOf(word: string): [string, string] {
   const w = word.toLowerCase();
   const irregular = COMPARATIVE_IRREGULAR[w];
   if (irregular) return irregular;
   const syllables = (w.replace(/e$/, '').match(/[aeiouy]+/g) ?? []).length;
-  const short = syllables <= 1 || (syllables === 2 && /(y|le|ow|er)$/.test(w));
+  const short = syllables <= 1 || (syllables === 2 && /(y|ow|er)$/.test(w));
   if (!short) return [`more ${w}`, `most ${w}`];
   if (/e$/.test(w)) return [`${w}r`, `${w}st`];
   if (/[^aeiou]y$/.test(w)) return [`${w.slice(0, -1)}ier`, `${w.slice(0, -1)}iest`];
