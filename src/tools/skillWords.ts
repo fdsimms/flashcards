@@ -146,7 +146,7 @@ const HALF_POS: Partial<Record<Language, string>> = { th: 'noun', es: 'adjective
 const QUARTER: Partial<Record<Language, string>> = { es: 'cuarto', fr: 'quart', de: 'Viertel', el: 'τέταρτο', nb: 'kvart', pl: 'kwadrans', ru: 'четверть' };
 /** The currency each language's Counting money drills are in (`CURRENCY_OF`), by the name it's said with. */
 const CURRENCY: Partial<Record<Language, [string, string]>> = {
-  th: ['บาท', 'Thai baht'], es: ['peso', 'Mexican peso'], fr: ['euro', 'euro'], de: ['Euro', 'euro'], el: ['ευρώ', 'euro'],
+  th: ['บาท', 'Thai baht'], es: ['peso', 'currency of Mexico'], fr: ['euro', 'euro'], de: ['Euro', 'euro'], el: ['ευρώ', 'euro'],
   ja: ['円', 'yen'], nb: ['krone', 'Norwegian krone'], pl: ['złoty', 'Polish zloty'], ru: ['рубль', 'Russian ruble'],
 };
 

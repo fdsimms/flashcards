@@ -19,6 +19,7 @@ import { SheetScroll, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
+import { Status } from './tools/ToolScreen';
 import { useHeaderInset } from './useHeaderInset';
 
 /**
@@ -179,6 +180,25 @@ function FillTable({ loading = false, title, bar, language, tense, table, verb, 
   );
 }
 
+const TONES = { right: 'good', almost: 'near', wrong: 'bad' } as const;
+
+/** What a typed form came to, said as the other drills say it (FormsDrill's Feedback). */
+function Result({ verdict, answer, typed }: { verdict: Verdict; answer: string; typed: string }) {
+  const c = usePaper();
+  return (
+    <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: space.s }}>
+      <View style={{ alignItems: 'center' }}>
+        <Status tone={verdict === 'right' ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>
+          {verdict === 'right' ? 'Right.' : verdict === 'almost' ? `Almost: ${answer}` : `Not quite. It's ${answer}.`}
+        </Status>
+      </View>
+      {verdict === 'right' ? <Text selectable style={{ ...type.cardBack, color: c.goodInk, textAlign: 'center' }}>{answer}</Text> : null}
+      {verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
+      {verdict === 'wrong' ? <Help>{`You typed ${typed}`}</Help> : null}
+    </View>
+  );
+}
+
 /** The forms of both verbs, one at a time in no order. */
 function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
   const c = usePaper();
@@ -213,7 +233,6 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
     setText('');
     setVerdict(undefined);
   };
-  const color = verdict === 'wrong' ? c.danger : verdict === 'almost' ? c.warning : c.goodInk;
   return (
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
@@ -241,7 +260,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             spellCheck={false}
             returnKeyType="done"
             submitBehavior="submit"
-            error={verdict === 'wrong'}
+            tone={verdict ? TONES[verdict] : undefined}
           />
         </PickFooter>
       )}
@@ -266,7 +285,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           )}
           back={verdict ? (
             <>
-              <Text selectable accessibilityLiveRegion="polite" style={{ ...type.cardBack, color, textAlign: 'center' }}>{prompt.answers[0]}</Text>
+              <Result verdict={verdict} answer={prompt.answers[0]} typed={text.trim()} />
               {error ? <ErrorNote message={error} /> : null}
             </>
           ) : undefined}
