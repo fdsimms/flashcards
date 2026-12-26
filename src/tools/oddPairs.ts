@@ -414,7 +414,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   'Have you {} yet?': { needs: 'ends', not: 'fall asleep, stop, park, fall, fall down, get lost, fail, trip, spill, drop, break, steal, run away' },
   "I haven't {} yet.": { needs: 'ends', not: 'stop, park, fall, fall down, get lost, look, steal, run away' },
   "I didn't {} yesterday.": { needs: 'chosen|ends|wished' },
-  'I {} yesterday.': { needs: 'chosen|ends', also: 'sleep', not: 'manage' },
+  'I {} yesterday.': { needs: 'chosen|ends', also: 'sleep' },
   'If I {}, I\'ll tell you.': { needs: 'ends|wished', not: 'get dressed, change clothes, get undressed, lie down, laugh, mix, wash' },
   // Before now, and how often.
   "I've {} before.": { needs: 'rare|it', not: 'remember, confirm, choose, find' },
