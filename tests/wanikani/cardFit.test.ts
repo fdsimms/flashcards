@@ -69,7 +69,7 @@ describe('the characters', () => {
     expect(squeezed * 1.25 + TIER_LAYOUT.collapsed.padTop + 20 + TIER_LAYOUT.collapsed.padBottom).toBeLessThanOrEqual(90);
     expect(questionSize('海', 'collapsed', 343, 20, 1)).toBe(TIER_LAYOUT.collapsed.frontLeast);
     expect(questionImageSize('tight', 280, 1)).toBe(TIER_LAYOUT.tight.questionImage);
-    expect(questionImageSize('collapsed', 90, 1)).toBeLessThan(TIER_LAYOUT.collapsed.questionImage);
+    expect(questionImageSize('collapsed', 80, 1)).toBeLessThan(TIER_LAYOUT.collapsed.questionImage);
   });
 
   it('go between the corner labels on the shortest layout, unless they would run into them', () => {

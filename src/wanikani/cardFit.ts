@@ -57,15 +57,15 @@ export interface TierLayout {
 
 export const TIER_LAYOUT: Record<FitTier, TierLayout> = {
   full: {
-    padTop: 16, padBottom: 16, padX: 24, gap: 14, divider: true, frontGap: 2, question: 168, front: 100, frontLeast: 44, questionImage: 150, frontImage: 88, captions: true,
+    padTop: 16, padBottom: 16, padX: 24, gap: 14, divider: true, frontGap: 2, question: 100, front: 100, frontLeast: 44, questionImage: 90, frontImage: 88, captions: true,
     blockGap: 22, fieldGap: 6, inlineParts: false, partChar: 24, partGap: 8, meaning: 34, wordReading: 48, reading: 32,
   },
   tight: {
-    padTop: 12, padBottom: 10, padX: 44, gap: 8, divider: false, frontGap: -8, question: 132, front: 72, frontLeast: 34, questionImage: 112, frontImage: 60, captions: false,
+    padTop: 12, padBottom: 10, padX: 44, gap: 8, divider: false, frontGap: -8, question: 92, front: 72, frontLeast: 34, questionImage: 80, frontImage: 60, captions: false,
     blockGap: 8, fieldGap: 2, inlineParts: true, partChar: 19, partGap: 6, meaning: 28, wordReading: 36, reading: 26,
   },
   collapsed: {
-    padTop: 8, padBottom: 6, padX: 44, gap: 4, divider: false, frontGap: -22, question: 96, front: 46, frontLeast: 28, questionImage: 80, frontImage: 40, captions: false,
+    padTop: 8, padBottom: 6, padX: 44, gap: 4, divider: false, frontGap: -22, question: 68, front: 46, frontLeast: 28, questionImage: 56, frontImage: 40, captions: false,
     blockGap: 4, fieldGap: 0, inlineParts: true, partChar: 18, partGap: 6, meaning: 21, wordReading: 26, reading: 20,
   },
 };
