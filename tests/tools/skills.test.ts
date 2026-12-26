@@ -59,10 +59,14 @@ describe('skill drills', () => {
     }
   });
 
-  it('never asks the same question twice in a row', () => {
-    // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
-    // Months and weekdays have one question each, so there is no other to ask.
-    for (const step of DRILL_STEPS.filter((s) => !isOwnRound(s) && s.group !== 'order')) {
+  // A test for each language, so each has its own time limit: fifty draws of every step, each from every test word, take
+  // longer with every course that is added.
+  const languageOf = (s: (typeof DRILL_STEPS)[number]) => ('language' in s ? (s.language as Language) : 'any language');
+  // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
+  // Months and weekdays have one question each, so there is no other to ask.
+  const drawnAlone = DRILL_STEPS.filter((s) => !isOwnRound(s) && s.group !== 'order');
+  it.each([...new Set(drawnAlone.map(languageOf))])('never asks the same question twice in a row: %s', (language) => {
+    for (const step of drawnAlone.filter((s) => languageOf(s) === language)) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, EVERY_FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, EVERY_FRAME_FILLERS);
@@ -70,7 +74,7 @@ describe('skill drills', () => {
         previous = next;
       }
     }
-  }, 20_000); // Fifty draws of every step, each from every test word: close to the usual limit on a busy machine.
+  }, 20_000);
 
   it('draws a round of DRILL_QUESTIONS, none the same as the one before it', () => {
     for (const step of [DATE_STEPS[0], TIME_STEPS[0]]) {

@@ -33,7 +33,7 @@ const ASPIRATED_H = /^(?:hache|haie|hall|halte|hamac|hamburger|hamster|hanche|ha
 /** A French sentence's words as they are before a vowel. */
 function frenchBefore(before: string): string {
   const changes: [RegExp, string][] = [
-    [/(^|\s)du $/i, "$1de l'"], [/(^|\s)au $/i, "$1à l'"], [/(^|\s)ce $/i, '$1cet '], [/(^|\s)(?:nouveau) $/i, '$1nouvel '],
+    [/(^|\s)(d)u $/i, "$1$2e l'"], [/(^|\s)au $/i, "$1à l'"], [/(^|\s)(c)e $/i, '$1$2et '], [/(^|\s)(?:nouveau) $/i, '$1nouvel '],
     [/(^|\s)(m|t|s)a $/i, '$1$2on '], [/(^|\s)([ldjnmts])[ea] $/i, "$1$2'"],
   ];
   const change = changes.find(([ending]) => ending.test(before));

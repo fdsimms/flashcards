@@ -500,8 +500,8 @@ describe('the frames for languages written in Latin letters', () => {
   it('writes only frames that exist, in languages that have them, and none that need a conjugated verb', () => {
     for (const language of ['es', 'fr', 'de', 'pl', 'nb'] as const) {
       expect(framesIn(language).length, language).toBeGreaterThanOrEqual(4);
-      // One that asks for the form from the verb's Forms field (Nie mów!, ¡No fumes!) needs no conjugating here.
-      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) if (!frameSaying(language, id)?.form) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
+      // One that asks for the form from the verb's Forms field (Nie mów!, ¡No fumes!) needs no conjugating here, and French's "Je suis en train de _" takes the infinitive.
+      for (const id of ['dont', 'right-now', 'still', 'before', 'myself'].filter((f) => !(language === 'fr' && f === 'right-now'))) if (!frameSaying(language, id)?.form) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
     }
   });
 });
@@ -540,6 +540,17 @@ describe('words a pattern leaves out', () => {
     expect(fillersFor(words.map((w) => ({ ...w, categories: [...fr.slot] })), fr).map((f) => f.id)).toEqual(['1']);
   });
 
+  it("keeps a verb its language can't say alone out of every sentence, as French aller needs a place", () => {
+    const verb = (text: string, meaning: string): FrameFiller => ({ id: text, text, meaning, categories: ['action', 'activity', 'task'] });
+    for (const frame of ['want-to', 'need-to', 'going-to', 'one-must']) expect(fillersFor([verb('aller', 'to go'), verb('penser', 'to think'), verb('partir', 'to leave')], frameSaying('fr', frame)!).map((f) => f.id), frame).toEqual(['partir']);
+    expect(fillersFor([verb('ir', 'to go')], frameSaying('es', 'want-to')!)).toHaveLength(1);
+  });
+
+  it("shows a pattern's own words whole, one that starts like an article included", () => {
+    const italy = frameSaying('fr', 'been-to')!.pattern.names!.find((n) => n.text === 'en Italie')!;
+    const filler: FrameFiller = { id: 'i', meaning: italy.english!, noun: 'name', categories: ['place'], ...italy };
+    expect(frameView('fr', { frame: 'been-to', filler })?.text).toBe('Tu es déjà allé en Italie ?');
+  });
 });
 
 describe('a sentence said of nobody in particular', () => {

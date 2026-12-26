@@ -9,7 +9,8 @@ import { NoteRefused, saveNote, type NoteStore } from '../../src/anki/noteServic
 import { setSkillsPaused, setStepStopped, SkillsRefused } from '../../src/anki/skillCards';
 import { MemoryRepo } from '../../src/db/repo';
 import { importAnkiJson } from '../../src/import/ankiJson';
-import { EAR_DECK, earStepOf } from '../../src/tools/earTraining/cards';
+import { EAR_DECK, EAR_STEPS, earStepOf, keySteps } from '../../src/tools/earTraining/cards';
+import { stepsOf } from '../../src/tools/earTraining/questions';
 import { readCollectionRows } from '../support/ankiRows';
 import { nodeSyncDb } from '../support/syncDb';
 
@@ -36,6 +37,9 @@ async function franki(opts: { basic?: boolean } = {}) {
   return { store, anki: () => nodeSyncDb(kept) };
 }
 
+const ALL = EAR_STEPS.length;
+/** Past each first group, where every other group starts. */
+const [CHORDS, NOTES] = [keySteps('chords'), keySteps('notes')];
 const add = { dayStartsAtHour: 4, refresh: async () => {}, now: NOW };
 
 /** The ear cards by step, and whether each is suspended. */
@@ -49,31 +53,31 @@ const noteOf = (store: MemoryRepo, id: string) => [...store.notes.values()].find
 describe('adding ear training cards', () => {
   it('makes a deck with no language, in Anki too, with only the first step of each ladder live', async () => {
     const { store, anki } = await franki();
-    expect(await addEarCards(store, { ...add, starts: { chords: 1, notes: 0 } })).toEqual({ deck: EAR_DECK, added: 14 });
-    expect(Object.keys(steps(store))).toHaveLength(14);
+    expect(await addEarCards(store, { ...add, starts: { chords: 1, notes: 0 } })).toEqual({ deck: EAR_DECK, added: ALL - 1 });
+    expect(Object.keys(steps(store))).toHaveLength(ALL - 1);
     expect(live(store)).toEqual(['ear-chords-six-minor', 'ear-notes-triad']);
     expect((await store.listDeckSettings()).get(EAR_DECK)?.noteLanguage).toBe('');
     const db = await anki();
-    expect((await db.all<{ n: number }>("SELECT COUNT(*) AS n FROM notes WHERE tags LIKE '%skill::drill::ear-%'"))[0].n).toBe(14);
+    expect((await db.all<{ n: number }>("SELECT COUNT(*) AS n FROM notes WHERE tags LIKE '%skill::drill::ear-%'"))[0].n).toBe(ALL - 1);
     db.close();
   });
 
   it('adds the rest later to wherever the first ones are now, and nothing twice', async () => {
     const { store } = await franki();
-    await addEarCards(store, { ...add, starts: { chords: 5 } });
+    await addEarCards(store, { ...add, starts: { chords: CHORDS } });
     await renameDeck(store, EAR_DECK, 'Music', async () => {}, NOW);
-    expect(await addEarCards(store, { ...add, starts: { chords: 5, notes: 6 } })).toEqual({ deck: 'Music', added: 2 });
-    expect(await addEarCards(store, { ...add, starts: { chords: 5, notes: 6 } })).toEqual({ deck: 'Music', added: 0 });
+    expect(await addEarCards(store, { ...add, starts: { chords: CHORDS, notes: NOTES } })).toEqual({ deck: 'Music', added: stepsOf('notes').length - NOTES });
+    expect(await addEarCards(store, { ...add, starts: { chords: CHORDS, notes: NOTES } })).toEqual({ deck: 'Music', added: 0 });
   });
 
   it("isn't stopped by a note of the learner's own that opens the same way", async () => {
     const { store } = await franki();
-    await addEarCards(store, { ...add, starts: { notes: 7 } });
+    await addEarCards(store, { ...add, starts: { notes: NOTES } });
     const { fields } = noteOf(store, 'ear-notes-find-1');
     const other = await franki();
     await saveNote(other.store, { deck: 'Thai', model: 'Basic', fields, tags: [] }, NOW);
     await expect(saveNote(other.store, { deck: 'Thai', model: 'Basic', fields, tags: [] }, NOW)).rejects.toThrow(NoteRefused);
-    expect(await addEarCards(other.store, { ...add, starts: { notes: 7 } })).toMatchObject({ added: 1 });
+    expect(await addEarCards(other.store, { ...add, starts: { notes: NOTES } })).toMatchObject({ added: stepsOf('notes').length - NOTES });
   });
 
   it('has the later steps wait even when adding stops part way', async () => {

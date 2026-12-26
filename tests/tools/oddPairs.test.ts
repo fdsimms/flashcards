@@ -7,7 +7,7 @@ import { LISTED_SENTENCES, nounRule, oddNoun, oddQuality, oddVerb, waitsForWords
 import { KNOWN_VERBS, VERB_FACTS, verbFacts } from '../../src/tools/verbFacts';
 import { wordFactsFor } from '../../sim/wordList';
 
-const nounAs = (kind: FrameCategory) => (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: [kind], name: false }));
+const nounAs = (kind: FrameCategory) => (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: [kind], name: false, several: false }));
 const noun = nounAs('thing');
 const verb = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: false }));
 const verbIt = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: true }));
@@ -35,6 +35,7 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('I hate {}.', 'mistake', 'rain', 'kilo', 'face')).toEqual(['kilo', 'face']);
     expect(noun("I don't have any {}.", 'time', 'problem', 'fever', 'sun', 'happiness')).toEqual(['sun', 'happiness']);
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
+    expect(noun('I need the {}.', 'key', 'problem', 'view')).toEqual(['problem', 'view']);
     expect(noun("I'm walking to the {}.", 'sky', 'sea', 'room', 'floor (of a building)')).toEqual(['sky', 'floor (of a building)']);
     expect(noun("I'm driving to the {}.", 'sea', 'room', 'wall', 'street')).toEqual(['room', 'wall', 'street']);
     expect(nounAs('food')('I like {} more than coffee.', 'tea', 'salt', 'soup')).toEqual(['salt']);
@@ -65,6 +66,19 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('Since {}.', 'week', 'minute', 'month', 'hour', 'day', 'year')).toEqual(['minute', 'hour', 'day']);
   });
 
+  it('are never more than one of what there is one of, in any sentence', () => {
+    const several = (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: ['thing'], name: false, several: true }));
+    expect(several('I like {} a lot.', 'sun', 'cloud', 'life', 'dog')).toEqual(['sun', 'life']);
+    expect(several('A sentence no rule names: {}.', 'world', 'dog')).toEqual(['world']);
+    expect(noun('Where is the {}?', 'sun')).toEqual([]);
+  });
+
+  it('are never money itself, where something is bought', () => {
+    expect(noun('How much is the {}?', 'cash', 'lamp', 'email')).toEqual(['cash', 'email']);
+    expect(noun("I'll take this {}.", 'cash', 'lamp')).toEqual(['cash']);
+    expect(noun("We don't have any {}.", 'cash', 'help')).toEqual(['help']);
+  });
+
   it('leave a sentence no rule names alone', () => {
     expect(noun('What do you call the {} in Polish?', 'sun', 'fever', 'kilo')).toEqual([]);
   });
@@ -91,7 +105,7 @@ describe('nouns in a sentence about liking or a habit', () => {
   });
 
   it('are any city or country, which anyone gets used to', () => {
-    expect(oddNoun("I'm used to the {}.", 'Krakow', { kinds: ['place'], name: true })).toBe(false);
+    expect(oddNoun("I'm used to the {}.", 'Krakow', { kinds: ['place'], name: true, several: false })).toBe(false);
     expect(nounAs('place')("I'm used to the {}.", 'waterfall', 'city')).toEqual(['waterfall']);
   });
 

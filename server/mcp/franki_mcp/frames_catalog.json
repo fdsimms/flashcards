@@ -1075,38 +1075,254 @@
   "fr.passe_compose": {
    "language": "fr",
    "name": "Passé composé",
-   "course": null,
-   "level": 2
+   "course": 13,
+   "level": 14
   },
   "fr.imperfect": {
    "language": "fr",
    "name": "Imperfect",
-   "course": null,
-   "level": 3
+   "course": 37,
+   "level": 38
   },
   "fr.future": {
    "language": "fr",
    "name": "Simple future",
-   "course": null,
-   "level": 4
+   "course": 39,
+   "level": 40
   },
   "fr.near_future": {
    "language": "fr",
    "name": "Near future",
-   "course": null,
-   "level": 1
+   "course": 16,
+   "level": 17
   },
   "fr.conditional": {
    "language": "fr",
    "name": "Conditional",
-   "course": null,
-   "level": 5
+   "course": 40,
+   "level": 41
   },
   "fr.subjunctive": {
    "language": "fr",
    "name": "Subjunctive",
-   "course": null,
+   "course": 38,
+   "level": 39
+  },
+  "fr.etre": {
+   "language": "fr",
+   "name": "Je suis, vous êtes (I am, you are)",
+   "course": 0,
+   "level": 1
+  },
+  "fr.present": {
+   "language": "fr",
+   "name": "Present tense",
+   "course": 1,
+   "level": 2
+  },
+  "fr.tu_vous": {
+   "language": "fr",
+   "name": "Tu and vous (you)",
+   "course": 2,
+   "level": 3
+  },
+  "fr.articles": {
+   "language": "fr",
+   "name": "Le, la, un, une (the, a)",
+   "course": 3,
+   "level": 4
+  },
+  "fr.possessive": {
+   "language": "fr",
+   "name": "Mon, ton, notre (my, your, our)",
+   "course": 4,
+   "level": 5
+  },
+  "fr.avoir": {
+   "language": "fr",
+   "name": "J'ai, tu as (I have, you have)",
+   "course": 5,
    "level": 6
+  },
+  "fr.aimer": {
+   "language": "fr",
+   "name": "J'aime (I like)",
+   "course": 6,
+   "level": 7
+  },
+  "fr.ne_pas": {
+   "language": "fr",
+   "name": "Ne ... pas (not)",
+   "course": 7,
+   "level": 8
+  },
+  "fr.plural": {
+   "language": "fr",
+   "name": "Plural nouns (pommes, gâteaux)",
+   "course": 8,
+   "level": 9
+  },
+  "fr.partitive": {
+   "language": "fr",
+   "name": "Du, de la, pas de (some, any)",
+   "course": 9,
+   "level": 10
+  },
+  "fr.il_y_a": {
+   "language": "fr",
+   "name": "Il y a (there is, there are)",
+   "course": 10,
+   "level": 11
+  },
+  "fr.dans_sur": {
+   "language": "fr",
+   "name": "Dans, sur, sous (in, on, under)",
+   "course": 11,
+   "level": 12
+  },
+  "fr.adjectives": {
+   "language": "fr",
+   "name": "Nouveau, nouvelle (describing words)",
+   "course": 12,
+   "level": 13
+  },
+  "fr.aller_a": {
+   "language": "fr",
+   "name": "Au, à la, du (to the, of the)",
+   "course": 14,
+   "level": 15
+  },
+  "fr.est_ce_que": {
+   "language": "fr",
+   "name": "Est-ce que (asking a question)",
+   "course": 15,
+   "level": 16
+  },
+  "fr.on": {
+   "language": "fr",
+   "name": "On (we)",
+   "course": 17,
+   "level": 18
+  },
+  "fr.je_pense_que": {
+   "language": "fr",
+   "name": "Je pense que (I think that)",
+   "course": 18,
+   "level": 19
+  },
+  "fr.chez": {
+   "language": "fr",
+   "name": "Chez (at someone's place)",
+   "course": 19,
+   "level": 20
+  },
+  "fr.demonstratives": {
+   "language": "fr",
+   "name": "Ce, cette (this, that)",
+   "course": 20,
+   "level": 21
+  },
+  "fr.le_la": {
+   "language": "fr",
+   "name": "Le, la (it, him, her)",
+   "course": 21,
+   "level": 22
+  },
+  "fr.il_fait": {
+   "language": "fr",
+   "name": "Il fait (it's hot, it's nice out)",
+   "course": 22,
+   "level": 23
+  },
+  "fr.avoir_froid": {
+   "language": "fr",
+   "name": "J'ai froid (I'm cold)",
+   "course": 23,
+   "level": 24
+  },
+  "fr.reflexive": {
+   "language": "fr",
+   "name": "Verbs with me and te (je me lève)",
+   "course": 24,
+   "level": 25
+  },
+  "fr.imperative": {
+   "language": "fr",
+   "name": "Commands",
+   "course": 25,
+   "level": 26
+  },
+  "fr.il_faut": {
+   "language": "fr",
+   "name": "Il faut, on peut (you have to, you can)",
+   "course": 26,
+   "level": 27
+  },
+  "fr.en": {
+   "language": "fr",
+   "name": "En (some, any of it)",
+   "course": 27,
+   "level": 28
+  },
+  "fr.pour": {
+   "language": "fr",
+   "name": "Pour (for, in order to)",
+   "course": 28,
+   "level": 29
+  },
+  "fr.passe_etre": {
+   "language": "fr",
+   "name": "Passé composé with être (il est parti)",
+   "course": 29,
+   "level": 30
+  },
+  "fr.superlative": {
+   "language": "fr",
+   "name": "Le plus (the most)",
+   "course": 30,
+   "level": 31
+  },
+  "fr.avoir_mal": {
+   "language": "fr",
+   "name": "J'ai mal à (it hurts)",
+   "course": 31,
+   "level": 32
+  },
+  "fr.depuis": {
+   "language": "fr",
+   "name": "Depuis (since, for)",
+   "course": 32,
+   "level": 33
+  },
+  "fr.relative": {
+   "language": "fr",
+   "name": "Que, qui (that, who)",
+   "course": 33,
+   "level": 34
+  },
+  "fr.parce_que": {
+   "language": "fr",
+   "name": "Parce que (because)",
+   "course": 34,
+   "level": 35
+  },
+  "fr.ne_plus": {
+   "language": "fr",
+   "name": "Ne ... plus (not anymore)",
+   "course": 35,
+   "level": 36
+  },
+  "fr.comparative": {
+   "language": "fr",
+   "name": "Plus que, moins que (more than, less than)",
+   "course": 36,
+   "level": 37
+  },
+  "fr.si": {
+   "language": "fr",
+   "name": "Si (if)",
+   "course": 41,
+   "level": 42
   },
   "ru.to_be": {
    "language": "ru",
@@ -6948,18 +7164,323 @@
    }
   },
   "fr": {
-   "going-to": {
-    "text": "Je vais _",
-    "point": "fr.near_future",
+   "my-name-is": {
+    "text": "Je m'appelle _",
+    "lesson": "**Je m'appelle** gives your name: **Je m'appelle Léa**. Word for word it is \"I call myself\".\n\nTo ask, say **Comment vous appelez-vous ?**, or **Tu t'appelles comment ?** to a child or someone your own age.\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Léa"
+     },
+     {
+      "text": "Lucas"
+     },
+     {
+      "text": "Camille"
+     },
+     {
+      "text": "Hugo"
+     },
+     {
+      "text": "Inès"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Je viens _",
+    "lesson": "**Je viens de** says where you are from, word for word \"I come from\": **Je viens de Paris**.\n\nA country has an article, and **de** joins with it. A feminine one takes **de** alone (**de France**), a masculine one **du** (**du Canada**), and one with a plural name **des** (**des États-Unis**). Before a vowel it is **d'** (**d'Angleterre**).\n\nTo ask, say **Vous venez d'où ?**",
+    "names": [
+     {
+      "text": "de France",
+      "english": "France"
+     },
+     {
+      "text": "du Canada",
+      "english": "Canada"
+     },
+     {
+      "text": "des États-Unis",
+      "english": "the United States"
+     },
+     {
+      "text": "d'Angleterre",
+      "english": "England"
+     },
+     {
+      "text": "de Belgique",
+      "english": "Belgium"
+     },
+     {
+      "text": "du Mexique",
+      "english": "Mexico"
+     }
+    ]
+   },
+   "are-you": {
+    "text": "Vous êtes de _ ?",
+    "english": "Are you from {}?",
+    "point": "fr.etre",
+    "names": [
+     {
+      "text": "Paris"
+     },
+     {
+      "text": "Lyon"
+     },
+     {
+      "text": "Londres",
+      "english": "London"
+     },
+     {
+      "text": "Genève",
+      "english": "Geneva"
+     },
+     {
+      "text": "Montréal",
+      "english": "Montreal"
+     }
+    ]
+   },
+   "i-am-a": {
+    "text": "Je suis _",
+    "point": "fr.etre",
+    "names": [
+     {
+      "text": "artiste",
+      "english": "artist",
+      "noun": "count"
+     },
+     {
+      "text": "dentiste",
+      "english": "dentist",
+      "noun": "count"
+     },
+     {
+      "text": "journaliste",
+      "english": "journalist",
+      "noun": "count"
+     },
+     {
+      "text": "architecte",
+      "english": "architect",
+      "noun": "count"
+     }
+    ]
+   },
+   "also": {
+    "text": "Moi aussi, je _",
+    "form": "present · je",
+    "point": "fr.present",
     "withObject": {
-     "text": "Je vais le _"
+     "text": "Moi aussi, je le _"
     }
    },
-   "planning": {
-    "text": "Je compte _",
-    "lesson": "After **je compte**, the next verb stays in its infinitive (**Je compte partir**). It is like \"I'm planning to\" in English.\n\nOnly **compter** changes with who is speaking: **tu comptes**, **nous comptons**.",
+   "do-you-often": {
+    "text": "Tu _ beaucoup ?",
+    "english": "Do you {} a lot?",
+    "form": "present · tu",
+    "point": "fr.present"
+   },
+   "do-you-stranger": {
+    "text": "Excusez-moi, vous _ ?",
+    "form": "present · vous",
+    "point": "fr.tu_vous"
+   },
+   "do-you-friend": {
+    "text": "Salut, tu _ ?",
+    "form": "present · tu",
+    "point": "fr.tu_vous"
+   },
+   "this-is": {
+    "text": "C'est le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est le _"
+     },
+     "f": {
+      "text": "C'est la _"
+     }
+    },
+    "english": "It's the {}.",
+    "point": "fr.articles"
+   },
+   "is-this": {
+    "text": "C'est un _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est un _ ?"
+     },
+     "f": {
+      "text": "C'est une _ ?"
+     }
+    },
+    "english": "Is this a {}?",
+    "point": "fr.articles"
+   },
+   "a-please": {
+    "text": "Un _, s'il vous plaît",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Un _, s'il vous plaît"
+     },
+     "f": {
+      "text": "Une _, s'il vous plaît"
+     }
+    },
+    "point": "fr.articles"
+   },
+   "this-is-my": {
+    "text": "C'est mon _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est mon _"
+     },
+     "f": {
+      "text": "C'est ma _"
+     }
+    },
+    "point": "fr.possessive"
+   },
+   "this-is-your": {
+    "text": "C'est ton _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est ton _ ?"
+     },
+     "f": {
+      "text": "C'est ta _ ?"
+     }
+    },
+    "english": "Is this your {}?",
+    "kind": "question",
+    "point": "fr.possessive"
+   },
+   "this-is-our": {
+    "text": "C'est notre _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est notre _"
+     },
+     "f": {
+      "text": "C'est notre _"
+     }
+    },
+    "point": "fr.possessive"
+   },
+   "i-have-a": {
+    "text": "J'ai un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'ai un _"
+     },
+     "f": {
+      "text": "J'ai une _"
+     }
+    },
+    "point": "fr.avoir"
+   },
+   "do-you-have": {
+    "text": "Tu as un _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Tu as un _ ?"
+     },
+     "f": {
+      "text": "Tu as une _ ?"
+     }
+    },
+    "english": "Do you have a {}?",
+    "slot": [
+     "thing"
+    ],
+    "point": "fr.avoir"
+   },
+   "like": {
+    "text": "J'aime le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'aime le _"
+     },
+     "f": {
+      "text": "J'aime la _"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "point": "fr.aimer"
+   },
+   "like-many": {
+    "text": "J'aime beaucoup les _",
+    "commonNouns": true,
+    "form": "plural",
+    "inflect": "plural",
+    "point": "fr.aimer"
+   },
+   "dont-like": {
+    "text": "Je n'aime pas le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je n'aime pas le _"
+     },
+     "f": {
+      "text": "Je n'aime pas la _"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "point": "fr.ne_pas"
+   },
+   "not-want-to": {
+    "text": "Je ne veux pas _",
+    "point": "fr.ne_pas",
     "withObject": {
-     "text": "Je compte le _"
+     "text": "Je ne veux pas le _"
+    }
+   },
+   "its-not-the": {
+    "text": "Ce n'est pas le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ce n'est pas le _"
+     },
+     "f": {
+      "text": "Ce n'est pas la _"
+     }
+    },
+    "point": "fr.ne_pas"
+   },
+   "can-i-have": {
+    "text": "Je peux avoir le _, s'il vous plaît ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je peux avoir le _, s'il vous plaît ?"
+     },
+     "f": {
+      "text": "Je peux avoir la _, s'il vous plaît ?"
+     }
+    },
+    "lesson": "**Je peux avoir...?** politely asks for something: **Je peux avoir l'addition, s'il vous plaît ?**\n\nTo order, use **un** or **une**: **Je peux avoir un café ?** People also start with **Je voudrais**, \"I would like\", or simply name it: **Un café, s'il vous plaît**."
+   },
+   "want-to": {
+    "text": "Je voudrais _",
+    "lesson": "**Je voudrais** means \"I would like\", more polite than **je veux** (\"I want\"). The next verb stays in its infinitive (**Je voudrais manger**).",
+    "withObject": {
+     "text": "Je voudrais le _"
     }
    },
    "can": {
@@ -6969,46 +7490,227 @@
      "text": "Je peux le _"
     }
    },
-   "need-to": {
-    "text": "Je dois _",
-    "lesson": "After **je dois**, the next verb stays in its infinitive (**Je dois partir**).\n\n**Devoir** changes with who is speaking: **tu dois**, **nous devons**.",
+   "two-of": {
+    "text": "Deux _, s'il vous plaît",
+    "form": "plural",
+    "point": "fr.plural"
+   },
+   "five-of": {
+    "text": "Cinq _, s'il vous plaît",
+    "form": "plural",
+    "point": "fr.plural"
+   },
+   "these-are": {
+    "text": "Ce sont des _",
+    "commonNouns": true,
+    "form": "plural",
+    "inflect": "plural",
+    "point": "fr.plural"
+   },
+   "add-too": {
+    "text": "Je voudrais aussi du _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je voudrais aussi du _"
+     },
+     "f": {
+      "text": "Je voudrais aussi de la _"
+     }
+    },
+    "english": "I'd like some {} too.",
+    "nouns": [
+     "mass"
+    ],
+    "point": "fr.partitive"
+   },
+   "i-have-no": {
+    "text": "Je n'ai pas de _",
+    "nouns": [
+     "mass"
+    ],
+    "point": "fr.partitive"
+   },
+   "there-is-a": {
+    "text": "Il y a un _ ici",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Il y a un _ ici"
+     },
+     "f": {
+      "text": "Il y a une _ ici"
+     }
+    },
+    "skip": [
+     "campagne"
+    ],
+    "point": "fr.il_y_a"
+   },
+   "there-is-no": {
+    "text": "Il n'y a pas de _",
+    "nouns": [
+     "mass"
+    ],
+    "point": "fr.il_y_a"
+   },
+   "how-much": {
+    "text": "Combien coûte le _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Combien coûte le _ ?"
+     },
+     "f": {
+      "text": "Combien coûte la _ ?"
+     }
+    },
+    "lesson": "**Combien coûte...?** asks what one thing costs: **Combien coûte le pain ?**, **Combien coûte la salade ?**\n\nFor more than one, **coûte** becomes **coûtent**: **Combien coûtent les œufs ?** Pointing at something, people just say **C'est combien ?**"
+   },
+   "need": {
+    "text": "J'ai besoin du _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'ai besoin du _"
+     },
+     "f": {
+      "text": "J'ai besoin de la _"
+     }
+    },
+    "lesson": "**J'ai besoin de** is \"I need\", word for word \"I have need of\". **De** and **le** join into **du**: **J'ai besoin du livre**, but **J'ai besoin de la clé**.\n\nBefore a verb, it stays in its infinitive: **J'ai besoin de dormir**."
+   },
+   "its-in": {
+    "text": "C'est dans le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est dans le _"
+     },
+     "f": {
+      "text": "C'est dans la _"
+     }
+    },
+    "skip": [
+     "marché",
+     "place",
+     "coin",
+     "rue",
+     "chemin",
+     "plage",
+     "île",
+     "montagne",
+     "campagne",
+     "arrêt",
+     "quai",
+     "sortie"
+    ],
+    "point": "fr.dans_sur"
+   },
+   "on-the-table": {
+    "text": "Le _ est sur la table",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ est sur la table"
+     },
+     "f": {
+      "text": "La _ est sur la table"
+     }
+    },
+    "point": "fr.dans_sur"
+   },
+   "under-the-table": {
+    "text": "Le _ est sous la table",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ est sous la table"
+     },
+     "f": {
+      "text": "La _ est sous la table"
+     }
+    },
+    "point": "fr.dans_sur"
+   },
+   "have-a-new": {
+    "text": "J'ai un nouveau _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'ai un nouveau _"
+     },
+     "f": {
+      "text": "J'ai une nouvelle _"
+     }
+    },
+    "point": "fr.adjectives"
+   },
+   "the-is-new": {
+    "text": "Le _ est nouveau",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ est nouveau"
+     },
+     "f": {
+      "text": "La _ est nouvelle"
+     }
+    },
+    "point": "fr.adjectives"
+   },
+   "have-done": {
+    "text": "J'ai déjà _",
+    "form": "perfect · participle",
+    "skip": [
+     "aller",
+     "venir",
+     "arriver",
+     "partir",
+     "entrer",
+     "sortir",
+     "monter",
+     "descendre",
+     "naître",
+     "mourir",
+     "rester",
+     "tomber",
+     "retourner",
+     "rentrer",
+     "revenir",
+     "devenir",
+     "passer"
+    ],
+    "point": "fr.passe_compose",
     "withObject": {
-     "text": "Je dois le _"
+     "text": "Je l'ai déjà _"
     }
    },
-   "might": {
-    "text": "Je pourrais _",
-    "lesson": "**Je pourrais** means \"I could\" or \"I might\". The next verb stays in its infinitive (**Je pourrais partir**).\n\n**Pouvoir** changes with who is speaking: **tu pourrais**, **nous pourrions**.",
+   "didnt-yesterday": {
+    "text": "Je n'ai pas _ hier",
+    "form": "perfect · participle",
+    "skip": [
+     "aller",
+     "venir",
+     "arriver",
+     "partir",
+     "entrer",
+     "sortir",
+     "monter",
+     "descendre",
+     "naître",
+     "mourir",
+     "rester",
+     "tomber",
+     "retourner",
+     "rentrer",
+     "revenir",
+     "devenir",
+     "passer"
+    ],
+    "point": "fr.passe_compose",
     "withObject": {
-     "text": "Je pourrais le _"
-    }
-   },
-   "risk": {
-    "text": "Je risque de _",
-    "lesson": "After **je risque de**, the next verb stays in its infinitive. It says something could happen, usually something unwanted (**Je risque d'être en retard**).\n\n**De** becomes **d'** before a vowel.",
-    "withObject": {
-     "text": "Je risque de le _"
-    }
-   },
-   "just": {
-    "text": "Je viens de _",
-    "lesson": "After **je viens de**, the next verb stays in its infinitive (**Je viens d'arriver**). It says something happened a moment ago.\n\nOnly **venir** changes with who is speaking: **tu viens de**, **nous venons de**.",
-    "withObject": {
-     "text": "Je viens de le _"
-    }
-   },
-   "want-to": {
-    "text": "Je voudrais _",
-    "lesson": "**Je voudrais** means \"I would like\", more polite than **je veux** (\"I want\"). The next verb stays in its infinitive (**Je voudrais manger**).",
-    "withObject": {
-     "text": "Je voudrais le _"
-    }
-   },
-   "should": {
-    "text": "Tu devrais _",
-    "lesson": "**Tu devrais** means \"you should\", softer than **tu dois** (\"you must\"). The next verb stays in its infinitive (**Tu devrais dormir**).",
-    "withObject": {
-     "text": "Tu devrais le _"
+     "text": "Je ne l'ai pas _ hier"
     }
    },
    "he-did": {
@@ -7038,6 +7740,1096 @@
      "text": "Il l'a _"
     }
    },
+   "last": {
+    "text": "Le _ dernier",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ dernier"
+     },
+     "f": {
+      "text": "La _ dernière"
+     }
+    },
+    "only": [
+     "mois",
+     "semaine",
+     "année",
+     "week-end",
+     "nuit",
+     "printemps",
+     "été",
+     "automne",
+     "hiver"
+    ],
+    "lesson": "**Dernier** (\"last\") comes after the word and matches it: **le mois dernier**, **la semaine dernière**.\n\nA day of the week has no article: **lundi dernier**. **Hier soir** is \"last night\" for the evening, and **la nuit dernière** for the night itself."
+   },
+   "see-you": {
+    "text": "À _ !",
+    "only": [
+     "lundi",
+     "mardi",
+     "mercredi",
+     "jeudi",
+     "vendredi",
+     "samedi",
+     "dimanche"
+    ],
+    "lesson": "**À** and a time is \"see you\": **À lundi !**, **À demain !**, **À ce soir !** There is no word for \"on\".\n\nWith no day in mind, say **À bientôt !**, \"See you soon\"."
+   },
+   "go-to": {
+    "text": "Je veux aller au _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je veux aller au _"
+     },
+     "f": {
+      "text": "Je veux aller à la _"
+     }
+    },
+    "skip": [
+     "maison",
+     "ville",
+     "place",
+     "pièce",
+     "chambre",
+     "coin",
+     "rue",
+     "chemin",
+     "île"
+    ],
+    "point": "fr.aller_a"
+   },
+   "drive-to": {
+    "text": "Je vais au _ en voiture",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je vais au _ en voiture"
+     },
+     "f": {
+      "text": "Je vais à la _ en voiture"
+     }
+    },
+    "skip": [
+     "maison",
+     "ville",
+     "place",
+     "pièce",
+     "chambre",
+     "coin",
+     "rue",
+     "chemin",
+     "île"
+    ],
+    "point": "fr.aller_a"
+   },
+   "next-to": {
+    "text": "C'est à côté du _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "C'est à côté du _"
+     },
+     "f": {
+      "text": "C'est à côté de la _"
+     }
+    },
+    "point": "fr.aller_a"
+   },
+   "where-is": {
+    "text": "Où est le _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Où est le _ ?"
+     },
+     "f": {
+      "text": "Où est la _ ?"
+     }
+    },
+    "lesson": "**Où est...?** asks where something is: **Où est le musée ?**, **Où est la gare ?**\n\nFor more than one, it is **Où sont...?**: **Où sont les toilettes ?** In conversation, people also put **où** last: **Elle est où, la gare ?**"
+   },
+   "get-to": {
+    "text": "Comment aller au _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Comment aller au _ ?"
+     },
+     "f": {
+      "text": "Comment aller à la _ ?"
+     }
+    },
+    "skip": [
+     "maison",
+     "ville",
+     "place",
+     "pièce",
+     "chambre",
+     "coin",
+     "rue",
+     "chemin",
+     "île"
+    ],
+    "lesson": "**Comment aller à...?** asks the way: **Comment aller à la gare ?** **À** and **le** join into **au**: **Comment aller au musée ?**\n\nTo stop someone in the street, begin politely: **Excusez-moi, pour aller à la gare, s'il vous plaît ?**"
+   },
+   "do-you-sir": {
+    "text": "Est-ce que vous _, monsieur ?",
+    "form": "present · vous",
+    "point": "fr.est_ce_que"
+   },
+   "do-you-maam": {
+    "text": "Est-ce que vous _, madame ?",
+    "form": "present · vous",
+    "point": "fr.est_ce_que"
+   },
+   "where-do-you": {
+    "text": "Où est-ce que tu _ ?",
+    "form": "present · tu",
+    "point": "fr.est_ce_que"
+   },
+   "need-to": {
+    "text": "Je dois _",
+    "lesson": "After **je dois**, the next verb stays in its infinitive (**Je dois partir**).\n\n**Devoir** changes with who is speaking: **tu dois**, **nous devons**.",
+    "withObject": {
+     "text": "Je dois le _"
+    }
+   },
+   "work-at": {
+    "text": "Je travaille dans un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je travaille dans un _"
+     },
+     "f": {
+      "text": "Je travaille dans une _"
+     }
+    },
+    "skip": [
+     "marché",
+     "place",
+     "coin",
+     "rue",
+     "chemin",
+     "plage",
+     "île",
+     "montagne",
+     "campagne",
+     "arrêt",
+     "quai",
+     "sortie",
+     "poste"
+    ],
+    "lesson": "**Je travaille dans** says what kind of place you work in: **Je travaille dans un bureau**, **Je travaille dans une école**.\n\nTo say what you do, there is no word for \"a\": **Je suis professeur**. For the company itself, use **chez**: **Je travaille chez Renault**."
+   },
+   "right-now": {
+    "text": "Je suis en train de _",
+    "lesson": "**Je suis en train de** says you are in the middle of something: **Je suis en train de manger**. The next verb stays in its infinitive, and **de** becomes **d'** before a vowel.\n\nThe present alone often says the same: **Je mange** is \"I eat\" and \"I'm eating\".",
+    "withObject": {
+     "text": "Je suis en train de le _"
+    }
+   },
+   "going-to": {
+    "text": "Je vais _",
+    "point": "fr.near_future",
+    "withObject": {
+     "text": "Je vais le _"
+    }
+   },
+   "when-will": {
+    "text": "Quand est-ce que tu vas _ ?",
+    "point": "fr.near_future",
+    "withObject": {
+     "text": "Quand est-ce que tu vas le _ ?"
+    }
+   },
+   "shall-we": {
+    "text": "On _ ?",
+    "form": "present · il",
+    "point": "fr.on",
+    "withObject": {
+     "text": "On le _ ?"
+    }
+   },
+   "walk-every-day": {
+    "text": "On va au _ tous les jours",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "On va au _ tous les jours"
+     },
+     "f": {
+      "text": "On va à la _ tous les jours"
+     }
+    },
+    "skip": [
+     "maison",
+     "ville",
+     "place",
+     "pièce",
+     "chambre",
+     "coin",
+     "rue",
+     "chemin",
+     "île"
+    ],
+    "english": "We go to the {} every day.",
+    "point": "fr.on"
+   },
+   "think-its": {
+    "text": "Je pense que c'est le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je pense que c'est le _"
+     },
+     "f": {
+      "text": "Je pense que c'est la _"
+     }
+    },
+    "point": "fr.je_pense_que"
+   },
+   "think-ill": {
+    "text": "Je pense que je vais _",
+    "point": "fr.je_pense_que",
+    "withObject": {
+     "text": "Je pense que je vais le _"
+    }
+   },
+   "visit": {
+    "text": "Je vais chez mon _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je vais chez mon _"
+     },
+     "f": {
+      "text": "Je vais chez ma _"
+     }
+    },
+    "english": "I'm going to my {}'s place.",
+    "point": "fr.chez"
+   },
+   "go-with": {
+    "text": "J'y vais avec mon _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'y vais avec mon _"
+     },
+     "f": {
+      "text": "J'y vais avec ma _"
+     }
+    },
+    "english": "I'm going with my {}.",
+    "lesson": "**J'y vais** is \"I'm going\", and **avec** says who with: **J'y vais avec ma sœur**. French needs **y**, \"there\", when you don't name the place: **Je vais au parc**, but **J'y vais**.\n\n\"With me\" and \"with you\" are **avec moi** and **avec toi**."
+   },
+   "live-with": {
+    "text": "J'habite avec mon _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'habite avec mon _"
+     },
+     "f": {
+      "text": "J'habite avec ma _"
+     }
+    },
+    "english": "I live with my {}.",
+    "lesson": "**J'habite avec** says who you live with: **J'habite avec mon copain**.\n\nTo say you live alone, a man says **J'habite seul** and a woman **J'habite seule**."
+   },
+   "miss": {
+    "text": "Mon _ me manque",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Mon _ me manque"
+     },
+     "f": {
+      "text": "Ma _ me manque"
+     }
+    },
+    "english": "I miss my {}.",
+    "lesson": "**Manquer** turns the English around: the one you miss comes first. **Ma sœur me manque** is \"I miss my sister\", word for word \"my sister is missing to me\".\n\n**Tu me manques** is \"I miss you\". For more than one, it is **manquent**: **Mes amis me manquent**."
+   },
+   "take-this": {
+    "text": "Je prends ce _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je prends ce _"
+     },
+     "f": {
+      "text": "Je prends cette _"
+     }
+    },
+    "point": "fr.demonstratives"
+   },
+   "how-much-that": {
+    "text": "Combien coûte ce _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Combien coûte ce _ ?"
+     },
+     "f": {
+      "text": "Combien coûte cette _ ?"
+     }
+    },
+    "point": "fr.demonstratives"
+   },
+   "ill-take-it": {
+    "text": "Le _ ? Je le prends",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ ? Je le prends"
+     },
+     "f": {
+      "text": "La _ ? Je la prends"
+     }
+    },
+    "point": "fr.le_la"
+   },
+   "dont-have-it": {
+    "text": "Le _ ? Je ne l'ai pas",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ ? Je ne l'ai pas"
+     },
+     "f": {
+      "text": "La _ ? Je ne l'ai pas"
+     }
+    },
+    "point": "fr.le_la"
+   },
+   "favorite": {
+    "text": "Le _ est mon préféré",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ est mon préféré"
+     },
+     "f": {
+      "text": "La _ est ma préférée"
+     }
+    },
+    "lesson": "**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing."
+   },
+   "too": {
+    "text": "C'est trop _",
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique",
+     "jeune",
+     "âgé",
+     "timide",
+     "patient",
+     "paresseux",
+     "mauvais"
+    ],
+    "lesson": "**Trop** before an adjective means \"too\": **C'est trop cher**. It stays the same whatever it describes.\n\nAfter **c'est**, the adjective is always masculine: **La robe ? C'est trop petit**. With the thing itself, it matches: **La robe est trop petite**."
+   },
+   "its-today": {
+    "text": "Il fait _ aujourd'hui",
+    "point": "fr.il_fait",
+    "names": [
+     {
+      "text": "froid",
+      "english": "cold"
+     },
+     {
+      "text": "chaud",
+      "english": "hot"
+     },
+     {
+      "text": "beau",
+      "english": "nice out"
+     },
+     {
+      "text": "frais",
+      "english": "cool"
+     }
+    ]
+   },
+   "feel": {
+    "text": "J'ai _",
+    "point": "fr.avoir_froid",
+    "names": [
+     {
+      "text": "froid",
+      "english": "cold"
+     },
+     {
+      "text": "chaud",
+      "english": "hot"
+     },
+     {
+      "text": "faim",
+      "english": "hungry"
+     },
+     {
+      "text": "soif",
+      "english": "thirsty"
+     },
+     {
+      "text": "sommeil",
+      "english": "sleepy"
+     }
+    ]
+   },
+   "not-feeling": {
+    "text": "Je n'ai pas _",
+    "point": "fr.avoir_froid",
+    "names": [
+     {
+      "text": "froid",
+      "english": "cold"
+     },
+     {
+      "text": "chaud",
+      "english": "hot"
+     },
+     {
+      "text": "faim",
+      "english": "hungry"
+     },
+     {
+      "text": "soif",
+      "english": "thirsty"
+     },
+     {
+      "text": "sommeil",
+      "english": "sleepy"
+     }
+    ]
+   },
+   "so": {
+    "text": "C'est tellement _ !",
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique",
+     "jeune",
+     "âgé",
+     "timide",
+     "patient",
+     "paresseux"
+    ],
+    "lesson": "**Tellement** before an adjective is \"so\": **C'est tellement beau !**\n\nPeople also say **Comme c'est beau !**, \"How beautiful!\", and among friends **C'est trop beau !**, where **trop** is \"so\" rather than \"too\"."
+   },
+   "i-early": {
+    "text": "Je _ tôt",
+    "form": "present · je",
+    "only": [
+     "se lever",
+     "se réveiller",
+     "se coucher",
+     "se doucher",
+     "s'habiller",
+     "s'endormir",
+     "se laver"
+    ],
+    "point": "fr.reflexive"
+   },
+   "do-you-early": {
+    "text": "Tu _ tôt ?",
+    "form": "present · tu",
+    "only": [
+     "se lever",
+     "se réveiller",
+     "se coucher",
+     "se doucher",
+     "s'habiller",
+     "s'endormir",
+     "se laver"
+    ],
+    "point": "fr.reflexive"
+   },
+   "dont-have-to": {
+    "text": "Tu n'as pas besoin de _",
+    "lesson": "**Tu n'as pas besoin de** is \"you don't have to\", word for word \"you don't have need of\". The next verb stays in its infinitive: **Tu n'as pas besoin d'attendre**.\n\n**Tu ne dois pas** is something else: it forbids, \"you must not\".",
+    "withObject": {
+     "text": "Tu n'as pas besoin de le _"
+    }
+   },
+   "please-do": {
+    "text": "_, s'il te plaît",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · tu",
+    "point": "fr.imperative",
+    "withObject": {
+     "text": "_-le, s'il te plaît"
+    }
+   },
+   "dont": {
+    "text": "Ne _ pas !",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · tu",
+    "impersonal": "none",
+    "point": "fr.imperative",
+    "withObject": {
+     "text": "Ne le _ pas !"
+    }
+   },
+   "one-must": {
+    "text": "Il faut _",
+    "impersonal": "se",
+    "point": "fr.il_faut",
+    "withObject": {
+     "text": "Il faut le _"
+    }
+   },
+   "can-here": {
+    "text": "On peut _ ici",
+    "impersonal": "se",
+    "point": "fr.il_faut"
+   },
+   "cant-here": {
+    "text": "On ne peut pas _ ici",
+    "impersonal": "se",
+    "point": "fr.il_faut"
+   },
+   "want-thing": {
+    "text": "Du _ ? Tu en veux ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Du _ ? Tu en veux ?"
+     },
+     "f": {
+      "text": "De la _ ? Tu en veux ?"
+     }
+    },
+    "english": "{}? Do you want some?",
+    "slot": [
+     "food"
+    ],
+    "nouns": [
+     "mass"
+    ],
+    "point": "fr.en"
+   },
+   "dont-have": {
+    "text": "Du _ ? On n'en a pas",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Du _ ? On n'en a pas"
+     },
+     "f": {
+      "text": "De la _ ? On n'en a pas"
+     }
+    },
+    "english": "{}? We don't have any.",
+    "slot": [
+     "food"
+    ],
+    "nouns": [
+     "mass"
+    ],
+    "point": "fr.en"
+   },
+   "craving": {
+    "text": "J'ai envie d'un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'ai envie d'un _"
+     },
+     "f": {
+      "text": "J'ai envie d'une _"
+     }
+    },
+    "nouns": [
+     "count"
+    ],
+    "english": "I'm craving a {}.",
+    "lesson": "**J'ai envie de** says you feel like having something: **J'ai envie d'un croissant**. With something you don't count, **de** is enough: **J'ai envie de chocolat**.\n\nIt works with a verb too, in its infinitive: **J'ai envie de dormir**, \"I feel like sleeping\"."
+   },
+   "allergic": {
+    "text": "Je suis allergique aux _",
+    "commonNouns": true,
+    "form": "plural",
+    "inflect": "plural",
+    "skip": [
+     "rhume"
+    ],
+    "lesson": "**Je suis allergique à** is \"I'm allergic to\", the same for a man and a woman. What you are allergic to takes its article, and **à** and **les** join into **aux**: **Je suis allergique aux noix**.\n\nFor something you don't count, it is **au** or **à la**: **Je suis allergique au lait**."
+   },
+   "thanks-for-the": {
+    "text": "Merci pour le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Merci pour le _"
+     },
+     "f": {
+      "text": "Merci pour la _"
+     }
+    },
+    "point": "fr.pour"
+   },
+   "so-i-can": {
+    "text": "J'économise pour _",
+    "point": "fr.pour",
+    "withObject": {
+     "text": "J'économise pour le _"
+    }
+   },
+   "how-long": {
+    "text": "Il faut combien de temps pour aller au _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Il faut combien de temps pour aller au _ ?"
+     },
+     "f": {
+      "text": "Il faut combien de temps pour aller à la _ ?"
+     }
+    },
+    "skip": [
+     "maison",
+     "ville",
+     "place",
+     "pièce",
+     "chambre",
+     "coin",
+     "rue",
+     "chemin",
+     "île"
+    ],
+    "lesson": "**Il faut combien de temps ?** asks how long something takes, and **pour aller à** adds where to: **Il faut combien de temps pour aller à l'aéroport ?**\n\nThe answer is **Il faut une heure**."
+   },
+   "dont-forget": {
+    "text": "N'oublie pas le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "N'oublie pas le _"
+     },
+     "f": {
+      "text": "N'oublie pas la _"
+     }
+    },
+    "lesson": "**N'oublie pas** tells a friend not to forget something: **N'oublie pas le billet**. To someone you call **vous**, say **N'oubliez pas**.\n\nBefore a verb, add **de**: **N'oublie pas d'appeler**."
+   },
+   "bus-goes-to": {
+    "text": "Ce bus va au _ ?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ce bus va au _ ?"
+     },
+     "f": {
+      "text": "Ce bus va à la _ ?"
+     }
+    },
+    "skip": [
+     "maison",
+     "ville",
+     "place",
+     "pièce",
+     "chambre",
+     "coin",
+     "rue",
+     "chemin",
+     "île"
+    ],
+    "lesson": "**Ce bus va à...?** checks where a bus is going: **Ce bus va à la gare ?**\n\nOf a train, say **Ce train va à Lyon ?** A city has no article."
+   },
+   "risk": {
+    "text": "Je risque de _",
+    "lesson": "After **je risque de**, the next verb stays in its infinitive. It says something could happen, usually something unwanted (**Je risque d'être en retard**).\n\n**De** becomes **d'** before a vowel.",
+    "withObject": {
+     "text": "Je risque de le _"
+    }
+   },
+   "he-has": {
+    "text": "Il est déjà _",
+    "form": "perfect · participle",
+    "only": [
+     "aller",
+     "venir",
+     "arriver",
+     "partir",
+     "entrer",
+     "sortir",
+     "monter",
+     "descendre",
+     "naître",
+     "mourir",
+     "rester",
+     "tomber",
+     "retourner",
+     "rentrer",
+     "revenir",
+     "devenir",
+     "passer"
+    ],
+    "skip": [
+     "passer"
+    ],
+    "point": "fr.passe_etre"
+   },
+   "she-has": {
+    "text": "Elle est déjà _e",
+    "form": "perfect · participle",
+    "only": [
+     "aller",
+     "venir",
+     "arriver",
+     "partir",
+     "entrer",
+     "sortir",
+     "monter",
+     "descendre",
+     "naître",
+     "mourir",
+     "rester",
+     "tomber",
+     "retourner",
+     "rentrer",
+     "revenir",
+     "devenir",
+     "passer"
+    ],
+    "skip": [
+     "passer"
+    ],
+    "point": "fr.passe_etre"
+   },
+   "most": {
+    "text": "C'est le plus _",
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique",
+     "bon",
+     "mauvais"
+    ],
+    "point": "fr.superlative"
+   },
+   "like-most": {
+    "text": "Ce que j'aime le plus, c'est le _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Ce que j'aime le plus, c'est le _"
+     },
+     "f": {
+      "text": "Ce que j'aime le plus, c'est la _"
+     }
+    },
+    "point": "fr.superlative"
+   },
+   "been-to": {
+    "text": "Tu es déjà allé _ ?",
+    "lesson": "**Tu es déjà allé...?** asks a man whether he has ever been to a place: **Tu es déjà allé à Paris ?** To a woman, write **allée**, which sounds the same.\n\n\"To\" depends on the place: **à** for a city (**à Lyon**), **en** for a feminine country (**en Italie**), **au** for a masculine one (**au Canada**), **aux** for a plural (**aux États-Unis**).",
+    "names": [
+     {
+      "text": "à Paris",
+      "english": "Paris"
+     },
+     {
+      "text": "à Lyon",
+      "english": "Lyon"
+     },
+     {
+      "text": "en Italie",
+      "english": "Italy"
+     },
+     {
+      "text": "au Canada",
+      "english": "Canada"
+     },
+     {
+      "text": "aux États-Unis",
+      "english": "the United States"
+     }
+    ]
+   },
+   "hurts": {
+    "text": "J'ai mal au _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'ai mal au _"
+     },
+     "f": {
+      "text": "J'ai mal à la _"
+     }
+    },
+    "skip": [
+     "corps",
+     "dent",
+     "cœur"
+    ],
+    "point": "fr.avoir_mal"
+   },
+   "hurt-many": {
+    "text": "J'ai mal aux _",
+    "commonNouns": true,
+    "form": "plural",
+    "inflect": "plural",
+    "point": "fr.avoir_mal"
+   },
+   "since": {
+    "text": "Depuis _",
+    "only": [
+     "lundi",
+     "mardi",
+     "mercredi",
+     "jeudi",
+     "vendredi",
+     "samedi",
+     "dimanche"
+    ],
+    "point": "fr.depuis"
+   },
+   "for-two-days": {
+    "text": "Je _ depuis deux jours",
+    "form": "present · je",
+    "point": "fr.depuis",
+    "withObject": {
+     "text": "Je le _ depuis deux jours"
+    }
+   },
+   "should": {
+    "text": "Tu devrais _",
+    "lesson": "**Tu devrais** means \"you should\", softer than **tu dois** (\"you must\"). The next verb stays in its infinitive (**Tu devrais dormir**).",
+    "withObject": {
+     "text": "Tu devrais le _"
+    }
+   },
+   "that-i-like": {
+    "text": "Le _ que j'aime",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Le _ que j'aime"
+     },
+     "f": {
+      "text": "La _ que j'aime"
+     }
+    },
+    "point": "fr.relative"
+   },
+   "looking-for": {
+    "text": "Je cherche le _ qui est sur la table",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je cherche le _ qui est sur la table"
+     },
+     "f": {
+      "text": "Je cherche la _ qui est sur la table"
+     }
+    },
+    "english": "I'm looking for the {} that's on the table.",
+    "slot": [
+     "thing"
+    ],
+    "point": "fr.relative"
+   },
+   "afraid-of": {
+    "text": "J'ai peur des _",
+    "commonNouns": true,
+    "form": "plural",
+    "inflect": "plural",
+    "slot": [
+     "thing"
+    ],
+    "lesson": "**J'ai peur de** is \"I'm afraid of\", word for word \"I have fear of\". With more than one, **de** and **les** join into **des**: **J'ai peur des araignées**.\n\nFor one thing it is **du** or **de la**: **J'ai peur du noir**, \"I'm afraid of the dark\"."
+   },
+   "hate": {
+    "text": "Je déteste les _",
+    "commonNouns": true,
+    "form": "plural",
+    "inflect": "plural",
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "lesson": "**Je déteste** is \"I hate\". A thing in general takes its article: **Je déteste les moustiques**, **Je déteste les oignons**.\n\nIt is a strong word. For something milder, say **Je n'aime pas**."
+   },
+   "because-must": {
+    "text": "Je reste parce que je dois _",
+    "point": "fr.parce_que",
+    "withObject": {
+     "text": "Je reste parce que je dois le _"
+    }
+   },
+   "because-its": {
+    "text": "Parce que c'est _",
+    "skip": [
+     "jeune",
+     "âgé",
+     "timide",
+     "patient",
+     "paresseux"
+    ],
+    "point": "fr.parce_que"
+   },
+   "not-anymore": {
+    "text": "Il n'est plus _",
+    "slot": [
+     "quality",
+     "feeling"
+    ],
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique",
+     "bon",
+     "mauvais",
+     "joli"
+    ],
+    "english": "He's not {} anymore.",
+    "point": "fr.ne_plus"
+   },
+   "cant-manage": {
+    "text": "Je ne peux plus _",
+    "point": "fr.ne_plus",
+    "withObject": {
+     "text": "Je ne peux plus le _"
+    }
+   },
+   "very": {
+    "text": "Il est très _",
+    "english": "He's very {}.",
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique"
+    ],
+    "lesson": "**Très** goes before the adjective: **Il est très content**. Of a woman, the adjective changes: **Elle est très contente**.\n\nWith a feeling that takes **avoir**, it is **très** as well: **J'ai très faim**, \"I'm very hungry\". With a verb, it is **beaucoup**: **Il travaille beaucoup**."
+   },
+   "worried": {
+    "text": "Je m'inquiète pour mon _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je m'inquiète pour mon _"
+     },
+     "f": {
+      "text": "Je m'inquiète pour ma _"
+     }
+    },
+    "english": "I'm worried about my {}.",
+    "lesson": "**S'inquiéter pour** is \"to worry about\", and it takes **me** when you are the one worrying: **Je m'inquiète pour mon fils**.\n\nTo tell someone not to worry, say **Ne t'inquiète pas**, or among friends just **T'inquiète**."
+   },
+   "proud-of": {
+    "text": "Il est fier de son _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Il est fier de son _"
+     },
+     "f": {
+      "text": "Il est fier de sa _"
+     }
+    },
+    "english": "He's proud of his {}.",
+    "lesson": "**Fier de** is \"proud of\": **Il est fier de sa fille**. For a woman, it is **fière**: **Elle est fière de son fils**.\n\n**Son** and **sa** match the word after them, not whose it is, so **sa fille** is \"his daughter\" and \"her daughter\"."
+   },
+   "more": {
+    "text": "Il est plus _ que moi",
+    "english": "He's {} than me.",
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique",
+     "bon",
+     "mauvais",
+     "joli"
+    ],
+    "point": "fr.comparative"
+   },
+   "like-more": {
+    "text": "J'aime plus le _ que le café",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "J'aime plus le _ que le café"
+     },
+     "f": {
+      "text": "J'aime plus la _ que le café"
+     }
+    },
+    "skip": [
+     "café"
+    ],
+    "point": "fr.comparative"
+   },
+   "not-very": {
+    "text": "Ce n'est pas très _",
+    "skip": [
+     "excellent",
+     "parfait",
+     "horrible",
+     "incroyable",
+     "délicieux",
+     "magnifique",
+     "jeune",
+     "âgé",
+     "timide",
+     "patient",
+     "paresseux"
+    ],
+    "lesson": "**Ce n'est pas très** is a softer way to say something isn't: **Ce n'est pas très loin**. After **ce n'est pas**, the adjective is always masculine.\n\nOf a person, say **il** or **elle**: **Il n'est pas très grand**, **Elle n'est pas très grande**. In conversation the **ne** is often dropped: **C'est pas très cher**."
+   },
+   "trust": {
+    "text": "Je fais confiance à mon _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Je fais confiance à mon _"
+     },
+     "f": {
+      "text": "Je fais confiance à ma _"
+     }
+    },
+    "english": "I trust my {}.",
+    "lesson": "**Faire confiance à** is \"to trust\", and it always takes **à**: **Je fais confiance à mon amie**.\n\n\"I trust you\" is **Je te fais confiance**."
+   },
+   "used-to": {
+    "text": "Avant, je _",
+    "form": "imperfect · je",
+    "point": "fr.imperfect",
+    "withObject": {
+     "text": "Avant, je le _"
+    }
+   },
    "he-used-to": {
     "text": "Il _",
     "form": "imperfect · il",
@@ -7046,20 +8838,37 @@
      "text": "Il le _"
     }
    },
-   "he-will": {
-    "text": "Il _",
-    "form": "future · il",
-    "point": "fr.future",
+   "while-i": {
+    "text": "Quelqu'un a appelé pendant que je _",
+    "form": "imperfect · je",
+    "point": "fr.imperfect",
     "withObject": {
-     "text": "Il le _"
+     "text": "Quelqu'un a appelé pendant que je le _"
     }
    },
-   "he-would-do": {
-    "text": "Il _",
-    "form": "conditional · il",
-    "point": "fr.conditional",
+   "just": {
+    "text": "Je viens de _",
+    "skip": [
+     "venir"
+    ],
+    "lesson": "After **je viens de**, the next verb stays in its infinitive (**Je viens d'arriver**). It says something happened a moment ago.\n\nOnly **venir** changes with who is speaking: **tu viens de**, **nous venons de**.",
     "withObject": {
-     "text": "Il le _"
+     "text": "Je viens de le _"
+    }
+   },
+   "forgot-to": {
+    "text": "J'ai oublié de _",
+    "lesson": "**J'ai oublié de** is \"I forgot to\", and the next verb stays in its infinitive: **J'ai oublié d'appeler**.\n\nFor a thing, leave out **de**: **J'ai oublié mon sac**.",
+    "withObject": {
+     "text": "J'ai oublié de le _"
+    }
+   },
+   "want-you-to": {
+    "text": "Je veux que tu _",
+    "form": "subjunctive · tu",
+    "point": "fr.subjunctive",
+    "withObject": {
+     "text": "Je veux que tu le _"
     }
    },
    "want-him-to": {
@@ -7070,18 +8879,116 @@
      "text": "Je veux qu'il le _"
     }
    },
-   "favorite": {
-    "text": "Le _ est mon préféré",
-    "commonNouns": true,
-    "lesson": "**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing.",
-    "genders": {
-     "m": {
-      "text": "Le _ est mon préféré"
-     },
-     "f": {
-      "text": "La _ est ma préférée"
-     }
+   "wish-you": {
+    "text": "Je te souhaite beaucoup de _",
+    "english": "I wish you lots of {}.",
+    "nouns": [
+     "mass"
+    ],
+    "lesson": "**Je te souhaite** wishes someone something: **Je te souhaite beaucoup de bonheur**. After **beaucoup**, it is always **de**, or **d'** before a vowel.\n\nTo someone you call **vous**, or to several people, say **Je vous souhaite**."
+   },
+   "will-do": {
+    "text": "Je _",
+    "form": "future · je",
+    "point": "fr.future",
+    "withObject": {
+     "text": "Je le _"
     }
+   },
+   "he-will": {
+    "text": "Il _",
+    "form": "future · il",
+    "point": "fr.future",
+    "withObject": {
+     "text": "Il le _"
+    }
+   },
+   "wont": {
+    "text": "Je ne _ pas",
+    "form": "future · je",
+    "point": "fr.future",
+    "later": true,
+    "withObject": {
+     "text": "Je ne le _ pas"
+    }
+   },
+   "would": {
+    "text": "Je _",
+    "form": "conditional · je",
+    "point": "fr.conditional",
+    "withObject": {
+     "text": "Je le _"
+    }
+   },
+   "he-would-do": {
+    "text": "Il _",
+    "form": "conditional · il",
+    "point": "fr.conditional",
+    "withObject": {
+     "text": "Il le _"
+    }
+   },
+   "id-like-to": {
+    "text": "J'aimerais _",
+    "point": "fr.conditional",
+    "withObject": {
+     "text": "J'aimerais le _"
+    }
+   },
+   "if-time": {
+    "text": "Si tu as le temps, on peut _",
+    "impersonal": "se",
+    "point": "fr.si",
+    "withObject": {
+     "text": "Si tu as le temps, on peut le _"
+    }
+   },
+   "if-tell": {
+    "text": "Si je _, je te préviens",
+    "form": "present · je",
+    "point": "fr.si",
+    "withObject": {
+     "text": "Si je le _, je te préviens"
+    }
+   },
+   "planning": {
+    "text": "Je compte _",
+    "skip": [
+     "compter"
+    ],
+    "lesson": "After **je compte**, the next verb stays in its infinitive (**Je compte partir**). It is like \"I'm planning to\" in English.\n\nOnly **compter** changes with who is speaking: **tu comptes**, **nous comptons**.",
+    "withObject": {
+     "text": "Je compte le _"
+    }
+   },
+   "might": {
+    "text": "Je pourrais _",
+    "lesson": "**Je pourrais** means \"I could\" or \"I might\". The next verb stays in its infinitive (**Je pourrais partir**).\n\n**Pouvoir** changes with who is speaking: **tu pourrais**, **nous pourrions**.",
+    "withObject": {
+     "text": "Je pourrais le _"
+    }
+   },
+   "could-you": {
+    "text": "Tu pourrais _ ?",
+    "skip": [
+     "déménager"
+    ],
+    "lesson": "**Tu pourrais...?** politely asks a friend to do something, and the next verb stays in its infinitive: **Tu pourrais répéter ?**\n\nTo someone you call **vous**, say **Vous pourriez...?**",
+    "withObject": {
+     "text": "Tu pourrais le _ ?"
+    }
+   },
+   "know-how": {
+    "text": "Je sais _",
+    "lesson": "**Savoir** and an infinitive is \"to know how to\", with no word for \"how\": **Je sais nager**, \"I know how to swim\".\n\n**Je peux nager** says that you are able to right now.",
+    "withObject": {
+     "text": "Je sais le _"
+    }
+   },
+   "what-means": {
+    "text": "Que veut dire « _ » ?",
+    "commonNouns": true,
+    "lesson": "**Que veut dire...?** asks what a word means, word for word \"what does it want to say?\": **Que veut dire « truc » ?** In conversation, people say **Ça veut dire quoi, « truc » ?**\n\nTo ask how to say something, use **Comment on dit...?**: **Comment on dit « thank you » en français ?**"
    }
   },
   "de": {
@@ -7263,6 +9170,11 @@
      }
     },
     "english": "Is this a {}?",
+    "skip": [
+     "Welt",
+     "Himmel",
+     "Sonne"
+    ],
     "point": "de.articles"
    },
    "this-is-my": {
@@ -7408,10 +9320,6 @@
     "commonNouns": true,
     "form": "accusative · plural",
     "inflect": "plural",
-    "skip": [
-     "Himmel",
-     "Welt"
-    ],
     "point": "de.moegen"
    },
    "not-want-to": {
@@ -8839,10 +10747,6 @@
     "commonNouns": true,
     "form": "accusative · plural",
     "inflect": "plural",
-    "skip": [
-     "Himmel",
-     "Welt"
-    ],
     "slot": [
      "food",
      "thing"

@@ -10,7 +10,8 @@ describe('the words before the slot, spelled for the word after them', () => {
   });
 
   it('spells the other short French words for a vowel too', () => {
-    const before: [string, string, string][] = [['Je vais au ', 'hôtel', "Je vais à l'"], ['À côté du ', 'aéroport', "À côté de l'"], ["C'est ma ", 'amie', "C'est mon "], ['Je prends ce ', 'imperméable', 'Je prends cet '], ['Je ', 'habite', "J'"]];
+    const before: [string, string, string][] = [['Je vais au ', 'hôtel', "Je vais à l'"], ['À côté du ', 'aéroport', "À côté de l'"], ["C'est ma ", 'amie', "C'est mon "], ['Je prends ce ', 'imperméable', 'Je prends cet '], ['Je ', 'habite', "J'"],
+      ['Du ', 'ail', "De l'"], ['Ce ', 'hôtel', 'Cet ']];
     for (const [text, word, said] of before) expect(beforeWord('fr', text, word), text).toBe(said);
     for (const word of ['haricot', 'homard', 'banane']) expect(beforeWord('fr', 'Je voudrais le ', word), word).toBe('Je voudrais le ');
   });

@@ -75,8 +75,10 @@ CASES: list[tuple[Code, str, str, list[str]]] = [
         "fr",
         "J'ai parlé avec elle, puis elle est partie.",
         "fr.passe_compose",
-        ["ai parlé", "est partie"],
+        ["ai parlé"],
     ),
+    # A participle agreeing with what comes before it.
+    ("fr", "Je les ai vus, puis je l'ai prise.", "fr.passe_compose", ["ai vus", "ai prise"]),
     ("fr", "Je n'ai pas fini.", "fr.passe_compose", ["ai pas fini"]),
     ("fr", "Quand j'étais petit, je parlais beaucoup.", "fr.imperfect", ["étais", "parlais"]),
     (
@@ -111,10 +113,10 @@ CASES: list[tuple[Code, str, str, list[str]]] = [
     (
         "fr",
         "Il est parti, elle s'est levée et nous nous sommes lavés.",
-        "fr.passe_compose",
+        "fr.passe_etre",
         ["est parti", "est levée", "sommes lavés"],
     ),
-    ("fr", "Il n'est pas encore revenu.", "fr.passe_compose", ["est pas encore revenu"]),
+    ("fr", "Il n'est pas encore revenu.", "fr.passe_etre", ["est pas encore revenu"]),
     (
         "fr",
         "Je vais le voir et elle va bien chercher du pain.",
@@ -225,6 +227,7 @@ def test_each_point_is_found(language: Code, text: str, point: str, matches: lis
         ("de", "Das ist eine gute Idee, und das Essen ist warm.", "de.past"),
         ("de", "Er ist gut.", "de.perfect"),
         ("fr", "Mais jamais en français.", "fr.imperfect"),
+        ("fr", "Nous étudions ici et vous étudiez.", "fr.imperfect"),  # étudiions is the imperfect
         ("fr", "Il parle et elle chante.", "fr.subjunctive"),  # present looks like subjunctive
         ("ru", "Вы говорите по-русски.", "ru.imperative"),  # you speak
         ("ru", "У матери нет радости.", "ru.imperative"),
@@ -237,8 +240,9 @@ def test_each_point_is_found(language: Code, text: str, point: str, matches: lis
         ("de", "Das Auto ist verkauft und die Tür ist geöffnet.", "de.perfect"),
         ("de", "Der Tisch ist gedeckt, und das Geschäft ist geschlossen.", "de.perfect"),
         ("de", "Das Haus war verkauft.", "de.pluperfect"),
-        ("fr", "Elle est fatiguée et il est fini.", "fr.passe_compose"),
-        ("fr", "La porte est fermée et il est surpris.", "fr.passe_compose"),
+        ("fr", "Elle est fatiguée et il est fini.", "fr.passe_etre"),
+        ("fr", "La porte est fermée et il est surpris.", "fr.passe_etre"),
+        ("fr", "Elle est partie.", "fr.passe_compose"),  # a point of its own
         # German: present tenses of ge- and prefixed verbs end like a participle (geht, beginnt),
         # and a plural verb after werden is a present tense, not an infinitive.
         ("de", "Das Wetter ist schön, und es geht mir gut.", "de.perfect"),
@@ -352,15 +356,25 @@ EVERYDAY = {
     "ru.formal",
     "ru.have",
     "ru.there_isnt",
+    "fr.etre",
+    "fr.present",
+    "fr.articles",
+    "fr.possessive",
+    "fr.plural",
+    "fr.adjectives",
+    "fr.aller_a",
+    "fr.chez",
+    "fr.demonstratives",
+    "fr.il_fait",
 }
 
 
 @pytest.mark.parametrize("language", list(PLAIN))
 def test_a_plain_present_tense_text_uses_no_point(language: Code) -> None:
     # Case and aspect are in every text, tense or not (test_grammar_morph.py has theirs), and so are
-    # Polish's present and plural, Russian's present, you, "I have" and "there is no", and German's
-    # and Norwegian's "is", present, articles, plural, places and describing words (and Norwegian's
-    # ending for "the").
+    # Polish's present and plural, Russian's present, you, "I have" and "there is no", French's small
+    # words, and German's and Norwegian's "is", present, articles, plural, places and describing
+    # words (and Norwegian's ending for "the").
     assert {
         pid: m
         for pid, m in found(PLAIN[language], language).items()

@@ -1,5 +1,6 @@
 """Grammar points for German, French, Russian, Greek, Polish and Norwegian
 (docs/read-and-listen/architecture.md, Grammar). Added on 12 November 2026, with the languages.
+The small words French's course teaches are in grammar_french.py.
 
 Each finder takes a line's words, lowercased (grammar.words), and returns the spans that use the
 point, as Spanish's do: auxiliaries and particles are matched as words, and verb forms by their
@@ -350,9 +351,10 @@ _FR_PARTICIPLE = re.compile(r"(é|ée|és|ées|i|ie|is|ies|u|ue|us|ues)$")
 
 
 def _fr_participle(word: str) -> bool:
-    """A past participle: listed, or a regular ending on a verb simplemma knows (parlé from parler,
-    fini from finir, vendu from vendre). Not vrai or jolie, which only end like one."""
-    if word in _FR_PARTICIPLE_IRREGULAR:
+    """A past participle: listed, alone or agreeing (je les ai vus), or a regular ending on a verb
+    simplemma knows (parlé from parler, fini from finir, vendu from vendre). Not vrai or jolie,
+    which only end like one."""
+    if any(word.removesuffix(a) in _FR_PARTICIPLE_IRREGULAR for a in ("", "e", "s", "es")):
         return True
     match = _FR_PARTICIPLE.search(word)
     if match is None or len(word) < 4:
@@ -432,6 +434,9 @@ def _fr_imperfect(ws: list[str], i: int) -> bool:
     lem = _fr_verb(w)
     if lem is None:
         return False
+    # Nous étudions and vous étudiez are the present: the imperfect of a verb in -ier has two i's.
+    if ending in ("ions", "iez") and (lem.endswith("ier") or lem in ("rire", "sourire")):
+        return w[: -len(ending)].endswith("i")
     # connais, plais and apparaît are present tenses of -aître and -aire verbs; their imperfects
     # have the s of connaissais, faisais.
     if lem.endswith(("aître", "aitre", "oître", "aire")) and ending in ("ais", "ait"):
@@ -490,10 +495,9 @@ def _fr_subjunctive(ws: list[str]) -> list[Span]:
 
 
 _FRENCH: dict[str, Finder] = {
-    "fr.passe_compose": _either(
-        _aux_then(_FR_AVOIR, _fr_participle, 3, _FR_ADVERBS, stop=_FR_DETERMINERS),
-        _fr_etre_perfect,
-    ),
+    "fr.passe_compose": _aux_then(_FR_AVOIR, _fr_participle, 3, _FR_ADVERBS, stop=_FR_DETERMINERS),
+    # Its own point, as in the course (grammar_french.py).
+    "fr.passe_etre": _fr_etre_perfect,
     "fr.imperfect": _each(_fr_imperfect),
     "fr.future": _each(_fr_future),
     # Only pronouns and adverbs come between: va à la mer, va chez sa mère are a place, not a verb.

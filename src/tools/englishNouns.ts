@@ -39,8 +39,8 @@ const named = (noun: string): string => (WITH_THE.test(noun) ? `the ${noun}` : n
 
 const article = (phrase: string): string => (/^(?:hour|honest|honou?r)|^(?!uni|use|usu|eu|one\b)[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
 
-/** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy"), which a plural can't follow. */
-const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?:is|makes)\b|\bis that \{\}|\bthis \{\}/i;
+/** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy", "the {} that's on the table"), which a plural can't follow. */
+const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?:is|makes|that's)\b|\bis that \{\}|\bthis \{\}/i;
 
 /** A sentence that makes no sense about a country or a city: it doesn't open or close, and nobody has lost it. */
 const NOT_A_NAME = /^What time does the \{\} |^I'm looking for |^The \{\} I like\b/;

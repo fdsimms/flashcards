@@ -2121,14 +2121,15 @@
       "id": "fr.passe_compose",
       "language": "fr",
       "name": "Passé composé",
-      "level": 2,
+      "level": 14,
       "note": "Did, has done",
-      "example": "j'ai parlé, elle est partie",
+      "example": "j'ai mangé, il a travaillé",
       "forms": [
         "perfect"
       ],
-      "explanation": "The passé composé is the usual past in speech: **avoir** or **être** in the present plus a past participle: **j'ai mangé**, \"I ate\" or \"I've eaten\"; **elle est partie**, \"she left\".\n\n| | avoir | être |\n| je | **ai** mangé | **suis** allé(e) |\n| tu | **as** mangé | **es** allé(e) |\n| il / elle | **a** mangé | **est** allé(e) |\n| nous | **avons** mangé | **sommes** allé(e)s |\n| vous | **avez** mangé | **êtes** allé(e)(s) |\n| ils / elles | **ont** mangé | **sont** allé(e)s |\n\nMost verbs take avoir. Être goes with about fifteen verbs of movement and change (**aller, venir, partir, arriver, rester, naître, mourir** and their relatives) and with every reflexive verb: **je me suis levé**, \"I got up\".\n\nWith être, the participle agrees with the subject: **elle est allée**, **ils sont partis**.\n\nRegular participles end in **-é** (parlé), **-i** (fini) or **-u** (vendu); common irregulars are **fait, dit, pris, mis, vu, eu, été, pu, voulu**.",
+      "explanation": "The passé composé is the usual past in speech, both \"I ate\" and \"I've eaten\". For most verbs it is **avoir** in the present and a past participle: **J'ai mangé**.\n\n|  | avoir + participle |\n| je | **j'ai** mangé |\n| tu | **as** mangé |\n| il / elle, on | **a** mangé |\n| nous | **avons** mangé |\n| vous | **avez** mangé |\n| ils / elles | **ont** mangé |\n\nThe participle of an **-er** verb ends in **-é** (parlé), most in **-ir** end in **-i** (fini), and many in **-re** in **-u** (vendu). The common irregular ones have to be learned.\n\n| Verb | Participle | Verb | Participle |\n| faire | **fait** | voir | **vu** |\n| prendre | **pris** | boire | **bu** |\n| dire | **dit** | lire | **lu** |\n| écrire | **écrit** | pouvoir | **pu** |\n| ouvrir | **ouvert** | vouloir | **voulu** |\n| être | **été** | avoir | **eu** |\n\nFor \"not\", **ne** and **pas** go around **avoir**: **Je n'ai pas mangé**. **Déjà**, \"already\", goes in the same place: **J'ai déjà mangé**.\n\nSome verbs of coming and going take **être** instead: **Elle est partie**, \"She left\". That is a lesson of its own.",
       "related": [
+        "fr.passe_etre",
         "fr.imperfect"
       ]
     },
@@ -2136,7 +2137,7 @@
       "id": "fr.imperfect",
       "language": "fr",
       "name": "Imperfect",
-      "level": 3,
+      "level": 38,
       "note": "Was doing, used to",
       "example": "je parlais, il était",
       "forms": [
@@ -2144,14 +2145,15 @@
       ],
       "explanation": "The imparfait describes the past as it was going on: background, states and habits: **il faisait beau**, \"the weather was nice\"; **quand j'étais petit, je jouais au foot**, \"when I was little, I used to play soccer\".\n\n## How it's formed\n\nTake the nous form of the present, drop **-ons**, and add the ending: **nous parlons** gives **je parlais**, **nous finissons** gives **je finissais**.\n\n| | Ending | parler | finir | être |\n| je | **-ais** | parl**ais** | finiss**ais** | ét**ais** |\n| tu | **-ais** | parl**ais** | finiss**ais** | ét**ais** |\n| il / elle | **-ait** | parl**ait** | finiss**ait** | ét**ait** |\n| nous | **-ions** | parl**ions** | finiss**ions** | ét**ions** |\n| vous | **-iez** | parl**iez** | finiss**iez** | ét**iez** |\n| ils / elles | **-aient** | parl**aient** | finiss**aient** | ét**aient** |\n\nOnly **être** is irregular: its stem is **ét-**, so **j'étais**.\n\nThe je, tu, il and ils forms all sound the same.\n\n## Imparfait or passé composé\n\nThe passé composé says what happened; the imparfait sets the scene: **je lisais quand il est arrivé**, \"I was reading when he arrived\".",
       "related": [
-        "fr.passe_compose"
+        "fr.passe_compose",
+        "fr.conditional"
       ]
     },
     {
       "id": "fr.future",
       "language": "fr",
       "name": "Simple future",
-      "level": 4,
+      "level": 40,
       "note": "Will do",
       "example": "je parlerai, il sera, nous irons",
       "forms": [
@@ -2160,46 +2162,52 @@
       "explanation": "The future adds **-ai, -as, -a, -ons, -ez, -ont** to the infinitive: **je parlerai**, \"I'll speak\"; **nous finirons**, \"we'll finish\". Verbs in -re drop their final e: **je prendrai**.\n\n| | Ending | parler | finir | aller |\n| je | **-ai** | parler**ai** | finir**ai** | ir**ai** |\n| tu | **-as** | parler**as** | finir**as** | ir**as** |\n| il / elle | **-a** | parler**a** | finir**a** | ir**a** |\n| nous | **-ons** | parler**ons** | finir**ons** | ir**ons** |\n| vous | **-ez** | parler**ez** | finir**ez** | ir**ez** |\n| ils / elles | **-ont** | parler**ont** | finir**ont** | ir**ont** |\n\nCommon irregular stems: **ser-** (être), **aur-** (avoir), **ir-** (aller), **fer-** (faire), **pourr-** (pouvoir), **viendr-** (venir), **verr-** (voir), **voudr-** (vouloir), **devr-** (devoir).\n\nIn speech, **aller** plus an infinitive is more common for plans: **je vais partir**.\n\nAfter **quand** about the future, French uses the future where English uses the present: **quand j'arriverai, je t'appellerai**, \"when I arrive, I'll call you\".",
       "related": [
         "fr.near_future",
-        "fr.conditional"
+        "fr.conditional",
+        "fr.si"
       ]
     },
     {
       "id": "fr.near_future",
       "language": "fr",
       "name": "Near future",
-      "level": 1,
+      "level": 17,
       "note": "Going to",
       "example": "je vais partir, on va manger",
+      "words": [
+        "aller"
+      ],
       "explanation": "**Aller** in the present plus an infinitive says what's going to happen: **je vais partir**, \"I'm going to leave\"; **on va manger**, \"we're going to eat\". The forms are **vais, vas, va, allons, allez, vont**.\n\n| | aller + infinitive |\n| je | **vais** partir |\n| tu | **vas** partir |\n| il / elle | **va** partir |\n| nous | **allons** partir |\n| vous | **allez** partir |\n| ils / elles | **vont** partir |\n\nIt's the everyday way to talk about plans and what's about to happen, more common in speech than the future tense.\n\nObject pronouns go before the infinitive: **je vais le faire**, \"I'm going to do it\". The negative wraps aller: **je ne vais pas venir**.\n\nIn the imparfait it means \"was about to\": **j'allais partir**, \"I was about to leave\".",
       "related": [
-        "fr.future"
+        "fr.future",
+        "fr.present"
       ]
     },
     {
       "id": "fr.conditional",
       "language": "fr",
       "name": "Conditional",
-      "level": 5,
+      "level": 41,
       "note": "Would do",
       "example": "je parlerais, il serait, nous pourrions",
-      "forms": [
-        "conditional"
-      ],
       "needs": [
         "fr.future",
         "fr.imperfect"
       ],
+      "forms": [
+        "conditional"
+      ],
       "explanation": "The conditional says what would happen: **j'aimerais venir**, \"I'd like to come\"; **ce serait bien**, \"that would be nice\".\n\nIt uses the future's stem with the imparfait's endings, **-ais, -ais, -ait, -ions, -iez, -aient**: **je parlerais**, **il serait**, **nous pourrions**.\n\n| | Ending | parler | finir | être |\n| je | **-ais** | parler**ais** | finir**ais** | ser**ais** |\n| tu | **-ais** | parler**ais** | finir**ais** | ser**ais** |\n| il / elle | **-ait** | parler**ait** | finir**ait** | ser**ait** |\n| nous | **-ions** | parler**ions** | finir**ions** | ser**ions** |\n| vous | **-iez** | parler**iez** | finir**iez** | ser**iez** |\n| ils / elles | **-aient** | parler**aient** | finir**aient** | ser**aient** |\n\nWith **si** (if), the si part takes the imparfait: **si j'avais le temps, je viendrais**, \"if I had time, I'd come\". It's also the polite way to ask: **je voudrais un café**, \"I'd like a coffee\".\n\n**Je parlerai** (\"I'll speak\") and **je parlerais** (\"I'd speak\") sound almost the same, so the context usually tells them apart.",
       "related": [
         "fr.future",
-        "fr.subjunctive"
+        "fr.imperfect",
+        "fr.si"
       ]
     },
     {
       "id": "fr.subjunctive",
       "language": "fr",
       "name": "Subjunctive",
-      "level": 6,
+      "level": 39,
       "note": "After que",
       "example": "il faut que je sois, qu'il fasse",
       "forms": [
@@ -2207,7 +2215,654 @@
       ],
       "explanation": "The subjunctive follows **que** after a need, a wish, a feeling or a doubt: **il faut que je parte**, \"I have to leave\"; **je veux que tu viennes**, \"I want you to come\". It also follows **pour que** (so that), **bien que** (although) and **avant que** (before).\n\nFor most verbs, take the ils form of the present, drop **-ent**, and add **-e, -es, -e, -ions, -iez, -ent**: **ils finissent** gives **que je finisse**. For regular -er verbs the singular looks like the present (**que je parle**), so only the nous and vous forms show it is the subjunctive.\n\n| | parler | finir | être | avoir |\n| que je | parl**e** | finiss**e** | **sois** | **aie** |\n| que tu | parl**es** | finiss**es** | **sois** | **aies** |\n| qu'il / elle | parl**e** | finiss**e** | **soit** | **ait** |\n| que nous | parl**ions** | finiss**ions** | **soyons** | **ayons** |\n| que vous | parl**iez** | finiss**iez** | **soyez** | **ayez** |\n| qu'ils / elles | parl**ent** | finiss**ent** | **soient** | **aient** |\n\nIrregular: **sois** (être), **aie** (avoir), **aille** (aller), **fasse** (faire), **puisse** (pouvoir), **sache** (savoir), **veuille** (vouloir).\n\nAfter **penser** and **croire**, the indicative is used, and the subjunctive only in the negative: **je pense qu'il vient**, but **je ne pense pas qu'il vienne**.",
       "related": [
-        "fr.conditional"
+        "fr.il_faut",
+        "fr.je_pense_que"
+      ]
+    },
+    {
+      "id": "fr.etre",
+      "word_named": true,
+      "language": "fr",
+      "name": "Je suis, vous êtes (I am, you are)",
+      "level": 1,
+      "note": "Saying who someone is and where they're from",
+      "example": "Je suis journaliste. Vous êtes de Paris ?",
+      "words": [
+        "être"
+      ],
+      "explanation": "**Être** is \"to be\": **Je suis de Lyon**, \"I'm from Lyon\"; **Vous êtes de Paris ?**, \"Are you from Paris?\"\n\n|  | être |\n| je | **suis** |\n| tu | **es** |\n| il / elle, on | **est** |\n| nous | **sommes** |\n| vous | **êtes** |\n| ils / elles | **sont** |\n\nA job takes no word for \"a\": **Je suis dentiste**, not je suis un dentiste. A woman often has a form of her own: **étudiant**, **étudiante**.\n\nTo point someone or something out, say **c'est**, \"it's\" or \"this is\": **C'est ma sœur**.\n\nIn speech, a question can have the same words as the statement, with your voice rising: **Vous êtes de Paris ?**",
+      "related": [
+        "fr.present",
+        "fr.avoir"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.present",
+      "language": "fr",
+      "name": "Present tense",
+      "level": 2,
+      "note": "What is happening or usually happens",
+      "example": "je parle, tu finis, il prend",
+      "forms": [
+        "present"
+      ],
+      "explanation": "The present says what happens or usually happens, and also what is happening now: **Je travaille** is \"I work\" and \"I'm working\".\n\nMost verbs end in **-er** and follow **parler**. The word for who is always said, because most of the forms sound alike.\n\n|  | parler | finir | vendre |\n| je | parl**e** | fin**is** | vend**s** |\n| tu | parl**es** | fin**is** | vend**s** |\n| il / elle, on | parl**e** | fin**it** | vend |\n| nous | parl**ons** | fin**issons** | vend**ons** |\n| vous | parl**ez** | fin**issez** | vend**ez** |\n| ils / elles | parl**ent** | fin**issent** | vend**ent** |\n\n**-e**, **-es** and **-ent** are silent, so **parle**, **parles** and **parlent** sound the same.\n\nBefore a vowel, **je** becomes **j'**: **j'écoute**.\n\nMany everyday verbs have forms of their own: **je lis** (lire), **j'écris** (écrire), **je viens** (venir), **je fais** (faire), **je prends** (prendre).",
+      "related": [
+        "fr.etre",
+        "fr.near_future"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.tu_vous",
+      "word_named": true,
+      "language": "fr",
+      "name": "Tu and vous (you)",
+      "level": 3,
+      "note": "Speaking to a friend or politely to a stranger",
+      "example": "Excusez-moi, vous parlez anglais ? Salut, tu parles anglais ?",
+      "words": [
+        "tu",
+        "vous"
+      ],
+      "explanation": "**Tu** is for friends, family, children and, among young people, anyone your own age. **Vous** is for strangers, older people, shops and most of work: **Excusez-moi, vous parlez anglais ?**\n\n**Vous** is also for several people, friends included.\n\n|  | To a friend | Politely |\n| Do you speak...? | tu **parles** ? | vous **parlez** ? |\n| Where are you from? | tu **viens** d'où ? | vous **venez** d'où ? |\n| please | s'il **te** plaît | s'il **vous** plaît |\n| your | **ton**, **ta** | **votre** |\n\nWith **vous**, nearly every verb ends in **-ez**. Three don't: **vous êtes**, **vous faites**, **vous dites**.\n\nWhen in doubt, start with **vous**. Someone who prefers **tu** will say **On peut se tutoyer**.",
+      "related": [
+        "fr.present",
+        "fr.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.articles",
+      "word_named": true,
+      "language": "fr",
+      "name": "Le, la, un, une (the, a)",
+      "level": 4,
+      "note": "The words for \"the\" and \"a\"",
+      "example": "le livre, la maison, un chien, une photo",
+      "explanation": "Every noun is masculine or feminine, and \"the\" and \"a\" show which. **Le** and **un** go with a masculine word, **la** and **une** with a feminine one.\n\n|  | Masculine | Feminine | Before a vowel |\n| the | **le** livre | **la** maison | **l'**enfant |\n| a | **un** livre | **une** maison | **un** enfant |\n| the (more than one) | **les** livres | **les** maisons | **les** enfants |\n| some | **des** livres | **des** maisons | **des** enfants |\n\nBefore a vowel or a silent h, **le** and **la** both become **l'**: **l'enfant**, **l'homme**.\n\nThe spelling only hints at which is which. Words in **-tion** and **-té** are mostly feminine (**la réservation**), and words in **-age** and **-ment** mostly masculine (**le fromage**, **le médicament**).\n\nLearn each noun with its article. The app shows it on the card.",
+      "related": [
+        "fr.partitive",
+        "fr.plural",
+        "fr.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.possessive",
+      "word_named": true,
+      "language": "fr",
+      "name": "Mon, ton, notre (my, your, our)",
+      "level": 5,
+      "note": "Whose something is",
+      "example": "mon frère, ma sœur, ton livre, notre maison",
+      "words": [
+        "mon",
+        "ton",
+        "notre"
+      ],
+      "explanation": "The word for \"my\" matches the thing, not who it belongs to: **mon frère**, **ma sœur**, **mes parents**. **Ton** (\"your\", to a friend) works the same way.\n\n|  | Masculine | Feminine | More than one |\n| my | **mon** | **ma** | **mes** |\n| your (to a friend) | **ton** | **ta** | **tes** |\n| his, her | **son** | **sa** | **ses** |\n| our | **notre** | **notre** | **nos** |\n| your (politely) | **votre** | **votre** | **vos** |\n| their | **leur** | **leur** | **leurs** |\n\nBefore a vowel, a feminine word takes **mon**, **ton** or **son**: **mon amie**, not ma amie.\n\n**Son frère** is both \"his brother\" and \"her brother\".\n\nFrench has no 's: \"Léa's house\" is **la maison de Léa**.",
+      "related": [
+        "fr.articles",
+        "fr.tu_vous"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.avoir",
+      "word_named": true,
+      "language": "fr",
+      "name": "J'ai, tu as (I have, you have)",
+      "level": 6,
+      "note": "Having something",
+      "example": "J'ai un frère. Tu as un chien ?",
+      "words": [
+        "avoir"
+      ],
+      "explanation": "**Avoir** is \"to have\": **J'ai une sœur**, \"I have a sister\"; **Tu as un chien ?**, \"Do you have a dog?\"\n\n|  | avoir |\n| je | **j'ai** |\n| tu | **as** |\n| il / elle, on | **a** |\n| nous | **avons** |\n| vous | **avez** |\n| ils / elles | **ont** |\n\nYour age is something you have too: **J'ai trente ans**, \"I'm thirty\".\n\nIn speech, **tu as** is often shortened to **t'as**: **T'as un stylo ?**, \"Do you have a pen?\"",
+      "related": [
+        "fr.avoir_froid",
+        "fr.articles"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.aimer",
+      "word_named": true,
+      "language": "fr",
+      "name": "J'aime (I like)",
+      "level": 7,
+      "note": "Saying what you like",
+      "example": "J'aime le café. J'aime beaucoup les croissants.",
+      "words": [
+        "aimer"
+      ],
+      "explanation": "**Aimer** is \"to like\". What you like in general takes **le**, **la** or **les**, where English has no \"the\": **J'aime le café**, \"I like coffee\"; **J'aime les chats**, \"I like cats\".\n\nFor more, add **beaucoup** after the verb: **J'aime beaucoup les croissants**, \"I like croissants a lot\".\n\nWith another verb, that one stays in its infinitive: **J'aime lire**, \"I like reading\".\n\nOf a person, **aimer** alone is \"to love\": **J'aime Léa**. For \"I like Léa\", say **J'aime bien Léa**.\n\nTo agree, say **Moi aussi**, \"Me too\".",
+      "related": [
+        "fr.ne_pas",
+        "fr.articles"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.ne_pas",
+      "word_named": true,
+      "language": "fr",
+      "name": "Ne ... pas (not)",
+      "level": 8,
+      "note": "Saying no or not",
+      "example": "Je ne veux pas payer. Ce n'est pas la carte.",
+      "words": [],
+      "explanation": "\"Not\" is two words that go around the verb: **Je ne veux pas**, \"I don't want to\". There is no word for \"do\".\n\nBefore a vowel, **ne** becomes **n'**: **Je n'aime pas le thé**, **Ce n'est pas moi**.\n\nWith two verbs, they go around the first: **Je ne veux pas manger**, \"I don't want to eat\".\n\nIn conversation, people usually leave out **ne** and only say **pas**: **Je veux pas**, **C'est pas moi**. In writing, keep both.\n\n\"Me neither\" is **Moi non plus**.",
+      "related": [
+        "fr.aimer",
+        "fr.partitive",
+        "fr.ne_plus"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.plural",
+      "language": "fr",
+      "name": "Plural nouns (pommes, gâteaux)",
+      "level": 9,
+      "note": "More than one",
+      "example": "deux pommes, les gâteaux, cinq œufs",
+      "explanation": "More than one adds **-s**, which is not pronounced: **une pomme**, **deux pommes**. What you hear is the word before it: **la pomme**, **les pommes**.\n\nThe article changes for both: **le** and **la** become **les**, and **un** and **une** become **des**.\n\n| One | More than one | What changes |\n| la pomme | **les** pomme**s** | -s |\n| le gâteau | **les** gâteau**x** | -x after -eau and -eu |\n| le cheval | **les** chev**aux** | -al becomes -aux |\n| le bras | **les** bras | no change after -s, -x and -z |\n| l'œil | **les yeux** | a word of its own |\n\nBefore a vowel, the s of **les** and **des** is heard, as a z: **les enfants**.\n\nThe f of **œuf** is pronounced, but not the one of **œufs**.",
+      "related": [
+        "fr.articles",
+        "fr.partitive"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.partitive",
+      "word_named": true,
+      "language": "fr",
+      "name": "Du, de la, pas de (some, any)",
+      "level": 10,
+      "note": "Some of something you don't count",
+      "example": "Je voudrais du pain et de la salade. Je n'ai pas de lait.",
+      "words": [
+        "de"
+      ],
+      "explanation": "For some of something you don't count, say **du** before a masculine word and **de la** before a feminine one: **Je voudrais du pain**, **Tu veux de la bière ?**\n\nEnglish often leaves out \"some\". French never does: **Je mange du riz**, \"I'm eating rice\".\n\n|  | Some | None |\n| Masculine | **du** pain | pas **de** pain |\n| Feminine | **de la** viande | pas **de** viande |\n| Before a vowel | **de l'**eau | pas **d'**eau |\n| More than one | **des** pommes | pas **de** pommes |\n\nAfter \"not\", they all become **de**: **Je n'ai pas de lait**, \"I don't have any milk\". So do **un** and **une**: **Je n'ai pas de voiture**.\n\nAn amount takes **de** too: **un kilo de pommes**, **beaucoup de sucre**.\n\nWhat you like in general is **le** or **la**, not **du**: **J'aime le pain**.",
+      "related": [
+        "fr.articles",
+        "fr.ne_pas",
+        "fr.en"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.il_y_a",
+      "word_named": true,
+      "language": "fr",
+      "name": "Il y a (there is, there are)",
+      "level": 11,
+      "note": "Saying something is there",
+      "example": "Il y a un marché ici. Il n'y a pas de pain.",
+      "words": [
+        "il y a"
+      ],
+      "explanation": "**Il y a** is both \"there is\" and \"there are\", and it never changes: **Il y a un marché**, **Il y a deux magasins**.\n\nFor \"there isn't\", **ne** and **pas** go around **y a**, and what follows takes **de**: **Il n'y a pas de lait**, \"There's no milk\".\n\nTo ask, say the same with your voice rising: **Il y a du pain ?**, \"Is there any bread?\"\n\nIn fast speech it sounds like **y a**: **Y a du monde**, \"It's crowded\".\n\nBefore a length of time, it is \"ago\": **il y a deux ans**, \"two years ago\".",
+      "related": [
+        "fr.partitive",
+        "fr.ne_pas"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.dans_sur",
+      "word_named": true,
+      "language": "fr",
+      "name": "Dans, sur, sous (in, on, under)",
+      "level": 12,
+      "note": "Saying where something is",
+      "example": "La clé est sur la table. C'est dans la cuisine.",
+      "words": [
+        "dans",
+        "sur",
+        "sous"
+      ],
+      "explanation": "**Dans** is \"in\", for inside something: **dans la cuisine**, **dans le tiroir**. **Sur** is \"on\" and **sous** is \"under\": **sur la table**, **sous le lit**.\n\nWhere something is takes **être**: **La clé est sur la table**, \"The key is on the table\".\n\nThe word after them keeps its article, which doesn't join with them as it does with **à** and **de**.\n\n**Sur** and **sous** are easy to mix up. **Sous** rhymes with \"you\", and the u of **sur** is said with the lips round and the tongue forward.",
+      "related": [
+        "fr.etre",
+        "fr.aller_a"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.adjectives",
+      "word_named": true,
+      "language": "fr",
+      "name": "Nouveau, nouvelle (describing words)",
+      "level": 13,
+      "note": "Making a describing word match its noun",
+      "example": "un nouveau canapé, une nouvelle table",
+      "words": [
+        "nouveau"
+      ],
+      "explanation": "A describing word changes to match its noun. Most add **-e** for a feminine one and **-s** for more than one: **un petit salon**, **une petite cuisine**.\n\n|  | Masculine | Before a vowel | Feminine |\n| new | **nouveau** | **nouvel** | **nouvelle** |\n| old | **vieux** | **vieil** | **vieille** |\n| beautiful | **beau** | **bel** | **belle** |\n| big | **grand** | **grand** | **grande** |\n\nMost go after the noun: **une table blanche**. A few short, common ones go before it: **nouveau**, **vieux**, **beau**, **grand**, **petit**, **bon**, **jeune**.\n\nIt matches after \"is\" as well: **La lampe est nouvelle**.\n\n**Nouveau** is new to you. For something just made and never used, say **neuf**, after the noun: **une voiture neuve**.",
+      "related": [
+        "fr.articles",
+        "fr.plural"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.aller_a",
+      "word_named": true,
+      "language": "fr",
+      "name": "Au, à la, du (to the, of the)",
+      "level": 15,
+      "note": "Joining à and de with le",
+      "example": "Je vais au musée. C'est à côté du parc.",
+      "words": [
+        "à",
+        "à côté de"
+      ],
+      "explanation": "**À** is \"to\" and **de** is \"of\" or \"from\". Before **le** and **les**, each joins with it into one word.\n\n|  | Masculine | Feminine | Before a vowel | More than one |\n| to the | **au** parc | **à la** gare | **à l'**école | **aux** toilettes |\n| of the, from the | **du** parc | **de la** gare | **de l'**école | **des** toilettes |\n\nWith **la** and **l'**, they stay apart.\n\nSo \"next to\" is **à côté du** or **à côté de la**: **C'est à côté du musée**, **C'est à côté de la banque**.\n\nA city has no article, so it only takes **à**: **Je vais à Paris**. By car is **en voiture**, and on foot **à pied**.",
+      "related": [
+        "fr.articles",
+        "fr.dans_sur",
+        "fr.chez"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.est_ce_que",
+      "word_named": true,
+      "language": "fr",
+      "name": "Est-ce que (asking a question)",
+      "level": 16,
+      "note": "Turning a statement into a question",
+      "example": "Est-ce que vous travaillez ici ? Où est-ce que tu travailles ?",
+      "words": [
+        "est-ce que"
+      ],
+      "explanation": "Put **est-ce que** before a statement and it is a question: **Vous fumez** is \"You smoke\", and **Est-ce que vous fumez ?** is \"Do you smoke?\"\n\nBefore a vowel it is **est-ce qu'**: **Est-ce qu'il travaille ici ?**\n\nA question word goes in front of it: **Où est-ce que tu travailles ?**, **Quand est-ce que tu commences ?** \"What\" is **qu'est-ce que**: **Qu'est-ce que tu fais ?**\n\n|  | Do you work here? |\n| Everyday | **Tu travailles ici ?** |\n| Clear in any situation | **Est-ce que tu travailles ici ?** |\n| Formal and written | **Travailles-tu ici ?** |\n\nTo answer yes to a question with \"not\" in it, say **si**: **Tu ne travailles pas ? Si !**",
+      "related": [
+        "fr.present",
+        "fr.tu_vous"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.on",
+      "word_named": true,
+      "language": "fr",
+      "name": "On (we)",
+      "level": 18,
+      "note": "The everyday word for \"we\"",
+      "example": "On mange ? On va au parc tous les jours.",
+      "words": [
+        "on"
+      ],
+      "explanation": "In conversation, \"we\" is usually **on**, with the verb form of \"he\" and \"she\": **On travaille ensemble**, \"We work together\". **Nous travaillons** says the same and is more formal.\n\nAs a question, it suggests something: **On mange ?**, \"Shall we eat?\"; **On y va ?**, \"Shall we go?\"\n\n|  | manger | aller | être |\n| on | on **mange** | on **va** | on **est** |\n| nous | nous **mangeons** | nous **allons** | nous **sommes** |\n\nIt is also \"people\" or \"you\" in general: **En France, on mange tard**, \"In France, people eat late\".",
+      "related": [
+        "fr.near_future",
+        "fr.il_faut"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.je_pense_que",
+      "word_named": true,
+      "language": "fr",
+      "name": "Je pense que (I think that)",
+      "level": 19,
+      "note": "Saying what you think",
+      "example": "Je pense que c'est une bonne idée. Je pense que je vais nager.",
+      "words": [
+        "penser",
+        "que"
+      ],
+      "explanation": "**Je pense que** is \"I think\", from **penser**, and what you think follows it: **Je pense que c'est le film**, \"I think it's the movie\".\n\nEnglish can leave out \"that\". French never leaves out **que**. Before a vowel it is **qu'**: **Je pense qu'il est tard**.\n\n**Je crois que** says the same, a little less sure.\n\nThe same **que** comes after other verbs of knowing and saying: **Je sais que c'est difficile**, \"I know it's hard\".\n\n\"I think so\" is **Je pense**, and \"I don't think so\" **Je ne pense pas**.",
+      "related": [
+        "fr.relative",
+        "fr.subjunctive"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.chez",
+      "word_named": true,
+      "language": "fr",
+      "name": "Chez (at someone's place)",
+      "level": 20,
+      "note": "Going to a person or being at their home",
+      "example": "Je vais chez mon ami. Je suis chez moi.",
+      "words": [
+        "chez"
+      ],
+      "explanation": "**Chez** and a person is \"at\" or \"to\" their place: **Je vais chez mon ami**, \"I'm going to my friend's place\". It never joins with an article.\n\nWith \"me\" or \"you\", it is home: **chez moi**, \"at my place\"; **chez toi**, \"at your place\"; **chez nous**, \"at our place\".\n\nIt is also for someone you go to for their work: **chez le dentiste**, \"at the dentist's\".\n\n| A person | A place |\n| **chez** le médecin | **à** l'hôpital |\n| **chez** le coiffeur | **au** restaurant |\n| **chez** ma sœur | **à** l'école |",
+      "related": [
+        "fr.aller_a",
+        "fr.possessive"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.demonstratives",
+      "word_named": true,
+      "language": "fr",
+      "name": "Ce, cette (this, that)",
+      "level": 21,
+      "note": "Pointing something out",
+      "example": "ce pull, cette robe, cet hôtel",
+      "words": [
+        "ce"
+      ],
+      "explanation": "**Ce** is both \"this\" and \"that\", and it matches the word: **ce pull**, **cette robe**.\n\n|  | \"this\" or \"that\" |\n| Masculine | **ce** pull |\n| Masculine, before a vowel | **cet** hôtel |\n| Feminine | **cette** robe |\n| More than one | **ces** chaussures |\n\nTo tell two apart, add **-ci** for the nearer one and **-là** for the other: **ce pull-ci**, **ce pull-là**.\n\nOn its own, \"this one\" is **celui-ci** for a masculine thing and **celle-ci** for a feminine one: **Je prends celle-ci**.\n\nWhen you don't name it, say **ça**: **Je voudrais ça**, \"I'd like that\".",
+      "related": [
+        "fr.articles",
+        "fr.le_la"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.le_la",
+      "word_named": true,
+      "language": "fr",
+      "name": "Le, la (it, him, her)",
+      "level": 22,
+      "note": "Saying it instead of the thing",
+      "example": "Le pull ? Je le prends. La robe ? Je ne l'ai pas.",
+      "explanation": "**Le** stands for a masculine thing and **la** for a feminine one: **La veste ? Je la prends**, \"The jacket? I'll take it\". They are also \"him\" and \"her\".\n\nThey go before the verb, where English puts \"it\" after. Before a vowel, both become **l'**: **Je l'aime**.\n\n|  | One | More than one |\n| Masculine | **le**, **l'** | **les** |\n| Feminine | **la**, **l'** | **les** |\n\nWith \"not\", they stay beside the verb: **Je ne le prends pas**.\n\nWith two verbs, they go before the second: **Je veux l'acheter**, \"I want to buy it\". In the past, they go before **avoir**: **Je l'ai acheté**.",
+      "related": [
+        "fr.articles",
+        "fr.demonstratives",
+        "fr.en"
+      ]
+    },
+    {
+      "id": "fr.il_fait",
+      "word_named": true,
+      "language": "fr",
+      "name": "Il fait (it's hot, it's nice out)",
+      "level": 23,
+      "note": "Talking about the weather",
+      "example": "Il fait froid aujourd'hui. Il fait très beau.",
+      "words": [
+        "il fait"
+      ],
+      "explanation": "The weather mostly takes **il fait**, from **faire**: **Il fait froid**, \"It's cold\"; **Il fait beau**, \"It's nice out\".\n\nWhat follows doesn't change, and \"very\" is **très**: **Il fait très chaud**.\n\nWhat you can see takes **il y a**: **Il y a du soleil**, **Il y a du vent**.\n\nRain and snow have verbs of their own: **Il pleut**, \"It's raining\"; **Il neige**, \"It's snowing\".\n\nTo ask about it, say **Il fait quel temps ?**",
+      "related": [
+        "fr.avoir_froid",
+        "fr.il_y_a"
+      ]
+    },
+    {
+      "id": "fr.avoir_froid",
+      "word_named": true,
+      "language": "fr",
+      "name": "J'ai froid (I'm cold)",
+      "level": 24,
+      "note": "Saying you're cold, hot, hungry or thirsty",
+      "example": "J'ai froid. Je n'ai pas faim.",
+      "words": [
+        "froid",
+        "chaud",
+        "faim"
+      ],
+      "needs": [
+        "fr.avoir"
+      ],
+      "explanation": "Being cold, hot, hungry, thirsty or sleepy is something you have in French: **J'ai froid**, \"I'm cold\"; **J'ai chaud**, \"I'm hot\"; **J'ai faim**, \"I'm hungry\".\n\n\"Very\" is **très**: **J'ai très soif**. For \"not\", there is no **de**: **Je n'ai pas faim**.\n\n|  | What it says |\n| **J'ai froid** | I'm cold |\n| **Il fait froid** | It's cold (the weather) |\n| **C'est froid** | It's cold (the coffee) |\n\nA few more work the same way: **J'ai peur**, \"I'm afraid\"; **Tu as raison**, \"You're right\"; **J'ai besoin d'aide**, \"I need help\".",
+      "related": [
+        "fr.avoir",
+        "fr.il_fait",
+        "fr.avoir_mal"
+      ]
+    },
+    {
+      "id": "fr.reflexive",
+      "language": "fr",
+      "name": "Verbs with me and te (je me lève)",
+      "level": 25,
+      "note": "Things you do to yourself, such as getting up or washing",
+      "example": "je me lève tôt, tu te couches, il s'habille",
+      "explanation": "Some verbs come with a small word that says who it happens to: **Je me lève**, \"I get up\", word for word \"I get myself up\". In the dictionary they start with **se**: **se lever**.\n\nMuch of a morning and an evening is said this way.\n\n|  | se lever | s'habiller |\n| je | **me** lève | **m'**habille |\n| tu | **te** lèves | **t'**habilles |\n| il / elle, on | **se** lève | **s'**habille |\n| nous | **nous** levons | **nous** habillons |\n| vous | **vous** levez | **vous** habillez |\n| ils / elles | **se** lèvent | **s'**habillent |\n\nAfter a helper, it still matches the person: **Je dois me lever**, **Tu dois te lever**.\n\nWith \"not\", **ne** goes before it: **Je ne me lève pas tôt**.\n\nWithout it, the verb is done to someone else: **Je me réveille**, \"I wake up\", but **Je réveille les enfants**, \"I'm waking the children\". In the past, they take **être**: **Je me suis levé**.",
+      "related": [
+        "fr.present",
+        "fr.passe_etre"
+      ]
+    },
+    {
+      "id": "fr.imperative",
+      "language": "fr",
+      "name": "Commands",
+      "level": 26,
+      "note": "Telling a friend to do something, or not to",
+      "example": "attends, coupe, ne fume pas",
+      "forms": [
+        "imperative"
+      ],
+      "explanation": "To tell a friend to do something, use the **tu** form without **tu**: **Attends**, \"Wait\"; **Viens**, \"Come\". Verbs in **-er** lose their **-s**: **tu manges**, but **Mange**.\n\nTo someone you call **vous**, or to several people, use the **vous** form: **Attendez**. \"Let's\" is the **nous** form: **Mangeons**.\n\n|  | To a friend | Politely, or to several | Don't |\n| couper | coup**e** | coup**ez** | **ne** coupe **pas** |\n| finir | fin**is** | fin**issez** | **ne** finis **pas** |\n| ouvrir | ouvr**e** | ouvr**ez** | **n'**ouvre **pas** |\n| être | **sois** | **soyez** | **ne** sois **pas** |\n| aller | **va** | **allez** | **ne** va **pas** |\n\nAdd **s'il te plaît**, or **s'il vous plaît**, to make it a request.\n\n**Le** and **la** follow a command with a hyphen, but go before the verb after **ne**: **Coupe-le**, **Ne le coupe pas**. **Me** and **te** become **moi** and **toi**: **Lève-toi**, **Aide-moi**.",
+      "related": [
+        "fr.tu_vous",
+        "fr.le_la"
+      ]
+    },
+    {
+      "id": "fr.il_faut",
+      "word_named": true,
+      "language": "fr",
+      "name": "Il faut, on peut (you have to, you can)",
+      "level": 27,
+      "note": "What has to be done and what is allowed",
+      "example": "Il faut attendre. On ne peut pas fumer ici.",
+      "words": [
+        "il faut",
+        "pouvoir",
+        "on"
+      ],
+      "explanation": "**Il faut** says that something has to be done, without saying who: **Il faut attendre**, \"You have to wait\". It never changes, and the verb after it stays in its infinitive.\n\n**On peut**, from **pouvoir**, says that something is allowed, for anyone: **On peut fumer ici**, \"You can smoke here\". **On ne peut pas** is \"you can't\".\n\n**Il ne faut pas** is a warning, \"you mustn't\": **Il ne faut pas ouvrir la porte**.\n\nWith a thing, **il faut** is what you need: **Il faut du sel**, \"We need some salt\".\n\nFor one person's duty, use **devoir**: **Je dois cuisiner**, \"I have to cook\".",
+      "related": [
+        "fr.on",
+        "fr.subjunctive"
+      ]
+    },
+    {
+      "id": "fr.en",
+      "word_named": true,
+      "language": "fr",
+      "name": "En (some, any of it)",
+      "level": 28,
+      "note": "Saying some or any without naming it again",
+      "example": "Du fromage ? Tu en veux ? De l'ail ? On n'en a pas.",
+      "words": [
+        "en"
+      ],
+      "needs": [
+        "fr.partitive"
+      ],
+      "explanation": "**En** stands for something with **du**, **de la** or **des** in front: **Du sel ? Tu en veux ?**, \"Salt? Do you want some?\"\n\nIt goes before the verb, and **ne** goes before it: **On n'en a pas**, \"We don't have any\".\n\nEnglish often says nothing here. French needs it: **Oui, j'en ai**, \"Yes, I do\".\n\nWith a number, it stays, and the number comes last: **J'en veux deux**, \"I want two\".\n\n| You mean | You say |\n| **le** couteau | Je **le** prends |\n| **du** pain | J'**en** prends |\n| **deux** pommes | J'**en** prends **deux** |",
+      "related": [
+        "fr.partitive",
+        "fr.le_la"
+      ]
+    },
+    {
+      "id": "fr.pour",
+      "word_named": true,
+      "language": "fr",
+      "name": "Pour (for, in order to)",
+      "level": 29,
+      "note": "Who or what something is for, and why you do it",
+      "example": "Merci pour le billet. J'économise pour voyager.",
+      "words": [
+        "pour"
+      ],
+      "explanation": "**Pour** is \"for\": **Merci pour le billet**, \"Thanks for the ticket\"; **C'est pour toi**, \"It's for you\".\n\nBefore a verb it is \"to\" or \"in order to\", and the verb stays in its infinitive: **J'économise pour voyager**, \"I'm saving up to travel\".\n\nThanking someone for doing something takes **de** instead: **Merci d'avoir attendu**, \"Thanks for waiting\".\n\nFor how long something has gone on, \"for\" is **depuis**, a later lesson: **J'attends depuis une heure**, \"I've been waiting for an hour\".",
+      "related": [
+        "fr.parce_que",
+        "fr.subjunctive"
+      ]
+    },
+    {
+      "id": "fr.passe_etre",
+      "language": "fr",
+      "name": "Passé composé with être (il est parti)",
+      "level": 30,
+      "note": "The past of coming, going and staying",
+      "example": "il est arrivé, elle est partie",
+      "words": [],
+      "needs": [
+        "fr.passe_compose"
+      ],
+      "explanation": "About fifteen verbs of coming, going and changing take **être**, not **avoir**, in the past: **Il est parti**, \"He left\"; **Il est déjà arrivé**, \"He's already arrived\".\n\nWith **être**, the participle matches who did it, as a describing word would.\n\n|  | One | More than one |\n| A man | il est parti | ils sont parti**s** |\n| A woman | elle est parti**e** | elles sont parti**es** |\n\nThey mostly come in pairs.\n\n| **aller** | to go | **venir** | to come |\n| **arriver** | to arrive | **partir** | to leave |\n| **entrer** | to go in | **sortir** | to go out |\n| **monter** | to go up | **descendre** | to go down |\n| **naître** | to be born | **mourir** | to die |\n\nThe others are **rester**, **tomber**, **retourner** and the verbs made from these, such as **revenir**, **rentrer** and **devenir**.\n\nVerbs with **se** take **être** too: **Je me suis levé**. A man writes **je suis allé** and a woman **je suis allée**, which sound the same.",
+      "related": [
+        "fr.passe_compose",
+        "fr.reflexive"
+      ]
+    },
+    {
+      "id": "fr.superlative",
+      "word_named": true,
+      "language": "fr",
+      "name": "Le plus (the most)",
+      "level": 31,
+      "note": "The biggest, the most beautiful, what you like most",
+      "example": "C'est le plus beau. Ce que j'aime le plus, c'est la plage.",
+      "words": [
+        "plus"
+      ],
+      "explanation": "**Le plus** before a describing word is \"the most\": **C'est le plus beau**, \"It's the most beautiful one\". The article matches the thing: **la plus belle plage**, **les plus belles îles**.\n\n\"In\" after it is **de**: **le plus grand lac de France**, \"the biggest lake in France\".\n\nTwo have a word of their own: **le meilleur**, \"the best\", and **le pire**, \"the worst\".\n\nWith a verb, **le plus** never changes: **Ce que j'aime le plus, c'est la mer**, \"What I like most is the sea\".\n\n\"The least\" is **le moins**: **le moins cher**, \"the cheapest\".",
+      "related": [
+        "fr.comparative",
+        "fr.adjectives"
+      ]
+    },
+    {
+      "id": "fr.avoir_mal",
+      "word_named": true,
+      "language": "fr",
+      "name": "J'ai mal à (it hurts)",
+      "level": 32,
+      "note": "Saying where it hurts",
+      "example": "J'ai mal à la tête. J'ai mal aux dents.",
+      "words": [
+        "avoir mal"
+      ],
+      "needs": [
+        "fr.aller_a"
+      ],
+      "explanation": "Where it hurts comes after **avoir mal à**, word for word \"to have pain at\": **J'ai mal à la tête**, \"My head hurts\".\n\n**À** joins with the article as always, and there is no \"my\".\n\n|  | What you say |\n| le dos | J'ai mal **au** dos |\n| la gorge | J'ai mal **à la** gorge |\n| l'oreille | J'ai mal **à l'**oreille |\n| les pieds | J'ai mal **aux** pieds |\n\n\"Very\" is **très**: **J'ai très mal au ventre**.\n\nFor someone else, only **avoir** changes: **Il a mal au bras**. To ask, say **Vous avez mal où ?**\n\nHurting yourself is **se faire mal**: **Je me suis fait mal**, \"I hurt myself\".",
+      "related": [
+        "fr.avoir_froid",
+        "fr.aller_a"
+      ]
+    },
+    {
+      "id": "fr.depuis",
+      "word_named": true,
+      "language": "fr",
+      "name": "Depuis (since, for)",
+      "level": 33,
+      "note": "How long something has been going on",
+      "example": "Depuis lundi. Je tousse depuis deux jours.",
+      "words": [
+        "depuis"
+      ],
+      "explanation": "**Depuis** is \"since\" and \"for\", when something started in the past and is still going on: **depuis lundi**, \"since Monday\"; **depuis deux jours**, \"for two days\".\n\nFrench uses the present, since it is still true: **Je tousse depuis deux jours**, \"I've been coughing for two days\".\n\nTo ask, say **Depuis quand ?**, \"Since when?\", or **Depuis combien de temps ?**, \"For how long?\"\n\nFor something that is over, \"for\" is **pendant**, with the past: **J'ai dormi pendant deux heures**, \"I slept for two hours\".",
+      "related": [
+        "fr.present",
+        "fr.pour"
+      ]
+    },
+    {
+      "id": "fr.relative",
+      "word_named": true,
+      "language": "fr",
+      "name": "Que, qui (that, who)",
+      "level": 34,
+      "note": "Saying which one you mean",
+      "example": "La fleur que j'aime. L'oiseau qui est sur la table.",
+      "words": [
+        "que",
+        "qui"
+      ],
+      "explanation": "Both join a thing or a person to what you say about it. **Qui** does the action, and **que** has it done to it.\n\n| **qui**, before a verb | **que**, before who does it |\n| le chien **qui** dort, \"the dog that's sleeping\" | le chien **que** j'aime, \"the dog that I like\" |\n| la femme **qui** habite ici, \"the woman who lives here\" | la femme **que** je connais, \"the woman I know\" |\n\nIt makes no difference whether it is a person or a thing. If the next word is a verb, it is **qui**.\n\nEnglish can leave it out. French can't: \"the book I bought\" is **le livre que j'ai acheté**. Before a vowel, **que** becomes **qu'**, and **qui** never changes.\n\nFor a place or a time, use **où**: **le village où j'habite**, \"the village where I live\". \"What\" is **ce que**: **ce que je veux**, \"what I want\".",
+      "related": [
+        "fr.je_pense_que",
+        "fr.demonstratives"
+      ]
+    },
+    {
+      "id": "fr.parce_que",
+      "word_named": true,
+      "language": "fr",
+      "name": "Parce que (because)",
+      "level": 35,
+      "note": "Giving a reason",
+      "example": "Je reste parce que je dois travailler. Parce que c'est difficile.",
+      "words": [
+        "parce que"
+      ],
+      "explanation": "**Parce que** gives a reason: **Je reste parce que je dois travailler**, \"I'm staying because I have to work\". Before a vowel it is **parce qu'**: **parce qu'il est malade**.\n\nIt answers **pourquoi**, \"why\": **Pourquoi tu pleures ? Parce que je suis triste.**\n\nTo start with the reason, say **comme**: **Comme je suis malade, je reste à la maison**, \"Since I'm sick, I'm staying home\".\n\nBefore a noun, \"because of\" is **à cause de**: **à cause de la pluie**. For something good, it is **grâce à**, \"thanks to\": **grâce à toi**.",
+      "related": [
+        "fr.pour",
+        "fr.je_pense_que"
+      ],
+      "known": true
+    },
+    {
+      "id": "fr.ne_plus",
+      "word_named": true,
+      "language": "fr",
+      "name": "Ne ... plus (not anymore)",
+      "level": 36,
+      "note": "Something that has stopped being so",
+      "example": "Il n'est plus triste. Je ne peux plus attendre.",
+      "words": [
+        "plus"
+      ],
+      "needs": [
+        "fr.ne_pas"
+      ],
+      "explanation": "Put **plus** where **pas** goes and it is \"not anymore\": **Il n'est plus malade**, \"He's not sick anymore\"; **Je ne peux plus attendre**, \"I can't wait any more\".\n\nOther words take the same place.\n\n|  | What it says |\n| Je **ne** fume **pas** | I don't smoke |\n| Je **ne** fume **plus** | I don't smoke anymore |\n| Je **ne** fume **jamais** | I never smoke |\n| Je **ne** vois **rien** | I don't see anything |\n| Je **ne** vois **personne** | I don't see anyone |\n\nWhat you have run out of takes **de**: **Il n'y a plus de pain**, \"There's no bread left\".\n\n**Plus** is also \"more\". In \"not anymore\" its s is silent. In conversation, where **ne** is often dropped, that is what tells the two apart.",
+      "related": [
+        "fr.ne_pas",
+        "fr.comparative"
+      ]
+    },
+    {
+      "id": "fr.comparative",
+      "word_named": true,
+      "language": "fr",
+      "name": "Plus que, moins que (more than, less than)",
+      "level": 37,
+      "note": "Comparing two things",
+      "example": "Il est plus grand que moi. J'aime plus le thé que le café.",
+      "words": [
+        "plus",
+        "que"
+      ],
+      "explanation": "**Plus ... que** goes around the describing word: **Il est plus grand que moi**, \"He's taller than me\". **Moins ... que** is \"less than\": **Il est moins sérieux que toi**.\n\nAfter **que**, a person is **moi**, **toi**, **lui** or **elle**.\n\nThree have a word of their own.\n\n|  | More |\n| bon, \"good\" | **meilleur**, \"better\" |\n| mauvais, \"bad\" | **pire**, \"worse\" |\n| bien, \"well\" | **mieux**, \"better\" |\n\nWith a verb, **plus** follows it: **J'aime plus le thé que le café**, \"I like tea more than coffee\".\n\nTwo that are the same take **aussi ... que**: **Elle est aussi drôle que lui**, \"She's as funny as him\". Before a number, \"than\" is **de**: **plus de cent**.",
+      "related": [
+        "fr.superlative",
+        "fr.adjectives"
+      ]
+    },
+    {
+      "id": "fr.si",
+      "word_named": true,
+      "language": "fr",
+      "name": "Si (if)",
+      "level": 42,
+      "note": "What happens if something does",
+      "example": "Si tu as le temps, on peut manger. Si je sors, je te préviens.",
+      "words": [
+        "si"
+      ],
+      "explanation": "For something that may well happen, the verb after **si** is in the present, as in English: **S'il pleut, je reste**, \"If it rains, I'm staying\".\n\nThe other half can be the present, the future or a command: **Si tu as le temps, on peut manger**; **Si tu arrives tard, on mangera sans toi**; **Si tu veux, viens**.\n\nThe future never comes right after **si**: **si tu as**, not si tu auras.\n\nBefore **il** and **ils** it becomes **s'**, but not before **elle** or **on**: **s'il vient**, **si elle vient**.\n\nFor what isn't so, the verb after it is in the imperfect and the other half in the conditional: **Si j'avais le temps, je voyagerais**, \"If I had time, I'd travel\".",
+      "related": [
+        "fr.conditional",
+        "fr.imperfect",
+        "fr.future"
       ]
     },
     {

@@ -87,7 +87,7 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
 
   // Family.
   'this-is': { ...agreeing('Das ist der _', 'Das ist die _', 'Das ist das _'), point: 'de.articles' },
-  'is-this': { ...agreeing('Ist das ein _?', 'Ist das eine _?', 'Ist das ein _?'), english: 'Is this a {}?', point: 'de.articles' },
+  'is-this': { ...agreeing('Ist das ein _?', 'Ist das eine _?', 'Ist das ein _?'), english: 'Is this a {}?', skip: ['Welt', 'Himmel', 'Sonne'], point: 'de.articles' },
   'this-is-my': { ...agreeing('Das ist mein _', 'Das ist meine _', 'Das ist mein _'), point: 'de.possessive' },
   'this-is-your': { ...agreeing('Ist das dein _?', 'Ist das deine _?', 'Ist das dein _?'), english: 'Is this your {}?', kind: 'question', point: 'de.possessive' },
   'this-is-our': { ...agreeing('Das ist unser _', 'Das ist unsere _', 'Das ist unser _'), point: 'de.possessive' },
@@ -99,7 +99,7 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'want-thing': { ...accusative('Möchtest du den _?', 'Möchtest du die _?', 'Möchtest du das _?'), slot: ['thing', 'food'], point: 'de.accusative' },
   // A thing there is no counting of has no article (Ich mag Kaffee), and one there is goes in the plural.
   'like': { text: 'Ich mag _', nouns: ['mass'], skip: MEALS, point: 'de.moegen' },
-  'like-many': { ...many('Ich mag _ sehr', 'accusative'), skip: ['Himmel', 'Welt'], point: 'de.moegen' },
+  'like-many': { ...many('Ich mag _ sehr', 'accusative'), point: 'de.moegen' },
   'not-want-to': { text: 'Ich möchte nicht _', point: 'de.nicht', withObject: { text: 'Ich möchte es nicht _' } },
   'dont-like': { ...accusative('Ich mag den _ nicht', 'Ich mag die _ nicht', 'Ich mag das _ nicht'), english: "I don't like the {}.", slot: ['food', 'thing'], skip: ['Frieden', 'Erkältung'], point: 'de.nicht' },
   'its-not-the': { ...agreeing('Das ist nicht der _', 'Das ist nicht die _', 'Das ist nicht das _'), point: 'de.nicht' },
@@ -211,7 +211,7 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Animals and nature.
   'that-i-like': { ...agreeing('Der _, den ich mag', 'Die _, die ich mag', 'Das _, das ich mag'), point: 'de.relative' },
   'afraid-of': { ...many('Ich habe Angst vor _', 'dative'), slot: ['thing'], lesson: '**Ich habe Angst vor** is "I\'m afraid of", word for word "I have fear before": **Ich habe Angst vor Spinnen**.\n\nFor one thing, **der** and **das** become **dem**, and **die** becomes **der**: **Ich habe Angst vor dem Hund**, **vor der Schlange**. On its own, **Ich habe Angst** is "I\'m afraid".' },
-  'hate': { ...many('Ich hasse _', 'accusative'), skip: ['Himmel', 'Welt'], slot: ['food', 'thing'], lesson: '**Ich hasse** is "I hate", with no article for a thing in general: **Ich hasse Mücken**, **Ich hasse Zwiebeln**.\n\nIt is a strong word. For something milder, say **Ich mag keine Mücken**.' },
+  'hate': { ...many('Ich hasse _', 'accusative'), slot: ['food', 'thing'], lesson: '**Ich hasse** is "I hate", with no article for a thing in general: **Ich hasse Mücken**, **Ich hasse Zwiebeln**.\n\nIt is a strong word. For something milder, say **Ich mag keine Mücken**.' },
 
   // Feelings.
   'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich bleibe, weil ich es _ muss' } },

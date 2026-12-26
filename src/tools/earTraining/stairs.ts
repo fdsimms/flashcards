@@ -89,9 +89,24 @@ export function stairAt(stairs: Stairs, x: number, y: number): Stair | undefined
   return best?.asked ? best : undefined;
 }
 
-/** A step's name for VoiceOver: "flat 3", "6 minor", and "high 1" for the one at the top. */
+/** How each kind of chord is read out, longest first where one ends with another. */
+const SAID: readonly [RegExp, string][] = [[/⁷$/, ' seven'], [/maj7$/, ' major seven'], [/m7$/, ' minor seven'], [/sus(\d)$/, ' sus $1'], [/dim$/, ' diminished'], [/m$/, ' minor']];
+
+/** A step's name for VoiceOver: "flat 3", "6 minor", "1 over 3", and "high 1" for the one at the top. */
 export const stairName = ({ label, semitones }: Pick<Stair, 'label' | 'semitones'>): string =>
-  `${semitones === 12 ? 'high ' : ''}${label.replace(/^b/, 'flat ').replace(/dim$/, ' diminished').replace(/m$/, ' minor')}`;
+  `${semitones === 12 ? 'high ' : ''}${label.split('/').map((part) => SAID.reduce((s, [kind, said]) => s.replace(kind, said), part.replace(/^b/, 'flat '))).join(' over ')}`;
+
+/** The note at the bottom of an inversion: "3" for "1/3". Undefined for a chord on its own root, and for a note. */
+export const bassOf = (label: string): string | undefined => label.split('/')[1];
+
+/**
+ * How it's written on a tile: its number, then under it the kind of 7th or sus chord it is ("4" and "maj7", "2m" and "7"),
+ * which would be too small to read beside it. No kind for anything else, which goes on one line.
+ */
+export function tileLines(label: string): { number: string; kind?: string } {
+  const m = /^(b?\d)(⁷|maj7|sus\d)$/.exec(label) ?? /^(b?\dm)(7)$/.exec(label);
+  return m ? { number: m[1], kind: m[2] === '⁷' ? '7' : m[2] } : { number: label };
+}
 
 /** The number, 1 to 7, whose color a note or a chord has: "b3" and "3m" are 3. */
 export const numberOf = (label: string): number => Number(/[1-7]/.exec(label)?.[0] ?? 1);

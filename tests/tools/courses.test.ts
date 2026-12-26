@@ -110,6 +110,7 @@ describe('each course', () => {
     // Russian's verbal adverbs are for reading, past what the course is for, so they have no card.
     // The last Spanish point (si tuviera) has a page and no card.
     expect(coursePointOrder('es')).toEqual(byLevel('es').filter((id) => id !== 'es.imperfect_subjunctive'));
+    expect(coursePointOrder('fr')).toEqual(byLevel('fr'));
     expect(coursePointOrder('ru')).toEqual(byLevel('ru').filter((id) => id !== 'ru.gerund'));
     expect(coursePointOrder('th')).toHaveLength(47);
     expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
@@ -267,7 +268,7 @@ describe('progress, read from the cards', () => {
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
     expect(coursesIn([omniNote({ Language: 'Norwegian' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['de', 'es', 'pl', 'ru', 'th']);
+    expect(Object.keys(COURSES)).toEqual(['de', 'es', 'fr', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {
