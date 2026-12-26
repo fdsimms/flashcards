@@ -131,6 +131,14 @@ owner: "WAY too much verb conjugation in one review session", after two tables o
 with nothing to ask stays out of reviews until a later day, and Not now puts today's off. A tense practiced
 before it had groups counts as its first one.
 
+**Practice forms is by group too** (`src/tools/formSets.ts`, `FormsPractice.tsx`; the owner chose chips from a mock,
+26 December 2026, over a row for each group with its verbs and a count). Each kind of form picked has the groups the deck
+has verbs of, so a learner can practice only -ir verbs, and other words by part of speech. Every group already taught is
+on until it's tapped off. **A group whose lesson is to come opens the lesson and its practice instead** (the owner's
+choice, over asking its forms with no lesson), and is on afterward, here and on the cards. That lesson was asked for, so it
+isn't the day's one new group. Verbs of no group are "Other verbs": they need no lesson, and a round brings in one new
+one, its table before the first question.
+
 A tense whose verbs are all made one way (Spanish's future) is one group, and one with nothing to learn verb by
 verb has none. Nouns' and adjectives' cases aren't in groups.
 
@@ -418,8 +426,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    with up to `EXAMPLES` (3) lines using it, the latest read first and one per text (`exposure.examples`,
    `GET /api/grammar/{id}`, the matched words underlined by `markedParts`), and Forms practice on
    its forms over the last 30 study days with the forms missed most (`pointPractice`) and a button
-   to practice them (Practice forms opened on the language's deck with the point's groups and every
-   pattern). It opens from the Grammar screen (a point's name), an Explain chip and the Forms drill's
+   to practice them (Practice forms opened on the language's deck with the point's kinds of
+   form). It opens from the Grammar screen (a point's name), an Explain chip and the Forms drill's
    grammar line ("More about ..."; outside a language with a grammar book, the drill's link shows
    only while Read & Listen is on, as the page needs its server). **Know it is suggested, never set**: at least `KNOW_IT_ANSWERS` (20)
    answers at `KNOW_IT_SHARE` (90%) or more, for a point not already Know it (`suggestKnowIt`). A

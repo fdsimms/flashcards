@@ -60,7 +60,7 @@ export function studiedVerbs(notes: Iterable<Note>, cards: Iterable<Pick<Card, '
 }
 
 /** The first tier's verbs before the rest, then the oldest note: the same verbs each time. */
-const byTier = (a: TenseVerb, b: TenseVerb): number => tierOf(a).localeCompare(tierOf(b)) || a.noteId.localeCompare(b.noteId);
+export const byTier = (a: TenseVerb, b: TenseVerb): number => tierOf(a).localeCompare(tierOf(b)) || a.noteId.localeCompare(b.noteId);
 const tierOf = (v: TenseVerb): string => (v.note && isTierDeck(v.note.deck) ? v.note.deck : '~');
 
 /**

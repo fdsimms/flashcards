@@ -20,20 +20,22 @@ import type { Language } from '../reader/api';
 import { afterMixed, cellAsk, fillPages, groupLesson, mixedPrompts, type FillPage, type GroupLesson, type MixedPrompt } from '../tools/conjugationTables';
 import { groupMiss } from '../tools/groupMiss';
 import { verbGroup, type VerbGroup } from '../tools/verbGroups';
-import { groupTitle, tableLead, tableShape, tableTitle, wholeEndings, type TableVerb } from '../tools/verbTables';
+import { groupTitle, modelVerb, tableLead, tableShape, tableTitle, wholeEndings, type TableVerb } from '../tools/verbTables';
 import { groupKey, studiedVerbs, teachingIn } from '../tools/verbTeaching';
+import type { ExplanationGlossing } from './reader/GrammarExplanation';
 import { ColumnHeads, usePersonWidth } from './ConjugationTable';
-import { Form, Unread } from './Ghost';
+import { Form, Ghost, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
 import { MarkTiles } from './MarkTiles';
-import { SheetScroll, sheetFooter } from './SheetScroll';
+import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 import { useRevealOverKeyboard } from './useRevealOverKeyboard';
+import { VerbGroupLesson } from './VerbLesson';
 
 /** Sample rows for a tense of one form while the deck's verbs are read: how many it has isn't known yet. */
 const GHOST_ROWS = 3;
@@ -43,13 +45,25 @@ const GHOST_ROWS = 3;
  * the groups known already. Finishing lets the cards that ask it go on, and takes every mixed form typed right: one missed comes
  * back, and a cell missed in the table is among them.
  */
-export function ConjugationPractice({ repo, language, tense, group: id, deck, onDone }: { repo: Repo; language: Language; tense: string; /** The group's id (verbGroups.ts). */ group: string; deck: string; onDone: () => void }) {
+export function ConjugationPractice({ repo, language, tense, group: id, deck, lessonFirst, onDone }: {
+  repo: Repo;
+  language: Language;
+  tense: string;
+  /** The group's id (verbGroups.ts). */
+  group: string;
+  deck: string;
+  /** Opened by picking the group in Practice forms: its lesson comes before the practice, and it isn't today's one new table (tableHolds.ts), which Review still brings. */
+  lessonFirst?: { glossing?: ExplanationGlossing };
+  onDone: () => void;
+}) {
+  const paper = usePaper();
   const group = verbGroup(language, tense, id);
   const [lesson, setLesson] = useState<GroupLesson | null>();
   const [prompts, setPrompts] = useState<MixedPrompt[]>([]);
   // The tables come first, then `prompts`, then the end.
   const [step, setStep] = useState(0);
   const missed = useRef(new Set<string>());
+  const [reading, setReading] = useState(!!lessonFirst);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
   useEffect(() => {
@@ -69,7 +83,7 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, on
   const save = async (practiced: VerbGroup) => {
     const key = groupKey(language, tense, practiced);
     const [done, collection] = await Promise.all([repo.formTablesDone(), repo.collectionSettings()]);
-    if (!done.includes(key)) await repo.saveFormTableDay(studyDayKey(new Date(), collection.dayStartsAtHour));
+    if (!lessonFirst && !done.includes(key)) await repo.saveFormTableDay(studyDayKey(new Date(), collection.dayStartsAtHour));
     await repo.saveFormTableDone(key);
   };
   const finish = () => {
@@ -85,6 +99,14 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, on
   // The tense says which people the table has rows for, so only the verb is still missing.
   const shape = tableShape(language, tense);
   if (lesson === undefined && group && shape && !error) {
+    if (reading) {
+      const sample = { tense, group, shape, beside: [], besideGroups: [], shown: [modelVerb(language, tense, group, 0)], fill: [], verbs: [], known: [] };
+      return (
+        <Screen title="Lesson" largeTitle={false} {...sheetFooter(paper, <Ghost quiet><Button label={title} onPress={nothing} /></Ghost>)}>
+          <SheetSkeleton><VerbGroupLesson language={language} lesson={sample} /></SheetSkeleton>
+        </Screen>
+      );
+    }
     const base = formBase(language, tense);
     const note = helperNote(language, tense);
     const verb = (n: number): TableVerb => ({ noteId: String(n), entry: ghostWords(7, language), meaning: ghostWords(12), cells: {}, forms: [], ...(base ? { base: { name: base.name, form: ghostWords(8, language) } } : {}), ...(note ? { note } : {}) });
@@ -99,6 +121,13 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, on
             ? <EmptyState icon="textformat" title="No verbs to practice" body="Practice needs a verb of this kind you've studied in this deck, with its forms filled in." />
             : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
         </ScrollView>
+      </Screen>
+    );
+  }
+  if (reading) {
+    return (
+      <Screen title="Lesson" largeTitle={false} {...sheetFooter(paper, <Button label={title} onPress={() => setReading(false)} />)}>
+        <SheetScroll><VerbGroupLesson language={language} lesson={lesson} glossing={lessonFirst?.glossing} /></SheetScroll>
       </Screen>
     );
   }

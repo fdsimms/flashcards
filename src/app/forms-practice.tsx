@@ -5,7 +5,7 @@ import { FormsPractice } from '../ui/FormsPractice';
 import { OnTable } from '../ui/look';
 
 /**
- * Practicing one pattern's forms across the deck named by the `deck` parameter. `groups` (JSON), from
+ * Practicing forms across the deck named by the `deck` parameter. `groups` (JSON), from
  * a grammar point's page, is the kinds of form to start with.
  */
 export default function FormsPracticeRoute() {
@@ -14,5 +14,5 @@ export default function FormsPracticeRoute() {
   const { deck, groups } = useLocalSearchParams<{ deck: string; groups?: string }>();
   let start: string[] | undefined;
   try { start = groups ? (JSON.parse(groups) as string[]) : undefined; } catch { start = undefined; }
-  return <OnTable><FormsPractice repo={repo} readerApi={reader.api} deck={deck} startGroups={start} onStart={(request) => router.push({ pathname: '/forms-drill', params: { request: JSON.stringify(request) } })} /></OnTable>;
+  return <OnTable><FormsPractice repo={repo} readerApi={reader.api} deck={deck} startGroups={start} onStart={(request) => router.push({ pathname: '/forms-drill', params: { request: JSON.stringify(request) } })} onLesson={(lesson) => router.push({ pathname: '/conjugation', params: { ...lesson, lesson: '1' } })} /></OnTable>;
 }

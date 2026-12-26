@@ -768,7 +768,7 @@ export function practicePool(notes: Iterable<Note>): PracticeWord[] {
 // ---------------------------------------------------------------------------------------------
 // Practicing a pattern across a deck
 
-/** A word's pattern, for practicing a whole pattern: its VerbClass, else its part of speech. */
+/** A word's pattern, where its forms have no groups of their own (verbGroups.ts): its VerbClass, else its part of speech. */
 export function patternOf(note: Note): string {
   const text = (name: string) => htmlToText(note.fields[name] ?? '').replace(/\s+/g, ' ').trim();
   return text('VerbClass') || text('PartOfSpeech') || 'other';
@@ -779,28 +779,26 @@ export interface PracticeWord {
   forms: WordForm[];
 }
 
-/** The patterns and form groups among the words, in the order they first appear, for the chips. */
-export function practiceChoices(words: PracticeWord[]): { patterns: string[]; groups: string[] } {
-  const patterns: string[] = [];
+/** The kinds of form among the words ("present", "genitive"), in the order they first appear, for the chips. */
+export function practiceGroups(words: readonly PracticeWord[]): string[] {
   const groups: string[] = [];
-  for (const w of words) {
-    const p = patternOf(w.note);
-    if (!patterns.includes(p)) patterns.push(p);
-    for (const f of w.forms) if (f.group && !groups.includes(f.group)) groups.push(f.group);
-  }
-  return { patterns, groups };
+  for (const w of words) for (const f of w.forms) if (f.group && !groups.includes(f.group)) groups.push(f.group);
+  return groups;
 }
+
+/** Which of a word's forms a practice asks: the ones in the sets chosen (`chosenForms`, src/tools/formSets.ts). */
+export type FormChoice = (word: PracticeWord, form: WordForm) => boolean;
 
 /**
  * The kinds of form the practice screen starts with: those of grammar practiced in Read & Listen
  * (`practicing`, by point id) among these words, in the screen's order, and the points they are,
  * for saying why. Empty when none is practiced: the screen starts with its first kind, as before.
  */
-export function practicedGroups(words: PracticeWord[], practicing: Set<string>): { groups: string[]; points: GrammarPointInfo[] } {
+export function practicedGroups(words: readonly PracticeWord[], practicing: Set<string>): { groups: string[]; points: GrammarPointInfo[] } {
   const groups: string[] = [];
   const points: GrammarPointInfo[] = [];
   if (!practicing.size) return { groups, points };
-  for (const g of practiceChoices(words).groups) {
+  for (const g of practiceGroups(words)) {
     for (const w of words) {
       const form = w.forms.find((f) => f.group === g);
       const point = form && formGrammar(w.note, form);
@@ -823,11 +821,11 @@ export function practicedGroupsLine(points: GrammarPointInfo[]): string | undefi
 
 /**
  * Prompts for practicing patterns across words already studied: `count` of them, among the forms
- * in `groups`, forms still owed right answers first, never the same word twice in a row when there's a choice.
+ * `takes` says yes to, forms still owed right answers first, never the same word twice in a row when there's a choice.
  */
 export function patternPrompts(
   words: PracticeWord[],
-  choice: { patterns: string[]; groups: string[] },
+  takes: FormChoice,
   history: PracticeRecord[],
   dayStartsAtHour: number,
   count: number,
@@ -839,17 +837,16 @@ export function patternPrompts(
   /** "In a sentence": keeps a sentence another form shares, for `mergeSentencePrompts` (`sentenceFor`). */
   inSentence = false,
 ): FormPrompt[] {
-  const chosen = words.filter((w) => choice.patterns.includes(patternOf(w.note)));
   const byNote = new Map<string, PracticeRecord[]>();
   for (const r of history) (byNote.get(r.noteId) ?? byNote.set(r.noteId, []).get(r.noteId)!).push(r);
   const candidates: { word: PracticeWord; form: WordForm; rank: number; owed: number; lastAsked: string }[] = [];
-  for (const w of chosen) {
+  for (const w of words) {
     const mine = byNote.get(w.note.id) ?? [];
     const weak = weakForms(mine, dayStartsAtHour);
     const lastAsked = new Map<string, string>();
     for (const r of mine) if ((lastAsked.get(r.key) ?? '') < r.practicedAt) lastAsked.set(r.key, r.practicedAt);
     for (const f of w.forms) {
-      if (!choice.groups.includes(f.group)) continue;
+      if (!takes(w, f)) continue;
       candidates.push({
         word: w, form: f, rank: askRank(f, weak, lastAsked.has(f.key), confused, isPracticed(w.note, f, practicing)),
         owed: weak.get(f.key) ?? 0, lastAsked: lastAsked.get(f.key) ?? '',
@@ -880,7 +877,7 @@ export function patternPrompts(
  */
 export type DrillRequest =
   | { kind: 'words'; noteIds: string[]; perWord: number }
-  | { kind: 'pattern'; deck: string; patterns: string[]; groups: string[]; sentence: boolean; /** Most prompts to ask; absent means every one. */ limit?: number };
+  | { kind: 'pattern'; deck: string; /** The sets of forms chosen (`FormSet.id`, src/tools/formSets.ts). */ sets: string[]; sentence: boolean; /** Most prompts to ask; absent means every one. */ limit?: number };
 
 /** Words in `deck` (and its subdecks) with forms, that are studied (`studiedNoteIds`). */
 export function studiedWords(deck: string, notes: Iterable<Note>, cards: Card[]): PracticeWord[] {
@@ -901,6 +898,8 @@ export function drillPrompts(
     practice: PracticeRecord[];
     /** The collection's "Next day starts at", which decides what counts as a retry the same day (`weakForms`). */
     dayStartsAtHour: number;
+    /** Which forms a pattern's practice asks. */
+    takes: FormChoice;
     /** Grammar point ids practiced in Read & Listen, asked first. */
     practicing?: Set<string>;
   },
@@ -915,12 +914,11 @@ export function drillPrompts(
     return { prompts: wordPrompts(targets, pool, data.practice, data.dayStartsAtHour, request.perWord, random, confused, practicing), notice: unreadableNotice(targets) };
   }
   const words = studiedWords(request.deck, data.notes, data.cards);
-  const choice = { patterns: request.patterns, groups: request.groups };
   const limit = request.limit ?? Number.POSITIVE_INFINITY;
   // "In a sentence" filters after choosing, so it picks from every form rather than the first few.
-  const all = patternPrompts(words, choice, data.practice, data.dayStartsAtHour, request.sentence ? Number.POSITIVE_INFINITY : limit, random, pool, confused, practicing, request.sentence);
+  const all = patternPrompts(words, data.takes, data.practice, data.dayStartsAtHour, request.sentence ? Number.POSITIVE_INFINITY : limit, random, pool, confused, practicing, request.sentence);
   const prompts = request.sentence ? mergeSentencePrompts(all.filter((p) => p.sentence)).slice(0, limit) : all;
-  const chosen = words.filter((w) => choice.patterns.includes(patternOf(w.note))).map((w) => w.note);
+  const chosen = words.filter((w) => w.forms.some((f) => data.takes(w, f))).map((w) => w.note);
   return { prompts, notice: unreadableNotice(chosen) };
 }
 

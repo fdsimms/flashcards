@@ -52,6 +52,15 @@ export function taughtName(language: Language | undefined, group: string, label 
   return names?.[`${group} · ${label}`] ?? names?.[group] ?? (language ? tenseName(language, group) : group);
 }
 
+/** What the verbs of a tense are headed where they're picked from: "Verbs in the present", "Verbs after να". */
+export function verbsTitle(language: Language, tense: string): string {
+  if (tense === 'imperative') return 'Verbs in commands';
+  if (language === 'el' && tense === 'subjunctive') return 'Verbs after να';
+  // Japanese's are names of forms, not of times: "the polite form", but "the past".
+  const form = language === 'ja' && !/form$|^past$/.test(tense) ? ' form' : '';
+  return `Verbs in the ${taughtName(language, tense)}${form}`;
+}
+
 /** Whether a form's name already holds its label ("polite past negative"), so nothing says the label beside it. */
 export const namesWhole = (language: Language | undefined, group: string, label: string): boolean => !!language && !!NAMES[language]?.[`${group} · ${label}`];
 

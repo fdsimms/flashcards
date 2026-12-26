@@ -17,7 +17,7 @@ import type { Teaching } from './verbTeaching';
 const BESIDE = 2;
 export const MIXED_PROMPTS = 6;
 /** Verbs filled in, by how many forms each has: a tense of one form takes a few verbs to be worth a screen. */
-const fillCount = (labels: number): number => (labels === 1 ? 4 : labels < 4 ? 2 : 1);
+export const fillCount = (labels: number): number => (labels === 1 ? 4 : labels < 4 ? 2 : 1);
 /** Verbs of the new group shown for a tense of one form, whose table has a row for each. */
 const SHOWN_OF_ONE = 3;
 
