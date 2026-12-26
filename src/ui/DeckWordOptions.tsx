@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { FORM_PROMPT_CHOICES, formsSettings } from '../core/forms';
 import { LOOKALIKE_DAY_CHOICES, lookalikeSettings } from '../core/lookalikes';
 import { aspectCheckOn } from '../core/aspectCheck';
 import { inheritedSetting } from '../core/deckTree';
@@ -12,29 +11,14 @@ import { DECK_OPTION_PAGES, onOff, type DeckOptionPage } from '../core/deckOptio
 import { Group, Help, NavRow, Section, Segments, SwitchRow } from './kit';
 import { PickerRow } from './SettingRows';
 
-/** Deck options' Forms practice page: practice and its history, and how many prompts each time. */
-export function DeckFormsPractice({ deck, all, onChange }: {
-  deck: string;
-  /** Every deck's settings, this deck's as it is now. */
-  all: Map<string, DeckSettings>;
-  onChange: (patch: DeckSettings) => void;
-}) {
+/** Deck options' Forms practice page: practice and its history. */
+export function DeckFormsPractice({ deck }: { deck: string }) {
   const router = useRouter();
-  const forms = formsSettings(deck, all);
   return (
-    <>
-      <Group>
-        <NavRow first label="Practice forms" detail="Pick which forms, and which kinds of word" onPress={() => router.push({ pathname: '/forms-practice', params: { deck } })} />
-        <NavRow label="Practice history" detail="Forms you miss, and answers you mix up" onPress={() => router.push({ pathname: '/forms-history', params: { deck } })} />
-      </Group>
-      <Section title="Prompts each time" footer={<Help>{APPLIES_BELOW}</Help>}>
-        <Segments<number>
-          options={FORM_PROMPT_CHOICES.map((n) => ({ value: n, label: String(n), accessibilityLabel: `${n} prompts` }))}
-          value={forms.prompts}
-          onChange={(n) => onChange({ formPrompts: n })}
-        />
-      </Section>
-    </>
+    <Group>
+      <NavRow first label="Practice forms" detail="Pick which forms, and which kinds of word" onPress={() => router.push({ pathname: '/forms-practice', params: { deck } })} />
+      <NavRow label="Practice history" detail="Forms you miss, and answers you mix up" onPress={() => router.push({ pathname: '/forms-history', params: { deck } })} />
+    </Group>
   );
 }
 

@@ -75,7 +75,7 @@ describe('what each kind of form offers', () => {
 
 describe('what the drill asks', () => {
   const drill = (from: ReturnType<typeof sets>, chosen: string[], notes: readonly Note[] = all) =>
-    drillPrompts({ kind: 'pattern', deck: ES, sets: chosen, sentence: false }, { notes: [...notes], cards: cardsOf(notes), practice: [], dayStartsAtHour: 4, takes: chosenForms(from, chosen) }).prompts;
+    drillPrompts({ deck: ES, sets: chosen, sentence: false }, { notes: [...notes], cards: cardsOf(notes), practice: [], dayStartsAtHour: 4, takes: chosenForms(from, chosen) }).prompts;
   const idOf = (from: ReturnType<typeof sets>, name: string) => from.sections('present')[0].sets.find((s) => s.name === name)!.id;
 
   it('asks only the group chosen', () => {
