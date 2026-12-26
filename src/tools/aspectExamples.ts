@@ -1,7 +1,7 @@
 import { htmlToText } from '../core/html';
 import type { Language } from '../reader/api';
 import { aspectPair } from './contrastBuild';
-import { GAP, isGap, type ContrastSet } from './contrasts';
+import { contrastKey, GAP, isGap, type ContrastSet } from './contrasts';
 import type { TenseVerb } from './tenseCards';
 
 /**
@@ -96,15 +96,15 @@ export function aspectSentences(language: Language, verbs: readonly TenseVerb[])
   return out;
 }
 
-/** A card's round: `count` sentences, no two of one verb's while there are other verbs' to ask. */
-export function aspectRound(language: Language, verbs: readonly TenseVerb[], random: () => number = Math.random, count = ASPECT_QUESTIONS): ContrastSet[] {
+/** A card's round: `count` sentences, those of `missed` first (question keys, oldest miss first: `missedSentences`, skills.ts), then no two of one verb's while there are other verbs' to ask. */
+export function aspectRound(language: Language, verbs: readonly TenseVerb[], random: () => number = Math.random, count = ASPECT_QUESTIONS, missed: readonly string[] = []): ContrastSet[] {
   const pool = aspectSentences(language, verbs);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const noteOf = (s: ContrastSet) => s.id.split(':')[1];
-  const picked: ContrastSet[] = [];
+  const picked: ContrastSet[] = missed.flatMap((key) => pool.find((s) => contrastKey({ setId: s.id, index: 0 }) === key) ?? []).slice(0, count);
   for (const s of pool) if (picked.length < count && !picked.some((p) => noteOf(p) === noteOf(s))) picked.push(s);
   for (const s of pool) if (picked.length < count && !picked.includes(s)) picked.push(s);
   return picked;

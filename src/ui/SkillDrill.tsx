@@ -251,7 +251,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? [], Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Aspect in the learner's own examples: sentences of their verbs, each carrying its pair.
       : (drill.step as ContrastStep).own
-      ? aspectRound(drill.language, drill.verbs ?? []).map((set): DrillQuestion => ({ kind: 'contrast', setId: set.id, index: 0, set }))
+      ? aspectRound(drill.language, drill.verbs ?? [], Math.random, undefined, drillMissedSentences(drill.language, drill.step.id)).map((set): DrillQuestion => ({ kind: 'contrast', setId: set.id, index: 0, set }))
       : drill.step.group === 'verbs' || drill.step.group === 'nouns'
       ? (drill.verbs?.[0] ? verbCardQuestions(drill.language, drill.verbs[0], drill.tenses ?? [], drill.practice ?? [], dayStartsAtHour) : []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later, drillMissedSentences(drill.language, drill.step.id));
@@ -309,13 +309,13 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
   };
   /**
    * A mark is kept for the card's next round, which asks what was missed first: a dates drill's month (`nextMonth`), or a grammar
-   * card's or a frame's sentence (`missedSentences`). `right` undefined takes the last mark back, to be made again; `instead`
+   * card's, a frame's or a Which word fits card's sentence (`missedSentences`). `right` undefined takes the last mark back, to be made again; `instead`
    * replaces one that was a mistake.
    */
   const noteMark = (question: DrillQuestion, right: boolean | undefined, instead = false) => {
     if (!drill) return;
     if (question.kind === 'date' && right !== undefined) noteDrillMonth(drill.language, drill.step.id, question.date.month, right);
-    if (question.kind === 'frame') noteDrillSentence(drill.language, drill.step.id, questionKey(question), right && instead ? undefined : right, studyDayKey(new Date(), dayStartsAtHour));
+    if (question.kind === 'frame' || question.kind === 'contrast') noteDrillSentence(drill.language, drill.step.id, questionKey(question), right && instead ? undefined : right, studyDayKey(new Date(), dayStartsAtHour));
   };
   // Whether the answer showing is right, where that's known without the learner saying: what Next marks, and the strip's segment fills with it at once.
   const checked = ((): boolean | undefined => {

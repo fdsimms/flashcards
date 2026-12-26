@@ -12,6 +12,7 @@ import { atOnce } from '../core/slices';
 import { headword } from '../core/forms';
 import { grammarPoint } from '../core/grammar';
 import { htmlToText } from '../core/html';
+import { saidBy } from '../core/speaker';
 import { DRILL_MAX_INTERVAL_DAYS, FORMS_MAX_INTERVAL_DAYS, GRAMMAR_STEP_PREFIX, NUMBERS_EAR_STEP, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { fitsSentences, isSettled } from '../core/progress';
 import type { Card, Note, RenderedCard, RenderedSide } from '../core/types';
@@ -581,13 +582,20 @@ export function drawRound(step: DrillStep, random: () => number = Math.random, l
 }
 
 /**
- * The sentences of `missed` (keys, oldest miss first) that `step`'s round starts with: a grammar point's card and a frame
- * that changes its word's form come back sooner for a sentence missed, so that sentence is what they ask, not another
- * verb the learner had right all along. One that can't be asked now is passed over and keeps its place: its word isn't
- * known well enough at the moment, was said to be odd there, or its pattern waits for the card to settle (`later`).
+ * The sentences of `missed` (keys, oldest miss first) that `step`'s round starts with: a grammar point's card, a frame
+ * that changes its word's form and a Which word fits card come back sooner for a sentence missed, so that sentence is what
+ * they ask, not others the learner had right all along. One that can't be asked now is passed over and keeps its place: its
+ * word isn't known well enough at the moment, was said to be odd there, its pattern waits for the card to settle (`later`), or
+ * it's written for the other speaker. Aspect in the learner's own examples does the same in `aspectRound`.
  */
 export function missedSentences(step: DrillStep, missed: readonly string[], fillers: readonly FrameFiller[], later: boolean): DrillQuestion[] {
-  if (!missed.length || (step.group !== 'grammar' && step.group !== 'frames')) return [];
+  if (!missed.length) return [];
+  if (step.group === 'contrast') {
+    const setId = (step as ContrastStep).set;
+    const said = new Map((contrastSet(setId)?.set.sentences ?? []).flatMap((s, index): [string, ContrastQuestion][] => (saidBy(s, speakerForms()) ? [[contrastKey({ setId, index }), { setId, index }]] : [])));
+    return missed.flatMap((key) => { const q = said.get(key); return q ? [{ kind: 'contrast', ...q } as const] : []; });
+  }
+  if (step.group !== 'grammar' && step.group !== 'frames') return [];
   const { language } = step as GrammarStep | FramesStep;
   const frames = step.group === 'grammar' ? framesOfPoint(language, (step as GrammarStep).point, later) : [(step as FramesStep).frame];
   const askable = new Map(frames.flatMap((frame) => {
