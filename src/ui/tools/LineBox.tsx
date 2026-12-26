@@ -1,7 +1,7 @@
 import React from 'react';
 import { useColorScheme, View } from 'react-native';
 import { Icon, Tappable, TextInput } from '../kit';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { controlFill, hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 
 /**
@@ -58,7 +58,7 @@ export function LineBox({ value, onChange, canSend, onSend, placeholder, speech,
             onPress={onSpeak}
             accessibilityRole="button"
             accessibilityLabel="Speak instead"
-            style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: controlFill(c), alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="mic.fill" size={17} color={c.text} />
           </Tappable>

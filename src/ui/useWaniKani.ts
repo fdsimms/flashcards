@@ -105,7 +105,7 @@ export interface WaniKaniState {
  * the deck list's counts, answers waiting to be sent, and the hand-off at Guru. Off, and silent on
  * the network, until a token is entered in WaniKani's settings.
  */
-/** `readerApi` is Read & Listen's, while it's on: words at Guru go to its note queue, and it says which glosses are different senses. */
+/** `readerApi` is Read & Listen's, while it's on: words at Guru go to its note queue, and it writes their meanings. */
 export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, readerApi: ReaderApi | null): WaniKaniState {
   // Read through a ref, so `produce` keeps its identity when Read & Listen signs in or out.
   const readerApiRef = useRef(readerApi);

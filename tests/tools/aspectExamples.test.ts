@@ -53,6 +53,17 @@ describe('aspect in the learner\'s own examples', () => {
     expect(isDrillQuestion({ ...q, set: { ...q.set, sentences: [] } })).toBe(false);
   });
 
+  it('starts a round with the sentences missed on an earlier day, two of one verb included, and fills it with others', () => {
+    const [first, second] = aspectSentences('ru', [dobavlyat, kupit]).map((s) => `${s.id}:0`);
+    const round = (missed: string[], count?: number) => aspectRound('ru', [dobavlyat, kupit], () => 0.5, count, missed).map((s) => `${s.id}:0`);
+    expect(round([second, first], 3).slice(0, 2)).toEqual([second, first]);
+    expect(new Set(round([second, first])).size).toBe(4);
+    // One missed: the next is of the other verb. A sentence no longer among the examples is passed over.
+    expect(round(['ru-aspect-own:gone:0:0', second], 2)[0]).toBe(second);
+    expect(round([second], 2)[1]).toContain('buy');
+    expect(round([second, first], 1)).toEqual([second]);
+  });
+
   it('is a card in Russian and Polish that waits for examples', () => {
     const step = drillStep('contrast-ru-aspect-own')!;
     expect(stepWaits(step, 'ru')).toBe(true);

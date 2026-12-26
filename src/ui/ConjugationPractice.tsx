@@ -13,18 +13,22 @@ import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import { formBase, helperNote } from '../tools/formAsk';
 import { checkTense, tenseNudge } from '../tools/tenseCards';
+import { formBand } from '../tools/formBand';
+import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
 import { cellAsk, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableLead, tableShape, tableTitle, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
+import { MarkTiles } from './MarkTiles';
 import { SheetScroll, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { Status } from './tools/ToolScreen';
 import { useHeaderInset } from './useHeaderInset';
+import { useRevealOverKeyboard } from './useRevealOverKeyboard';
 
 /**
  * A tense's conjugation practice (conjugationTables.ts): a verb's table filled in, then its forms in mixed order.
@@ -122,6 +126,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
   const lead = tableLead(language, tense);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
+  const tiles = useRevealOverKeyboard();
   const at = (label: string): Cell => cells[label] ?? { text: '' };
   // A near miss is held for a second try the first time; after that the field is marked as it stands.
   const marked = (label: string, cell: Cell): Cell => {
@@ -143,6 +148,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
   };
   const checked = labels.every((l) => at(l).verdict);
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
+  const band = formBand(language, tense);
   const checkAll = () => { haptic.select(); setCells(Object.fromEntries(labels.map((l) => [l, marked(l, at(l))]))); };
   return (
     <Screen
@@ -153,7 +159,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
-          <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>
+          {band ? <FormBand band={band} boxed /> : <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>}
           <Form loading={loading} gap={space.s}>
             <Unread>
               <PageTitle>{verb.entry}</PageTitle>
@@ -164,7 +170,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
           </Form>
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
-        <SheetScroll contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
+        <SheetScroll {...tiles.scrollProps} contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
           <ColumnHeads columns={table.shape.columns} />
           {table.shape.rows.map((row) => (
             <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
@@ -198,6 +204,16 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                     />
                     {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{verb.cells[label][0]}</Text> : null}
                     {!cell.verdict && cell.tried ? <Text style={{ ...type.footnote, color: c.warningInk }}>{cell.tried.nudge === 'mark' ? 'Check the mark' : 'Check spelling'}</Text> : null}
+                    {!cell.verdict && cell.tried?.nudge === 'mark' ? (
+                      <View onLayout={tiles.reveal}>
+                        <MarkTiles
+                          text={cell.text}
+                          language={language}
+                          // Its field takes the focus, so return checks it.
+                          onChange={(text) => { setCells((all) => ({ ...all, [label]: { ...all[label], text } })); fields.current[label]?.focus(); }}
+                        />
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}
@@ -250,6 +266,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
+  const band = formBand(language, tense);
   const check = (sent = text, show = false) => {
     if (verdict || !sent.trim()) return;
     const next = checkTense(sent, prompt.asked);
@@ -299,7 +316,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             tone={verdict ? TONES[verdict] : undefined}
             warn={!verdict && !!retry.tried}
           />
-          {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+          {!verdict && retry.tried ? <RetryNote tried={retry.tried} text={text} onChangeText={setText} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
         </PickFooter>
       )}
     >
@@ -312,12 +329,13 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           onMark={() => {}}
           waiting={prompts.length - index - 1}
           progress={bar}
+          band={band ? <FormBand band={band} /> : undefined}
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
-              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>
+              {band ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
-              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: c.textTertiary }}>______</Text></Text> : null}
+              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
               <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text>
               {[prompt.verb.meaning, prompt.verb.base && `${prompt.verb.base.name}: ${prompt.verb.base.form}`, prompt.verb.note].map((line) => (
                 line ? <Text key={line} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{line}</Text> : null

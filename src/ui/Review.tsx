@@ -74,6 +74,7 @@ import { Side, useCardEdge } from './CardSide';
 import { CardBack } from './CardBack';
 import { AnswerCheck } from './AnswerCheck';
 import { AskedAgain } from './AskedAgain';
+import { PinnedWord } from './PinnedWord';
 import { JumpPills, useCardJump } from './useCardJump';
 import { askedLine, cardParts } from '../core/cardParts';
 import { CardStateChips } from './CardStateChips';
@@ -98,6 +99,7 @@ import { useStudyDay } from './useStudyDay';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { practiceWords } from '../reader/practice';
 import { headword } from '../core/forms';
+import { pinnedLines } from '../core/pinnedWord';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import type { Language } from '../reader/api';
 import { useConjugationGate } from './useConjugationGate';
@@ -105,7 +107,7 @@ import { useTableState } from './useTableState';
 import { heldForLessons } from '../tools/tableHolds';
 import { useSkillTalk } from './useSkillTalk';
 import { useTalksAhead, useTalkSet } from './useUnitTalks';
-import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
+import { drillBand, SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
 import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
@@ -799,7 +801,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       colors: { background: c.surface, text: c.text, cloze: c.countNew },
       font: font === 'system' ? undefined : pageFontOf(font),
       english: englishOf(n) ? pageFontOf(englishOf(n)!) : undefined,
-      language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize), underPill: !!cardLanguage,
+      language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize), underPill: !!cardLanguage, pinned: !!pinnedLines(n, noteTypes.get(n.model)),
     };
     return { front: cardDocument(front, opts), back: cardDocument(back, opts), typeAnswer, frontAudio: sideAudio(front), backAudio: sideAudio(back), frontSounds: soundFiles(front) };
   };
@@ -847,6 +849,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
   const wordRuns = rendered ? cardWordRuns([...rendered.front.blocks, ...rendered.back.blocks], furigana) : null;
   const cardEdge = useCardEdge(rendered?.front);
+  // The card's word, pinned over the answer once it scrolls away (PinnedWord.tsx). A tap on the bar takes a template card's page to its top.
+  const pinned = useMemo(() => (note ? pinnedLines(note, noteTypes.get(note.model)) : undefined), [note, noteTypes]);
+  const [pageTop, setPageTop] = useState(0);
   // The fuzz seed and load balancer for answering the current card, as Anki has them: the buttons show what an answer does.
   const baseContext = (card: Card, when: Date, params = cardParams): AnswerContext => {
     const seed = fuzzSeed(card.ankiId, card.sched.reps) ?? BigInt.asUintN(64, fnvHash(card.id) + BigInt(card.sched.reps));
@@ -2310,7 +2315,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <CardFontScope {...fontScope}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && (skill.allDone || skill.unasked || (skill.question && !skill.lesson)) ? (
-        <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} band={drillBand(skill, revealed)} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} quietChip={!revealed && !quiet.active && needsEars(current, note, noteTypes) ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
@@ -2318,7 +2323,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       {page && !drill ? <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} style={{ marginTop: space.m }} /> : null}
       {(page && !drill) || aheadPage ? (
         // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
-        <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} header={page && !drill ? <PinnedWord jump={cardJump.jump} on={revealed && !board.on} lines={pinned} language={cardLanguage} onTop={() => setPageTop((n) => n + 1)} /> : undefined} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
           {/* Each side has its WebView, the back loaded out of sight, so Show answer swaps them with nothing left to load (a typed
               answer's card keeps one, loading its back with the front still showing). A front hidden by Show answer isn't paused: its sound plays on
               under the answer on purpose (the owner's choice, 22 December 2026). Keyed to the card and the answers given, so a card shown
@@ -2329,12 +2334,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           {[
             ...(page && !drill ? (page.typeAnswer
               // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
-              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
+              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
               // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
               // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
               : [
                 <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
-                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
+                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
               ]) : []),
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
           ]}
@@ -2355,14 +2360,14 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <View style={{ flex: 1 }}>
         {/* Lays the back's faces out while the front shows, so the flip doesn't pay for loading them (src/core/faceWarmup.ts). */}
         {revealed ? null : <FaceWarmup font={cardFont} english={cardEnglish} text={warmupText(rendered.back.blocks)} />}
-        <SwipeCard waiting={cardsUnder} edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} edge={cardEdge} header={<PinnedWord jump={cardJump.jump} on={revealed && !board.on && !fieldEdit.editing && !hookFocused} lines={pinned} language={cardLanguage} onTop={cardJump.go} />} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
           <ScrollView {...cardJump.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed))} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: asked && !cardLanguage ? space.xl : space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: asked ? space.s : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
+              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={rendered.front} which="front" markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? cardJump.jump : undefined} revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
               {asked ? null : <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />}
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
@@ -2386,7 +2391,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. The small question (AskedAgain) needs no line under it. */}
                 <View {...answerScroll.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardBack key={current.id} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
+                <CardBack key={current.id} markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? undefined : cardJump.jump} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>

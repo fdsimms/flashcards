@@ -6759,10 +6759,10 @@
         }
       }
     },
-    "/api/wanikani-senses": {
+    "/api/wanikani-meanings": {
       "post": {
         "summary": "Wanikani Senses Route",
-        "operationId": "wanikani_senses_route_api_wanikani_senses_post",
+        "operationId": "wanikani_senses_route_api_wanikani_meanings_post",
         "parameters": [
           {
             "name": "authorization",
@@ -16105,8 +16105,8 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 3,
-            "minItems": 2,
+            "maxItems": 8,
+            "minItems": 1,
             "title": "Glosses"
           },
           "sentences": {
@@ -16166,15 +16166,12 @@
             "type": "integer",
             "title": "Id"
           },
-          "glosses": {
+          "meanings": {
             "items": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
+              "type": "string"
             },
             "type": "array",
-            "title": "Glosses"
+            "title": "Meanings"
           },
           "sentences": {
             "items": {
@@ -16194,7 +16191,7 @@
         "type": "object",
         "required": [
           "id",
-          "glosses",
+          "meanings",
           "sentences",
           "labels"
         ],

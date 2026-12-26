@@ -6,6 +6,7 @@ import { WebView } from 'react-native-webview';
 import { failureText } from '../core/failure';
 import { pageFonts } from '../core/cardFonts';
 import { pageUsesMathJax } from '../core/mathjax';
+import { PAGE_TOP_SCRIPT, pageWordGone, pageWordScript } from '../core/pinnedWord';
 import { playSoundScript, replayScript, soundTapped, START_AUTOPLAY } from '../core/template';
 import { installCardFont } from '../media/cardFonts';
 import { installMathJax } from '../media/mathjax';
@@ -148,7 +149,7 @@ function pageWord(data: string): FoundWord | null {
  * `hidden` loads a page out of sight (Review's next card, ahead of its answer): it fills the same
  * space, takes no taps, is skipped by VoiceOver, and its sounds wait until it's shown.
  */
-export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, onLookUp, replay }: {
+export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, onLookUp, replay, word, onWordGone, topKey }: {
   html: string;
   /** Replay audio: each new `key` plays the side's sounds again, after `first` (`replayScript`). */
   replay?: { key: number; first: string[] };
@@ -165,6 +166,12 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
    * (PageLookUp.tsx). Its x and y are in the screen's points, for the popover.
    */
   onLookUp?: (word: PageWord) => void;
+  /** The card's word, for `onWordGone`. */
+  word?: string;
+  /** Told whether the word has scrolled out of view, by a page on screen. */
+  onWordGone?: (gone: boolean) => void;
+  /** Each new value scrolls the page on screen to its top. */
+  topKey?: number;
 }) {
   const c = useTheme();
   const [uri, setUri] = useState<string>();
@@ -187,6 +194,16 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
     onShown?.();
     return () => { live = false; };
   }, [hidden, loads]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A page loaded out of sight has scrolled to its answer already, so what it said is passed on once it's shown.
+  const [gone, setGone] = useState(false);
+  useEffect(() => setGone(false), [html]);
+  useEffect(() => { if (!hidden) onWordGone?.(gone); }, [hidden, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastTop = useRef(topKey);
+  useEffect(() => {
+    if (topKey === lastTop.current) return;
+    lastTop.current = topKey;
+    if (!hidden) view.current?.injectJavaScript(PAGE_TOP_SCRIPT);
+  }, [topKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Replay audio, once the headphones are awake, as a play button's sound waits.
   useEffect(() => {
     if (!replay?.key || hidden) return;
@@ -260,9 +277,11 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
           allowFileAccess
           allowFileAccessFromFileURLs
           mediaPlaybackRequiresUserAction={false}
-          injectedJavaScript={onTap || onLookUp ? `${onTap ? TAP_SCRIPT : ''}${onLookUp ? wordScript(!onTap, c.accentFill) : ''}` : undefined}
+          injectedJavaScript={onTap || onLookUp || word ? `${onTap ? TAP_SCRIPT : ''}${onLookUp ? wordScript(!onTap, c.accentFill) : ''}${word ? pageWordScript(word) : ''}` : undefined}
           onMessage={(e) => {
             const data = e.nativeEvent.data;
+            const past = pageWordGone(data);
+            if (past !== undefined) { setGone(past); return; }
             const sound = soundTapped(data);
             const looked = onLookUp ? pageWord(data) : null;
             if (sound !== undefined) playTapped(sound);

@@ -9,7 +9,7 @@ import { pointTag } from '../grammarTag';
 import { HeaderAction, Tappable, ErrorNote, Segments, Tag, Text } from '../kit';
 import { MakingBody } from '../MakingCard';
 import { haptic } from '../haptics';
-import { hairline, radius, space, type, useTheme, smooth } from '../theme';
+import { controlFill, hairline, radius, space, type, useTheme, smooth } from '../theme';
 
 /**
  * A line's explanation, opened under it by the reader's explain button. It asks the server when it
@@ -77,7 +77,7 @@ export function LineExplanation({ api, textId, line, grammarChosen, onGrammarCho
                 accessibilityRole="button"
                 accessibilityLabel="Explain more simply"
                 hitSlop={{ top: space.s, bottom: space.s }}
-                style={{ alignSelf: 'flex-start', backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.s }}
+                style={{ alignSelf: 'flex-start', backgroundColor: controlFill(c), borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.s }}
               >
                 <Text style={{ ...type.footnote, color: c.text }}>Explain more simply</Text>
               </Tappable>

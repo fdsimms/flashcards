@@ -1,7 +1,7 @@
 import { CONTRAST_STEP_PREFIX, contrastSet } from '../../src/tools/contrasts';
 import type { Card, Note } from '../../src/core/types';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FRAME_THEMES } from '../../src/tools/frames';
+import { FRAME_THEMES, setSpeakerForms } from '../../src/tools/frames';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
 import {
   retiredGroupCards, isOwnRound,
@@ -883,6 +883,23 @@ describe('Which word fits skill cards', () => {
     expect(answer.last?.title).toBe('จนกว่า');
     // Never the same sentence twice in a row.
     for (let i = 0; i < 20; i++) expect(drawQuestion(found.step, q, Math.random, 'th')).not.toEqual(q);
+  });
+
+  it('starts its round with the sentences missed on an earlier day, however lately they were asked', () => {
+    const { step } = drillOfTags(cards[0].tags)!;
+    const count = contrastSet('th-jon')!.set.sentences.length;
+    const recent = Array.from({ length: count }, (_, i) => `th-jon:${i}`);
+    const round = (missed: string[]) => drawRound(step, Math.random, 'th', undefined, recent, [], [], false, missed).map(questionKey);
+    for (let i = 0; i < 20; i++) {
+      const got = round(['th-jon:5', 'th-jon:2']);
+      expect(got.slice(0, 2)).toEqual(['th-jon:5', 'th-jon:2']);
+      expect(new Set(got).size).toBe(DRILL_QUESTIONS);
+    }
+    expect(round(['th-jon:4', 'th-jon:3', 'th-jon:2', 'th-jon:1'])).toEqual(['th-jon:4', 'th-jon:3', 'th-jon:2']);
+    // One no longer in the set, or written for the other speaker (the ninth is a man's), is passed over.
+    expect(round(['th-jon:99', 'th-jon:8', 'th-jon:3'])[0]).toBe('th-jon:3');
+    setSpeakerForms('masculine');
+    try { expect(round(['th-jon:8'])[0]).toBe('th-jon:8'); } finally { setSpeakerForms(null); }
   });
 
   it('shows on Skills under Which word fits, saying which words it waits for', () => {

@@ -20,6 +20,7 @@ import { READABLE_WIDTH } from '../core/wide';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, aspectColor, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { WordTarget, type CardJump } from './useCardJump';
 import { useCardTextScale, useFont } from './AppFont';
 import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
@@ -179,7 +180,7 @@ function MarkedText({ text, segments, style, c, tones }: { text: string; segment
  * A listening card that played a sentence shows it first, centered, with what it means (`heard`; reader/heardSentence.ts).
  * With `contrast`, the "not this word" box under the Sense has its Add, remove and open (SenseContrastBox).
  */
-export function Side({ side, which, revealed, genderCue, showHints, openWordReading, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
+export function Side({ side, which, revealed, genderCue, showHints, openWordReading, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking, markWord }: {
   side: RenderedSide; which: 'front' | 'back';
   /** Whether the answer is showing, given on the front: its word then takes the colors kept for the answer (a Thai word's consonant classes). */
   revealed?: boolean;
@@ -205,6 +206,8 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
   contrast?: ContrastActions;
   /** Given on the back in Review: a numbered Meaning's senses can be tapped as missed (useSenseMarks). */
   senseMarking?: SenseMarking;
+  /** Given for the side that shows the card's word, so Review can pin it once it scrolls away (PinnedWord.tsx). */
+  markWord?: CardJump;
 }) {
   const c = useTheme();
   const quiet = useQuietPlay();
@@ -315,6 +318,9 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
   // The row of hint buttons the chips go in: the last one ahead of them, when there is one.
   const chipsAt = groups.findIndex(([first]) => first.b.role === 'chips');
   const chipBar = groups.slice(0, Math.max(0, chipsAt)).filter((g) => bars.has(g)).pop();
+
+  // The word: the side's first headline that isn't its meaning.
+  const wordBlock = markWord ? side.blocks.find((b) => b.emphasis && b.role !== 'meaning') : undefined;
 
   const line = ({ b, i }: Item) => {
     if (b.role === 'example' || b.role === 'heard') {
@@ -559,7 +565,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
         // A labeled detail (Mnemonic, Kanji or Hanzi, Etymology) is boxed under its label like a note and the example.
         const boxed = !!b.label && !b.emphasis && !b.icon;
         const word = wordType(b);
-        return editable(b, (
+        const drawn = (
           <View key={i} style={{ gap: space.xs }}>
             {b.label ? <Text style={{ ...type.overline, color: c.accent }}>{b.label}</Text> : null}
             <View style={boxed ? { backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, ...editRoom(b) } : b.icon ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s } : undefined}>
@@ -606,7 +612,8 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
               {b.emphasis && b.forms?.length ? <FormsLine word={b.text} forms={b.forms} toneMark={b.toneMark && (which === 'back' || revealed) && !(which === 'back' && headwordGloss(gloss, b.text)) ? b.toneMark : undefined} c={c} /> : null}
             </View>
           </View>
-        ));
+        );
+        return editable(b, b === wordBlock ? <WordTarget key={i} jump={markWord}>{drawn}</WordTarget> : drawn);
       })}
     </View>
   );

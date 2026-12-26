@@ -1648,21 +1648,23 @@ rather than `Transliteration` (`Language.translit_field`).
   they're listed in the model's word list beside the deck's (negative ids, so they never meet a
   note id), gloss with WaniKani's meaning, and say "Learned in WaniKani" in the app. Nothing is
   ever sent to WaniKani.
-- **Senses for production notes** (24 November 2026, the owner's choice; `wanikani_senses.py`,
-  `/api/wanikani-senses`). The app's production note for a word at Guru (src/wanikani/production.ts)
-  takes WaniKani's first three glosses as its Meaning, and WaniKani doesn't say which are different
-  senses (月 "moon; month"). Before a batch of notes is saved, the app sends the words with two or more
-  glosses and WaniKani's example sentences; Haiku sorts each word's glosses into senses and picks one
-  of those sentences per sense, and code keeps an answer only when every gloss is in exactly one of
-  two or three senses, each with its own sentence and a label. The note is then numbered as the
-  house style writes one (Meaning, Context, ContextTranslation and ContextLabels, line for line).
-  A word with one sense, an answer that fails the check, Read & Listen off, or the server out of reach
-  all give the note one line of glosses as before; it isn't asked about again. The cards are English
-  to Japanese only, so a mixed line never asks for two meanings: this is the house style, not a fix.
+- **Meanings for production notes** (24 November 2026, the owner's choice, widened 26 December 2026;
+  `wanikani_senses.py`, `/api/wanikani-meanings`). The app's production note for a word at Guru
+  (src/wanikani/production.ts) gets its Meaning from WaniKani's glosses, which aren't written to the house
+  style: 早々 is "as soon as; quickly; early", and nothing says which glosses are different senses (月
+  "moon; month"). Before a batch of notes is saved, the app sends each word's accepted glosses and
+  WaniKani's example sentences; Claude writes one meaning line per sense, rewording or dropping a gloss
+  that misleads but adding no sense of its own, and picks a sentence and label for each when there are
+  several. Code keeps an answer only when it's one to three plain lines, several each with their own
+  sentence and label, and numbers them as the house style does (Meaning, Context, ContextTranslation and
+  ContextLabels, line for line). The reading, sentences and recording stay WaniKani's. An answer that
+  fails the check, Read & Listen off, or the server out of reach all give the note WaniKani's first three
+  glosses on one line; it isn't asked about again. The writing model is used, not Haiku, since this is
+  wording a card is tested on.
   (Since 1 December 2026 the senses go to the note queue with the word: the hand-off, below.)
 - **The hand-off at Guru** (1 December 2026, the owner's choice; `note_queue.py`, src/wanikani/
-  handoff.ts). A word at Guru goes to the note queue, not straight into the deck: WaniKani's meaning,
-  reading, sentences and recording go with it (`QueuedWaniKani.given`, kept over Claude's), Claude
+  handoff.ts). A word at Guru goes to the note queue, not straight into the deck: its meaning,
+  WaniKani's reading, sentences and recording go with it (`QueuedWaniKani.given`, kept over Claude's), Claude
   fills in the rest and the cards it gets, and is asked whether it's worth a card at all: "word",
   "kanji" (rarely met, but one of the clearest words for a kanji: its front card alone) or "no", which
   the queue lists apart for the owner to stop reviewing or keep. Only WaniKani's words are asked, since

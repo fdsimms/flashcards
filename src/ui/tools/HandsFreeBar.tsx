@@ -7,7 +7,7 @@ import { haptic } from '../haptics';
 import { Button, Help, Icon, Tappable, Text } from '../kit';
 import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
 import { Backing, ledge } from '../shapes';
-import { buttonShape, radius, smooth, space, type, useTheme } from '../theme';
+import { controlFill, buttonShape, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import type { useHandsFree } from './useHandsFree';
 
@@ -68,7 +68,7 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
             onPress={() => { haptic.select(); run.pause(); }}
             accessibilityRole="button"
             accessibilityLabel="Pause"
-            style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: controlFill(c), alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="pause.fill" size={16} color={c.text} />
           </Tappable>

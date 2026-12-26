@@ -10,6 +10,7 @@ import { JAPANESE_FONT } from './script';
 import type { AppFont } from './fonts';
 import { compareAnswer } from './typeAnswer';
 import type { Note, NoteType } from './types';
+import { PINNED_HEIGHT } from './pinnedWord';
 
 /**
  * Anki card templates, rendered the way Anki does, for every note type except Omnilanguage (which
@@ -538,6 +539,8 @@ export function cardDocument(
     scale?: number;
     /** The card sits under the language pill a mixed deck draws at its top edge (`CardSurface`): the page starts below it, as a native card does. */
     underPill?: boolean;
+    /** The card has a word to pin (PinnedWord.tsx): the answer opens far enough down to clear the bar. */
+    pinned?: boolean;
   },
 ): string {
   const colors = opts.colors ?? (opts.dark
@@ -622,7 +625,7 @@ var autoplayed = false;
 function showAnswer() {
   var a = document.getElementById('answer');
   if (!a) return;
-  if (document.querySelector('#qa img, #qa video, #qa canvas, #qa object')) { window.scrollTo(0, Math.max(0, a.getBoundingClientRect().top + window.pageYOffset - ${opts.underPill ? PILL_CLEARANCE_PX : 0})); }
+  if (document.querySelector('#qa img, #qa video, #qa canvas, #qa object')) { window.scrollTo(0, Math.max(0, a.getBoundingClientRect().top + window.pageYOffset - ${opts.pinned ? PINNED_HEIGHT : opts.underPill ? PILL_CLEARANCE_PX : 0})); }
   else window.scrollTo(0, document.documentElement.scrollHeight);
 }
 showAnswer();

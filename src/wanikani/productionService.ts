@@ -9,8 +9,8 @@ import { TURN_ON_SERVER } from '../core/serverCopy';
  * kept in the media folder and put on the list the next sync sends, and the word sent to the note queue
  * with WaniKani's fields, where Claude fills in the rest and says whether it's worth a card. Nothing is
  * saved here: the owner saves it from the queue, which is the approval (CLAUDE.md, Read & Listen). The
- * batch's words with two or more glosses are first sent to Read & Listen's `senses`, which says which
- * glosses are different senses; when that fails, they go as one line of glosses.
+ * batch's words are first sent to Read & Listen's `senses`, where Claude writes their meanings from
+ * WaniKani's glosses; when that fails, they go with the glosses on one line.
  */
 
 /** Words sent at most per run, and at most waiting in the queue at once, so an unread queue doesn't keep growing. */
@@ -29,7 +29,7 @@ export interface ProductionDeps {
   };
   /** Read & Listen's `queueNotes` for Japanese and the chosen deck; absent while Read & Listen is off. */
   queue?: (entries: QueueEntry[]) => Promise<void>;
-  /** Read & Listen's `wanikaniSenses`: the words with more than one sense, by subject id. */
+  /** Read & Listen's `wanikaniSenses`: each word's meaning lines, by subject id. */
   senses?: (body: { words: NonNullable<ReturnType<typeof sensesAsked>>[] }) => Promise<{ words: ({ id: number } & Senses)[] }>;
 }
 
@@ -85,7 +85,7 @@ export async function makeProductionNotes(
     }
     entries.push({
       entry: subject.characters,
-      meaning: queuedMeaning(subject),
+      meaning: queuedMeaning(subject, senses.get(subject.id)),
       wanikani: { subject_id: subject.id, given: givenFields(subject, audioFile, senses.get(subject.id)) },
     });
     made.push(subject.id);
@@ -95,7 +95,7 @@ export async function makeProductionNotes(
   return { made, waiting: all.length - made.length };
 }
 
-/** The senses of the words that have more than one, or none at all when the server can't say. */
+/** The words' meanings as the server wrote them, or none at all when it can't. */
 async function sortSenses(deps: ProductionDeps, subjects: Parameters<typeof sensesAsked>[0][]): Promise<Map<number, Senses>> {
   const words = subjects.map(sensesAsked).filter((w) => w !== undefined);
   if (!deps.senses || !words.length) return new Map();
@@ -103,7 +103,7 @@ async function sortSenses(deps: ProductionDeps, subjects: Parameters<typeof sens
     const answer = await deps.senses({ words });
     return new Map(answer.words.map(({ id, ...senses }) => [id, senses]));
   } catch {
-    // Read & Listen out of reach, or Claude didn't answer: the words go as one line of glosses.
+    // Read & Listen out of reach, or Claude didn't answer: the words go with WaniKani's glosses.
     return new Map();
   }
 }
