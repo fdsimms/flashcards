@@ -72,6 +72,8 @@ function RootStack() {
       {/* Swap on an item of Today's plan: what else could take its place, and Skip for today. */}
       <Stack.Screen name="plan-swap" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       <Stack.Screen name="watch-list" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.65, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
+      {/* Show forms, after a form card's miss: the word's cases or the tense's persons. */}
+      <Stack.Screen name="word-forms" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       <Stack.Screen name="ipa" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       {/* A Norwegian card's tone chip opens what the two word tones are, with pairs to hear. */}
       <Stack.Screen name="norwegian-tones" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
