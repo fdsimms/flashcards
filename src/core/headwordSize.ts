@@ -29,3 +29,20 @@ export function headwordSize(text: string, room: number, grow: number, least: nu
   if (!ems || text.includes('\n')) return least;
   return Math.max(least, Math.min(most, Math.floor(room / (ems * grow))));
 }
+
+/**
+ * Whether the word is held to one line, shrunk by iOS where it draws wider than the estimate (a wider card font).
+ * A phrase or a sentence too long for a line at `least` wraps as it always did, and so does a text with no spaces
+ * that's far too long for one, which would otherwise be drawn tiny.
+ */
+export function keptOnOneLine(text: string, room: number, grow: number, least: number): boolean {
+  const width = widthInEms(text) * grow * least;
+  if (!width || text.includes('\n')) return false;
+  return width <= room || (!/\s/.test(text.trim()) && width * ONE_WORD_SCALE <= room);
+}
+
+/** How far under `least` a single long word is shrunk to stay whole. */
+const ONE_WORD_SCALE = 0.7;
+
+/** iOS's lowest scale for a word held to one line: enough for `HEADWORD_MOST` to come down well past its estimate. */
+export const ONE_LINE_MIN_SCALE = 0.4;
