@@ -14,7 +14,7 @@ import { Divider, Group, Icon, NavRow, PageTitle, Section, SECTION_GAP, Segments
 import { useReduceMotion } from '../motion';
 import { BookShape, useCoverColor } from '../reader/Cover';
 import { SheetScroll } from '../SheetScroll';
-import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { controlFill, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { BookRow } from './BookRow';
 import { useBook } from './useBook';
 
@@ -66,7 +66,7 @@ function Front({ language }: { language: Language }) {
         onPress={() => { haptic.tap(); router.push({ pathname: '/grammar-look-up', params: { language } }); }}
         accessibilityRole="button"
         accessibilityLabel="Look something up in the grammar book"
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, opacity: pressed ? 0.75 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, ...smooth, backgroundColor: controlFill(c), opacity: pressed ? 0.75 : 1 })}
       >
         <Icon name="magnifyingglass" size={16} color={c.textSecondary} />
         <Text style={{ ...type.body, color: c.textSecondary, flex: 1 }}>{book?.lookUp.search ?? 'Search'}</Text>

@@ -1283,7 +1283,7 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
   return (
     <View style={{ gap: space.s }}>
       {row}
-      {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+      {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} text={text} onChangeText={setText} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
     </View>
   );
 }

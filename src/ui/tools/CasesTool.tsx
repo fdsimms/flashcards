@@ -212,7 +212,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
       </PickFooter>
     ) : step === 'form' ? (
       <View style={{ gap: space.s }}>
-        {retry.tried ? <RetryNote tried={retry.tried} language={language} /> : null}
+        {retry.tried ? <RetryNote tried={retry.tried} text={typed} onChangeText={setTyped} language={language} /> : null}
         <View style={{ flexDirection: 'row', gap: space.s }}>
           {/* Skip marks nothing, so on a second try it gives way to Show answer, which counts the first. */}
           {retry.tried

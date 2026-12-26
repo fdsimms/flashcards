@@ -17,7 +17,7 @@ import { Pop } from '../motion';
 import { PhraseAskField, PhraseThread } from './ReaderPhraseAsk';
 import { usePhraseQuestions } from './usePhraseQuestions';
 import { useKeyboardInset } from '../useKeyboardInset';
-import { lift, MIN_TAP, popupBox, radius, space, type, useTheme } from '../theme';
+import { controlFill, lift, MIN_TAP, popupBox, radius, space, type, useTheme } from '../theme';
 
 /** Adding the phrase to the deck: the note editor opens with it, and saving there is the approval. */
 export type PhraseMining = {
@@ -122,7 +122,7 @@ export function PhraseExplanation({ source, phrase, anchor, mining, heard = null
     }
   };
 
-  const pill = { alignSelf: 'flex-start', backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.s } as const;
+  const pill = { alignSelf: 'flex-start', backgroundColor: controlFill(c), borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.s } as const;
   // The pill is shorter than a full tap target; this makes up the rest.
   const pillSlop = { top: space.s, bottom: space.s };
 

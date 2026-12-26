@@ -12,6 +12,7 @@ import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withT
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
+import { useAccentBar } from './AccentBar';
 import { splitFailure } from '../core/failure';
 import { inputShowsThai, showsThai, sizedForNestedThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
@@ -27,7 +28,7 @@ import { WorkingMark } from './WorkingMark';
 import { Block, GhostText, Real, Unread, useGhost, useUnread, Waiting, WAITING } from './Ghost';
 import { Hoverable, HoverPressable } from './hover';
 import { backed, Backing, ledge, pileEdges } from './shapes';
-import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
+import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useLook, useTheme, type Colors, controlFill } from './theme';
 
 /**
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
@@ -69,26 +70,32 @@ export function Text(props: React.ComponentProps<typeof RNText>) {
  * taller `minHeight`, since iOS puts a single-line field's text off centre under a line height.
  *
  * `keyboardLanguage` is the language the field is typed in (a speech tag, th-TH): it opens on that
- * language's keyboard when the person has it (useKeyboardLanguage), and a Thai field has its room from
+ * language's keyboard when the person has it (useKeyboardLanguage), with the language's marked letters
+ * in a bar over it (useAccentBar), and a Thai field has its room from
  * the start, so the box doesn't grow at the first letter typed. A field with no language takes the
  * room once its text (or its placeholder, while empty) has Thai, and keeps it while it's on screen, so
  * clearing the text doesn't shrink the box only for it to grow again.
  */
 export function TextInput({ ref, keyboardLanguage, onFocus, onBlur, ...props }: TextInputProps & { keyboardLanguage?: string | null; ref?: React.Ref<TextInputInstance> }) {
   const keyboard = useKeyboardLanguage(keyboardLanguage);
+  const accents = useAccentBar(keyboardLanguage, props);
   const thaiSeen = useRef(false);
   const ghost = useGhost();
   if (inputShowsThai({ language: keyboardLanguage, value: props.value, defaultValue: props.defaultValue, placeholder: props.placeholder })) thaiSeen.current = true;
   const room = thaiSeen.current ? thaiInputRoomOver(StyleSheet.flatten(props.style) ?? {}, !!props.multiline) : null;
   if (ghost) return <GhostText style={[props.style, room, props.multiline ? null : { justifyContent: 'center' } as TextStyle]}>{props.value || props.placeholder}</GhostText>;
   return (
-    <RNTextInput
-      ref={ref}
-      {...props}
-      onFocus={(e) => { keyboard.onFocus(); onFocus?.(e); }}
-      onBlur={(e) => { keyboard.onBlur(); onBlur?.(e); }}
-      style={room ? [props.style, room] : props.style}
-    />
+    <>
+      <RNTextInput
+        ref={ref}
+        {...props}
+        {...accents.input}
+        onFocus={(e) => { keyboard.onFocus(); onFocus?.(e); }}
+        onBlur={(e) => { keyboard.onBlur(); onBlur?.(e); }}
+        style={room ? [props.style, room] : props.style}
+      />
+      {accents.bar}
+    </>
   );
 }
 /** react-native's, for code that asks which field has focus (`useKeyboardScroll`). */
@@ -820,7 +827,7 @@ export function SheetHeader({ children, onClose, disabled }: { children: React.R
         accessibilityLabel="Close"
         accessibilityState={{ disabled: !!disabled }}
         hitSlop={space.xs}
-        style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: controlFill(c), alignItems: 'center', justifyContent: 'center' }}
       >
         <Icon name="xmark" size={14} color={c.textSecondary} weight="bold" />
       </Tappable>
@@ -865,7 +872,7 @@ export function Button(props: {
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
   const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'speak' ? (c.cards ? c.speakEdge : undefined) : variant === 'key' ? c.cards?.edge : undefined;
-  const face = variant === 'primary' ? c.button : variant === 'speak' ? c.speak : variant === 'key' ? c.surface : c.fill;
+  const face = variant === 'primary' ? c.button : variant === 'speak' ? c.speak : variant === 'key' ? c.surface : controlFill(c);
   const fg = variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
@@ -884,7 +891,7 @@ export function Button(props: {
           alignItems: 'center', justifyContent: 'center',
           backgroundColor: edge ? undefined : variant === 'tinted' && !onPaper ? c.accentFill : face,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
-          // On paper it is a flat cream fill, as every quieter control there is.
+          // On paper it is a flat fill with no edge, see-through so it shows inside a box too (`controlFill`).
           ...(variant === 'primary' || variant === 'speak' || variant === 'tinted' || variant === 'key' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
@@ -952,7 +959,7 @@ export function TextButton({ label, onPress, icon, chevron, destructive, disable
       inGhost={unread ? undefined : 'waits'}
       style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center' }, style]}
     >
-      <Block style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : onPaper ? c.fill : c.accentFill }}>
+      <Block style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : onPaper ? controlFill(c) : c.accentFill }}>
         {busy && busyLabel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <WorkingMark />

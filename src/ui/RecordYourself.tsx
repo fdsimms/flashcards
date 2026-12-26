@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { takeClock } from '../core/selfRecording';
 import { Icon, Tappable, Text } from './kit';
 import { MicButton } from './SpeakButton';
-import { hairline, MIN_TAP, radius, space, type, useTheme } from './theme';
+import { controlFill, hairline, MIN_TAP, radius, space, type, useTheme } from './theme';
 import type { SelfRecording } from './useSelfRecording';
 
 /**
@@ -73,7 +73,7 @@ export function RecordYourself({ rec, label, size, original = RECORDING }: {
     const divider = <View style={{ width: hairline, alignSelf: 'stretch', marginVertical: space.s, backgroundColor: c.border }} />;
     const compareText = rec.playing === 'compare-original' ? original.short : rec.playing === 'compare-take' ? 'Yours' : 'Compare';
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, backgroundColor: controlFill(c), overflow: 'hidden' }}>
         <Tappable onPress={rec.playTake} accessibilityRole="button" accessibilityLabel={alone ? 'Stop your recording' : 'Play your recording'} scaleTo={0.96} style={seg(alone)}>
           <Icon name={alone ? 'stop.fill' : 'play.fill'} size={iconSize} color={c.accentInk} weight="semibold" />
           <Text style={{ ...text, color: c.accentInk }}>Yours</Text>
@@ -108,7 +108,7 @@ export function RecordYourself({ rec, label, size, original = RECORDING }: {
     );
   }
   return (
-    <Tappable onPress={rec.start} accessibilityRole="button" accessibilityLabel={`${label}. Records your voice to play back next to ${original.spoken}.`} scaleTo={0.94} style={{ ...chip, backgroundColor: c.fill }}>
+    <Tappable onPress={rec.start} accessibilityRole="button" accessibilityLabel={`${label}. Records your voice to play back next to ${original.spoken}.`} scaleTo={0.94} style={{ ...chip, backgroundColor: controlFill(c) }}>
       <Icon name="mic.fill" size={iconSize} color={c.textSecondary} weight="semibold" />
       <Text style={{ ...text, color: c.textSecondary }}>{label}</Text>
     </Tappable>
