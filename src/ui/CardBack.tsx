@@ -11,7 +11,7 @@ import { JumpTarget, type CardJump } from './useCardJump';
  * learner typed or said, AnswerCheck.tsx) right under it, then Notes, Examples and the rest. With `jump`, each part can be scrolled
  * to from its pill (useCardJump.tsx). `scope` is the card's own font, for the parts alone.
  */
-export function CardBack({ parts, check, jump, scope, ...side }: Omit<React.ComponentProps<typeof Side>, 'side' | 'which' | 'revealed' | 'genderCue'> & {
+export function CardBack({ parts, check, jump, scope, markWord, ...side }: Omit<React.ComponentProps<typeof Side>, 'side' | 'which' | 'revealed' | 'genderCue'> & {
   parts: readonly CardPart[];
   check?: React.ReactNode;
   jump?: CardJump;
@@ -20,7 +20,7 @@ export function CardBack({ parts, check, jump, scope, ...side }: Omit<React.Comp
   return (
     <View style={{ gap: space.l }}>
       {parts.map((part, i) => {
-        const drawn = <Side side={part} which="back" {...side} />;
+        const drawn = <Side side={part} which="back" markWord={i === 0 ? markWord : undefined} {...side} />;
         return (
           <React.Fragment key={part.key}>
             <JumpTarget jump={jump} part={part.key}>{scope ? <CardFontScope {...scope}>{drawn}</CardFontScope> : drawn}</JumpTarget>

@@ -11,7 +11,7 @@ import { space, type, useTheme } from './theme';
  * else to type. With the note's own example sentence (drawn below by TenseFace), the sentence holds the blank, so only the
  * verb and who is speaking show here.
  */
-export function TenseCueFace({ cue, language, entry, meaning, sentence }: { cue: TenseCue; language: Language; entry: string; meaning: string; sentence: boolean }) {
+export function TenseCueFace({ cue, language, entry, meaning, sentence, ink }: { cue: TenseCue; language: Language; entry: string; meaning: string; sentence: boolean; /** The blank's color, its form's (`formInks`). */ ink?: string }) {
   const c = useTheme();
   const speech = LANGUAGES[language].speech;
   const headline = { ...type.largeTitle, fontSize: 30, color: c.text, textAlign: 'center' as const };
@@ -21,7 +21,7 @@ export function TenseCueFace({ cue, language, entry, meaning, sentence }: { cue:
       {!sentence && cue.english ? <Text selectable style={headline}>{cue.english}</Text> : null}
       {sentence ? null : (
         <Text accessibilityLanguage={speech} accessibilityLabel={cue.before ? `${cue.before}, blank` : 'blank'} style={headline}>
-          {cue.before ? `${cue.before} ` : ''}<Text style={{ color: c.textTertiary }}>______</Text>
+          {cue.before ? `${cue.before} ` : ''}<Text style={{ color: ink ?? c.textTertiary }}>______</Text>
         </Text>
       )}
       {who ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{who}</Text> : null}
