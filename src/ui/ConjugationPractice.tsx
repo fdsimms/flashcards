@@ -9,6 +9,7 @@ import type { Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
 import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
+import { compareTypedAnswer } from '../core/typedCompare';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import { formBase, helperNote } from '../tools/formAsk';
@@ -16,7 +17,7 @@ import { checkTense, tenseNudge } from '../tools/tenseCards';
 import { formBand } from '../tools/formBand';
 import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
-import { cellAsk, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableLead, tableShape, tableTitle, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
+import { afterMixed, cellAsk, cellKey, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableLead, tableShape, tableTitle, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
@@ -25,18 +26,20 @@ import { SheetScroll, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
-import { Status } from './tools/ToolScreen';
+import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 
 /**
  * A tense's conjugation practice (conjugationTables.ts): a verb's table filled in, then its forms in mixed order.
- * Finishing lets the cards that ask the tense go on. Wrong answers are shown and don't hold anything up.
+ * Finishing lets the cards that ask the tense go on, and takes every mixed form typed right: one missed comes back, and
+ * a cell missed in the table is among them.
  */
 export function ConjugationPractice({ repo, language, tense, deck, onDone }: { repo: Repo; language: Language; tense: string; deck: string; onDone: () => void }) {
   const [table, setTable] = useState<Table | null>();
   const [prompts, setPrompts] = useState<MixedPrompt[]>([]);
   // The verbs' tables come first, then `prompts`, then the end.
   const [step, setStep] = useState(0);
+  const missed = useRef(new Set<string>());
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
   useEffect(() => {
@@ -47,7 +50,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
         if (!live) return;
         const found = conjugationTable(notes, cards, deck, language, tense) ?? null;
         setTable(found);
-        setPrompts(found ? mixedPrompts(language, tense, found) : []);
+        missed.current = new Set();
       })
       .catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load this deck's verbs.", next: 'Try again.' })); });
     return () => { live = false; };
@@ -93,19 +96,23 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const progress = step < verbs ? (step + 1) / (verbs * 3) : step === verbs ? 2 / 3 : 1;
   const bar = <ProgressBar value={progress} />;
   if (step < verbs) {
-    return <FillTable key={step} header={header} title={title} bar={bar} language={language} tense={tense} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
+    return <FillTable key={step} header={header} title={title} bar={bar} language={language} tense={tense} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={(labels) => {
+      for (const label of labels) missed.current.add(cellKey(table.fill[step], label));
+      if (step === verbs - 1) setPrompts(mixedPrompts(language, tense, table, missed.current));
+      setStep(step + 1);
+    }} />;
   }
   if (step === verbs) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onFinish={finish} />;
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
         <FootButton label="Done" onPress={onDone} />
-        <FootButton variant="secondary" label="Practice again" onPress={() => { setPrompts(mixedPrompts(language, tense, table)); setStep(0); }} />
+        <FootButton variant="secondary" label="Practice again" onPress={() => { missed.current = new Set(); setStep(0); }} />
       </View>
     )}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingTop: space.s, gap: space.l }}>
         {bar}
-        <EmptyState icon="checkmark.circle" title="Forms practiced" body="Cards that ask for these forms can now ask you their questions." />
+        <EmptyState icon="checkmark.circle" title="Practiced" />
       </ScrollView>
     </Screen>
   );
@@ -118,7 +125,7 @@ interface Cell { text: string; verdict?: Verdict; tried?: Tried }
  * any other way checks nothing, since a stray tap marked a half-typed form wrong. The verb stays put above the table,
  * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
  */
-function FillTable({ loading = false, header, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
+function FillTable({ loading = false, header, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; /** The cells not typed right. */ onNext: (missed: string[]) => void }) {
   const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
   const lead = tableLead(language, tense);
@@ -151,7 +158,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
     <Screen
       title={title}
       largeTitle={false}
-      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(); } : checkAll} disabled={!checked && !labels.some((l) => at(l).text.trim())} />)}
+      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(labels.filter((l) => at(l).verdict !== 'right')); } : checkAll} disabled={!checked && !labels.some((l) => at(l).text.trim())} />)}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
@@ -214,42 +221,43 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
 
 const TONES = { right: 'good', almost: 'near', wrong: 'bad' } as const;
 
-/** What a typed form came to, said as the other drills say it (FormsDrill's Feedback). */
-function Result({ verdict, answer, typed }: { verdict: Verdict; answer: string; typed: string }) {
+/** What was typed with its wrong letters crossed out, over the answer with what was missed picked out. */
+function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: readonly string[]; typed: string; lang: string }) {
   const c = usePaper();
+  const comparison = compareTypedAnswer(answers, typed, lang);
+  const style = { ...useComparisonStyle(comparison, 'title', lang), textAlign: 'center' as const };
+  const right = verdict === 'right';
   return (
-    <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: space.s }}>
-      <View style={{ alignItems: 'center' }}>
-        <Status tone={verdict === 'right' ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>
-          {verdict === 'right' ? 'Right.' : verdict === 'almost' ? `Almost: ${answer}` : `Not quite. It's ${answer}.`}
-        </Status>
-      </View>
-      {verdict === 'right' ? <Text selectable style={{ ...type.cardBack, color: c.goodInk, textAlign: 'center' }}>{answer}</Text> : null}
-      {verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
-      {verdict === 'wrong' ? <Help>{`You typed ${typed}`}</Help> : null}
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={right ? `Right: ${typed}` : `Wrong. You typed ${typed}. Answer: ${comparison.expected.map((p) => p.text).join('')}`} style={{ alignItems: 'center', gap: space.s }}>
+      {right ? null : <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />}
+      {right
+        ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.goodInk }}>{typed}</Text>
+        : <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...style, color: c.text }} />}
     </View>
   );
 }
 
-/** The filled verbs' forms, one at a time in no order. */
+/** The filled verbs' forms, one at a time in no order, until each has been typed right. */
 function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
   const header = useHeaderInset();
   const motion = useRef<CardMotion | null>(null);
-  const [index, setIndex] = useState(0);
+  const [queue, setQueue] = useState(prompts);
+  // Counts the questions shown, a returning one again.
+  const [turn, setTurn] = useState(0);
   const [text, setText] = useState('');
   const [verdict, setVerdict] = useState<Verdict>();
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (error) setSaving(false); }, [error]);
   // One answer box serves every prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
   const input = useRef<TextInputInstance>(null);
-  useEffect(() => { input.current?.focus(); }, [index]);
+  useEffect(() => { input.current?.focus(); }, [turn]);
   // The footer's box and button stay above the keyboard (as in FormsDrill).
   const insets = useSafeAreaInsets();
-  const keyboard = useReservedKeyboard(verdict ? '' : String(index), LANGUAGES[language].speech, false);
-  const prompt = prompts[index];
-  const last = index === prompts.length - 1;
+  const keyboard = useReservedKeyboard(verdict ? '' : String(turn), LANGUAGES[language].speech, false);
+  const prompt = queue[0];
+  const last = queue.length === 1 && verdict === 'right';
   const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
@@ -268,7 +276,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
     if (saving) return;
     haptic.select();
     if (last) { setSaving(true); onFinish(); return; }
-    setIndex(index + 1);
+    setQueue(afterMixed(queue, verdict === 'right'));
+    setTurn(turn + 1);
     retry.clear();
     setText('');
     setVerdict(undefined);
@@ -286,6 +295,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           onNext={next}
           check={<FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
         >
+          {/* The result shows what was typed, so the box only holds the keyboard up until Next. */}
+          <View style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
           <Field
             ref={input}
             label="Your answer"
@@ -300,26 +311,26 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             spellCheck={false}
             returnKeyType="done"
             submitBehavior="submit"
-            tone={verdict ? TONES[verdict] : undefined}
             warn={!verdict && !!retry.tried}
           />
+          </View>
           {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
         </PickFooter>
       )}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <PracticeCard
-          questionKey={String(index)}
-          cardKey={`${index}|${verdict ? 'answered' : 'open'}`}
+          questionKey={String(turn)}
+          cardKey={`${turn}|${verdict ? 'answered' : 'open'}`}
           swipe={false}
           motion={motion}
           onMark={() => {}}
-          waiting={prompts.length - index - 1}
+          waiting={queue.length - 1}
           progress={bar}
           band={band ? <FormBand band={band} /> : undefined}
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
+              <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
               {band ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
               {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
@@ -331,7 +342,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           )}
           back={verdict ? (
             <>
-              <Result verdict={verdict} answer={prompt.asked.answers[0]} typed={text.trim()} />
+              <Result verdict={verdict} answers={prompt.asked.answers} typed={text.trim()} lang={speech} />
               {error ? <ErrorNote message={error} /> : null}
             </>
           ) : undefined}
