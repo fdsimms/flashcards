@@ -1,4 +1,5 @@
 import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../../core/sounding';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from '../quietPlay';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -331,6 +332,7 @@ export function AlsoSaid({ language, phrases, say }: { language: Language; phras
 /** Other ways to say it, under a small heading: each tappable to hear it, with a speaker at its end to say so. */
 export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phrase[]; onPlay: (p: Phrase) => void }) {
   const c = useTheme();
+  const quiet = useQuietPlay();
   const ja = useJapaneseFont();
   const speech = useToolSpeech();
   const romanShown = useRomanShown();
@@ -342,9 +344,9 @@ export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phras
         return (
         <Tappable
           key={p.text}
-          onPress={() => { haptic.tap(); onPlay(p); }}
+          onPress={quiet ?? (() => { haptic.tap(); onPlay(p); })}
           accessibilityRole="button"
-          accessibilityLabel={`Play ${[p.text, roman, p.note].filter(Boolean).join(', ')}`}
+          accessibilityLabel={quiet ? `${[p.text, roman, p.note].filter(Boolean).join(', ')}. ${QUIET_PLAY_LABEL}` : `Play ${[p.text, roman, p.note].filter(Boolean).join(', ')}`}
           scaleTo={0.99}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}
         >
@@ -354,7 +356,7 @@ export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phras
               <Text style={{ ...type.footnote, color: c.textSecondary, ...ja(roman ?? '') }}>{[roman, p.note].filter(Boolean).join('\n')}</Text>
             ) : null}
           </View>
-          <Icon name="speaker.wave.2.fill" size={16} color={c.accent} />
+          <Icon name={quiet ? QUIET_ICON : 'speaker.wave.2.fill'} size={16} color={quiet ? c.textSecondary : c.accent} />
         </Tappable>
         );
       })}

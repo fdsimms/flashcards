@@ -12,8 +12,8 @@ import type { DrillStep, FramesStep, GrammarStep, TenseStep } from './skills';
 
 /**
  * Conjugation tables: before a card first asks for a tense's forms in a sentence, the learner sees one verb's whole
- * table, fills in two more verbs' tables, then makes the forms in mixed order (ConjugationPractice.tsx). The card
- * waits for that, once per language and tense. Practice only: nothing here rates a card or writes one.
+ * table, fills in another verb's table, then makes its forms in mixed order (ConjugationPractice.tsx). The card
+ * waits for that, once per language and tense, one new table a day (tableHolds.ts). Practice only: nothing here rates a card or writes one.
  */
 
 /** A tense's table: a row per person, a column per gender where the language's forms differ by it. Cells are the labels of Forms lines. */
@@ -24,8 +24,8 @@ export interface TableShape {
 
 /** Fewer persons than this isn't a table worth filling: a participle, a command to one person, Norwegian's one form. */
 const MIN_ROWS = 4;
-export const FILL_VERBS = 2;
-export const MIXED_PROMPTS = 10;
+export const FILL_VERBS = 1;
+export const MIXED_PROMPTS = 6;
 
 /** Polish's past names only the first and third persons in the Forms field: the rest are made from those, the same way for every verb. */
 const POLISH_PAST: TableShape = {
@@ -101,27 +101,22 @@ export function tableVerb(note: Note, language: Language, tense: string): (Table
 }
 
 /**
- * The verbs a tense's tables use, from the deck: regular ones, of the commonest pattern (VerbClass) among them so the
- * filled tables work like the one shown, studied ones first. The same verbs each time. Undefined with fewer than two,
- * which holds nothing back.
+ * The verbs a tense's tables use, from the deck: studied regular ones only, so the practice never asks for a new word,
+ * of the commonest pattern (VerbClass) among them so the filled table works like the one shown. The same verbs each
+ * time. Undefined with fewer than two, which holds nothing back.
  */
 export function conjugationTable(notes: Iterable<Note>, cards: Iterable<Pick<Card, 'noteId' | 'suspended' | 'retired' | 'sched'>>, deck: string, language: Language, tense: string): Table | undefined {
   const shape = tableShape(language, tense);
   if (!shape) return undefined;
-  const live = new Set<string>();
   const studied = new Set<string>();
-  for (const c of cards) {
-    if (c.suspended || c.retired) continue;
-    live.add(c.noteId);
-    if (c.sched.state !== 0) studied.add(c.noteId);
-  }
+  for (const c of cards) if (!c.suspended && !c.retired && c.sched.state !== 0) studied.add(c.noteId);
   const verbs = [...notes]
-    .filter((n) => live.has(n.id) && isInDeck(n.deck, deck))
+    .filter((n) => studied.has(n.id) && isInDeck(n.deck, deck))
     .flatMap((n) => {
       const verb = tableVerb(n, language, tense);
-      return verb?.regular ? [{ verb, pattern: patternOf(n), studied: studied.has(n.id) }] : [];
+      return verb?.regular ? [{ verb, pattern: patternOf(n) }] : [];
     })
-    .sort((a, b) => Number(b.studied) - Number(a.studied) || a.verb.noteId.localeCompare(b.verb.noteId));
+    .sort((a, b) => a.verb.noteId.localeCompare(b.verb.noteId));
   const counts = new Map<string, number>();
   for (const v of verbs) counts.set(v.pattern, (counts.get(v.pattern) ?? 0) + 1);
   const common = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];

@@ -4,6 +4,7 @@ import { languageKey, languageName } from '../core/voices';
 import { haptic } from './haptics';
 import { Icon, Tappable } from './kit';
 import { PlayDot } from './PlayCircle';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { cardMargins } from './SwipeCard';
 import { hairline, lift, MIN_TAP, radius, smooth, space, useTheme } from './theme';
 import { useSoundingButton, type PlaySound } from './useSoundingButton';
@@ -20,14 +21,16 @@ export function PlayPill({ label, onPlay, speech, raised }: { label: string; onP
   const c = useTheme();
   const openVoice = useVoiceLink();
   const { playing, loading, tap } = useSoundingButton();
+  const quiet = useQuietPlay();
   const half = { minHeight: MIN_TAP, minWidth: MIN_TAP + space.s, alignItems: 'center', justifyContent: 'center' } as const;
   // Raised: floating over a card, whose own fill is the pill's usual fill, so it's the accent color with a shadow to stand off it.
   // On the table the accent is the main button's ink, so there it's a quieter gold with an edge, and Show answer stays the one dark button.
-  const [fill, icon] = !raised ? [c.fill, c.accent] : c.cards ? [c.raised, c.text] : [c.accent, c.onAccent];
+  // Gray in Quiet mode: it opens the choices rather than playing.
+  const [fill, icon] = quiet ? [raised && c.cards ? c.raised : c.fill, c.textSecondary] : !raised ? [c.fill, c.accent] : c.cards ? [c.raised, c.text] : [c.accent, c.onAccent];
   const pill = (
     <View style={{ flexDirection: 'row', alignItems: 'stretch', borderRadius: radius.pill, backgroundColor: fill, overflow: 'hidden', ...smooth, ...(raised && c.cards ? { borderWidth: 1, borderColor: c.raisedEdge } : null) }}>
-      <Tappable onPress={() => tap(onPlay)} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : label} accessibilityState={{ busy: loading }} scaleTo={0.94} style={half}>
-        {loading ? <ActivityIndicator size="small" color={icon} /> : <Icon name={playing ? 'pause.fill' : 'play.fill'} size={18} color={icon} />}
+      <Tappable onPress={quiet ?? (() => tap(onPlay))} accessibilityRole="button" accessibilityLabel={quiet ? QUIET_PLAY_LABEL : playing ? 'Pause' : label} accessibilityState={{ busy: loading }} scaleTo={0.94} style={half}>
+        {loading && !quiet ? <ActivityIndicator size="small" color={icon} /> : <Icon name={quiet ? QUIET_ICON : playing ? 'pause.fill' : 'play.fill'} size={18} color={icon} />}
       </Tappable>
       {speech ? (
         <>

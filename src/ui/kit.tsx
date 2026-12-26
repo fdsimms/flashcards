@@ -588,6 +588,8 @@ type TagProps = {
   iconColor?: string;
   /** Drawn before the text in place of a symbol (a learning card's step dots). */
   leading?: React.ReactNode;
+  /** Drawn after the text, e.g. a chevron on a tag that opens something. */
+  trailingIcon?: React.ComponentProps<typeof Icon>['name'];
 };
 
 /**
@@ -595,11 +597,12 @@ type TagProps = {
  * on a faint fill of the same color, which the theme pairs to pass 4.5:1 (`violetInk` on
  * `violetFill`, `goodInk` on `goodFill`).
  */
-export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, leading }: TagProps) {
+export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, leading, trailingIcon }: TagProps) {
   return (
     <Block accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.pill, ...smooth, backgroundColor: fill, paddingHorizontal: space.s, paddingVertical: 2 }}>
       {leading ?? (icon ? <Icon name={icon} size={12} color={iconColor ?? color} weight="semibold" /> : null)}
-      <Text style={{ ...type.footnote, fontWeight: '600', color, fontVariant: ['tabular-nums'] }}>{text}</Text>
+      <Text style={{ ...type.footnote, fontWeight: '600', color, fontVariant: ['tabular-nums'], flexShrink: 1 }}>{text}</Text>
+      {trailingIcon ? <Icon name={trailingIcon} size={10} color={color} weight="semibold" /> : null}
     </Block>
   );
 }
@@ -832,8 +835,11 @@ export function Button(props: {
    * `destructive` is for what deletes or switches something off: quiet until pressed, red text.
    * `tinted` is a way out beside a question's answers (I don't know): gold-tinted, so it reads as
    * neither an answer nor the screen's main action.
+   * `key` is a quieter button in a row of raised ones (Show answer between Type it and Say it): the same
+   * thick edge, in the neutral color.
+   * `speak` is a main action that's said aloud (Say it): the primary button in violet.
    */
-  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted';
+  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted' | 'key' | 'speak';
   disabled?: boolean;
   /** Shows a spinner in place of the label, and can't be pressed. */
   busy?: boolean;
@@ -858,8 +864,9 @@ export function Button(props: {
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const edge = variant === 'primary' && !small ? c.cards?.buttonEdge : undefined;
-  const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
+  const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'speak' ? (c.cards ? c.speakEdge : undefined) : variant === 'key' ? c.cards?.edge : undefined;
+  const face = variant === 'primary' ? c.button : variant === 'speak' ? c.speak : variant === 'key' ? c.surface : c.fill;
+  const fg = variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
       onPress={() => { haptic.tap(); props.onPress(); }}
@@ -875,15 +882,15 @@ export function Button(props: {
         {
           minHeight: small ? MIN_TAP : 52, ...buttonShape(c), ...(small ? { borderRadius: radius.m + 2 } : null), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: edge ? undefined : variant === 'primary' ? c.button : variant === 'tinted' && !onPaper ? c.accentFill : c.fill,
+          backgroundColor: edge ? undefined : variant === 'tinted' && !onPaper ? c.accentFill : face,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
           // On paper it is a flat cream fill, as every quieter control there is.
-          ...(variant === 'primary' || variant === 'tinted' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
+          ...(variant === 'primary' || variant === 'speak' || variant === 'tinted' || variant === 'key' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
       ]}
     >
-      {edge ? <Backing round={buttonShape(c).borderRadius} color={c.button} edges={ledge(edge)} /> : null}
+      {edge ? <Backing round={buttonShape(c).borderRadius} color={face} edges={ledge(edge)} /> : null}
       {props.busy && props.busyLabel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <WorkingMark color={fg} />
@@ -895,7 +902,7 @@ export function Button(props: {
             {props.icon ? <Icon name={props.icon} size={small ? 15 : 18} color={fg} weight="semibold" /> : null}
             <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1, opacity: wordless ? 0 : undefined }}>{props.label}</Text>
           </View>
-          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onButton : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
+          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
         </>
       )}
     </Tappable>
@@ -1200,7 +1207,7 @@ export function MessageList({ lines }: { lines: string[] }) {
  * On paper, and on the table over the buttons, the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
  * (the note editor): the label sits over what's typed, with a line above each, and it colors while it's typed in.
  */
-export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, warn, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; /** The answer earned a second try. */ warn?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
   const look = useLook();
   const onPaper = look === 'paper';
@@ -1217,7 +1224,7 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
     ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: space.s, minHeight: MIN_TAP - space.m }
     : {
       backgroundColor: tone ? { good: c.good, near: c.hard, bad: c.again }[tone] : light ? c.surface : c.fill, ...smooth,
-      borderColor: error ? c.danger : focused && !tone ? c.accent : light && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
+      borderColor: error ? c.danger : warn ? c.warning : focused && !tone ? c.accent : light && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
       paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing || onTable ? MIN_TAP + space.s : MIN_TAP,
       ...(trailing ? { paddingRight: MIN_TAP + space.s + space.xs } : null),
     };

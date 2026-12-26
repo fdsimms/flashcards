@@ -8,7 +8,7 @@ import { MIN_TAP, space } from './theme';
  * a box unmounts or stops being editable. So once checked it only ignores typing (the text is what
  * was typed, tinted by the verdict), and return goes on, as on WaniKani.
  */
-export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, button, compact = false, label, placeholder, keyboardLanguage, keyboardType }: {
+export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, button, compact = false, label, placeholder, keyboardLanguage, keyboardType, warn }: {
   input: React.Ref<TextInputInstance>;
   value: string;
   onChangeText: (text: string) => void;
@@ -23,6 +23,7 @@ export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, 
   placeholder: string;
   keyboardLanguage?: string;
   keyboardType?: KeyboardTypeOptions;
+  warn?: boolean;
 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
@@ -36,6 +37,7 @@ export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, 
           onChangeText={onChangeText}
           locked={!!verdict}
           tone={verdict}
+          warn={warn}
           onSubmitEditing={onSubmit}
           keyboardLanguage={keyboardLanguage}
           keyboardType={keyboardType}

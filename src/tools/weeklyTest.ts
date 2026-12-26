@@ -12,7 +12,7 @@
 import type { Aspect } from '../core/aspectTags';
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
-import { grammarPoint, grammarPointForForms } from '../core/grammar';
+import { grammarCue, grammarPoint, grammarPointForForms } from '../core/grammar';
 import { compareTyped } from '../core/typedCompare';
 import { dayNumberOf } from './plan';
 import type { DrillQuestionIn } from '../core/grammarDrills';
@@ -190,6 +190,8 @@ export interface TestQuestion {
   lines?: string[];
   /** A sentence to type whose verb has an aspect the English doesn't show (`FrameView.aspect`). */
   aspect?: Aspect;
+  /** The grammar point a sentence to type is practicing, in English (`grammarCue`). Another way the app teaches to say it (`also`) is right too. */
+  cue?: string;
   /** A passage's title and its sentences before this one, answers filled in. */
   title?: string;
   context?: string[];
@@ -304,16 +306,21 @@ export interface TestSentence { key: string; english: string; text: string; /** 
 const sentenceTopic = (s: TestSentence): TestTopic => (s.point ? pointTopic(s.point) : { key: `frame:${s.key}`, label: s.label ?? 'Sentences' });
 
 /** The English to say in the language, typed. */
-export const sayQuestion = (s: TestSentence, languageName: string): TestQuestion => ({
-  key: `say:${s.key}`,
-  kind: 'say',
-  topic: sentenceTopic(s),
-  ask: `Type it in ${languageName}`,
-  lines: [s.english],
-  answer: s.text,
-  ...(s.also?.length ? { also: s.also } : {}),
-  ...(s.aspect ? { aspect: s.aspect } : {}),
-});
+export const sayQuestion = (s: TestSentence, languageName: string): TestQuestion => {
+  const point = s.point ? grammarPoint(s.point) : undefined;
+  const cue = point && grammarCue(point);
+  return {
+    key: `say:${s.key}`,
+    kind: 'say',
+    topic: sentenceTopic(s),
+    ask: `Type it in ${languageName}`,
+    lines: [s.english],
+    answer: s.text,
+    ...(s.also?.length ? { also: s.also } : {}),
+    ...(s.aspect ? { aspect: s.aspect } : {}),
+    ...(cue ? { cue } : {}),
+  };
+};
 
 /** A sentence played and typed as heard. */
 export const heardQuestion = (s: TestSentence): TestQuestion => ({

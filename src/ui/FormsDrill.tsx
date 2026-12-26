@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { againPrompts, answerReading, checkAnswer, drillPrompts, formGiven, otherAnswers, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
+import { FIXED_NOTE, nudgeFor, settle } from '../core/secondTry';
+import { RetryNote, useSecondTry } from './useSecondTry';
 import { failureText } from '../core/failure';
 import { noteWithExample } from '../core/grammar';
 import type { Repo } from '../db/repo';
@@ -41,6 +43,8 @@ interface Answered {
   records: PracticeRecord[];
   /** "Almost" that the user chose to count. */
   counted: boolean;
+  /** Spelled right on the second try: still a miss. */
+  fixed?: boolean;
 }
 
 const isRight = (a: Answered) => a.verdict === 'right' || a.counted;
@@ -68,6 +72,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [typed, setTyped] = useState('');
+  const retry = useSecondTry();
   // One answer box serves every typed prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
   const input = useRef<TextInputInstance>(null);
   useEffect(() => { input.current?.focus(); }, [index]);
@@ -155,15 +160,18 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     return [...rows.values()];
   };
 
-  const answer = async (given: string, picked = false) => {
+  const answer = async (sent: string, picked = false, show = false) => {
     if (!prompt || current || busy.current || answeredIndex.current === index) return;
     busy.current = true;
     try {
       // A pick is the form or it isn't: a choice one accent away is another form, not a typo.
-      const verdict: Verdict = picked ? (prompt.answers.includes(given) ? 'right' : 'wrong') : checkAnswer(given, prompt.answers, prompt.otherForms?.map((o) => o.text));
+      const others = prompt.otherForms?.map((o) => o.text);
+      const found: Verdict = picked ? (prompt.answers.includes(sent) ? 'right' : 'wrong') : checkAnswer(sent, prompt.answers, others);
+      if (!picked && !show && retry.hold(sent, nudgeFor(sent, found, prompt.answers, others, prompt.say?.lang))) return;
+      const { given, verdict, fixed } = picked ? { given: sent, verdict: found, fixed: undefined } : settle(retry.tried, sent, found);
       const records = await log(prompt, verdict === 'right', given);
       if (verdict === 'right') haptic.right(); else haptic.wrong();
-      setAnswered((a) => [...a, { prompt, given, verdict, records, counted: false }]);
+      setAnswered((a) => [...a, { prompt, given, verdict, records, counted: false, fixed }]);
       // The right form, heard once after every answer; nothing when the note's language isn't known.
       play(prompt);
       // `busy` clears before the answer is drawn: a tap in between mustn't log this prompt again.
@@ -197,6 +205,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   // left the drill on an index with no answer to show and no way to answer it.
   const next = () => {
     if (!current) return;
+    retry.clear();
     setTyped('');
     setIndex((i) => (i === index ? i + 1 : i));
   };
@@ -208,6 +217,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     setAnswered([]);
     setIndex(0);
     answeredIndex.current = -1;
+    retry.clear();
     setTyped('');
   };
 
@@ -249,7 +259,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
       next={last ? 'See how you did' : 'Next'}
       onNext={next}
       giveUp={{ label: "I don't know", onPress: () => answer('', true) }}
-      check={picking ? undefined : <FootButton label="Check" onPress={() => answer(typed)} disabled={!typed.trim()} />}
+      check={picking ? undefined : <FootButton label="Check" onPress={() => answer(typed)} disabled={!typed.trim() || typed.trim() === retry.tried?.given} />}
     >
       {picking ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: choiceGap }}>
@@ -263,7 +273,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
           <Field
             ref={input}
             label="Your answer"
-            value={current ? current.given : typed}
+            value={current && !current.fixed ? current.given : typed}
             onChangeText={setTyped}
             locked={!!current}
             autoCapitalize="none"
@@ -274,8 +284,10 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
             keyboardLanguage={prompt.say?.lang}
             onSubmitEditing={() => { if (current) next(); else if (typed.trim()) answer(typed); }}
             submitBehavior="submit"
-            error={!!current && !isRight(current)}
+            error={!!current && !isRight(current) && !current.fixed}
+            warn={!current && !!retry.tried}
           />
+          {!current && retry.tried ? <RetryNote tried={retry.tried} language={prompt.say?.lang} onShow={() => answer(retry.tried!.given, false, true)} /> : null}
         </>
       )}
     </PickFooter>
@@ -422,7 +434,18 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
       <View style={{ gap: space.s }}>
         <View style={{ alignItems: 'center' }}><Status tone="good">{`Marked correct: ${answer}`}</Status></View>
         {reading}
-        <MarkCorrect saysMarked={false} marked onMark={onMark} />
+        <MarkCorrect marked onMark={onMark} />
+        {grammar}
+      </View>
+    );
+  }
+  if (answered.fixed) {
+    return (
+      <View style={{ gap: space.s }}>
+        <View style={{ alignItems: 'center' }}><Status tone="warn">{`Right on the second try: ${answer}`}</Status></View>
+        {reading}
+        <Help>{FIXED_NOTE}</Help>
+        <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
       </View>
     );
@@ -433,7 +456,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
         <View style={{ alignItems: 'center' }}><Status tone="warn">{`Almost: ${answer}`}</Status></View>
         {reading}
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-        <MarkCorrect saysMarked={false} marked={false} onMark={onMark} />
+        <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
       </View>
     );
@@ -445,7 +468,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
       {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
-      {picked ? null : <MarkCorrect saysMarked={false} marked={false} onMark={onMark} />}
+      {picked ? null : <MarkCorrect marked={false} onMark={onMark} />}
       {grammar}
     </View>
   );

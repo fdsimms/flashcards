@@ -31,6 +31,11 @@ Each point has:
   (`grammarPointForForms`). A group links to one point at most in a language. Groups the MCP's
   Forms fill writes are checked against it (`server/mcp/tests/test_forms.py`); a hand-written group
   in another language just needs the same spelling.
+- **`cue`** (optional): what the point's card and the weekly test call it until the answer is shown, so the learner knows which of several
+  ways to say the sentence is wanted without being given it. Most points need none: `grammarCue` (`src/core/grammar.ts`)
+  takes the English in parentheses from a `word_named` point ("กำลัง (in the middle of)") and drops the parentheses from
+  any other. Write one where that leaves nothing, a word of the language, or an example that isn't the sentence asked
+  ("it's cold" over "It's sunny today"). `tests/core/grammarCue.test.ts` checks every point with a card.
 - **`needs`** (optional): the points it is built on, by id. A point needs another when its sentences
   use a form that the other's lesson teaches, or one made from it: Greek's θα γράψω has the stem of
   έγραψα, and Spanish's hablaría is the future's stem with the imperfect's endings.
@@ -95,13 +100,17 @@ point with FSRS, and what it asks is using the point, never recalling a rule.
 
 Before a card first asks for a tense's forms (a grammar point's card, a frame whose pattern takes a
 verb form, a tense card), it shows one verb's whole table and waits for the learner to practice it:
-two verbs' tables filled in, then their forms mixed (`src/tools/conjugationTables.ts`,
+one more verb's table filled in, then six of its forms mixed (`src/tools/conjugationTables.ts`,
 `ConjugationPractice.tsx`; the owner chose from a mock, 23 December 2026, after being asked to
 conjugate in sentences with hardly any practice making the forms). Once per language and tense, cards
-already in Review included, and never a rating. The verbs are regular ones of the deck's commonest
-pattern; with fewer than two, nothing waits. Only tenses whose forms differ by person (or, for a past
-in Russian or Polish, by gender) have a table, so Japanese and Norwegian have none. The lesson keeps
-the table, with Practice the forms under it.
+already in Review included, and never a rating. The verbs are studied, regular ones of the deck's
+commonest pattern, so the practice never asks for a new word; with fewer than two, nothing waits. Only
+tenses whose forms differ by person (or, for a past in Russian or Polish, by gender) have a table, so
+Japanese and Norwegian have none. The lesson keeps the table, with Practice the forms under it.
+
+**One new table a day** (`heldForTables`, `src/tools/tableHolds.ts`; 26 December 2026, the owner: "WAY
+too much verb conjugation in one review session", after two tables of 22 forms each). Every other card
+waiting on a table stays out of reviews until a later day, and Not now puts today's off.
 
 ## A course for each language
 
@@ -173,6 +182,11 @@ never made up on the fly, and it decides only what comes next:
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
   of doing something) are taught that way. A verb with neither tag fits none of them.
+- **A pattern lists the other taught ways to say its sentence** (`FramePattern.also`), shown under the answer as "Also said" and
+  counted right, so a learner who says one knows they got it. When a lesson teaches a new way to say what a pattern already
+  says, add it there, at most three, with a `note` for who it's said to. It has to be right with every word the pattern
+  takes (`skip` and `only` leave words out of one entry). `tests/tools/frameAlso.test.ts` checks the shape, not the language:
+  read the sentences.
 
 - **A unit's audio lesson and scene are optional practice**, buttons in its Practice row beside the tools (`CoursePractice.tsx`): an audio lesson on
   its scene from its words (up to 15, the ones being studied first), and Situations on the scene. Nothing waits for either, nothing is marked done, and Today never asks for
@@ -499,7 +513,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      points after it go ahead meanwhile, unless they are built on something unsettled too, and it comes next once it can
      start: holding them all stopped the simulated Polish course's grammar for a month while the genitive settled. A card
      already live is held back if it was never answered (`holdable`), and one started is never taken away. A point with no
-     card, stopped, or that can't start for want of words locks nothing. Skill cards says "Starts once you know the simple
+     card, stopped, or that can't start for want of words locks nothing. A card started before this and not yet settled
+     stays out of reviews until then, keeping its progress (`heldForGrammar`; 26 December 2026, the owner). Skill cards says "Starts once you know the simple
      past well". The simulated beginner took three to five weeks to settle the Greek simple past, and over seven in one run of three.
    - **A point waits until each word its sentences are said with has been answered once** (`words` above, `pointWordsWanted`;
      24 December 2026, the owner, whose อยู่ lesson taught six place words at once and asked for ใน before its card had come

@@ -42,7 +42,7 @@ export function ReplyingFace({ skill, talk, mark }: { skill: SkillDrillState; ta
       {skill.shown
         ? <SaidLine center text={text} english={meaning} language={language} style={{ fontWeight: '600' }} />
         : <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{text}</Text>}
-      {skill.shown || !talk.audible ? null : (
+      {skill.shown ? null : (
         <View style={{ alignItems: 'center' }}><PlayCircle size="bar" {...play} accessibilityLabel={play.playing ? 'Pause' : `Play ${who}'s line`} /></View>
       )}
       {skill.shown || english
@@ -161,7 +161,7 @@ export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: 
       <ListeningNote spoken={spoken} language={LANGUAGES[language].name} />
       <TextButton label="Show an example answer" onPress={() => { haptic.select(); talk.showExample(); }} style={{ alignSelf: 'center' }} />
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        {canSay ? <FootButton label="Say it" icon="mic.fill" onPress={() => void spoken.start()} style={{ flex: 1 }} /> : null}
+        {canSay ? <FootButton label="Say it" variant="speak" icon="mic.fill" onPress={() => void spoken.start()} style={{ flex: 1 }} /> : null}
         <FootButton label="Type it" variant={canSay ? 'secondary' : 'primary'} onPress={() => { haptic.select(); talk.openTyping(); }} style={{ flex: 1 }} />
       </View>
     </View>

@@ -508,6 +508,12 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         key, key, key,
       );
     },
+    async formTableDay() {
+      return (await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'form_table_day'"))?.value;
+    },
+    async saveFormTableDay(day) {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('form_table_day', ?)", day);
+    },
     async grammarHintsDismissed() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'grammar_hints_dismissed'");
       try {

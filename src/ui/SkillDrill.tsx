@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
@@ -15,10 +16,10 @@ import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import type { Table } from '../tools/conjugationTables';
 import { ConjugationTable } from './ConjugationTable';
-import { grammarPoint } from '../core/grammar';
+import { grammarCue, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
-import { questionsToAsk, singleHadRight } from '../tools/drillRound';
-import { drillRightOf, drillRoundFor, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
+import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
+import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
 import { insteadOf } from '../tools/oddSentence';
 import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
@@ -49,7 +50,7 @@ import { AnswerButtons, RomanizationButton, RomanizationProvider, useRomanShown 
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
-import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import { checkTense, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
@@ -69,6 +70,8 @@ import type { TalksOnCard } from './useUnitTalks';
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
 import { answerReading, otherAnswers, type PracticeRecord, type Verdict } from '../core/forms';
+import { FIXED_NOTE, settle, type Tried } from '../core/secondTry';
+import { RetryNote, useSecondTry } from './useSecondTry';
 import { AnswerReading } from './AnswerReading';
 
 /**
@@ -95,7 +98,7 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   talks?: TalksOnCard;
   practice?: readonly PracticeRecord[];
   /** The conjugation table of the tense this card asks verbs in (useConjugationGate.ts). While `waiting`, the card shows it and asks nothing until the table has been practiced. */
-  table?: { tense: string; table: Table; waiting: boolean; open: () => void };
+  table?: { tense: string; table: Table; waiting: boolean; open: () => void; putOff: () => void };
   onPractice?: (record: PracticeRecord) => void;
   /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
   onMark?: (record: PracticeRecord, correct: boolean) => void;
@@ -163,7 +166,7 @@ interface DrillState {
   /** A Replying card: what was answered and how it was corrected. */
   reply?: TalkReply;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
-  typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
+  typed?: { given: string; verdict: Verdict; counted?: boolean; /** Spelled right on the second try: still a miss. */ fixed?: boolean; record?: PracticeRecord };
   /** Ear training: the steps tapped so far, in order; none after I don't know. */
   given?: readonly string[];
   /** Each marked question's verdict, with `results`: a tense card's accent slips outline Hard. */
@@ -173,29 +176,60 @@ interface DrillState {
   slipped: number[];
   /** The state at each earlier mark, newest last, so Back can return to a marked question to look at it again. */
   trail: DrillState[];
+  /** The `questionKey`s of the ones skipped in this round. */
+  skipped: string[];
+}
+
+/** Where a showing starts: `marks` are the ones made and not yet rated, `before` what had been had right before them. */
+interface Start { marks: DrillMark[]; skipped: string[]; questions: DrillQuestion[]; at: number; before: string[] }
+
+const fresh = (questions: DrillQuestion[]): Start => ({ marks: [], skipped: [], questions, at: Date.now(), before: [] });
+
+/** The showing's state: the first question to ask, or with none left the last one marked, after the marks already made. */
+function startState(key: string, { marks, skipped, questions, at }: Start): DrillState {
+  const all = [...marks.map((m) => m.question), ...questions];
+  const results = marks.map((m) => m.right);
+  const verdicts = marks.map((m) => m.verdict);
+  const times = marks.map((m) => m.ms);
+  const spoken = marks.map((m) => m.spoken);
+  const base = { key, total: all.length, missed: [] as DrillQuestion[], shown: false, askedAt: at, named: 0, slipped: [] as number[], skipped };
+  const trail: DrillState[] = [];
+  marks.forEach((m, i) => {
+    // As it was when it was marked, its answer showing, for Back.
+    trail.push({ ...base, question: m.question, upcoming: all.slice(i + 1), missed: marks.slice(0, i).filter((x) => !x.right).map((x) => x.question), shown: true, typed: m.typed, picked: m.picked, given: m.given, results: results.slice(0, i), verdicts: verdicts.slice(0, i), times: times.slice(0, i + 1), spoken: spoken.slice(0, i + 1), trail: trail.slice() });
+  });
+  return { ...base, question: questions[0] ?? all[all.length - 1], upcoming: questions.slice(1), missed: marks.filter((m) => !m.right).map((m) => m.question), results, verdicts, times, spoken, trail };
+}
+
+/** Saves the marks made so far, so a card left before its rating comes back with them. */
+function keepMarks(cardId: string, state: DrillState): void {
+  keepDrillMarks(cardId, state.trail.map((t, i) => ({ question: t.question, right: state.results[i], verdict: state.verdicts[i], ms: state.times[i], spoken: state.spoken[i], typed: t.typed, picked: t.picked, given: t.given })), state.skipped);
 }
 
 /**
  * The drill of the card on screen, started afresh for each showing (`showing`, Review's). Its questions
  * are the card's for the study day (src/tools/drillRound.ts): the same however often the card comes
- * up, an undo included, without the ones already had right.
+ * up, an undo included, without the ones already had right. A card left before its rating comes back with the marks it had.
  */
 export function useSkillDrill(showing: string | undefined, asking: Drill | EarDrill | undefined, cardId: string | undefined, hardShown: boolean, dayStartsAtHour: number) {
   const step = asking?.step;
   // What only a language's drill has (a lesson, an answer said or typed, words of the deck's) reads `drill`, so ear training has none of it.
   const drill = asking?.language ? asking : undefined;
-  const first = useMemo(() => {
+  const first = useMemo((): Start | undefined => {
     if (!step || !showing) return undefined;
     void loadDrillSeen();
     void loadDrillRounds();
     void loadParticle().then((p) => { particle = p; });
     const day = studyDayKey(new Date(), dayStartsAtHour);
     const kept = cardId ? drillRoundFor(cardId, day, step.id) : undefined;
-    if (kept) return { questions: questionsToAsk(kept), at: Date.now(), before: kept.right };
+    if (kept) {
+      const { marks, unasked, before } = resumeOf(kept);
+      return { marks, skipped: kept.skipped ?? [], questions: unasked, at: Date.now(), before };
+    }
     if (!drill) {
       const questions = drawRound(step);
       if (cardId) keepDrillRound(cardId, day, step.id, questions);
-      return { questions, at: Date.now(), before: [] as string[] };
+      return fresh(questions);
     }
     // A tense card's round is its verbs' forms, the ones missed lately first (`tenseQuestions`).
     // A verb card's is its verb's irregular forms, missed ones first (`verbCardQuestions`).
@@ -223,16 +257,16 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
-    return { questions, at: Date.now(), before: [] as string[] };
+    return fresh(questions);
   }, [showing, step?.id, !!drill?.talks?.set?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
   // A grammar point's or a frame's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
   const waiting = !!drill?.table?.waiting;
   const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames';
-  // Everything in the day's round was had right: nothing is asked, and the card is only rated.
-  const nothingLeft = !!first && !first.questions.length;
-  const lesson = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson ? 'intro' : 'off';
+  // Everything in the day's round was had right and rated: nothing is asked, and the card is only rated.
+  const nothingLeft = !!first && !first.questions.length && !first.marks.length;
+  const lesson = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length ? 'intro' : 'off';
   // A card that waited for its table stays on its lesson once the table is done, until its button starts the questions and their timing.
   useEffect(() => { if (waiting && showing) setLesson({ key: showing, mode: 'intro' }); }, [waiting, showing]);
   // Chosen for the round they open, so every kind of word it asks is shown first (`chooseExamples`).
@@ -247,7 +281,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     const odd = new Set(drill?.fillers?.flatMap((f) => (f.odd ?? []).map((frame) => frameQuestionKey({ frame, filler: f }))));
     return chosen.filter((q) => !odd.has(frameQuestionKey(q)));
   }, [chosen, drill?.fillers]);
-  const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], named: 0, slipped: [], trail: [] } : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? startState(showing, first) : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill. A word to hear is
   // picked, so it's right or wrong however few are left, and its choices stay up until Next to be compared. So is a chord or a note.
   const single = !!live && live.total === 1 && live.question.kind !== 'sound' && live.question.kind !== 'ear';
@@ -325,7 +359,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     /** A tense card: what was typed for the question on screen and how it was judged. */
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
-    check: (text: string) => {
+    check: (text: string, tried?: Tried) => {
       if (!live || live.shown || !drill || !text.trim()) return;
       // A heard number: the digits typed are right or wrong, and nothing about them is kept.
       if (live.question.kind === 'heard') {
@@ -334,10 +368,10 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
         return;
       }
       if (live.question.kind !== 'tense') return;
-      const verdict = checkTense(text, live.question);
-      const record = tenseRecord(live.question, verdict, text.trim(), new Date());
+      const { given, verdict, fixed } = settle(tried, text.trim(), checkTense(text, live.question));
+      const record = tenseRecord(live.question, verdict, given, new Date());
       drill.onPractice?.(record);
-      setState({ ...live, shown: true, typed: { given: text.trim(), verdict, record }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+      setState({ ...live, shown: true, typed: { given, verdict, fixed, record }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
     },
     /**
      * A typed answer marked correct, or taken back (a miss, or an accent slip): it counts as right in the rating the card
@@ -395,7 +429,9 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (drill && live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
       if (cardId) markDrillRight(cardId, questionKey(live.question), right);
       const missed = right ? live.missed : [...live.missed, live.question];
-      setState({ named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
+      const next: DrillState = { named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live], skipped: live.skipped };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
       return last;
     },
     /**
@@ -405,7 +441,9 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     skip: (): boolean => {
       if (!live || done || (!live.upcoming.length && !live.results.length)) return false;
       const last = !live.upcoming.length;
-      setState({ ...live, question: last ? live.question : live.upcoming[0], upcoming: live.upcoming.slice(1), total: live.total - 1, askedAt: Date.now() });
+      const next = { ...live, question: last ? live.question : live.upcoming[0], upcoming: live.upcoming.slice(1), total: live.total - 1, askedAt: Date.now(), skipped: [...live.skipped, questionKey(live.question)] };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
       return last;
     },
     /** Whether `skip` has somewhere to go. */
@@ -423,14 +461,18 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (cardId) markDrillRight(cardId, questionKey(question), right);
       const results = live.results.map((r, j) => (j === i ? right : r));
       const verdicts = live.verdicts.map((v, j): Verdict => (j === i ? (right ? 'right' : 'wrong') : v));
-      setState({ ...live, results, verdicts, missed: live.trail.map((t) => t.question).filter((_, j) => !results[j]) });
+      const next = { ...live, results, verdicts, missed: live.trail.map((t) => t.question).filter((_, j) => !results[j]) };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
     },
     /** Back to the question marked last, its answer showing, to be marked again (the Last answer line's Undo). The question on screen is let go; the marks it replaces are taken back. */
     back: () => {
       if (!live || !live.trail.length) return;
       const previous = live.trail[live.trail.length - 1];
       if (cardId) markDrillRight(cardId, questionKey(previous.question), false);
-      setState({ ...previous, askedAt: Date.now(), trail: live.trail.slice(0, -1) });
+      const next = { ...previous, askedAt: Date.now(), trail: live.trail.slice(0, -1) };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
     },
     /** The sentence on screen with a word of the learner's in it, which can be said to be odd (useOddSentence.ts). */
     sentence,
@@ -451,6 +493,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       const before: { right: string[]; swap?: Swap } = { right: first.before };
       rightBefore.set(cardId, [...(rightBefore.get(cardId) ?? []), before]);
       ratedSingle.delete(cardId);
+      // Rated: the next showing asks only what wasn't had right.
+      keepDrillMarks(cardId, []);
       if (!live || !single) return;
       const typedRight = !!live.typed && (live.typed.verdict === 'right' || !!live.typed.counted);
       const right = singleHadRight(rating, typedRight, live.question.kind === 'order' && !live.slipped.length);
@@ -509,17 +553,32 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   );
 }
 
+const pointCue = (id: string): string => {
+  const point = grammarPoint(id);
+  return (point && grammarCue(point)) ?? GROUP_TITLES.grammar;
+};
+
 /**
  * The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts).
+ * With `onLesson`, a grammar point's or a frame's chip opens its lesson.
  * `asking`: an answer is still to be given. A grammar point's name is often the very word being asked for
- * ("กำลัง"), so its chip says only Grammar until the answer is shown.
+ * ("กำลัง"), so until the answer is shown its chip says what the point does instead (`grammarCue`).
  */
-function DrillChip({ drill, label, asking }: { drill: Drill; label?: string; asking?: boolean }) {
+function DrillChip({ drill, label, asking, onLesson }: { drill: Drill; label?: string; asking?: boolean; onLesson?: () => void }) {
   const c = useTheme();
+  if (onLesson && (drill.step.group === 'grammar' || drill.step.group === 'frames')) {
+    const name = drill.step.group === 'grammar' ? drill.step.title : GROUP_TITLES.frames;
+    const [color, fill] = drill.step.group === 'grammar' ? [c.violetInk, c.violetFill] : [c.accentInk, c.accentFill];
+    return (
+      <Tappable onPress={() => { haptic.select(); onLesson(); }} hitSlop={space.m} accessibilityRole="button" accessibilityLabel={`${name}, see the lesson`}>
+        <Tag text={name} color={color} fill={fill} icon={GROUP_ICONS[drill.step.group]} trailingIcon="chevron.right" />
+      </Tappable>
+    );
+  }
   return label
     ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : drill.step.group === 'grammar'
-    ? <Tag text={asking ? GROUP_TITLES.grammar : drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+    ? <Tag text={asking ? pointCue((drill.step as GrammarStep).point) : drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
     : isTalkStep(drill.step)
     ? (
       <>
@@ -590,14 +649,14 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
-        <DrillChip drill={drill} label={cue?.label} asking={!skill.shown && !skill.done} />
+        {/* A frame's lesson only once its sentence is shown: before that, the pattern would give the answer away. */}
+        <DrillChip drill={drill} label={cue?.label} asking={!skill.shown && !skill.done} onLesson={(revealed && skill.done && !skill.single) || (answer && question.kind === 'frame') ? skill.openLesson : undefined} />
         {frame?.aspect && !(revealed && skill.done && !skill.single) ? <AspectChip aspect={frame.aspect} /> : null}
       </View>
       {revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <DrillScore results={skill.results} total={skill.total} allRight={skill.suggested !== 2 ? undefined : skill.slow ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) ? 'All correct, with an accent or a mark missed.' : undefined} />
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
-          {drill.step.group === 'grammar' || drill.step.group === 'frames' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           <MissedSounds skill={skill} hearing={hearing} />
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
           {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} language={drill.language} question={a.question} given={a.typed!.given} />)}
@@ -619,8 +678,6 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} say={say} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
-          {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
-          {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
@@ -674,9 +731,10 @@ function TakesFace({ question, language, shown, heard, say, mark }: { /** Scroll
 /** The round speaker button under a drill's answer and beside a lesson's sentence. */
 function RoundPlay({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useTheme();
+  const quiet = useQuietPlay();
   return (
-    <Tappable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
-      <Icon name="speaker.wave.2.fill" size={20} color={c.accentInk} />
+    <Tappable onPress={quiet ?? (() => { haptic.select(); onPress(); })} accessibilityRole="button" accessibilityLabel={quiet ? QUIET_PLAY_LABEL : label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? c.fill : c.accentFill }}>
+      <Icon name={quiet ? QUIET_ICON : 'speaker.wave.2.fill'} size={20} color={quiet ? c.textSecondary : c.accentInk} />
     </Tappable>
   );
 }
@@ -965,6 +1023,13 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
               <Help>{`You typed ${typed.given}`}</Help>
               <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
+          ) : typed.fixed ? (
+            <>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{`Right on the second try: ${q.answers[0]}`}</Text>
+              <AnswerReading reading={reading} />
+              <Help>{FIXED_NOTE}</Help>
+              <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
+            </>
           ) : (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{`${typed.verdict === 'almost' ? 'Almost' : 'Not quite'}: ${q.answers[0]}`}</Text>
@@ -1040,7 +1105,12 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
   if (!drill || !question) return null;
   if (skill.lesson) {
     const table = drill.table;
-    if (table?.waiting) return <Button label="Practice the forms" onPress={() => { haptic.select(); table.open(); }} />;
+    if (table?.waiting) return (
+      <View style={{ gap: space.m }}>
+        <Button label="Practice the forms" onPress={() => { haptic.select(); table.open(); }} />
+        <Button variant="secondary" label="Not now" onPress={() => { haptic.select(); table.putOff(); }} />
+      </View>
+    );
     if (drill.step.group !== 'grammar' && drill.step.group !== 'frames') return <Button label="Continue" onPress={() => { haptic.select(); skill.startPractice(); }} />;
     // A frame's lesson ends with Got it before the card, or Back to the card when it was opened from the menu.
     if (drill.step.group === 'frames') return <Button label={skill.lesson === 'again' ? 'Back to the card' : 'Got it'} onPress={() => { haptic.select(); if (skill.lesson === 'again') skill.closeLesson(); else skill.startPractice(); }} />;
@@ -1105,13 +1175,16 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
   // animation Review starts for the card covered only one of them and the footer's label and button vanished in a jump of their own.
   const { drill, question } = skill;
   // A new question starts with an empty field, focused again if a tap on the card had put the keyboard away.
-  useEffect(() => { setText(''); input.current?.focus(); }, [question]);
+  const retry = useSecondTry();
+  useEffect(() => { setText(''); retry.clear(); input.current?.focus(); }, [question]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || question?.kind !== 'tense') return null;
-  const check = () => {
-    if (!text.trim()) return;
-    const verdict = checkTense(text, question);
-    if (verdict === 'right') haptic.right(); else haptic.wrong();
-    skill.check(text);
+  const speech = LANGUAGES[drill.language].speech;
+  const check = (sent = text, show = false) => {
+    if (!sent.trim()) return;
+    const verdict = checkTense(sent, question);
+    if (!show && retry.hold(sent, tenseNudge(sent, question, verdict, drill.language))) return;
+    if (settle(retry.tried, sent, verdict).verdict === 'right') haptic.right(); else haptic.wrong();
+    skill.check(sent, retry.tried);
   };
   const last = skill.results.length + 1 >= skill.total;
   const next = () => {
@@ -1129,18 +1202,25 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
     );
   }
   const typed = skill.shown ? skill.typed : undefined;
-  return (
+  const row = (
     <DrillAnswerRow
       input={input}
       label="Your answer"
       placeholder="Type the answer"
       compact={keyboardUp}
-      value={typed?.given ?? text}
+      value={typed && !typed.fixed ? typed.given : text}
       onChangeText={setText}
-      verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : typed.verdict === 'almost' ? 'near' : 'bad'}
-      keyboardLanguage={LANGUAGES[drill.language].speech}
-      onSubmit={skill.shown ? next : check}
-      button={skill.shown ? { label: 'Next', onPress: next } : keyboardUp ? undefined : { label: 'Check', onPress: check, disabled: !text.trim() }}
+      verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : typed.fixed || typed.verdict === 'almost' ? 'near' : 'bad'}
+      warn={!typed && !!retry.tried}
+      keyboardLanguage={speech}
+      onSubmit={skill.shown ? next : () => check()}
+      button={skill.shown ? { label: 'Next', onPress: next } : keyboardUp ? undefined : { label: 'Check', onPress: () => check(), disabled: !text.trim() || text.trim() === retry.tried?.given }}
     />
+  );
+  return (
+    <View style={{ gap: space.s }}>
+      {row}
+      {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+    </View>
   );
 }

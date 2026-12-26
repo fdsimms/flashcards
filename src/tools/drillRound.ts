@@ -4,13 +4,15 @@ import { frameById } from './frames';
 import { askEarAgain, isEarTrainingQuestion } from './earTraining/questions';
 import { askPairAgain, heardOf, type SoundQuestion } from './hearingCards';
 import { isTalkQuestion } from './unitTalk';
+import type { PracticeRecord, Verdict } from '../core/forms';
 
 /**
  * A skill card's questions for one study day, kept so they don't change under the learner: the same
  * card shown again (after an undo, or later that day) has the same ones, and tomorrow's are new.
  * `round` is the day's full set, drawn the first time the card comes up. `right` is what has been had
  * right since: it isn't asked again that day, whatever the card was rated, and a card with nothing
- * left to ask is only rated. Per card, one record: a record from an earlier day, or for another step,
+ * left to ask is only rated. `marks` are the ones marked since the card was last rated, so a card left
+ * before its rating comes back with the same round and results. Per card, one record: a record from an earlier day, or for another step,
  * counts as none. Practice only; nothing here reaches a rating (tests/tools/noGrading.test.ts).
  */
 export interface CardRound {
@@ -20,6 +22,22 @@ export interface CardRound {
   round: DrillQuestion[];
   /** The `questionKey`s of the ones had right. */
   right: string[];
+  /** The questions marked since the card was last rated, oldest first, and the `questionKey`s of the ones skipped in that time. */
+  marks?: DrillMark[];
+  skipped?: string[];
+}
+
+/** One marked question, with what the card's results show of it and what the suggested rating is worked out from. */
+export interface DrillMark {
+  question: DrillQuestion;
+  right: boolean;
+  verdict: Verdict;
+  /** How long the answer took to give, and whether it was said aloud. */
+  ms: number;
+  spoken: boolean;
+  typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
+  picked?: number;
+  given?: readonly string[];
 }
 
 /** Every card's record, by card id. */
@@ -36,6 +54,25 @@ const askedAgain = (q: DrillQuestion): DrillQuestion => (q.kind === 'sound' ? { 
 
 /** What the card still asks: the day's round without what was had right. */
 export const questionsToAsk = (record: CardRound): DrillQuestion[] => record.round.filter((q) => !record.right.includes(questionKey(q))).map(askedAgain);
+
+/**
+ * Where a showing of the card starts: what was marked and not yet rated, what is still to ask, and what had been had right
+ * before those marks (what an undo of the card's rating puts back).
+ */
+export function resumeOf(record: CardRound): { marks: DrillMark[]; unasked: DrillQuestion[]; before: string[] } {
+  const marks = record.marks ?? [];
+  const done = new Set([...marks.map((m) => questionKey(m.question)), ...(record.skipped ?? [])]);
+  const markedRight = new Set(marks.filter((m) => m.right).map((m) => questionKey(m.question)));
+  return { marks, unasked: questionsToAsk(record).filter((q) => !done.has(questionKey(q))), before: record.right.filter((k) => !markedRight.has(k)) };
+}
+
+/** `rounds` with the card's unrated marks and skips set; none clears them. Unchanged when the card has no record. */
+export function withMarks(rounds: CardRounds, cardId: string, marks: DrillMark[], skipped: string[]): CardRounds {
+  const record = rounds[cardId];
+  if (!record || (!marks.length && !skipped.length && !record.marks && !record.skipped)) return rounds;
+  const { marks: _marks, skipped: _skipped, ...rest } = record;
+  return { ...rounds, [cardId]: { ...rest, ...(marks.length ? { marks } : {}), ...(skipped.length ? { skipped } : {}) } };
+}
 
 /** `rounds` with a new round for the card (nothing of it right yet), and every record from an earlier day dropped. */
 export function withRound(rounds: CardRounds, cardId: string, day: string, stepId: string, round: DrillQuestion[]): CardRounds {
@@ -108,6 +145,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
   }
 }
 
+const isMark = (v: unknown): v is DrillMark => isObject(v) && isDrillQuestion(v.question) && typeof v.right === 'boolean' && typeof v.verdict === 'string' && isNumber(v.ms) && typeof v.spoken === 'boolean';
+
 /** What was saved, read back leniently: a record that isn't whole is dropped. */
 export function parseRounds(raw: unknown): CardRounds {
   if (!isObject(raw)) return {};
@@ -116,6 +155,9 @@ export function parseRounds(raw: unknown): CardRounds {
     if (!isObject(r) || typeof r.day !== 'string' || typeof r.stepId !== 'string' || !Array.isArray(r.round) || !Array.isArray(r.right)) continue;
     if (!r.round.length || !r.round.every(isDrillQuestion)) continue;
     out[cardId] = { day: r.day, stepId: r.stepId, round: r.round, right: r.right.filter((k): k is string => typeof k === 'string') };
+    // Marks that aren't whole are dropped together: results with a question missing would read as a better round.
+    if (Array.isArray(r.marks) && r.marks.every(isMark)) out[cardId].marks = r.marks;
+    if (Array.isArray(r.skipped)) out[cardId].skipped = r.skipped.filter((k): k is string => typeof k === 'string');
   }
   return out;
 }
