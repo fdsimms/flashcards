@@ -34,7 +34,7 @@ import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { AnswerButton } from './AnswerButton';
 import { PaperPage } from './PaperPage';
 import { ClockFace } from './tools/ClockFace';
-import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
+import { AlsoSaid, AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { TapSentence } from './TapSentence';
 import { useGlossAhead } from './useSentenceGloss';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
@@ -50,7 +50,7 @@ import { AnswerButtons, RomanizationButton, RomanizationProvider, useRomanShown 
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
-import { checkTense, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import { checkTense, leadInAnswer, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
@@ -688,7 +688,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
-          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
+          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} say={say} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
@@ -924,8 +924,8 @@ function AskedSentences({ skill }: { skill: SkillDrillState }) {
   );
 }
 
-/** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, and the same romanized below it. */
-function FrameAnswer({ question, language, heard, play }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean }; play: React.ReactNode }) {
+/** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, the same romanized below it, and the other ways to say it, each with its sound. */
+function FrameAnswer({ question, language, heard, say, play }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean }; say: (text: string, speech: string) => void; play: React.ReactNode }) {
   const c = useTheme();
   const romanShown = useRomanShown();
   if (question.kind !== 'frame') return null;
@@ -955,6 +955,7 @@ function FrameAnswer({ question, language, heard, play }: { question: DrillQuest
         <Text selectable accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Infinitive: ${view.infinitive}`}</Text>
       ) : null}
       <AnswerButtons play={play} romanized={!!view.roman} />
+      <AlsoSaid language={language} phrases={view.also} say={say} />
     </View>
   );
 }
@@ -1011,7 +1012,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
             </TapSentence>
           ) : (
             <Text selectable accessibilityLanguage={speech} style={{ ...type.title, fontWeight: '400', color: c.text, textAlign: 'center' }}>
-              {q.sentence.before}<Text style={{ fontWeight: '700', color: c.textTertiary }}>___</Text>{q.sentence.after}
+              {q.sentence.before}{leadInAnswer(q)}<Text style={{ fontWeight: '700', color: c.textTertiary }}>___</Text>{q.sentence.after}
             </Text>
           )}
           {q.sentence.translation ? <Text selectable style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{q.sentence.translation}</Text> : null}

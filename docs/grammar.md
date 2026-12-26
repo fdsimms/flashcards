@@ -182,6 +182,13 @@ never made up on the fly, and it decides only what comes next:
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
   of doing something) are taught that way. A verb with neither tag fits none of them.
+- **Polish's się goes before the verb once something is said before it** (`polishOrder`, `src/tools/polish/wordOrder.ts`): a note has
+  uczyć się, and the sentence says Chcę się uczyć, On już się nauczył, Proszę się nie bać. A pattern is written with one gap.
+- **A pattern lists the other taught ways to say its sentence** (`FramePattern.also`), shown under the answer as "Also said" and
+  counted right, so a learner who says one knows they got it. When a lesson teaches a new way to say what a pattern already
+  says, add it there, at most three, with a `note` for who it's said to. It has to be right with every word the pattern
+  takes (`skip` and `only` leave words out of one entry). `tests/tools/frameAlso.test.ts` checks the shape, not the language:
+  read the sentences.
 
 - **A unit's audio lesson and scene are optional practice**, buttons in its Practice row beside the tools (`CoursePractice.tsx`): an audio lesson on
   its scene from its words (up to 15, the ones being studied first), and Situations on the scene. Nothing waits for either, nothing is marked done, and Today never asks for
@@ -517,7 +524,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      words come up ahead of other new ones (`slotWordsWanted`), a card already live is held back if it was never answered, and
      one started is never taken away. Skill cards says "Starts once you have reviewed ใน".
    - **Which word fits comes after the lesson that explains its choice**, where one does (`ContrastSet.lesson`,
-     `lessonBefore`): one action or ongoing after θα, preterite or imperfect after the imperfect. It waits for the
+     `lessonBefore`): Greek's one action or ongoing, preterite or imperfect after the imperfect. It waits for the
      lesson's first answer, then takes the next place (`drillRank`).
    - **What a point's card waits for.** A card waits for four sentences its plain
      frames can make from the deck, the number a round asks, from at least three words (`pointMissing`); a frames card waits
@@ -546,8 +553,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      own stays a frame with its own card, though it uses the point's form: まだ…ています (still),
      อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
      point's card, which made one card of several things to know; `uncoverable` gives such a
-     frame's old card back. Greek's "I'll be ___ all day" and "I want to ___ every day" do belong to θα and να
-     (24 December 2026, picked from a mock): the point is which form follows, and those words are what decides it.
+     frame's old card back. Greek's "One action or ongoing" (`el.aspect`) is the exception, with "tomorrow", "all day",
+     "today" and "every day" in its sentences: the point is which form follows, and those words are what decides it.
+   - **One new thing in a lesson** (26 December 2026, the owner, who found the θα lesson too full). The lessons on θα and να
+     also taught which of the verb's two forms follows. They now teach the one-action form alone, made from the simple past,
+     and the choice is a lesson of its own once both have settled, with its Which word fits card after it.
    - **A sentence said of yourself follows Speaking about yourself** (Settings, Speaking; 4 December
      2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).

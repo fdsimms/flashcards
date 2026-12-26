@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
 import { FORMS_MAX_INTERVAL_DAYS } from '../../src/core/skillTag';
 import type { Language } from '../../src/reader/api';
-import { FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
+import { ALSO_FORM_LABELS, FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import { coursePointOrder } from '../../src/tools/courses';
 import { wordKind } from '../../src/tools/frameLesson';
@@ -103,7 +103,7 @@ describe('every language with patterns of its own', () => {
 
   it('names only points of its own language, and asks only for forms its notes have', () => {
     for (const [language, labels] of Object.entries(builtinFormLabels())) {
-      for (const label of labels) expect(patternForms(language as Parameters<typeof patternForms>[0]), `${language} ${label}`).toContain(label);
+      for (const label of labels) expect([...patternForms(language as Language), ...(ALSO_FORM_LABELS[language as Language] ?? [])], `${language} ${label}`).toContain(label);
     }
     for (const [language, patterns] of Object.entries(FRAME_PATTERNS)) for (const [id, p] of Object.entries(patterns ?? {})) {
       if (!p.point) { expect(p.later, `${language} ${id}`).toBeUndefined(); continue; }
@@ -471,15 +471,17 @@ describe('when a grammar card starts and what it sets aside', () => {
 
     it('has its choice asked once its lesson has been answered', () => {
       const choice = (over: Partial<Parameters<typeof releasable>[0][number]> = {}) => el('aspect', 'contrast-el-aspect', { fresh: true, ...over });
-      expect(releasable([past({}), tha(), choice()])).toEqual([]);
-      expect(releasable([past({ settled: true }), tha({ suspended: false }), choice()])).toEqual([]);
-      expect(releasable([past({ settled: true }), tha({ suspended: false, fresh: false }), choice()])).toEqual(['aspect']);
+      const lesson = (over: Partial<Parameters<typeof releasable>[0][number]> = {}) => el('lesson', 'grammar-el.aspect', { fresh: true, ...over });
+      const known = tha({ suspended: false, fresh: false, settled: true });
+      expect(releasable([tha({ suspended: false, fresh: false }), lesson(), choice()])).toEqual([]);
+      expect(releasable([known, lesson({ suspended: false }), choice()])).toEqual([]);
+      expect(releasable([known, lesson({ suspended: false, fresh: false }), choice()])).toEqual(['aspect']);
       expect(releasable([choice()])).toEqual(['aspect']);
       // A new deck has no verbs for the lesson yet, and the choice needs none: it still waits.
-      expect(releasable([tha({ missing: ['3 more verbs'] }), choice()])).toEqual([]);
-      expect(releasable([tha({ setAside: 'stopped' }), choice()])).toEqual(['aspect']);
-      expect(holdable([past({}), tha(), choice({ suspended: false })])).toEqual(['aspect']);
-      expect(holdable([past({}), tha(), choice({ suspended: false, fresh: false })])).toEqual([]);
+      expect(releasable([lesson({ missing: ['3 more verbs'] }), choice()])).toEqual([]);
+      expect(releasable([lesson({ setAside: 'stopped' }), choice()])).toEqual(['aspect']);
+      expect(holdable([known, lesson(), choice({ suspended: false })])).toEqual(['aspect']);
+      expect(holdable([known, lesson(), choice({ suspended: false, fresh: false })])).toEqual([]);
     });
   });
 

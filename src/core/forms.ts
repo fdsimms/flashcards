@@ -320,7 +320,7 @@ export const cleanAnswer = (s: string) =>
  * counted on its own, and the drill offers to count it. When it's exactly one of the word's other
  * forms (`others`: pisze for piszę, hablo for habló), it's wrong: the mark is the ending being drilled.
  */
-export function checkAnswer(typed: string, answers: string[], others: string[] = []): Verdict {
+export function checkAnswer(typed: string, answers: readonly string[], others: readonly string[] = []): Verdict {
   const t = cleanAnswer(typed);
   if (!t) return 'wrong';
   const all = answers.map(cleanAnswer);
@@ -351,7 +351,7 @@ function givenForm(given: string, asked: WordForm, forms: WordForm[]): WordForm 
 }
 
 /** The word's other form a wrong answer is, if it's one: "present · on" for pisze asked as piszę. */
-export function formGiven(given: string, prompt: Pick<FormPrompt, 'answers' | 'otherForms'>): string | undefined {
+export function formGiven(given: string, prompt: { answers: readonly string[]; otherForms?: readonly { text: string; name: string }[] }): string | undefined {
   const t = cleanAnswer(given);
   if (!t || prompt.answers.some((a) => cleanAnswer(a) === t)) return undefined;
   return prompt.otherForms?.find((o) => cleanAnswer(o.text) === t)?.name;

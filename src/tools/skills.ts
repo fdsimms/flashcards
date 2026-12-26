@@ -37,7 +37,7 @@ import { waitsForWords } from './oddPairs';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { englishNounOf } from './englishNouns';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, PLURAL_FORM, withDerivedForms, linesFor, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, PLURAL_FORM, withDerivedForms, formsAsked, linesFor, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, joinedRoman, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { isTalkStep, TALK_CARDS, talkKey, type TalkQuestion } from './unitTalk';
 import { TAKES_CARD_TAG, takesKey, takesSegments, type TakesQuestion } from './takesCards';
@@ -45,7 +45,7 @@ import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointF
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { cantStart, lessonStepId, neededPoints, pointInLine } from './lessonFirst';
-import { personLabel } from './personLabels';
+import { formLabel } from './personLabels';
 import { tenseLine } from './tenseCue';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
 import { ASPECT_LANGUAGES, aspectMissing, aspectOwnId } from './aspectExamples';
@@ -652,7 +652,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
     // The English to say in the language: the answer is the language's own sentence (`drillAnswer`).
     case 'frame': return (language && frameView(language, q)?.english) ?? '';
     // Who says which verb ("yo + tener"); a case or a form that has no person is named in full.
-    case 'tense': return q.prompt ?? tenseLine(language, q) ?? `${q.entry}, ${q.tense} ${personLabel(language, q.person)}`;
+    case 'tense': return q.prompt ?? tenseLine(language, q) ?? `${q.entry}, ${formLabel(language, `${q.tense} · ${q.person}`)}`;
   }
 }
 
@@ -689,7 +689,7 @@ export function drillAnswer(q: DrillQuestion, language: Language, particle?: Par
   }
   if (q.kind === 'frame') {
     const view = frameView(language, q, particle);
-    return view && { everyday: { text: view.text, ...(view.roman ? { roman: `${view.roman.before}${view.roman.slot}${view.roman.after}`.replace(/\s+/g, ' ').trim() } : {}) }, also: [] };
+    return view && { everyday: { text: view.text, ...(view.roman ? { roman: joinedRoman(view.roman) } : {}) }, also: view.also };
   }
   if (q.kind === 'tense') return { everyday: { text: q.answers[0] }, also: q.answers.slice(1).map((text) => ({ text })) };
   // Which of the pair it was is picked and marked, not said.
@@ -968,7 +968,7 @@ const TTS_DIV = /<div>\[anki:tts[^\]]*\][\s\S]*?\[\/anki:tts\]<\/div>/g;
 export const withoutSkillTts = (front: string): string => front.replace(TTS_DIV, '');
 
 /**
- * How a skill card counts as already added (`haveFronts`, and skills.py's `front_key`): the text of the
+ * How a skill card that is no drill's counts as already added (`alreadyAdded`, and skills.py's `front_key`): the text of the
  * Front's first block, which is the thing the card is about (the letter, the noun, the step's title).
  * Not the whole Front, so that restyling a card or rewording its question never makes the deck's existing
  * cards look missing and written a second time, and not counting [anki:tts] tags either, so audio added
@@ -1044,10 +1044,25 @@ export const patternRules = (text: string, roman: string | undefined): string =>
  * skillCatalog.ts writes the frames card's sides out of these for the server, which builds the learner's frames' cards.
  */
 export const drillFront = (languageName: string, groupTitle: string, title: string, selfCheck: string): string =>
-  `<div><b>${esc(languageName)} · ${esc(groupTitle)}: ${esc(title)}</b></div><div>${esc(selfCheck)}</div>`;
+  `<div><b>${esc(drillName(languageName, groupTitle, title))}</b></div><div>${esc(selfCheck)}</div>`;
+const drillName = (languageName: string, groupTitle: string, title: string): string => `${languageName} · ${groupTitle}: ${title}`;
+/** A drill card's name as its step is called now: its Front keeps the title it was added under. */
+export const drillCardName = (drill: { step: DrillStep; language: Language }): string => drillName(LANGUAGES[drill.language].name, GROUP_TITLES[drill.step.group], drill.step.title);
 export const drillBack = (rules: string): string => `${rules}<div>Rate how it went. In Franki this card is a short drill.</div>`;
 /** A drill card's tags: what it is, which step, and which language. */
 export const drillTags = (stepId: string, language: string): string[] => [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${language}`];
+
+/**
+ * Which drill step's card in which language a note's tags make it, or undefined for a card that is no drill's (a letter, a
+ * counted noun). Skills.py's `drill_key`. A step's title is reworded now and then ("θα (will, would)" became "θα (will)"), and
+ * a drill card found by its Front was then written a second time.
+ */
+export function drillKey(tags: readonly string[]): string | undefined {
+  const lower = tags.map((t) => t.toLowerCase());
+  const step = lower.find((t) => t.startsWith(SKILL_DRILL_TAG));
+  const language = lower.find((t) => t.startsWith(`${SKILL_TAG}::lang::`));
+  return step && language ? `${step} ${language}` : undefined;
+}
 
 /** The small tag over a native skill card's question: its group, as a drill card's chip reads. */
 const groupChip = (title: string): RenderedSide['blocks'][number] => ({ role: 'chips', text: title, chips: [title] });
@@ -1722,7 +1737,7 @@ function readFiller(n: Note, language: Language | undefined): FrameFiller | unde
   const noun = englishNounOf(n.tags);
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
-  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? linesFor(p.form) : [])) : []);
+  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap(formsAsked).flatMap(linesFor) : []);
   const forms = withDerivedForms(withPlural(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), n, language, text, wanted.has(PLURAL_FORM) && !!noun), wanted);
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);

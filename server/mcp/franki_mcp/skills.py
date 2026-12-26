@@ -24,6 +24,7 @@ import json
 import logging
 import re
 import unicodedata
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -143,12 +144,21 @@ _LEAD_DIV = re.compile(r"^\s*<div[^>]*>(.*?)</div>", re.DOTALL)
 
 
 def front_key(front: str) -> str:
-    """How a card counts as already added: the text of the Front's first block (the letter, the noun, the step's title), without its
+    """How a card that is no drill's counts as already added (a drill's: `drill_key`): the text of the Front's first block (the letter, the noun, the step's title), without its
     [anki:tts] tags, so audio put on a card later, or a card restyled since, never makes the deck's existing cards look missing.
     The app's `skillFrontKey`."""
     front = _TTS_DIV.sub("", front)
     lead = _LEAD_DIV.match(front)
     return re.sub(r"<[^>]+>", "", lead[1] if lead else front).strip()
+
+
+def drill_key(tags: Iterable[str]) -> str | None:
+    """Which drill step's card in which language a note's tags make it ("skill::drill::grammar-el.tha skill::lang::el"), or None for
+    a card that is no drill's (a letter, a counted noun). The app's `drillKey`."""
+    lower = [t.lower() for t in tags]
+    step = next((t for t in lower if t.startswith(DRILL_TAG)), None)
+    language = next((t for t in lower if t.startswith(f"{TAG}::lang::")), None)
+    return f"{step} {language}" if step and language else None
 
 
 # The groups whose cards have been restyled since they were first written: existing ones take the current text (the app's `UPGRADED_GROUPS`).
@@ -301,20 +311,23 @@ def _frame_steps(learner: dict[str, Any]) -> set[str]:
     return {t for lang in CATALOG["languages"] for g in [*grammar_groups(lang, learner), *frame_groups(lang, learner)] for n in g["notes"] for t in n["tags"] if t.startswith(DRILL_TAG)}
 
 
-def _have_fronts(col: Collection) -> set[str]:
-    """The first fields of the skill cards the collection has, which is how a card counts as added."""
-    out: set[str] = set()
+def _have(col: Collection) -> Callable[[dict[str, Any]], bool]:
+    """Whether the collection has a catalog card already: a drill's by its step (`drill_key`), so renaming a step never writes its card
+    a second time, any other by its first field (`front_key`). A drill card with its tag gone still counts by its first field."""
+    fronts: set[str] = set()
+    drills: set[str] = set()
     for nid in col.find_notes(f'"note:{search_text(NOTE_TYPE)}" tag:{TAG} {NOT_WORDS}'):
-        try:
-            out.add(front_key(col.get_note(nid)["Front"]))
-        except KeyError:
-            continue
-    return out
+        note = col.get_note(nid)
+        if key := drill_key(note.tags):
+            drills.add(key)
+        if "Front" in note:
+            fronts.add(front_key(note["Front"]))
+    return lambda n: drill_key(n["tags"]) in drills or front_key(n["front"]) in fronts
 
 
 def _missing(col: Collection, language: str, off: tuple[str, ...], learner: dict[str, Any]) -> list[dict[str, Any]]:
-    have = _have_fronts(col)
-    return [n for g in _groups(language, learner) if g["id"] not in off for n in g["notes"] if front_key(n["front"]) not in have]
+    have = _have(col)
+    return [n for g in _groups(language, learner) if g["id"] not in off for n in g["notes"] if not have(n)]
 
 
 def _norm_word(w: str) -> str:
@@ -436,13 +449,13 @@ def set_paused(col: Collection, deck_name: str, paused: bool) -> int:
 
 def _state(col: Collection, deck_id: int, name: str, language: str) -> dict[str, Any]:
     s = read_settings(col, deck_id)
-    have = _have_fronts(col)
+    have = _have(col)
     groups = _groups(language, saved_frames(col))
     headwords = _headwords(col, name) if any(g["words"] for g in groups) else set()
     skills = [
         {
             "id": g["id"], "title": g["title"], "on": g["id"] not in s.off,
-            "cards": len(g["notes"]), "missing": sum(1 for n in g["notes"] if front_key(n["front"]) not in have),
+            "cards": len(g["notes"]), "missing": sum(1 for n in g["notes"] if not have(n)),
             "words_missing": sum(1 for w in g["words"] if _norm_word(w["fields"]["Entry"]) not in headwords),
         }
         for g in groups

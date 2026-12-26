@@ -391,7 +391,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         """Every Sentence frame: the app's own and the ones the learner added. A frame has an id, a theme, its `english` ({} where the
         word goes), the kinds of word its `slot` takes (a note joins a kind with a cat:: tag), question or statement, and how each language
         says it. With a language (a code, th, or its name, thai) each frame has that language's `pattern` instead, null where it lacks one,
-        so you can see which frames a language still needs. `problems` says what was left out of the learner's saved frames and why."""
+        so you can see which frames a language still needs. A pattern's `also` is the other
+        ways the app teaches to say it, shown with the answer and counted right (the app's own patterns only). `problems` says what was
+        left out of the learner's saved frames and why."""
         code = language_code(language) if language else ""
         if language and not code:
             raise ToolError(f'"{language}" is not a language Franki has. Use a code or a name: {", ".join(f"{c} ({n})" for c, n in LANGUAGES.items())}.')

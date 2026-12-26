@@ -8,6 +8,7 @@ import { cardParts } from '../../core/cardParts';
 import { isOmnilanguage, renderCard } from '../../core/cards';
 import { cramLanguageOf, cramNotes, isLineRoundId, lastMissed, lineOfRoundId, meaningOf, practiceWords, withRound, type PracticeLine } from '../../core/cram';
 import { cardsByNote, lineWordIndex, standingOf, wordsOfLine } from '../../core/cramLines';
+import { otherWays } from '../../core/cramFrames';
 import { isPhraseRoundId } from '../../core/cramPhrases';
 import { answerWord, currentWord, isRoundDone, partialRecord, roundRecord, roundStrip, startRound, type RoundState } from '../../core/cramRound';
 import { failureText } from '../../core/failure';
@@ -30,7 +31,7 @@ import { ghostWords, nothing } from '../../core/ghost';
 import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
-import { PlayButton } from '../tools/ToolScreen';
+import { AlsoSaid, PlayButton } from '../tools/ToolScreen';
 import { RoundProgress } from '../RoundProgress';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { hairline, readable, space, type, usePaper, useTheme } from '../theme';
@@ -127,6 +128,11 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     () => (line ? wordsOfLine(line.text, wordIndex).map((n) => standingOf(n, noteCards.get(n.id) ?? [])).filter((w) => w.standing !== 'known') : []),
     [line, wordIndex, noteCards],
   );
+  // A frame sentence's other ways are as right as the one shown.
+  const also = useMemo(
+    () => (line && cram && cramLanguage ? otherWays(cramLanguage, cram.phrases ?? [], line.id, cramNotes(cram, collection.notes)) : []),
+    [line?.id, cram, cramLanguage, collection.notes],
+  );
   // The line is heard as it's shown, so it's recorded while it's being recalled.
   useEffect(() => { if (line) voice.prepare(line.text, lineSpeech); }, [line?.text, lineSpeech]); // eslint-disable-line react-hooks/exhaustive-deps
   const [questionEnglish, setQuestionEnglish] = useState(false);
@@ -139,7 +145,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const rendered = note && omni ? renderCard(note, 'reverse', wanted.get(note.id)) : undefined;
   const cardEdge = useCardEdge(rendered?.front);
   const plain = note && !omni ? missedCardText(note, noteTypes.get(note.model), 't0') : undefined;
-  const answers = line ? [line.text] : note && omni ? typeItAnswers(note, reverse) : [];
+  const answers = line ? [line.text, ...also.map((p) => p.text)] : note && omni ? typeItAnswers(note, reverse) : [];
   const language = note ? readerLanguageOf(note) : undefined;
   const speechLang = line ? lineSpeech : rendered?.speechLang;
   const typeable = omni || (!!line && !!lineSpeech);
@@ -337,6 +343,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         </View>
         {line.kind === 'answer' && typed.trim() ? <Help>{`${spokenIn ? 'You said' : 'Yours'}: ${typed.trim()}`}</Help> : null}
         {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+        {cramLanguage ? <AlsoSaid language={cramLanguage} phrases={also} say={(text, speech) => void voice.say(text, speech)} /> : null}
         {lineWords.length ? (
           <View style={{ gap: space.s }}>
             <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Words to watch</Text>

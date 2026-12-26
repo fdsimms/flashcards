@@ -1,15 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { againPrompts, answerReading, checkAnswer, drillPrompts, formGiven, otherAnswers, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
-import { FIXED_NOTE, nudgeFor, settle } from '../core/secondTry';
+import { againPrompts, answerReading, drillPrompts, otherAnswers, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
+import { FIXED_NOTE, settle } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
 import { failureText } from '../core/failure';
 import { noteWithExample } from '../core/grammar';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
+import { formLead, formNote } from '../tools/formAsk';
 import { pageOpens } from '../tools/grammarBook/book';
+import { formLabel, formPills } from '../tools/personLabels';
+import { checkTense, tenseGiven, tenseNudge, type Asked } from '../tools/tenseCards';
 import { ghostWords, nothing } from '../core/ghost';
 import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
@@ -165,9 +168,9 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     busy.current = true;
     try {
       // A pick is the form or it isn't: a choice one accent away is another form, not a typo.
-      const others = prompt.otherForms?.map((o) => o.text);
-      const found: Verdict = picked ? (prompt.answers.includes(sent) ? 'right' : 'wrong') : checkAnswer(sent, prompt.answers, others);
-      if (!picked && !show && retry.hold(sent, nudgeFor(sent, found, prompt.answers, others, prompt.say?.lang))) return;
+      const asked = askedOf(prompt);
+      const found: Verdict = picked ? (prompt.answers.includes(sent) ? 'right' : 'wrong') : checkTense(sent, asked);
+      if (!picked && !show && retry.hold(sent, tenseNudge(sent, asked, found, prompt.say?.lang))) return;
       const { given, verdict, fixed } = picked ? { given: sent, verdict: found, fixed: undefined } : settle(retry.tried, sent, found);
       const records = await log(prompt, verdict === 'right', given);
       if (verdict === 'right') haptic.right(); else haptic.wrong();
@@ -307,7 +310,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         speech={prompt.say?.lang}
         waiting={prompts.length - index - 1}
         progress={<RoundProgress results={prompts.map((_, i) => (answered[i] ? isRight(answered[i]) : undefined))} total={prompts.length} at={index} />}
-        front={<View style={{ width: '100%' }}><Question prompt={prompt} reveal={current ? prompt.answers[0] : undefined} /></View>}
+        front={<View style={{ width: '100%' }}><Question prompt={prompt} reveal={current ? prompt.answers[0] : undefined} note={picking ? undefined : noteOf(prompt)} /></View>}
         back={current ? <Feedback answered={current} picked={picking} onMark={markCorrect} onOpenGrammar={prompt.grammar && pageOpens(prompt.grammar.id, !!readerApi) ? onOpenGrammar : undefined} /> : undefined}
       />
       </View>
@@ -321,12 +324,27 @@ const USUAL_ROUND = 10;
 /** What a round's first question is drawn as until it's here. */
 const SAMPLE_PROMPT: FormPrompt = { noteId: '', key: '', headword: ghostWords(8), group: ghostWords(7), label: 'yo', answers: [], meaning: 'meaning', sentence: { before: ghostWords(12), after: ` ${ghostWords(10)}`, translation: ghostWords(26) } };
 
+const languageOf = (prompt: FormPrompt): Language | undefined => (Object.keys(LANGUAGES) as Language[]).find((l) => LANGUAGES[l].speech === prompt.say?.lang);
+
+/** What a typed answer is checked against, as a tense card checks it: the person asked, or θα, may be typed too or left out. */
+function askedOf(prompt: FormPrompt): Asked {
+  const language = languageOf(prompt);
+  const lead = language && formLead(language, prompt.group);
+  return { answers: prompt.answers, otherForms: prompt.otherForms ?? [], person: prompt.label, entry: prompt.headword, ...(lead ? { lead } : {}) };
+}
+
+/** `formNote` for a prompt in a known language. */
+function noteOf(prompt: FormPrompt): string | undefined {
+  const language = languageOf(prompt);
+  return language && formNote(language, { tense: prompt.group, person: prompt.label, entry: prompt.headword, answers: prompt.answers });
+}
+
 /** The word (the focus), what's asked about it (small, as context), and the example sentence with a gap where the answer goes. */
-function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
+function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: string; /** What to type, where it's more than the verb. */ note?: string }) {
   const c = useTheme();
-  const sentenceLanguage = (Object.keys(LANGUAGES) as Language[]).find((l) => LANGUAGES[l].speech === prompt.say?.lang);
-  // Which kind of form, then which one of it ("present", "yo"): a pill each.
-  const asked = [prompt.group, prompt.label].filter(Boolean);
+  const sentenceLanguage = languageOf(prompt);
+  // Which kind of form, then which one of it ("present", "yo (I)"): a pill each.
+  const asked = formPills(sentenceLanguage, prompt);
   useGlossAhead(sentenceLanguage, prompt.sentence ? `${prompt.sentence.before}${prompt.answers[0]}${prompt.sentence.after}` : '', prompt.sentence?.translation ?? '');
   // The meaning is hidden until asked for: it can give the word away. The question is remounted for each prompt, so it hides again.
   const [showMeaning, setShowMeaning] = useState(false);
@@ -351,6 +369,7 @@ function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
           </Block>
         ))}
       </View>
+      {note ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{note}</Text> : null}
       {prompt.sentence ? (
         <View style={{ alignItems: 'center', gap: space.xs, marginTop: space.l }}>
           {reveal && sentenceLanguage ? (
@@ -416,7 +435,7 @@ export function ChoiceButton({ label, state, onPress, speech }: { label: string;
 function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answered; picked: boolean; onMark: (correct: boolean) => void; onOpenGrammar?: (id: string) => void }) {
   const answer = answered.prompt.answers[0];
   // Which of the word's forms a wrong answer was, so the contrast being drilled is named.
-  const given = answered.verdict === 'wrong' ? formGiven(answered.given, answered.prompt) : undefined;
+  const given = answered.verdict === 'wrong' ? formLabel(languageOf(answered.prompt), tenseGiven(answered.given, askedOf(answered.prompt))) : undefined;
   const reading = <AnswerReading reading={answerReading(answered.prompt.answers)} center />;
   const others = otherAnswers(answered.prompt.answers);
   const grammar = <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />;
@@ -500,7 +519,7 @@ function GrammarLine({ grammar, onOpen }: { grammar?: FormPrompt['grammar']; onO
 function summarySections(answered: Answered[]): { title: string; rows: Answered[] }[] {
   const sections: { title: string; rows: Answered[] }[] = [];
   for (const a of answered) {
-    const title = a.prompt.group || a.prompt.label;
+    const title = formPills(languageOf(a.prompt), a.prompt)[0];
     const section = sections.find((s) => s.title === title);
     if (section) section.rows.push(a); else sections.push({ title, rows: [a] });
   }
@@ -524,7 +543,7 @@ function Summary({ answered, notice }: { answered: Answered[]; notice?: string }
 function SummaryRow({ answered: a, title, first }: { answered: Answered; title: string; first: boolean }) {
   const c = useTheme();
   const right = isRight(a);
-  const which = a.prompt.group ? a.prompt.label : '';
+  const which = formPills(languageOf(a.prompt), a.prompt)[1];
   return (
     <View
       accessible

@@ -84,8 +84,9 @@ _PRESENT = re.compile(
     r"(ω|ώ|εις|ει|ουμε|ετε|ουν|ουνε|άς|άει|ά|άμε|άτε|άνε|άν|είς|εί|ούμε|είτε|ούν|ούνε"
     r"|μαι|σαι|ται|όμαστε|όσαστε|εστε|άστε)$"
 )
-_PRESENT_IRREGULAR = _words(
-    "λες λέει λέμε λέτε λένε πάω πας πάει πάμε πάτε πάνε τρως τρώει τρώμε τρώτε τρώνε",
+_GOING = _words("πάω πας πάει πάμε πάτε πάνε")
+_PRESENT_IRREGULAR = _GOING | _words(
+    "λες λέει λέμε λέτε λένε τρως τρώει τρώμε τρώτε τρώνε",
     "ακούς ακούει ακούμε ακούτε ακούνε κλαις κλαίει κλαίμε κλαίτε κλαίνε θες φταις φταίει",
 )
 # Verbs with a point of their own.
@@ -102,6 +103,35 @@ def _present_stem(word: str, lemma: str) -> bool:
         return re.sub(r"(άω|ω|ώ|ομαι|άμαι|ούμαι|μαι)$", "", w)
 
     return grammar_europe._unaccented(word).startswith(grammar_europe._unaccented(bare(lemma)))
+
+
+_PRESENT_ENDINGS = _words(
+    "ω εις ει ουμε ετε ουν ουνε αω ας αει α αμε ατε ανε αν ειτε",
+    "ομαι εσαι εται ομαστε οσαστε εστε ονται αμαι ασαι αται ουμαι εισαι ειται ουνται",
+)
+# Verbs with one form for both: θα κάνω is "I'll do" and "I'll be doing". They choose nothing.
+_ONE_FORM = _words("κάνω περιμένω ξέρω έχω είμαι κρίνω αρέσω πρέπει")
+# Forms of one action that keep the stem of the present: γίνω is from γίνομαι, and φέρω from φέρνω.
+_ONE_ACTION = re.compile(r"^(γίν|φέρ)(ω|εις|ει|ουμε|ετε|ουν|ουνε)$")
+
+
+def _ongoing(ws: list[str], i: int) -> int:
+    """Where θα or να with a verb in the present ends (θα γράφω, να το διαβάζει), or 0: with the stem
+    of the simple past (θα γράψω) it is one action, which is only να or θα."""
+    if ws[i] not in ("να", "θα"):
+        return 0
+    j = _verb_after(ws, i)
+    if j is None or ws[j] in _EIMAI or _ONE_ACTION.search(ws[j]):
+        return 0
+    word, lemma = ws[j], _base(ws[j])
+    if lemma in _ONE_FORM or word in _GOING or word == "φάω":
+        return 0
+    # As in `_present`: simplemma lists μιλάω under another verb.
+    if word in _PRESENT_IRREGULAR or word.endswith("άω"):
+        return j + 1
+    stem = re.sub(r"(αω|ω|ομαι|αμαι|ουμαι|μαι)$", "", grammar_europe._unaccented(lemma))
+    plain = grammar_europe._unaccented(word)
+    return j + 1 if plain.startswith(stem) and plain[len(stem) :] in _PRESENT_ENDINGS else 0
 
 
 def _present(ws: list[str], i: int) -> bool:
@@ -551,6 +581,7 @@ FINDERS: dict[str, Finder] = {
     "el.ponaei": _with_pronoun(
         _words("πονάει πονάνε πονούν πονάν"), _words("με σε τον την τη μας σας τους τις το")
     ),
+    "el.aspect": lambda ws: [(i, end) for i in range(len(ws)) if (end := _ongoing(ws, i))],
     "el.pou": _each(_relative),
     "el.giati": _marker(_words("γιατί επειδή")),
     "el.comparative": _each(_comparative),

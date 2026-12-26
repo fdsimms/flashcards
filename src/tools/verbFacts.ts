@@ -475,7 +475,7 @@ const VERBS: Readonly<Record<string, string>> = {
   'make money': 'chosen',
   'make tea': 'chosen favor busy ends together skill chore',
   "make up one's mind decisively": 'chosen',
-  'manage': 'ends',
+  'manage': 'ends object',
   'marry': 'chosen ends rare object person',
   'massage': 'chosen favor busy skill',
   'mean': 'never',
