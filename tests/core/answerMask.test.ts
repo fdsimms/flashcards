@@ -24,6 +24,12 @@ describe('maskMeaning', () => {
     expect(maskMeaning('(melde seg på)', 'melde')).toBe('(___ seg på)');
     expect(maskMeaning('to sign up (melde seg på)', 'melde')).toBe('to sign up (___ seg på)');
   });
+  it('keeps the word where it is English among other words', () => {
+    expect(maskMeaning('Mexican peso', 'peso')).toBe('Mexican peso');
+    expect(maskMeaning('1. hotel room<br>2. inn (a hotel)', 'hotel')).toBe('1. hotel room<br>2. inn (a ___)');
+    expect(maskMeaning('to report; melde', 'melde')).toBe('to report; ___');
+    expect(maskMeaning('the word เบียร์ here', 'เบียร์')).toBe('the word ___ here');
+  });
 });
 
 describe('sharesStem', () => {
