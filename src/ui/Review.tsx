@@ -1042,7 +1042,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     if (!cur || !nt) return;
     if (!redo && (busy.current || cur === lastAnswered.current)) return;
     if (!redo) busy.current = true;
-    if (!redo) skill.rated(rating);
+    if (redo) skill.redone(String(cur.id), rating);
+    else skill.rated(rating);
     // A grammar card's sentences are kept as drill answers too, which Read & Listen's rotation and the Know it suggestion count. Never the rating.
     if (!redo && drill?.step.group === 'grammar' && skill.asked.length) {
       const point = (drill.step as GrammarStep).point;
@@ -1052,7 +1053,6 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         for (const a of cardAnswers(point, String(cur.id), studyDayKey(at, H), results, at, await repo.listGrammarAnswers())) await repo.addGrammarAnswer(a);
       }).catch(() => undefined); // Practice's record only: the card's own answer is written apart from it.
     }
-    else skill.redone(String(cur.id), rating);
     // A reason is kept with Again only; a missed sense with whichever rating was pressed (senseMarks.ts). Neither reaches the scheduler.
     // With a sense marked and no reason chosen, the marks are the reason, for a button and a swipe alike.
     const said = miss ?? (redo ? undefined : senseMarks.miss);
