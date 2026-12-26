@@ -863,6 +863,18 @@ export function firstSense(meaning: string): string {
   return first || text.trim();
 }
 
+/**
+ * A note in parentheses about the word itself: how common it is, its register, its grammar ("to land (intransitive, with
+ * sein)"). Unlike a hint about which sense is meant ("to spend (money)"), no sentence says it.
+ */
+const WORD_NOTE = /\s*\((?=[^()]*\b(?:common|rare|formal|informal|casual|colloquial|polite|literary|slang|dated|transitive|intransitive|reflexive)\b)[^()]*\)/gi;
+
+/** The first sense as an English sentence words it, without its notes about the word. */
+function sentenceSense(meaning: string): string {
+  const sense = firstSense(meaning);
+  return sense.replace(WORD_NOTE, '').trim() || sense;
+}
+
 /** The small words a meaning may put in parentheses after a verb ("to hang (up)"), which are part of the verb in a sentence. */
 const GLOSS_PARTICLES = /^(?:up|down|out|off|on|in|over|away|back|around|about|along|apart|through|together)$/i;
 
@@ -969,7 +981,7 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
   const template = saying.english;
   // A function, not the text: a meaning with "$&" in it is not a replacement pattern.
   const shape = (phrase: string) => inFormOf(phrase, saying.inflect);
-  const sense = firstSense(f.meaning);
+  const sense = sentenceSense(f.meaning);
   const matched = f.categories.filter((c) => saying.slot.includes(c));
   const verbal = verbMeaning(sense);
   // A verb's slot takes only a verb: "Have fun movie!", "I've louded." A note tagged as an action may still say its English as one with `eng::`.
@@ -1034,7 +1046,7 @@ function bareVerbPhrase(sense: string): string {
  * could no longer be said there.
  */
 function englishFor(f: FrameFiller, saying: SlotSaying): string {
-  const said = slotEnglish(f, saying) ?? { slot: ENGLISH_SLOT, text: firstSense(f.meaning) };
+  const said = slotEnglish(f, saying) ?? { slot: ENGLISH_SLOT, text: sentenceSense(f.meaning) };
   const out = saying.english.replace(said.slot, () => said.text);
   // A frame that opens with its word ("{} is my favorite.") starts the sentence with a capital.
   return out.charAt(0).toUpperCase() + out.slice(1);

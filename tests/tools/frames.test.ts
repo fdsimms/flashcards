@@ -179,6 +179,13 @@ describe('English wording', () => {
     expect(english('he-did', 'to spend (money)')).toBe('He spent it (money).');
     expect(english('need-to', 'to spend (money)', false)).toBe('I need to spend (money).');
   });
+  it('leaves out a note about the word, which no sentence says', () => {
+    const english = (meaning: string, transitive = false) => frameView('fr', { frame: 'need-to', filler: { id: 'v', text: 'x', meaning, categories: ['action'], transitive } })?.english;
+    expect(english('to manage (more common word); to succeed at', true)).toBe('I need to manage it.');
+    expect(english('1. to land (intransitive, with sein) 2. to land (transitive, with haben)')).toBe('I need to land.');
+    expect(english('to eat (polite)')).toBe('I need to eat.');
+    expect(english('to play (like children)')).toBe('I need to play (like children).');
+  });
   it('puts the object of a phrasal verb before its particle', () => {
     const verb = (meaning: string) => ({ id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true });
     const english = (frame: string, meaning: string) => frameView('fr', { frame, filler: verb(meaning) })?.english;
