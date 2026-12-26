@@ -27,15 +27,38 @@ export function maskWord(text: string, word: string): string {
 /** Whether nothing but the mask, punctuation and spaces is left. */
 const onlyMask = (text: string) => !text.replace(new RegExp(escape(MASK), 'g'), '').replace(/[\p{P}\p{S}\s]+/gu, '');
 
+/** A bracketed gloss, and what ends one gloss of a Meaning (a new line, "1.", a semicolon or a comma). */
+const BRACKETED = /(\([^)]*\)|\[[^\]]*\])/;
+const GLOSS_END = /(<br\s*\/?>|\n|[;,]|\b\d\.\s)/i;
+
+/** A word English could spell the same way: one in the Latin alphabet. */
+const LATIN = /^[\p{Script=Latin}\p{M}\s'’-]+$/u;
+
 /**
- * A Meaning for a front: `maskWord`, except that a Meaning which is the word itself is kept as written,
- * with or without a gloss in brackets after it ("euro (currency)"). A cognate (August for august, taxi for
- * taksi, euro for euro) is the whole question, and the front is blank without it.
+ * A Meaning for a front: `maskWord` where the Meaning quotes the word, which is in brackets or as a gloss of
+ * its own. Among other English words outside brackets it is English spelled like the answer, and stays:
+ * "Mexican ___" asks for nothing (peso). A Meaning which is only the word is kept as written, with or
+ * without a gloss in brackets after it ("euro (currency)"). A cognate (August for august, taxi for taksi,
+ * euro for euro) is the whole question, and the front is blank without it.
  */
 export function maskMeaning(meaning: string, word: string): string {
-  const masked = maskWord(meaning, word);
+  const english = LATIN.test(word.trim());
+  const masked = meaning
+    .split(BRACKETED)
+    .map((part, i) => {
+      // Odd parts are the bracketed ones.
+      if (i % 2) return maskWord(part, word);
+      return part
+        .split(GLOSS_END)
+        .map((gloss) => {
+          const out = maskWord(gloss, word);
+          return english && !onlyMask(out) ? gloss : out;
+        })
+        .join('');
+    })
+    .join('');
   if (onlyMask(masked)) return meaning;
-  const outside = meaning.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
+  const outside = meaning.replace(new RegExp(BRACKETED.source, 'g'), ' ');
   const maskedOutside = maskWord(outside, word);
   return maskedOutside !== outside && onlyMask(maskedOutside) ? meaning : masked;
 }

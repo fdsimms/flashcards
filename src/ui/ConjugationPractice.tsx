@@ -9,9 +9,9 @@ import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
+import { tenseTitle } from '../tools/tenseCards';
 import type { Language } from '../reader/api';
 import { checkCell, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableShape, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
-import { tenseTitle } from '../tools/tenseCards';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
@@ -134,10 +134,10 @@ function FillTable({ loading = false, title, bar, language, tense, table, verb, 
         top={(
           <View style={{ gap: space.s }}>
             {bar}
+            <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
             <Form loading={loading} gap={space.s}>
               <Unread>
                 <PageTitle>{verb.entry}</PageTitle>
-                <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
                 {verb.meaning ? <Help>{verb.meaning}</Help> : null}
               </Unread>
             </Form>
@@ -266,7 +266,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
-              <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
+              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tenseTitle(language, tense)}</Text>
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
               <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.entry}</Text>
               {prompt.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.meaning}</Text> : null}

@@ -205,7 +205,6 @@ function PriceField({ question, label, typed, onType, onSubmit, checked }: {
       locked={!!checked}
       onSubmitEditing={onSubmit}
       keyboardType="decimal-pad"
-      returnKeyType="done"
       error={!!checked && !checked.right}
     />
   );
