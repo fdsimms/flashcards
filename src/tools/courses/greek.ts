@@ -324,11 +324,11 @@ export const GREEK_COURSE: readonly CourseUnit[] = [
   {
     id: 'el-health',
     title: 'Health',
-    goal: 'Say what hurts, since when, and what someone should do about it.',
+    goal: 'Say what hurts, since when, and what someone should do about it, once or every day.',
     level: 'A2',
     scene: 'Telling a doctor what hurts',
     tools: [{ tool: 'sentences' }],
-    points: ['el.ponaei'],
+    points: ['el.ponaei', 'el.aspect'],
     frames: ['since', 'should'],
     words: [
       ['σώμα', 'body'], ['κεφάλι', 'head'], ['χέρι', 'hand; arm'], ['πόδι', 'leg; foot'], ['δάχτυλο', 'finger'],

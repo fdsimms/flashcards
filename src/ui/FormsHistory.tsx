@@ -5,6 +5,10 @@ import { CONFUSION_MISSES, CONFUSION_WORDS, FORM_CLEARED_AFTER } from '../core/f
 import { practiceStats, type PracticeStats, type WeakFormStat } from '../core/formsStats';
 import { ghostWords } from '../core/ghost';
 import type { Repo } from '../db/repo';
+import type { Language } from '../reader/api';
+import { taughtName } from '../tools/formAsk';
+import { formLabel } from '../tools/personLabels';
+import { languageOfDeck } from '../tools/skills';
 import { Form, Unread } from './Ghost';
 import { EmptyState, Help, Loading, Meter, Screen, Section, SECTION_GAP, Text } from './kit';
 import { CardStack } from './CardPile';
@@ -45,12 +49,13 @@ export function FormsHistory({ repo, deck }: { repo: Repo; deck: string }) {
   }, [repo, deck, loads]);
 
   const loading = !stats && !error;
+  const language = languageOfDeck(deck)?.language;
   const shown = loading ? SAMPLE_STATS : stats;
   return (
     <Screen title="Practice history">
       {shown?.answers ? (
         <SheetScroll gap={SECTION_GAP} top={<Form loading={loading} gap={0}><Totals stats={shown} /></Form>}>
-          <Form loading={loading} gap={SECTION_GAP}><Content stats={shown} /></Form>
+          <Form loading={loading} gap={SECTION_GAP}><Content stats={shown} language={language} /></Form>
         </SheetScroll>
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
@@ -81,7 +86,7 @@ function Totals({ stats }: { stats: PracticeStats }) {
   );
 }
 
-function Content({ stats }: { stats: PracticeStats }) {
+function Content({ stats, language }: { stats: PracticeStats; language: Language | undefined }) {
   const c = useTheme();
   const shown = stats.weak.slice(0, LISTED_FORMS);
   const hidden = stats.weak.length - shown.length;
@@ -89,7 +94,7 @@ function Content({ stats }: { stats: PracticeStats }) {
     <>
       <Section title="Still needs work" footer={<Help>{`Each miss takes ${FORM_CLEARED_AFTER} right answers to clear. The retry right after a miss, on the same day, doesn't count. These come first in practice.`}</Help>}>
         {shown.length
-          ? <View><Unread>{shown.map((w, i) => <WeakRow key={`${w.noteId}:${w.key}`} form={w} first={!i} />)}</Unread></View>
+          ? <View><Unread>{shown.map((w, i) => <WeakRow key={`${w.noteId}:${w.key}`} form={w} language={language} first={!i} />)}</Unread></View>
           : <Help>Nothing right now. You've cleared every form you missed.</Help>}
         {hidden > 0 ? <Help>{hidden === 1 ? 'And 1 more form.' : `And ${hidden} more forms.`}</Help> : null}
       </Section>
@@ -101,8 +106,8 @@ function Content({ stats }: { stats: PracticeStats }) {
               <Row
                 key={`${m.kind}:${m.expected}:${m.given}`}
                 first={!i}
-                // An answer is quoted as typed; a form is named ("present subjunctive · yo for preterite · yo").
-                label={m.kind === 'form' ? `${m.given} for ${m.expected}` : `“${m.given}” for “${m.expected}”`}
+                // An answer is quoted as typed; a form is named ("present subjunctive, yo (I) for preterite, yo (I)").
+                label={m.kind === 'form' ? `${formLabel(language, m.given)} for ${formLabel(language, m.expected)}` : `“${m.given}” for “${m.expected}”`}
                 detail={`${m.misses} times, across ${m.words} words`}
               />
             ))}
@@ -119,11 +124,11 @@ function Content({ stats }: { stats: PracticeStats }) {
               <View
                 key={g.group}
                 accessible
-                accessibilityLabel={`${g.group}: ${p} percent right, ${g.answers} answers`}
+                accessibilityLabel={`${taughtName(language, g.group)}: ${p} percent right, ${g.answers} answers`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}
               >
                 <View style={{ flex: 1, gap: space.xs }}>
-                  <Text style={{ ...type.headline, color: c.text }}>{g.group}</Text>
+                  <Text style={{ ...type.headline, color: c.text }}>{taughtName(language, g.group)}</Text>
                   <Meter value={p / 100} color={c.chart} />
                 </View>
                 <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, minWidth: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{`${p}%`}</Text>
@@ -147,9 +152,11 @@ function Total({ value, label }: { value: string; label: string }) {
   );
 }
 
-function WeakRow({ form, first }: { form: WeakFormStat; first: boolean }) {
+function WeakRow({ form, language, first }: { form: WeakFormStat; language: Language | undefined; first: boolean }) {
   const since = form.rightSince === 0 ? '' : form.rightSince === 1 ? ' Right once since the last miss.' : ` Right ${form.rightSince} times since the last miss.`;
-  return <Row first={first} label={form.name} detail={`Missed ${form.misses} of ${form.attempts}.${since}`} trailing={form.answer} />;
+  // A line of the Forms field by its lesson's name; a field of its own (gender, plural) as it is.
+  const label = form.key.includes(' · ') ? `${form.name.split('\n')[0]}\n${formLabel(language, form.key)}` : form.name;
+  return <Row first={first} label={label} detail={`Missed ${form.misses} of ${form.attempts}.${since}`} trailing={form.answer} />;
 }
 
 function Row({ label, detail, trailing, first }: { label: string; detail: string; trailing?: string; first: boolean }) {

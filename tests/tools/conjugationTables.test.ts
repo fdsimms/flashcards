@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
-import { conjugationTable, mixedPrompts, stemLength, tableShape, tableTense, tableVerb } from '../../src/tools/conjugationTables';
+import { cellAsk, conjugationTable, mixedPrompts, stemLength, tableLead, tableShape, tableTense, tableTitle, tableVerb } from '../../src/tools/conjugationTables';
+import { checkTense } from '../../src/tools/tenseCards';
 import { DRILL_STEPS } from '../../src/tools/skills';
 
 const past = (stem: string) => [`past · ja (m): ${stem}łem`, `past · ja (f): ${stem}łam`, `past · on: ${stem}ł`, `past · ona: ${stem}ła`, `past · oni: ${stem}li`, `past · one: ${stem}ły`].join('<br>');
@@ -38,9 +39,34 @@ describe('conjugation tables', () => {
     ];
     const table = conjugationTable(notes, notes.map((n) => card(n.id, n.id === '2' ? 0 : 2)), 'Polski', 'pl', 'past')!;
     expect([table.example, ...table.fill].map((v) => v.entry)).toEqual(['czytać', 'pytać']);
-    const prompts = mixedPrompts(table, () => 0.5);
+    const prompts = mixedPrompts('pl', 'past', table, () => 0.5);
     expect(prompts).toHaveLength(6);
-    expect(prompts.every((p) => p.entry !== 'czytać' && p.others.length > 0 && !p.others.includes(p.answers[0]))).toBe(true);
+    expect(prompts.every(({ verb, asked }) => verb.entry !== 'czytać' && asked.otherForms.length > 0 && !asked.otherForms.some((o) => o.text === asked.answers[0]))).toBe(true);
+  });
+
+  it('prints θα before each blank, and takes the verb with it or without', () => {
+    const persons = { εγώ: 'μετανιώσω', εσύ: 'μετανιώσεις', αυτός: 'μετανιώσει', εμείς: 'μετανιώσουμε', εσείς: 'μετανιώσετε', αυτοί: 'μετανιώσουν' };
+    const forms = ['past · εγώ: μετάνιωσα', ...Object.entries(persons).map(([who, form]) => `future · ${who}: θα ${form}`)].join('<br>');
+    const verb = tableVerb(note('1', 'μετανιώνω', forms), 'el', 'future')!;
+    expect(tableTitle('el', 'future')).toBe('Future with θα');
+    expect(tableLead('el', 'future')).toBe('θα');
+    expect(tableShape('el', 'future')!.rows[0].person).toBe('εγώ (I)');
+    expect(verb.base).toEqual({ name: 'Simple past', form: 'μετάνιωσα' });
+    expect(verb.note).toBeUndefined();
+    const asked = cellAsk('el', 'future', verb, 'εγώ');
+    for (const typed of ['μετανιώσω', 'θα μετανιώσω', 'εγώ θα μετανιώσω']) expect(checkTense(typed, asked), typed).toBe('right');
+    expect(checkTense('μετανιωσω', asked)).toBe('almost');
+    expect(checkTense('μετανιώσεις', asked)).toBe('wrong');
+  });
+
+  it('puts que in the row, and takes the person typed too', () => {
+    const forms = ['hable', 'hables', 'hable', 'hablemos', 'habléis', 'hablen'];
+    const who = ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos'];
+    const verb = tableVerb(note('1', 'hablar', ['present · yo: hablo', ...forms.map((f, i) => `present subjunctive · ${who[i]}: ${f}`)].join('<br>')), 'es', 'present subjunctive')!;
+    expect(tableShape('es', 'present subjunctive')!.rows[2].person).toBe('que él (he)');
+    expect(tableLead('es', 'present subjunctive')).toBeUndefined();
+    expect(verb.base).toEqual({ name: 'Present with yo', form: 'hablo' });
+    for (const typed of ['hable', 'que hable', 'él hable', 'que él hable']) expect(checkTense(typed, cellAsk('es', 'present subjunctive', verb, 'él')), typed).toBe('right');
   });
 
   it('holds nothing back with fewer than two verbs', () => {

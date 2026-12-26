@@ -3490,10 +3490,30 @@
       "forms": [
         "future"
       ],
-      "explanation": "**Θα** before a verb makes the future. For one action, it takes the form you know from **να**, made from the stem of the simple past. Take **έγραψα**, drop the added **έ-**, and end it like the present: **θα γράψω**, \"I'll write\". The stress goes just before the ending: **αγόρασα → θα αγοράσω**.\n\nFor something ongoing or repeated, put **θα** before the present: **θα γράφω**, \"I'll be writing\".\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | θα **γράψ**ω | θα γράφω |\n| έ**παιξ**α | θα **παίξ**ω | θα παίζω |\n| **αγόρασ**α | θα **αγοράσ**ω | θα αγοράζω |\n| **βοήθησ**α | θα **βοηθήσ**ω | θα βοηθάω |\n\n## Which one to use\n\nMost of the time it's one action. Use the ongoing one with words like **κάθε μέρα** (every day), **όλη μέρα** (all day) and **από τώρα και πέρα** (from now on).\n\n## Learn these whole\n\n**θα πάω** (I'll go), **θα έρθω** (I'll come), **θα δω** (I'll see), **θα πω** (I'll say), **θα φάω** (I'll eat), **θα πιω** (I'll drink).\n\nVerbs in **-ομαι** often end in a stressed **-ώ**: **σκέφτηκα → θα σκεφτώ**, \"I'll think\".\n\n**Θα ήθελα** means \"I'd like\". Why is a later lesson, on \"would\".\n\nThe negative comes before θα: **δεν θα έρθω**, \"I won't come\".",
+      "explanation": "**Θα** before a verb makes the future: **θα γράψω**, \"I'll write\".\n\nThe verb is made from the stem of the simple past. Take **έγραψα**, drop the added **έ-**, and give it the endings of the present. The stress goes just before the ending: **αγόρασα → θα αγοράσω**.\n\n| Simple past | Future |\n| έ**γραψ**α | θα **γράψ**ω |\n| έ**παιξ**α | θα **παίξ**ω |\n| **αγόρασ**α | θα **αγοράσ**ω |\n| **βοήθησ**α | θα **βοηθήσ**ω |\n\nThe ending says who: **-ω, -εις, -ει, -ουμε, -ετε, -ουν**. **Θα γράψεις** is \"you'll write\", and **θα γράψουμε** is \"we'll write\". The same form comes after **να**: **να γράψω**.\n\n## Learn these whole\n\n**θα πάω** (I'll go), **θα έρθω** (I'll come), **θα δω** (I'll see), **θα πω** (I'll say), **θα φάω** (I'll eat), **θα πιω** (I'll drink).\n\nVerbs in **-ομαι** often end in a stressed **-ώ**: **σκέφτηκα → θα σκεφτώ**, \"I'll think\".\n\nThe negative comes before θα: **δεν θα έρθω**, \"I won't come\".",
       "related": [
         "el.na",
+        "el.aspect",
         "el.tha_imperfect"
+      ]
+    },
+    {
+      "id": "el.aspect",
+      "language": "el",
+      "name": "One action or ongoing",
+      "level": 31,
+      "note": "Which form of the verb follows να and θα",
+      "example": "θα γράψω ένα γράμμα, θα γράφω κάθε μέρα",
+      "needs": [
+        "el.na",
+        "el.tha"
+      ],
+      "explanation": "After **να** and **θα** you choose between two forms of the verb.\n\nFor one action, done as a whole, use the stem of the simple past: **θα γράψω**, \"I'll write\". For something ongoing or repeated, use the present: **θα γράφω**, \"I'll be writing\".\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | θα **γράψ**ω | θα **γράφ**ω |\n| έ**παιξ**α | θα **παίξ**ω | θα **παίζ**ω |\n| **αγόρασ**α | να **αγοράσ**ω | να **αγοράζ**ω |\n| **βοήθησ**α | να **βοηθήσ**ω | να **βοηθά**ω |\n\n## Which one to use\n\nMost of the time it's one action. Some words tell you it's ongoing or repeated: **κάθε μέρα** (every day), **όλη μέρα** (all day), **από τώρα και πέρα** (from now on).\n\n**Θέλω να μαγειρέψω σήμερα** is \"I want to cook today\", once. **Θέλω να μαγειρεύω κάθε μέρα** is \"I want to cook every day\".\n\nA few verbs have the same form for both: **θα κάνω** is \"I'll do\" and \"I'll be doing\", and **θα περιμένω** is \"I'll wait\" and \"I'll be waiting\".",
+      "related": [
+        "el.na",
+        "el.tha",
+        "el.past",
+        "el.imperfect"
       ]
     },
     {
@@ -3510,9 +3530,10 @@
       "forms": [
         "subjunctive"
       ],
-      "explanation": "**Να** plus a verb does the work of the English infinitive, which Greek doesn't have: **θέλω να πάω**, \"I want to go\"; **πρέπει να φύγω**, \"I must leave\".\n\nThe verb after να has its own subject: **θέλω να έρθεις**, \"I want you to come\".\n\nFor one action, use the stem from the simple past: **να γράψω**. For something ongoing or repeated, use the present: **να γράφω**.\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | να **γράψ**ω | να γράφω |\n| έ**παιξ**α | να **παίξ**ω | να παίζω |\n| **αγόρασ**α | να **αγοράσ**ω | να αγοράζω |\n| **βοήθησ**α | να **βοηθήσ**ω | να βοηθάω |\n\n**Θέλω να μαγειρέψω** is \"I want to cook\", once. **Θέλω να μαγειρεύω κάθε μέρα** is \"I want to cook every day\".\n\nOn its own it makes a suggestion or a wish: **να πάμε;**, \"shall we go?\" The negative is **να μην**: **να μην αργήσεις**, \"don't be late\".",
+      "explanation": "**Να** plus a verb does the work of the English infinitive, which Greek doesn't have: **θέλω να πάω**, \"I want to go\"; **πρέπει να φύγω**, \"I must leave\".\n\nThe verb is made from the stem of the simple past. Take **έγραψα**, drop the added **έ-**, and give it the endings of the present. The stress goes just before the ending: **αγόρασα → να αγοράσω**.\n\n| Simple past | After να |\n| έ**γραψ**α | να **γράψ**ω |\n| έ**παιξ**α | να **παίξ**ω |\n| **αγόρασ**α | να **αγοράσ**ω |\n| **βοήθησ**α | να **βοηθήσ**ω |\n\nThe ending says who: **-ω, -εις, -ει, -ουμε, -ετε, -ουν**. So **θέλω να έρθω** is \"I want to come\", and **θέλω να έρθεις** is \"I want you to come\".\n\nOn its own, να makes a suggestion or a wish: **να πάμε;**, \"shall we go?\" The negative is **να μην**: **να μην αργήσεις**, \"don't be late\".",
       "related": [
         "el.tha",
+        "el.aspect",
         "el.boro_na",
         "el.prepei_na",
         "el.allos_na"
@@ -3539,7 +3560,7 @@
       "id": "el.imperfect",
       "language": "el",
       "name": "Imperfect",
-      "level": 34,
+      "level": 35,
       "note": "Was doing, used to do",
       "example": "έγραφα, διάβαζες, μιλούσαμε",
       "needs": [
@@ -3567,7 +3588,7 @@
       "forms": [
         "perfect"
       ],
-      "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the one that comes after θα for one action, with αυτός (**θα γράψει**): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\n| | έχω + γράψει |\n| εγώ | **έχω** γράψει |\n| εσύ | **έχεις** γράψει |\n| αυτός | **έχει** γράψει |\n| εμείς | **έχουμε** γράψει |\n| εσείς | **έχετε** γράψει |\n| αυτοί | **έχουν** γράψει |\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
+      "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the one that comes after θα with αυτός (**θα γράψει**): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\n| | έχω + γράψει |\n| εγώ | **έχω** γράψει |\n| εσύ | **έχεις** γράψει |\n| αυτός | **έχει** γράψει |\n| εμείς | **έχουμε** γράψει |\n| εσείς | **έχετε** γράψει |\n| αυτοί | **έχουν** γράψει |\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
       "related": [
         "el.past",
         "el.pluperfect"
@@ -3577,7 +3598,7 @@
       "id": "el.pluperfect",
       "language": "el",
       "name": "Pluperfect",
-      "level": 35,
+      "level": 36,
       "note": "Had done",
       "example": "είχα γράψει, είχαν φύγει",
       "needs": [
@@ -4049,7 +4070,7 @@
       "word_named": true,
       "language": "el",
       "name": "Που (that, which, who)",
-      "level": 31,
+      "level": 32,
       "note": "Saying which one you mean",
       "example": "το σκυλί που μου αρέσει, η γυναίκα που μένει εδώ",
       "words": [
@@ -4067,7 +4088,7 @@
       "word_named": true,
       "language": "el",
       "name": "Γιατί, επειδή (why, because)",
-      "level": 32,
+      "level": 33,
       "note": "Asking for a reason and giving one",
       "example": "Γιατί είναι λυπημένος; Μένω σπίτι επειδή πρέπει να διαβάσω.",
       "words": [
@@ -4086,7 +4107,7 @@
       "word_named": true,
       "language": "el",
       "name": "Πιο από (more than)",
-      "level": 33,
+      "level": 34,
       "note": "Comparing two things",
       "example": "Είναι πιο ψηλός από μένα. Μου αρέσει πιο πολύ το τσάι από τον καφέ.",
       "words": [
@@ -4105,7 +4126,7 @@
       "language": "el",
       "name": "Θέλω να έρθεις (I want you to come)",
       "cue": "want someone to",
-      "level": 36,
+      "level": 37,
       "note": "Wanting someone else to do something, and wishes",
       "example": "Θέλω να έρθεις. Ελπίζω να διασκεδάσεις.",
       "words": [
@@ -4125,7 +4146,7 @@
       "id": "el.tha_imperfect",
       "language": "el",
       "name": "Would (θα ήθελα, θα έπαιρνα)",
-      "level": 37,
+      "level": 38,
       "note": "What you would do",
       "example": "Θα ήθελα έναν καφέ. Θα έμενα εδώ.",
       "words": [
@@ -4147,7 +4168,7 @@
       "word_named": true,
       "language": "el",
       "name": "Αν (if)",
-      "level": 38,
+      "level": 39,
       "note": "What happens if something does",
       "example": "Αν έχεις χρόνο, μπορούμε να φάμε. Αν βρέξει, θα μείνω.",
       "words": [

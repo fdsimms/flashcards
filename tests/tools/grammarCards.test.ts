@@ -441,15 +441,17 @@ describe('when a grammar card starts and what it sets aside', () => {
 
     it('has its choice asked once its lesson has been answered', () => {
       const choice = (over: Partial<Parameters<typeof releasable>[0][number]> = {}) => el('aspect', 'contrast-el-aspect', { fresh: true, ...over });
-      expect(releasable([past({}), tha(), choice()])).toEqual([]);
-      expect(releasable([past({ settled: true }), tha({ suspended: false }), choice()])).toEqual([]);
-      expect(releasable([past({ settled: true }), tha({ suspended: false, fresh: false }), choice()])).toEqual(['aspect']);
+      const lesson = (over: Partial<Parameters<typeof releasable>[0][number]> = {}) => el('lesson', 'grammar-el.aspect', { fresh: true, ...over });
+      const known = tha({ suspended: false, fresh: false, settled: true });
+      expect(releasable([tha({ suspended: false, fresh: false }), lesson(), choice()])).toEqual([]);
+      expect(releasable([known, lesson({ suspended: false }), choice()])).toEqual([]);
+      expect(releasable([known, lesson({ suspended: false, fresh: false }), choice()])).toEqual(['aspect']);
       expect(releasable([choice()])).toEqual(['aspect']);
       // A new deck has no verbs for the lesson yet, and the choice needs none: it still waits.
-      expect(releasable([tha({ missing: ['3 more verbs'] }), choice()])).toEqual([]);
-      expect(releasable([tha({ setAside: 'stopped' }), choice()])).toEqual(['aspect']);
-      expect(holdable([past({}), tha(), choice({ suspended: false })])).toEqual(['aspect']);
-      expect(holdable([past({}), tha(), choice({ suspended: false, fresh: false })])).toEqual([]);
+      expect(releasable([lesson({ missing: ['3 more verbs'] }), choice()])).toEqual([]);
+      expect(releasable([lesson({ setAside: 'stopped' }), choice()])).toEqual(['aspect']);
+      expect(holdable([known, lesson(), choice({ suspended: false })])).toEqual(['aspect']);
+      expect(holdable([known, lesson(), choice({ suspended: false, fresh: false })])).toEqual([]);
     });
   });
 

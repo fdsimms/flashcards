@@ -185,6 +185,27 @@ def test_a_card_counts_as_added_with_or_without_its_audio_tag_and_whatever_it_lo
     assert skills.front_key(old) == "ก"
 
 
+async def test_a_drill_card_added_under_an_older_title_is_not_added_again(client, cm, thai):
+    await call(client, "set_skill_cards", deck="Thai", auto=True)
+    assert await skills.auto_add(cm) > 0
+
+    def rename(col):
+        nid = col.find_notes('tag:skill::drill::* "deck:Thai"')[0]
+        note = col.get_note(nid)
+        note["Front"] = "<div><b>Thai · Grammar: An older title</b></div><div>Say each one.</div>"
+        col.update_note(note)
+
+    await cm.write(rename)
+    assert await skills.auto_add(cm) == 0
+
+
+def test_a_drill_card_is_known_by_its_step_and_its_language():
+    tags = ["skill", "skill::drill::grammar-el.tha", "Skill::Lang::el"]
+    assert skills.drill_key(tags) == "skill::drill::grammar-el.tha skill::lang::el"
+    assert skills.drill_key(["skill", "skill::drill::grammar-el.tha", "skill::lang::th"]) != skills.drill_key(tags)
+    assert skills.drill_key(["skill", "skill::consonants", "skill::lang::th"]) is None
+
+
 async def test_a_card_from_before_the_restyle_is_rewritten_once(client, cm, thai):
     old_front = '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>'
 
@@ -321,9 +342,9 @@ async def test_the_hourly_job_adds_the_learners_own_frames_as_add_now_does(clien
 async def test_a_learners_frame_counts_as_missing_beside_the_apps_own(client, cm, thai):
     await call(client, "add_skill_cards", deck="Thai", dry_run=False)
     await cm.write(lambda col: col.set_config(frames.USER_FRAMES_KEY, LEARNER["frames"]))
-    have = {n["front"] for g in VECTORS["cases"][0]["groups"]["th"] for n in g["notes"]}
-    new = [(g["id"], n) for g in LEARNER["groups"]["th"] for n in g["notes"] if n["front"] not in have]
-    assert new  # a new frame, and one of the app's said another way, are cards of their own
+    have = {skills.drill_key(n["tags"]) for g in VECTORS["cases"][0]["groups"]["th"] for n in g["notes"]}
+    new = [(g["id"], n) for g in LEARNER["groups"]["th"] for n in g["notes"] if skills.drill_key(n["tags"]) not in have]
+    assert new  # one of the app's said another way is the same card, asked the learner's way
     assert (await call(client, "skill_cards", deck="Thai"))["decks"][0]["missing"] == len(new)
     # A theme switched off stops its cards, the learner's included.
     await call(client, "set_skill_cards", deck="Thai", skills_off=sorted({gid for gid, _ in new}))

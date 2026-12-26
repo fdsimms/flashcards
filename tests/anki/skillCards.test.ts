@@ -67,6 +67,19 @@ describe('adding skill cards', () => {
     expect(again).toMatchObject({ deck: 'Thai::Skills', added: 5, words: 0, skipped: 5 });
   });
 
+  it('knows a step by its tag, so one added under an older title is not added again', async () => {
+    const { store } = await franki();
+    const past = { deck: 'Greek', language: 'el' as const, languageName: 'Greek', groups: ['grammar' as const] };
+    await addSkillCards(store, { ...add, ...past });
+    const old = [...store.notes.values()].find((n) => n.tags.includes('skill::drill::grammar-el.tha'))!;
+    await saveNote(store, { id: old.id, deck: old.deck, model: old.model, tags: old.tags, fields: { ...old.fields, Front: '<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say each one.</div>' } }, NOW);
+    expect(missingDrafts(store.notes.values(), 'el', 'Greek', ['grammar'])).toEqual([]);
+    expect(await addSkillCards(store, { ...add, ...past })).toMatchObject({ added: 0 });
+    // The same step in another language is its own card.
+    const other = [...store.notes.values()].map((n) => (n.id === old.id ? { ...n, tags: ['skill', 'skill::drill::grammar-el.tha', 'skill::lang::th'] } : n));
+    expect(missingDrafts(other, 'el', 'Greek', ['grammar'])).toHaveLength(1);
+  });
+
   it('rewrites a consonant card from before the restyle in place, without adding it twice', async () => {
     const { store } = await franki();
     await addSkillCards(store, { ...add, groups: ['consonants'] });

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { PracticeRecord, WordForm } from '../../src/core/forms';
 import { FORM_LABELS } from '../../src/tools/frames';
 import {
-  TENSE_LADDERS, TENSE_QUESTIONS, askedForms, checkTense, formGroups, isReflexive, tenseGiven, tenseQuestions, tenseRating, tenseRecord, tenseStepId, verbQuestions,
+  TENSE_LADDERS, TENSE_QUESTIONS, askedForms, checkTense, formGroups, tenseGiven, tenseQuestions, tenseRating, tenseRecord, tenseStepId, verbQuestions,
   type TenseVerb,
   tenseVerbs,
 } from '../../src/tools/tenseCards';
+import { isReflexive } from '../../src/tools/formAsk';
 import type { Language } from '../../src/reader/api';
 
 /** A seeded random, so shuffles are the same every run. */

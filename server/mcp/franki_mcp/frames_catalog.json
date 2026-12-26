@@ -1546,6 +1546,12 @@
    "course": 26,
    "level": 27
   },
+  "el.aspect": {
+   "language": "el",
+   "name": "One action or ongoing",
+   "course": 30,
+   "level": 31
+  },
   "el.na": {
    "language": "el",
    "name": "να (to)",
@@ -1561,8 +1567,8 @@
   "el.imperfect": {
    "language": "el",
    "name": "Imperfect",
-   "course": 33,
-   "level": 34
+   "course": 34,
+   "level": 35
   },
   "el.perfect": {
    "language": "el",
@@ -1573,8 +1579,8 @@
   "el.pluperfect": {
    "language": "el",
    "name": "Pluperfect",
-   "course": 34,
-   "level": 35
+   "course": 35,
+   "level": 36
   },
   "el.accusative": {
    "language": "el",
@@ -1735,38 +1741,38 @@
   "el.pou": {
    "language": "el",
    "name": "Που (that, which, who)",
-   "course": 30,
-   "level": 31
+   "course": 31,
+   "level": 32
   },
   "el.giati": {
    "language": "el",
    "name": "Γιατί, επειδή (why, because)",
-   "course": 31,
-   "level": 32
+   "course": 32,
+   "level": 33
   },
   "el.comparative": {
    "language": "el",
    "name": "Πιο από (more than)",
-   "course": 32,
-   "level": 33
+   "course": 33,
+   "level": 34
   },
   "el.allos_na": {
    "language": "el",
    "name": "Θέλω να έρθεις (I want you to come)",
-   "course": 35,
-   "level": 36
+   "course": 36,
+   "level": 37
   },
   "el.tha_imperfect": {
    "language": "el",
    "name": "Would (θα ήθελα, θα έπαιρνα)",
-   "course": 36,
-   "level": 37
+   "course": 37,
+   "level": 38
   },
   "el.an": {
    "language": "el",
    "name": "Αν (if)",
-   "course": 37,
-   "level": 38
+   "course": 38,
+   "level": 39
   },
   "pl.past": {
    "language": "pl",
@@ -3120,6 +3126,17 @@
    "verb": true
   },
   {
+   "id": "will-tomorrow",
+   "theme": "grammar",
+   "english": "I'll {} tomorrow.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
    "id": "will-be-all-day",
    "theme": "grammar",
    "english": "I'll be {} all day.",
@@ -3130,6 +3147,17 @@
    "kind": "statement",
    "verb": true,
    "inflect": "gerund"
+  },
+  {
+   "id": "want-to-today",
+   "theme": "grammar",
+   "english": "I want to {} today.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
   },
   {
    "id": "want-to-every-day",
@@ -15870,16 +15898,6 @@
      "roman": "Thélo na to _"
     }
    },
-   "want-to-every-day": {
-    "text": "Θέλω να _ κάθε μέρα",
-    "roman": "Thélo na _ káthe méra",
-    "form": "present · εγώ",
-    "point": "el.na",
-    "withObject": {
-     "text": "Θέλω να το _ κάθε μέρα",
-     "roman": "Thélo na to _ káthe méra"
-    }
-   },
    "not-want-to": {
     "text": "Δεν θέλω _",
     "roman": "Den thélo _",
@@ -16531,16 +16549,6 @@
      "roman": "Tha to _"
     }
    },
-   "will-be-all-day": {
-    "text": "Θα _ όλη μέρα",
-    "roman": "Tha _ óli méra",
-    "form": "present · εγώ",
-    "point": "el.tha",
-    "withObject": {
-     "text": "Θα το _ όλη μέρα",
-     "roman": "Tha to _ óli méra"
-    }
-   },
    "wont": {
     "text": "Δεν _",
     "roman": "Den _",
@@ -16738,6 +16746,46 @@
     },
     "form": "nominative · plural",
     "point": "el.ponaei"
+   },
+   "will-tomorrow": {
+    "text": "Αύριο _",
+    "roman": "Ávrio _",
+    "form": "future · εγώ",
+    "point": "el.aspect",
+    "withObject": {
+     "text": "Αύριο θα το _",
+     "roman": "Ávrio tha to _"
+    }
+   },
+   "will-be-all-day": {
+    "text": "Θα _ όλη μέρα",
+    "roman": "Tha _ óli méra",
+    "form": "present · εγώ",
+    "point": "el.aspect",
+    "withObject": {
+     "text": "Θα το _ όλη μέρα",
+     "roman": "Tha to _ óli méra"
+    }
+   },
+   "want-to-today": {
+    "text": "Θέλω _ σήμερα",
+    "roman": "Thélo _ símera",
+    "form": "subjunctive · εγώ",
+    "point": "el.aspect",
+    "withObject": {
+     "text": "Θέλω να το _ σήμερα",
+     "roman": "Thélo na to _ símera"
+    }
+   },
+   "want-to-every-day": {
+    "text": "Θέλω να _ κάθε μέρα",
+    "roman": "Thélo na _ káthe méra",
+    "form": "present · εγώ",
+    "point": "el.aspect",
+    "withObject": {
+     "text": "Θέλω να το _ κάθε μέρα",
+     "roman": "Thélo na to _ káthe méra"
+    }
    },
    "since": {
     "text": "Από τον _",

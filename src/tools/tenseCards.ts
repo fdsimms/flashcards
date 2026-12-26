@@ -7,6 +7,7 @@ import { checkAnswer, formGiven, formsOf, headword, sentenceFor, weakForms, type
 import { nudgeFor, type Nudge } from '../core/secondTry';
 import { isAdjective } from '../core/nounAnswer';
 import type { Card, Note } from '../core/types';
+import { alsoSaid, formLead, isReflexive, spokenPerson, tenseName } from './formAsk';
 import { FORM_LABELS } from './frames';
 
 /**
@@ -41,10 +42,6 @@ export const TENSE_LADDERS: Partial<Record<Language, readonly string[]>> = {
   ja: ['polite', 'te-form', 'past', 'negative', 'desire', 'volitional', 'conditional', 'causative'],
 };
 
-/** A Forms group whose own name says too little: Greek's "past" is the simple past, beside its imperfect. */
-const TENSE_NAMES: Partial<Record<Language, Readonly<Record<string, string>>>> = { el: { past: 'simple past' } };
-const tenseName = (language: Language, tense: string): string => TENSE_NAMES[language]?.[tense] ?? tense;
-
 /** How a tense is named on its card: "Present subjunctive", "Te-form", Greek's "Simple past". */
 export const tenseTitle = (language: Language, tense: string): string => {
   const name = tenseName(language, tense);
@@ -70,15 +67,6 @@ const COMPOUND: Partial<Record<Language, { perfect?: { person: string; aux: (v: 
 export const ETRE_VERBS: readonly string[] = ['aller', 'venir', 'arriver', 'partir', 'entrer', 'sortir', 'monter', 'descendre', 'naître', 'mourir', 'rester', 'tomber', 'retourner', 'rentrer', 'revenir', 'devenir', 'passer', 'parvenir', 'intervenir', 'survenir', 'redescendre', 'remonter', 'repartir', 'ressortir'];
 
 interface CompoundVerb { reflexive: boolean; withBe: boolean }
-
-/** Whether a verb's Entry is reflexive ("se lever", "sich erholen", "levantarse"). */
-export function isReflexive(language: Language, entry: string): boolean {
-  const e = entry.trim().toLowerCase();
-  if (language === 'fr') return /^(se |s'|s’)/.test(e);
-  if (language === 'de') return e.startsWith('sich ');
-  if (language === 'es') return /se$/.test(e.split(' ')[0]) && e.split(' ')[0].length > 3 && /(ar|er|ir)se$/.test(e.split(' ')[0]);
-  return false;
-}
 
 /** The verb an Entry is, without a reflexive pronoun: "se lever" is lever. */
 const bareVerb = (entry: string): string => entry.trim().toLowerCase().replace(/^(se |s'|s’|sich )/, '');
@@ -120,6 +108,8 @@ export interface TenseQuestion {
   tense: string;
   /** Who it's said by ("yo", "ich"), or for Japanese which form ("polite · past" asks "past"). */
   person: string;
+  /** The word printed before the blank (`formLead`): Greek's θα, a subjunctive's que. Typed or not, the answer counts. */
+  lead?: string;
   /** Accepted answers, the first shown. A perfect's are the helping verb and the participle together ("he tenido"). */
   answers: string[];
   /** The verb's other forms with their names, so typing one is called wrong (never almost) and named ("tenía is imperfect · yo"). */
@@ -138,11 +128,12 @@ function questionOf(language: Language, verb: TenseVerb, form: WordForm, tense: 
   const compound = tense === 'perfect' || tense === 'progressive' ? COMPOUND[language]?.[tense] : undefined;
   const verbForms = verb.forms.filter((f) => !f.key.startsWith('field:'));
   const otherForms = verbForms.filter((f) => f.key !== form.key).flatMap((f) => f.answers.map((text) => ({ text, name: f.key })));
-  const base = { noteId: verb.noteId, entry: verb.entry, meaning: verb.meaning, key: form.key, tense, otherForms, irregular: !!form.irregular };
+  const lead = formLead(language, tense);
+  const base = { noteId: verb.noteId, entry: verb.entry, meaning: verb.meaning, key: form.key, tense, otherForms, irregular: !!form.irregular, ...(lead ? { lead } : {}) };
   if (!compound) {
     // A line of its own person ("preterite · yo"); Greek's perfect and Japanese forms are lines like any other.
     const sentence = verb.note ? sentenceFor(verb.note, form, [...verbForms]) : undefined;
-    return { ...base, person: form.label, answers: [...form.answers], ...(sentence ? { sentence } : {}) };
+    return { ...base, person: form.label, answers: [...form.answers, ...alsoSaid(language, tense, form.label, verb.entry)], ...(sentence ? { sentence } : {}) };
   }
   const v: CompoundVerb = {
     reflexive: isReflexive(language, verb.entry),
@@ -234,40 +225,56 @@ function withoutPerson(typed: string, person: string): string | undefined {
   for (const p of person.trim().toLocaleLowerCase().split(/\s*[/,]\s*/)) {
     if (!p) continue;
     if (lower.startsWith(`${p} `)) return t.slice(p.length + 1);
-    if (p === 'je' && lower.startsWith("j'")) return t.slice(2);
+    if (p === 'je' && /^j['’]/.test(lower)) return t.slice(2);
   }
   return undefined;
 }
 
-type Asked = Pick<TenseQuestion, 'answers' | 'otherForms' | 'person'> & { entry?: string };
-
-/** What was typed with the card's own words taken off: the person it shows, the preposition its Entry ends with, or both. Never `typed` itself. */
-function strippedVariants(typed: string, q: Asked): string[] {
-  const noPerson = withoutPerson(typed, q.person);
-  const variants = [noPerson, withoutEntryPreposition(typed, q.entry)];
-  if (noPerson !== undefined) variants.push(withoutEntryPreposition(noPerson, q.entry));
-  return variants.filter((v): v is string => v !== undefined);
-}
+/** What a typed form is checked against: a tense question's own, or one a screen makes of a form it asks. */
+export interface Asked { answers: readonly string[]; otherForms: readonly { text: string; name: string }[]; person: string; entry?: string; lead?: string }
 
 /**
- * What a typed answer is: right, almost (only an accent or a mark differs), or wrong. The person the card shows
- * ("prêter · present · il": "il prête") and the preposition the card's Entry ends with may be typed with the form,
- * since the card shows them ("internarse en · preterite · ellos": "se internaron en").
+ * What was typed, with what the card prints taken off or put back, so that typing it or leaving it out counts the same: the
+ * person ("il prête" for "prête"), the word before the blank ("μετανιώσω" for "θα μετανιώσω", "que hable" for "hable"), the
+ * preposition its Entry ends with. A perfect's answer holds its person ("il a tenu"), so "a tenu" gets it back. `typed` itself is first.
+ */
+function typedVariants(typed: string, q: Asked): string[] {
+  const person = spokenPerson(q.person);
+  const inAnswer = [person, q.lead].filter((w): w is string => !!w && q.answers.some((a) => a.startsWith(`${w} `)));
+  const lead = q.lead === 'que' ? /^(?:que\s|qu['’])/i : undefined;
+  const all = [typed.trim().replace(/\s+/g, ' ')];
+  for (const t of all) {
+    const found = [
+      withoutPerson(t, person),
+      withoutEntryPreposition(t, q.entry),
+      lead?.test(t) ? t.replace(lead, '') : undefined,
+      ...inAnswer.map((w) => (t.toLocaleLowerCase().startsWith(`${w} `) ? undefined : `${w} ${t}`)),
+      person === 'je' && q.answers.some((a) => /^j['’]/.test(a)) && !/^j(?:e\s|['’])/i.test(t) ? `j'${t}` : undefined,
+    ];
+    for (const v of found) if (v && !all.includes(v) && all.length < MOST_VARIANTS) all.push(v);
+  }
+  return all;
+}
+/** A person, a lead and a preposition, each there or not, in every way they go together. */
+const MOST_VARIANTS = 16;
+
+/**
+ * What a typed answer is: right, almost (only an accent or a mark differs), or wrong. What the card prints around the
+ * blank may be typed with the form or left out (`typedVariants`).
  */
 export const checkTense = (typed: string, q: Asked): Verdict => {
-  let verdict = checkAnswer(typed, q.answers, q.otherForms.map((o) => o.text));
-  for (const bare of strippedVariants(typed, q)) {
-    if (verdict === 'right') break;
-    const retry = checkAnswer(bare, q.answers, q.otherForms.map((o) => o.text));
-    if (retry === 'right' || (retry === 'almost' && verdict === 'wrong')) verdict = retry;
-  }
-  return verdict;
+  const others = q.otherForms.map((o) => o.text);
+  const verdicts = typedVariants(typed, q).map((t) => checkAnswer(t, q.answers, others));
+  return verdicts.includes('right') ? 'right' : verdicts.includes('almost') ? 'almost' : 'wrong';
 };
 
+/** The word printed before a sentence's gap where the answer holds it ("θα "), or nothing: a sentence says its own que. */
+export const leadInAnswer = (q: Pick<Asked, 'answers' | 'lead'>): string => (q.lead && q.answers[0]?.startsWith(`${q.lead} `) ? `${q.lead} ` : '');
+
 /** Whether a typed tense answer earns another try, with the card's own words taken off as `checkTense` takes them. */
-export function tenseNudge(typed: string, q: Asked, verdict: Verdict, language: string): Nudge | undefined {
+export function tenseNudge(typed: string, q: Asked, verdict: Verdict, language?: string): Nudge | undefined {
   const others = q.otherForms.map((o) => o.text);
-  for (const text of [typed, ...strippedVariants(typed, q)]) {
+  for (const text of typedVariants(typed, q)) {
     const nudge = nudgeFor(text, verdict, q.answers, others, language);
     if (nudge) return nudge;
   }
@@ -276,11 +283,11 @@ export function tenseNudge(typed: string, q: Asked, verdict: Verdict, language: 
 
 /** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */
 export const tenseGiven = (typed: string, q: Asked): string | undefined => {
-  for (const bare of strippedVariants(typed, q)) {
-    const given = formGiven(bare, q);
+  for (const text of typedVariants(typed, q).reverse()) {
+    const given = formGiven(text, q);
     if (given) return given;
   }
-  return formGiven(typed, q);
+  return undefined;
 };
 
 /**

@@ -5,7 +5,7 @@ import type { Note, NoteType } from '../core/types';
 import { headword } from '../core/forms';
 import { setAsideOf, SKILL_COVERED_TAG, SKILL_STOPPED_TAG, SKILL_UNCHECKED_TAG } from '../core/skillTag';
 import { takesCardOf } from '../tools/takesCards';
-import { drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillFrontKey, skillUpgrades, skillWordDrafts, type SkillDraft, type SkillGroup } from '../tools/skills';
+import { drillKey, drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillFrontKey, skillUpgrades, skillWordDrafts, type SkillDraft, type SkillGroup } from '../tools/skills';
 import { earLater, earStepOf, earStepsIn } from '../tools/earTraining/cards';
 import { knownAmong } from '../tools/knownWords';
 import { SKILL_WORD_NOTE_TYPE, type SkillWordDraft } from '../tools/skillWords';
@@ -83,15 +83,15 @@ export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCa
   const wordsSkipped = wanted.length - wordDrafts.length;
   const deck = await ensureDeck(store, `${add.deck}::${SKILLS_SUBDECK}`, add.refresh, now);
 
-  // A card already added (by an earlier Add, here or on another phone) is skipped, by its first field.
+  // A card already added (by an earlier Add, here or on another phone) is skipped.
   const existing = await store.listNotes();
-  const have = haveFronts(existing);
+  const have = alreadyAdded(existing);
   const suspend = new Set<string>();
   let added = 0;
   let skipped = 0;
   for (const [i, d] of drafts.entries()) {
     add.onProgress?.(i, drafts.length + wordDrafts.length);
-    if (have.has(skillFrontKey(d.fields.Front))) { skipped++; continue; }
+    if (have(d)) { skipped++; continue; }
     try {
       const note = await saveNote(store, { deck, model: SKILL_NOTE_TYPE, fields: { ...emptyFields(basic.fields), ...d.fields }, tags: d.tags }, now);
       added++;
@@ -135,14 +135,26 @@ export function emptyFields(fields: string[]): Record<string, string> {
   return Object.fromEntries(fields.map((f) => [f, '']));
 }
 
-/** The first fields of the skill cards already in the collection, which is how a card counts as added. */
-export const haveFronts = (notes: Iterable<Note>): Set<string> =>
-  new Set([...notes].filter((n) => n.model === SKILL_NOTE_TYPE && n.tags.includes(SKILL_TAG)).map((n) => skillFrontKey(n.fields.Front)));
+/**
+ * Whether the collection has a card already: a drill's by its step (`drillKey`), so renaming a step never writes its card a
+ * second time, any other by its first field (`skillFrontKey`). A drill card with its tag gone still counts by its first field.
+ */
+export function alreadyAdded(notes: Iterable<Note>): (draft: Pick<SkillDraft, 'fields' | 'tags'>) => boolean {
+  const fronts = new Set<string>();
+  const drills = new Set<string>();
+  for (const n of notes) {
+    if (n.model !== SKILL_NOTE_TYPE || !n.tags.includes(SKILL_TAG)) continue;
+    fronts.add(skillFrontKey(n.fields.Front ?? ''));
+    const key = drillKey(n.tags);
+    if (key) drills.add(key);
+  }
+  return (draft) => drills.has(drillKey(draft.tags) ?? '') || fronts.has(skillFrontKey(draft.fields.Front));
+}
 
 /** What adding `groups` would still write: the cards the deck hasn't got. The server's daily job works out the same (skills.py). */
 export const missingDrafts = (notes: Iterable<Note>, language: Language, languageName: string, groups: SkillGroup[]): SkillDraft[] => {
-  const have = haveFronts(notes);
-  return skillDrafts(language, languageName, groups).filter((d) => !have.has(skillFrontKey(d.fields.Front)));
+  const have = alreadyAdded(notes);
+  return skillDrafts(language, languageName, groups).filter((d) => !have(d));
 };
 
 /** The skill notes in a deck and the decks under it. */

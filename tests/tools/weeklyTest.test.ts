@@ -133,6 +133,11 @@ describe('questions', () => {
     expect(answeredRight(form, 'yo tuve')).toBe(true); // the person may be typed with it
     expect(answeredRight(form, 'tenía')).toBe(false);
     expect(form.topic.key).toBe('grammar:es.preterite');
+    // Without a sentence (or a translation of it), the lines say which form and who by, as the tense's card does.
+    const { sentence, ...bare } = tense;
+    const lines = ['tener (to have)', 'Spanish preterite', 'I had.', 'yo ______'];
+    expect(formQuestion('es', bare)!.lines).toEqual(lines);
+    expect(formQuestion('es', { ...tense, sentence: { before: sentence!.before, after: sentence!.after } })!.lines).toEqual(lines);
     const which = whichQuestion('es', tense, seeded())!;
     expect(which.choices).toContain('Ayer tuve frío.');
     expect(which.choices).toHaveLength(4);

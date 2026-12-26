@@ -50,7 +50,7 @@ import { AnswerButtons, RomanizationButton, RomanizationProvider, useRomanShown 
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
-import { checkTense, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import { checkTense, leadInAnswer, tenseGiven, tenseNudge, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
@@ -1002,7 +1002,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
             </TapSentence>
           ) : (
             <Text selectable accessibilityLanguage={speech} style={{ ...type.title, fontWeight: '400', color: c.text, textAlign: 'center' }}>
-              {q.sentence.before}<Text style={{ fontWeight: '700', color: c.textTertiary }}>___</Text>{q.sentence.after}
+              {q.sentence.before}{leadInAnswer(q)}<Text style={{ fontWeight: '700', color: c.textTertiary }}>___</Text>{q.sentence.after}
             </Text>
           )}
           {q.sentence.translation ? <Text selectable style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{q.sentence.translation}</Text> : null}

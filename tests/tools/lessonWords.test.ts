@@ -26,7 +26,7 @@ const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
 const EXPLAINS_MORE: Readonly<Record<string, string>> = {
   'th.think_that': 'The verbs ว่า comes after are words of their own, and the lesson is on ว่า.',
   'ru.possessive': 'They are ваш, and его, её and их, which never change.',
-  'el.tha': 'They are the irregular verbs with θα, and the times that go with it.',
+  'el.tha': 'They are the irregular verbs with θα.',
   'pl.possessive': 'They are the other forms of mój, twój and nasz, and jego, jej and ich, which never change.',
 };
 

@@ -517,7 +517,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      words come up ahead of other new ones (`slotWordsWanted`), a card already live is held back if it was never answered, and
      one started is never taken away. Skill cards says "Starts once you have reviewed ใน".
    - **Which word fits comes after the lesson that explains its choice**, where one does (`ContrastSet.lesson`,
-     `lessonBefore`): one action or ongoing after θα, preterite or imperfect after the imperfect. It waits for the
+     `lessonBefore`): Greek's one action or ongoing, preterite or imperfect after the imperfect. It waits for the
      lesson's first answer, then takes the next place (`drillRank`).
    - **What a point's card waits for.** A card waits for four sentences its plain
      frames can make from the deck, the number a round asks, from at least three words (`pointMissing`); a frames card waits
@@ -537,8 +537,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      own stays a frame with its own card, though it uses the point's form: まだ…ています (still),
      อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
      point's card, which made one card of several things to know; `uncoverable` gives such a
-     frame's old card back. Greek's "I'll be ___ all day" and "I want to ___ every day" do belong to θα and να
-     (24 December 2026, picked from a mock): the point is which form follows, and those words are what decides it.
+     frame's old card back. Greek's "One action or ongoing" (`el.aspect`) is the exception, with "tomorrow", "all day",
+     "today" and "every day" in its sentences: the point is which form follows, and those words are what decides it.
+   - **One new thing in a lesson** (26 December 2026, the owner, who found the θα lesson too full). The lessons on θα and να
+     also taught which of the verb's two forms follows. They now teach the one-action form alone, made from the simple past,
+     and the choice is a lesson of its own once both have settled, with its Which word fits card after it.
    - **A sentence said of yourself follows Speaking about yourself** (Settings, Speaking; 4 December
      2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).

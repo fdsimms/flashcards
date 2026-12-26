@@ -34,5 +34,5 @@ export const GREEK_CONTRASTS: readonly ContrastSet[] = [
     ['Συνήθιζε να _ καφέ το πρωί.', 0, 'He used to drink coffee in the morning.', 'πίνει'],
     ['Θέλεις να _ μια ταινία απόψε;', 1, 'Do you want to watch a movie tonight?', 'δούμε'],
     ['Τα παιδιά θέλουν να _ στον κήπο όλη μέρα.', 0, 'The kids want to play in the yard all day.', 'παίζουν'],
-  ], [], 'el.tha'),
+  ], [], 'el.aspect'),
 ];
