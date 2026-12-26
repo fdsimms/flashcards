@@ -482,7 +482,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     if (!cards || settle) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
-    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, deckOf, tables];
+    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, noteTypes, deckOf, tables];
     const prev = built.current;
     // The answers since the last build: back from `cards`, one step at a time, to the cards it was built for.
     const steps: AnswerStep[] = [];
