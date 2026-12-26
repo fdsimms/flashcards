@@ -14,7 +14,7 @@ import type { Asked } from './tenseCards';
 
 /**
  * Conjugation tables: before a card first asks for a tense's forms in a sentence, the learner sees one verb's whole
- * table, fills in another verb's table, then makes its forms in mixed order (ConjugationPractice.tsx). The card
+ * table, fills in another verb's table, then types its forms in mixed order until each is right (ConjugationPractice.tsx). The card
  * waits for that, once per language and tense, one new table a day (tableHolds.ts). Practice only: nothing here rates a card or writes one.
  */
 
@@ -180,19 +180,38 @@ export interface MixedPrompt {
   asked: Asked;
 }
 
-/** The forms of the filled verbs in no order: each cell once before any repeats, at most `count`. */
-export function mixedPrompts(language: Language, tense: string, table: Table, random: () => number = Math.random, count = MIXED_PROMPTS): MixedPrompt[] {
-  const all = table.fill.flatMap((verb) => table.shape.rows.flatMap((row) => row.labels.map((label, i): MixedPrompt => ({
-    verb,
-    person: table.shape.columns.length ? `${row.person} (${table.shape.columns[i].toLowerCase()})` : row.person,
-    asked: cellAsk(language, tense, verb, label),
+/** A cell of a verb's table, as `mixedPrompts` is told which were missed while filling it in. */
+export const cellKey = (verb: TableVerb, label: string): string => `${verb.noteId}|${label}`;
+
+/**
+ * The forms of the filled verbs in no order: each cell at most once, `count` of them. A cell missed or left empty in its
+ * table is always one, even past `count`.
+ */
+export function mixedPrompts(language: Language, tense: string, table: Table, missed: ReadonlySet<string> = new Set(), random: () => number = Math.random, count = MIXED_PROMPTS): MixedPrompt[] {
+  const all = table.fill.flatMap((verb) => table.shape.rows.flatMap((row) => row.labels.map((label, i) => ({
+    missed: missed.has(cellKey(verb, label)),
+    prompt: {
+      verb,
+      person: table.shape.columns.length ? `${row.person} (${table.shape.columns[i].toLowerCase()})` : row.person,
+      asked: cellAsk(language, tense, verb, label),
+    } as MixedPrompt,
   }))));
-  for (let i = all.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
-  }
-  return all.slice(0, count);
+  const shuffle = <T,>(list: T[]): T[] => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
+  shuffle(all);
+  const must = all.filter((c) => c.missed);
+  const rest = all.filter((c) => !c.missed).slice(0, Math.max(0, count - must.length));
+  return shuffle([...must, ...rest]).map((c) => c.prompt);
 }
+
+/** The mixed forms still to type, after the first was answered: one not typed right comes back after the others. */
+export const afterMixed = <T,>(queue: readonly T[], right: boolean): T[] =>
+  right ? queue.slice(1) : [...queue.slice(1), ...queue.slice(0, 1)];
 
 // ==== What waits for a table ====
 
