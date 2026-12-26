@@ -16,12 +16,13 @@ import { describe, expect, it } from 'vitest';
 const ROOT = join(__dirname, '..');
 const SRC = join(ROOT, 'src');
 
-/** Starting a player (`p.play()`, `player.current!.play()`) or the phone's voice. */
-const PLAYS = /\.play\(\)|Speech\.speak\(/;
+/** Starting a player (`p.play()`, `playTracked(p)`) or the phone's voice. */
+const PLAYS = /\.play\(\)|\bplayTracked\(|Speech\.speak\(/;
 /** A call, not a mention in a comment. */
 const WAKES = /\buseOutputWake\(\)/;
 
 const EXEMPT: Record<string, string> = {
+  'src/ui/useSoundingButton.ts': 'its play() is playTracked, whose callers wake',
   'src/ui/useLessonLoop.ts': 'starts a looped lesson again as it ends, straight on from the sound before',
   'src/ui/reader/ReadWatch.tsx': "its play() is the pane's (VideoPane, or EpisodePane's shared player), which waits for the wake itself",
   'src/ui/reader/EpisodePane.tsx': "its play() is its own, on the shared player, whose toggle and playEpisode wait for the wake",
@@ -47,6 +48,7 @@ describe('sounds started without waking Bluetooth headphones', () => {
 
   it('matches every spelling it is meant to catch', () => {
     expect(PLAYS.test('player.play();')).toBe(true);
+    expect(PLAYS.test('playTracked(player);')).toBe(true);
     expect(PLAYS.test('player.current!.play();')).toBe(true);
     expect(PLAYS.test('.then(() => p.play(), () => undefined)')).toBe(true);
     expect(PLAYS.test("Speech.speak(text, { language: 'th-TH' })")).toBe(true);

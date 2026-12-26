@@ -16,7 +16,7 @@ import { space, type, usePaper } from './theme';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { SoundDot } from './PlayButton';
-import { trackPlayer } from './useSoundingButton';
+import { trackPlayer, playTracked } from './useSoundingButton';
 
 /** Words asked about at once (the server's `MAX_WORDS`). */
 const BATCH = 50;
@@ -100,7 +100,7 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
         untrack.current = trackPlayer(player.current);
       }
       player.current.replace({ uri });
-      player.current.play();
+      playTracked(player.current);
     } catch (e) {
       if (mine === latest.current) setError(failureText(e, { what: "Couldn't play the recording.", next: 'Try again.' }));
     }

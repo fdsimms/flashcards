@@ -16,7 +16,7 @@ import { useSoundPrefs } from './soundPrefs';
 import { useSelfRecording } from './useSelfRecording';
 import { useOutputWake } from './useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
-import { trackPlayer } from './useSoundingButton';
+import { trackPlayer, playTracked } from './useSoundingButton';
 
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
@@ -108,7 +108,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       let started = false;
       const sub = p.addListener('playbackStatusUpdate', (st) => { if (st.playing) started = true; });
       p.replace({ uri });
-      p.play();
+      playTracked(p);
       setTimeout(() => {
         sub.remove();
         if (started || retries <= 0 || mine !== speakSeq.current || player.current !== p) return;

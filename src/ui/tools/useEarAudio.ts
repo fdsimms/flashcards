@@ -6,7 +6,7 @@ import type { EarQuestion } from '../../tools/ear/eq';
 import { useOutputWake } from '../useOutputWake';
 import { stopSpeechIfRunning } from '../usePhoneSpeech';
 import { startIdleSession } from '../listeningAudio';
-import { trackPlayer } from '../useSoundingButton';
+import { trackPlayer, playTracked } from '../useSoundingButton';
 
 /** Where a question's sound is written to play: the caches folder, so iOS may clear it, and a question is made again when it's missing. */
 const folder = () => new Directory(Paths.cache, 'production-ear');
@@ -48,7 +48,7 @@ export function useEarAudio() {
       untrack.current = trackPlayer(player.current);
     }
     player.current.replace({ uri: file.uri });
-    player.current.play();
+    playTracked(player.current);
   }, [wake]);
 
   return {

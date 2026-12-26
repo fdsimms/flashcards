@@ -11,7 +11,7 @@ import { earSamples } from '../tools/earTraining/synth';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { stopSpeechIfRunning } from './usePhoneSpeech';
-import { trackPlayer, useSoundWait } from './useSoundingButton';
+import { trackPlayer, useSoundWait, playTracked } from './useSoundingButton';
 
 /** Where the sounds are written to be played: the caches folder, emptied each time a card opens, since none is ever asked for again. */
 const folder = () => new Directory(Paths.cache, 'ear-training');
@@ -79,7 +79,7 @@ export function useEarSound() {
         untrack.current = trackPlayer(player.current);
       }
       player.current.replace({ uri: file.uri });
-      player.current.play();
+      playTracked(player.current);
     })();
     if (wait) shownWait(starting);
     await starting;

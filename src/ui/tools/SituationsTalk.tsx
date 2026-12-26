@@ -20,7 +20,7 @@ import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { ErrorNote, Help, Screen, Text } from '../kit';
 import { space, type, usePaper, useTheme } from '../theme';
-import { soundStarted, useSoundWait, useTrackedPlayer } from '../useSoundingButton';
+import { soundStarted, useSoundWait, useTrackedPlayer, playTracked } from '../useSoundingButton';
 import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
 import { useHeaderInset } from '../useHeaderInset';
@@ -159,7 +159,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     if (saying.current !== mine) return;
     player.replace(api.situationAudio(key));
     player.setPlaybackRate(stretch, 'high');
-    player.play();
+    playTracked(player);
     await soundStarted(player);
   };
   // The other person's newest line plays by itself as it arrives, and its audio can take a moment to follow.

@@ -10,7 +10,7 @@ import { allWords, clipName, hearingVoices, HEARING, needsRecording, spokenText,
 import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
-import { playedThrough, trackPlayer } from '../useSoundingButton';
+import { playedThrough, trackPlayer, playTracked } from '../useSoundingButton';
 
 /** Where Hearing sounds keeps its recordings and each language's voice list: the documents folder, so they stay for offline use. */
 const folder = () => new Directory(Paths.document, 'hearing');
@@ -152,7 +152,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
         untrack.current = trackPlayer(player.current);
       }
       player.current.replace({ uri: own });
-      player.current.play();
+      playTracked(player.current);
       return { kind: 'voice', index: 0, of: 1 };
     }
     if (word.file) return { kind: 'none' };
@@ -184,7 +184,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
           untrack.current = trackPlayer(player.current);
         }
         player.current.replace({ uri: file.uri });
-        player.current.play();
+        playTracked(player.current);
         return { kind: 'voice', index, of: list.length };
       }
     }

@@ -8,7 +8,7 @@ import { drillClip, drillClipSoon } from './drillClips';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
-import { playedThrough, trackPlayer } from './useSoundingButton';
+import { playedThrough, trackPlayer, playTracked } from './useSoundingButton';
 
 export interface SayOptions {
   /** A word rather than a line: the phone's voice, where it's the one to say it, reads it a little slower (`OMNI_RATE`). */
@@ -72,7 +72,7 @@ export function useRecordedVoice(repo: Repo) {
       }
       const p = player.current;
       p.replace({ uri });
-      p.play();
+      playTracked(p);
       if (i + 1 < lines.length) await playedThrough(p);
       if (!hasSoundTurn(turn)) return;
     }

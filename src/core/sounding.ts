@@ -103,6 +103,51 @@ export function createSounding(clock: () => number = Date.now): Sounding {
   };
 }
 
+/** The longest a player told to play is taken as sounding before it reports that it started. */
+export const PLAY_START_MS = 5000;
+/** A player can report that it isn't playing for a moment while it is: it has this long to report playing again. */
+export const PLAY_GAP_MS = 250;
+
+/**
+ * Reports one audio player to `s`. `asked` as it's told to play, then `status` with each report it makes.
+ * The reports come late, and a player paused and told to play again straight after may never report
+ * the pause, so going by them alone called a playing clip quiet and the next card's sound cut it off.
+ */
+export function playerTracker(s: Sounding, stop: () => void) {
+  let token: number | null = null;
+  // Told to play and not heard yet: "not playing" then means it's still loading.
+  let starting = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const clear = () => { clearTimeout(timer); timer = undefined; };
+  const end = () => {
+    clear();
+    starting = false;
+    if (token === null) return;
+    const ended = token;
+    token = null;
+    s.end(ended);
+  };
+  return {
+    asked() {
+      clear();
+      starting = true;
+      // A new token even while one is held: whatever stopped the sound before has let go of it.
+      token = s.begin(stop);
+      timer = setTimeout(end, PLAY_START_MS);
+    },
+    status({ playing, didJustFinish }: { playing: boolean; didJustFinish?: boolean }) {
+      if (didJustFinish) end();
+      else if (playing) {
+        clear();
+        starting = false;
+        token ??= s.begin(stop);
+      } else if (token !== null && !starting && timer === undefined) timer = setTimeout(end, PLAY_GAP_MS);
+    },
+    /** The player is being released. */
+    end,
+  };
+}
+
 /** The app's one: every play button and every sound reports here. */
 export const sounding = createSounding();
 

@@ -6,7 +6,7 @@ import { useApp } from './AppContext';
 import { startIdleSession } from './listeningAudio';
 import { nativeClip } from './nativeClips';
 import { useOutputWake } from './useOutputWake';
-import { useTrackedPlayer } from './useSoundingButton';
+import { useTrackedPlayer, playTracked } from './useSoundingButton';
 
 /**
  * Plays the word tone help sheet's words, each from one native speaker's recording (`TONE_HELP_RECORDINGS`) and never
@@ -60,7 +60,7 @@ export function useToneClips() {
     await startIdleSession();
     if (mine !== latest.current) return;
     player.replace({ uri });
-    player.play();
+    playTracked(player);
   }, [api, player, wake]);
 
   return { play, waiting, failed };

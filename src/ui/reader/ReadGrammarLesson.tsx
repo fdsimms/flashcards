@@ -12,7 +12,7 @@ import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { space, usePaper, readable } from '../theme';
 import { useOutputWake } from '../useOutputWake';
-import { soundStarted, useTrackedPlayer } from '../useSoundingButton';
+import { soundStarted, useTrackedPlayer, playTracked } from '../useSoundingButton';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
 
 /** How often a lesson being written is asked about again. */
@@ -81,7 +81,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
     // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
     await wake();
     player.replace(api.situationAudio(ex.audio));
-    player.play();
+    playTracked(player);
     await soundStarted(player);
   };
 

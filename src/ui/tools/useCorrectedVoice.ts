@@ -10,7 +10,7 @@ import { startIdleSession } from '../listeningAudio';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { useOutputWake } from '../useOutputWake';
 import type { CompareOriginal } from '../useSelfRecording';
-import { useTrackedPlayer } from '../useSoundingButton';
+import { useTrackedPlayer, playTracked } from '../useSoundingButton';
 import type { ToolScreenProps } from './index';
 
 /**
@@ -61,7 +61,7 @@ export function useCorrectedVoice({ repo, readerApi, language }: Pick<ToolScreen
       if (asked.current !== mine) return;
       player.replace({ uri });
       player.setPlaybackRate(slowNow() ? SLOW_RATE : NORMAL_RATE, 'high');
-      player.play();
+      playTracked(player);
     },
     /** What Compare plays before the learner's own voice. */
     original: async (text: string): Promise<CompareOriginal> => {

@@ -12,7 +12,7 @@ import { useReduceMotion } from '../motion';
 import { CardSurface } from '../SwipeCard';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';
-import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';
+import { useSoundingButton, useTrackedPlayer, playTracked } from '../useSoundingButton';
 import { WorkingMark } from '../WorkingMark';
 import { WAVE_BARS } from './useTalkMic';
 
@@ -165,7 +165,7 @@ function TalkPlays({ play }: { play: TalkCompared['play'] }) {
     await wake();
     await startIdleSession();
     player.replace({ uri: talkSound(file).uri });
-    player.play();
+    playTracked(player);
   };
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
