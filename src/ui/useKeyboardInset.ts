@@ -10,13 +10,13 @@ import { space } from './theme';
  * animation for a screen where the keyboard comes up on every question and the full slide reads as slow.
  * `animate: false` skips the animation and applies the padding in one frame.
  * `reserved`: a height the screen already laid out before the keyboard showed (`useReservedKeyboard`). A keyboard
- * that comes up to it changes nothing, so no animation is set up to catch some other change.
+ * that comes up to it, or not yet that far, changes nothing, so no animation is set up to catch some other change.
  */
 export function useKeyboardInset(maxDuration?: number, animate = true, reserved?: RefObject<number>) {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const move = (height: number, duration: number) => {
-      const laidOut = !!reserved?.current && Math.abs(height - reserved.current) < 1;
+      const laidOut = !!reserved?.current && height > 0 && height < reserved.current + 1;
       if (animate && !laidOut && Platform.OS === 'ios' && duration > 0) {
         LayoutAnimation.configureNext({ duration: maxDuration ? Math.min(duration, maxDuration) : duration, update: { type: LayoutAnimation.Types.keyboard } });
       }

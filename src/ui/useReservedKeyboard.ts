@@ -33,13 +33,14 @@ function remember(key: string, height: number) {
  *
  * `question` names the question whose box is about to take focus, '' when none is. `language` is the box's
  * keyboard, since keyboards differ in height. A keyboard that doesn't show within `HOLD_MS` gives the room back.
+ * One that comes up shorter is waited on too: a box that focuses itself opens its keyboard an instant before the
+ * letters bar joins it (`useAccentBar`), and the screen would grow and shrink again.
  */
 export function useReservedKeyboard(question: string, language: string | undefined, animate = true) {
   const { width } = useWindowDimensions();
   const reserved = useRef(0);
   const keyboard = useKeyboardInset(undefined, animate, reserved);
   const key = `${language ?? ''}:${Math.round(width)}`;
-  if (keyboard > 0 && question) remember(key, keyboard);
   const asked = useRef('');
   const until = useRef(0);
   if (asked.current !== question) {
@@ -52,6 +53,9 @@ export function useReservedKeyboard(question: string, language: string | undefin
     const t = setTimeout(() => expire((n) => n + 1), HOLD_MS + 20);
     return () => clearTimeout(t);
   }, [question]);
-  reserved.current = keyboard === 0 && question && Date.now() < until.current ? remembered()[key] ?? 0 : 0;
-  return keyboard || reserved.current;
+  const last = remembered()[key] ?? 0;
+  const waiting = !!question && Date.now() < until.current && keyboard < last;
+  if (keyboard > 0 && question && !waiting) remember(key, keyboard);
+  reserved.current = waiting ? last : 0;
+  return waiting ? last : keyboard;
 }
