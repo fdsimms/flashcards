@@ -88,7 +88,7 @@ const NOT_OWNED = words(`${WILD}, bridge, sign, traffic light, road, street, sid
 const MET_AT_WORK = words('customer, client, guest, guide, driver, doctor');
 
 /** What a shop's customer never asks for, though it can be on a counter. */
-const NOT_SOLD = `${WILD}, animal, bill, check, letter, message, package, parcel, email, help`;
+const NOT_SOLD = `${WILD}, animal, bill, check, letter, message, package, parcel, email, help, reservation`;
 
 /** What there is one of, or one each, so never more than one of it: "I like suns a lot." */
 const ONLY_ONE = words('sun, moon, sky, earth, world, life, weather, subway');
@@ -145,7 +145,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm sick of/, needs: ['tiresome'], unlisted: ENJOYED },
   { in: /^I'm used to/, needs: ['usual'], waitsFor: 'words for something you get used to (weather, bed, city)' },
   // About one particular thing, so a glass can be the favorite or the one I like, which nobody says of glasses.
-  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, floor, ground, pill, sentence, question, answer, word, letter (of the alphabet), reason, meaning, example, seat, email, money, salary, change, errand, hobby, typhoon, bus stop, traffic light, leaf, mosquito, help') },
+  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, floor, ground, pill, sentence, question, answer, word, letter (of the alphabet), reason, meaning, example, seat, email, money, salary, change, errand, hobby, typhoon, bus stop, traffic light, leaf, mosquito, help, bank, office, company, factory, hospital, pharmacy, post office, police station, parking lot, gas station, exam, test, envelope, package, parcel, luggage, weather, world') },
   // The people in the learner's life.
   { in: /^I live with/, who: 'close', nor: words('teacher, student, boss, coworker, colleague, doctor, neighbor, ex, classmate'), waitsFor: 'words for people in your life (mother, friend, husband)' },
   { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
@@ -159,7 +159,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^(?:Is this|This is \{\})/, not: ['body', 'measure', 'trait'], nor: words('weather, climate, nature, wind, air, world, life, countryside, sun, moon, sky, space') },
   { in: /^(?:This is|These are|It's (?:not )?the|I think it's the)/, not: ['body', 'measure', 'trait'], nor: words('nature, world') },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
-  { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'], nor: words('world, nature, space, countryside') },
+  { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'], nor: words('world, nature, space, sky, countryside') },
   {
     in: /^It's in the/,
     only: words('bag, backpack, suitcase, luggage, purse, wallet, pocket, box, basket, drawer, closet, wardrobe, cupboard, cabinet, shelf, refrigerator, fridge, freezer, oven, pot, pan, bowl, cup, glass, water glass, bottle, can, jar, trash can, garbage bag, trash, garbage, envelope, package, parcel, book, notebook, newspaper, magazine, letter, message, document, menu, dictionary, computer, phone, cell phone, car, taxi, bus, train, van, boat, ship, truck, airplane, plane, tent, bed, sink, bathtub, washing machine, jacket, coat, water'),
@@ -249,7 +249,7 @@ const NOT_PLANNED = 'hurry, find, be careful, look, look at, touch, hold, catch,
 /** What someone does at a place others would ask about. */
 const AT_A_PLACE = { needs: 'chosen busy', also: 'live, stay, go, get on, get off, sit down', not: 'hurry, try, try hard, decide, choose, follow, move, help, carry, hold, correct, compare, pay attention, wear, complain, laugh, smile, whisper, look, look at, look for, search, check, explain, tell a story, think, think about, take medicine, park, stop, call, translate, shout, lift, decorate, compete, scroll on the phone, push, pull' };
 /** What was done over and over, or was so for a long time. */
-const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love, hate, forget, be late, be afraid, lose, win, go, come, lie, hope, be happy', not: 'get dressed, get undressed, start, begin' };
+const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love, hate, forget, be late, be afraid, lose, win, go, come, lie, hope, be happy', not: 'get dressed, change clothes, get undressed, start, begin' };
 /** What there is a moment of nearly having done. */
 const NEARLY = { needs: 'ends', not: 'study, learn, practice, exercise, look, look at, watch, use, try, work out, ask, say, taste, celebrate, hear, visit, stop, park' };
 const PLEASANT = { needs: 'fun', also: 'sleep, rest, meet, see, go, come, stay, help, speak, talk, hear, hold, use, try, go home, touch, buy, win' };
@@ -282,7 +282,7 @@ const BEFORE_BED: VerbSentence = {
 /** What was going on when something else happened. */
 const GOING_ON: VerbSentence = { needs: 'busy', not: 'call, decide, hope, worry' };
 /** What is done at an early hour or a late one. */
-const EARLY = { needs: '', only: 'get up, wake up, go to bed, fall asleep, get ready, wash, come, shower, take a shower, take a bath, bathe, get dressed, leave, eat, work, start, finish, arrive', waitsFor: 'words for something you do early (get up, go to bed, leave)' };
+const EARLY = { needs: '', only: 'get up, wake up, go to bed, fall asleep, get ready, wash, come, shower, take a shower, take a bath, bathe, get dressed, change clothes, leave, eat, work, start, finish, arrive', waitsFor: 'words for something you do early (get up, go to bed, leave)' };
 /** What someone has to get done, at home as well as anywhere. */
 const HAS_TO_GET_DONE = { needs: 'chosen busy chore', also: 'babysit, bake, do, do homework, finish, fix, look after, pack, practice, prepare, repair, take care of, translate', not: 'buy, shop, go shopping, run, jog, drive, walk, move, go, travel, hurry' };
 /** And what keeps someone at home without being work. */
@@ -350,7 +350,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "Since I have to {}, I'm staying home.": KEEPS_YOU_IN,
   "I'm coming even though I have to {}.": HAS_TO_GET_DONE,
   'I think that I have to {}.': { needs: 'chosen', not: NOT_PLANNED },
-  'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, get undressed, get a haircut, lie down, hurry, park, take a nap, wash, get ready' },
+  'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, change clothes, get undressed, get a haircut, lie down, hurry, park, take a nap, wash, get ready' },
   "I can't {}.": { needs: 'chosen', not: SELDOM_SAID },
   "You don't have to {}.": { needs: 'chosen', also: 'worry, be afraid, know, understand', not: SELDOM_SAID },
   'Do I have to {}?': { needs: 'chosen', not: `${without(NOT_PLANNED, 'hurry, be careful')}, ${SELDOM_SAID}, disagree, complain, hide, yell, whistle` },
@@ -415,7 +415,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "I haven't {} yet.": { needs: 'ends', not: 'stop, park, fall, fall down, get lost, look, steal, run away' },
   "I didn't {} yesterday.": { needs: 'chosen|ends|wished' },
   'I {} yesterday.': { needs: 'chosen|ends', also: 'sleep', not: 'manage' },
-  'If I {}, I\'ll tell you.': { needs: 'ends|wished', not: 'get dressed, get undressed, lie down, laugh, mix, wash' },
+  'If I {}, I\'ll tell you.': { needs: 'ends|wished', not: 'get dressed, change clothes, get undressed, lie down, laugh, mix, wash' },
   // Before now, and how often.
   "I've {} before.": { needs: 'rare|it', not: 'remember, confirm, choose, find' },
   'Have you ever {}?': { needs: 'rare|it', not: 'remember, confirm, choose, find' },

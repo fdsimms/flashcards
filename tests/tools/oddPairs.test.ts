@@ -84,6 +84,9 @@ describe('nouns that make nonsense of a sentence', () => {
 
   it('are what is all around, in a question about what something is', () => {
     expect(noun('Is this {}?', 'sun', 'sky', 'world', 'weather', 'leg', 'flower')).toEqual(['sun', 'sky', 'world', 'weather', 'leg']);
+    expect(noun('Where is the {}?', 'sky', 'bank')).toEqual(['sky']);
+    expect(noun("I'll take this {}.", 'reservation', 'jacket')).toEqual(['reservation']);
+    expect(noun('{} is my favorite.', 'bank', 'office', 'park', 'café')).toEqual(['bank', 'office']);
     expect(noun('This is {}.', 'moon', 'nature', 'flower')).toEqual(['moon', 'nature']);
   });
 

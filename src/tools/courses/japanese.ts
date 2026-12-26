@@ -248,7 +248,7 @@ export const JAPANESE_COURSE: readonly CourseUnit[] = [
     frames: ['every-day'],
     words: [
       ['起きる', 'to get up'], ['シャワーを浴びる', 'to take a shower'], ['お風呂に入る', 'to take a bath'], ['歯を磨く', 'to brush your teeth'],
-      ['顔を洗う', 'to wash your face'], ['着替える', 'to get dressed'], ['朝ご飯', 'breakfast'], ['昼ご飯', 'lunch'], ['晩ご飯', 'dinner'],
+      ['顔を洗う', 'to wash your face'], ['着替える', 'to change clothes'], ['朝ご飯', 'breakfast'], ['昼ご飯', 'lunch'], ['晩ご飯', 'dinner'],
       ['夕方', 'evening'], ['毎朝', 'every morning'], ['毎晩', 'every night'], ['いつも', 'always'], ['よく', 'often; well'],
       ['時々', 'sometimes'], ['全然', 'not at all'], ['まだ', 'still; not yet'], ['早く', 'early; quickly'], ['料理する', 'to cook'],
       ['掃除する', 'to clean'], ['洗濯する', 'to do laundry'], ['宿題', 'homework'], ['新聞', 'newspaper'], ['ニュース', 'news'],

@@ -6262,6 +6262,10 @@
    },
    "is-it": {
     "text": "_ですか",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "lesson": "**か** at the end of a sentence makes it a question: **犬ですか**.",
     "roman": "_ですか"
    },
@@ -7246,6 +7250,16 @@
    },
    "drive-to": {
     "text": "車で_に行きます",
+    "skip": [
+     "日本",
+     "アメリカ",
+     "カナダ",
+     "イギリス",
+     "オーストラリア",
+     "中国",
+     "韓国",
+     "外国"
+    ],
     "roman": "くるまで_にいきます",
     "point": "ja.de"
    },
@@ -7275,12 +7289,20 @@
    },
    "its-not": {
     "text": "_",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "_",
     "form": "polite · negative",
     "point": "ja.adjective_negative"
    },
    "not-very": {
     "text": "あまり_",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "あまり_",
     "form": "polite · negative",
     "point": "ja.adjective_negative"
@@ -7299,12 +7321,20 @@
    },
    "too": {
     "text": "_すぎます",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "_すぎます",
     "form": "adjective · stem",
     "point": "ja.sugiru"
    },
    "isnt-it": {
     "text": "_ですね",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "_ですね",
     "point": "ja.ne"
    },
@@ -7326,11 +7356,19 @@
    },
    "probably": {
     "text": "多分_でしょう",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "たぶん_でしょう",
     "point": "ja.deshou"
    },
    "it-was": {
     "text": "_",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "_",
     "form": "polite · past",
     "point": "ja.adjective_past"
@@ -7531,6 +7569,10 @@
    },
    "because-its": {
     "text": "_から",
+    "skip": [
+     "背が高い",
+     "背が低い"
+    ],
     "roman": "_から",
     "form": "polite · present",
     "point": "ja.kara_node"

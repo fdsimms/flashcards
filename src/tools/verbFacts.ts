@@ -144,6 +144,7 @@ const VERBS: Readonly<Record<string, string>> = {
   'catch a cold': 'ends rare mishap',
   'celebrate': 'chosen busy long ends fun together costly',
   'change': 'chosen favor ends together skill scary chore',
+  'change clothes': 'chosen busy ends chore',
   'chase': 'chosen busy unwelcome object',
   'chat': 'chosen busy fun together',
   'cheat': 'rare unwelcome',

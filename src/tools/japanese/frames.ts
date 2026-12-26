@@ -22,8 +22,14 @@ const NOT_WITH_DE = ['行く', '来る', '帰る', '入る', '出る', '出か�
 /** Food that isn't counted with 一つ, 二つ: it has a counter of its own (バナナ 本, 魚 匹), or is no one thing. */
 const OTHER_COUNTERS = ['魚', 'えび', 'エビ', '海老', '鶏', 'バナナ', 'にんじん', '人参', 'きゅうり', '胡瓜', '大根', 'なす', '茄子', 'ネギ', 'ねぎ', 'パン', '肉', '野菜', '果物', '料理', '食べ物', '飲み物', 'お菓子', 'クッキー', 'ピザ', '箸'];
 
+/** Said of a person, so not in a sentence about a thing ("It's too tall" is 高すぎます of a building). */
+const OF_PEOPLE = ['背が高い', '背が低い'];
+
 /** Said of a person's height and of the weather, so not of something in a shop (それはもっと高い, 熱い). */
-const OF_PEOPLE_OR_WEATHER = ['背が高い', '背が低い', '暑い', '寒い'];
+const OF_PEOPLE_OR_WEATHER = [...OF_PEOPLE, '暑い', '寒い'];
+
+/** Japan is islands: nobody there drives to another country. */
+const OVERSEAS = ['日本', 'アメリカ', 'カナダ', 'イギリス', 'オーストラリア', '中国', '韓国', '外国'];
 
 /** Food that is ordered, not left out of a dish (わさび抜きで), and drinks: 水抜き is letting the water out. */
 const ORDERED = ['水', 'お水', 'お茶', 'コーヒー', 'ジュース', 'ビール', 'ワイン', 'お酒', 'ケーキ', 'アイスクリーム', 'サンドイッチ', 'サラダ', 'ラーメン', 'カレー', '寿司', 'お寿司', 'ご飯', 'パン', 'おにぎり', '弁当', 'お弁当', '料理', '食べ物', 'スープ', '果物', 'お菓子', 'りんご', 'みかん', 'バナナ', '朝ご飯', '昼ご飯', '晩ご飯'];
@@ -63,7 +69,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'dont-have': { text: '_はありません', inanimate: true, lesson: '**はありません** is the negative of **あります**. It says something is not here or not available.', roman: '_はありません' },
   'dont-forget': { text: '_を忘れないでください', lesson: '**〜ないでください** means "please do not". **を忘れないでください** asks someone not to forget something: **鍵を忘れないでください**.', roman: '_をわすれないでください' },
   // An adjective in its dictionary form takes ですか as it is: 辛いですか, 静かですか.
-  'is-it': { text: '_ですか', lesson: '**か** at the end of a sentence makes it a question: **犬ですか**.', roman: '_ですか' },
+  'is-it': { text: '_ですか', skip: OF_PEOPLE, lesson: '**か** at the end of a sentence makes it a question: **犬ですか**.', roman: '_ですか' },
   'visit': { text: '_に会いに行きます', lesson: '**に会いに行きます** means "go to see someone". **に** marks the person: **友達に会いに行きます**.', roman: '_にあいにいきます' },
   'worried': { text: '_のことが心配です', lesson: '**のこと** means "about", and **が心配です** means "am worried": **母のことが心配です**.', roman: '_のことがしんぱいです' },
   // "I'm lonely without ___": 寂しい is the word for missing someone who isn't there.
@@ -171,20 +177,20 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'since': { text: '_からです', roman: '_からです', point: 'ja.kara_made' },
   'how-long': { text: '_までどのくらいかかりますか', roman: '_までどのくらいかかりますか', point: 'ja.kara_made' },
   'work-at': { text: '_で働いています', roman: '_ではたらいています', point: 'ja.de' },
-  'drive-to': { text: '車で_に行きます', roman: 'くるまで_にいきます', point: 'ja.de' },
+  'drive-to': { text: '車で_に行きます', skip: OVERSEAS, roman: 'くるまで_にいきます', point: 'ja.de' },
   'add-too': { text: '_もください', roman: '_もください', point: 'ja.mo' },
   'also': { text: '私も_', roman: 'わたしも_', form: 'polite · present', point: 'ja.mo' },
   'if-time': { text: '時間があれば、_か', english: 'If you have time, do you want to {}?', kind: 'question', roman: 'じかんがあれば、_か', form: 'polite · negative', point: 'ja.masenka' },
   'like-to': { text: '_のが好きです', roman: '_のがすきです', point: 'ja.no_ga_suki' },
   // Describing words in their own forms (`form`), い and な ones alike.
-  'its-not': { text: '_', roman: '_', form: 'polite · negative', point: 'ja.adjective_negative' },
-  'not-very': { text: 'あまり_', roman: 'あまり_', form: 'polite · negative', point: 'ja.adjective_negative' },
+  'its-not': { text: '_', skip: OF_PEOPLE, roman: '_', form: 'polite · negative', point: 'ja.adjective_negative' },
+  'not-very': { text: 'あまり_', skip: OF_PEOPLE, roman: 'あまり_', form: 'polite · negative', point: 'ja.adjective_negative' },
   'one-thats': { text: 'もっと_のはありますか', skip: OF_PEOPLE_OR_WEATHER, roman: 'もっと_のはありますか', form: 'before a noun · plain', point: 'ja.adjective_noun' },
-  'too': { text: '_すぎます', roman: '_すぎます', form: 'adjective · stem', point: 'ja.sugiru' },
-  'isnt-it': { text: '_ですね', roman: '_ですね', point: 'ja.ne' },
+  'too': { text: '_すぎます', skip: OF_PEOPLE, roman: '_すぎます', form: 'adjective · stem', point: 'ja.sugiru' },
+  'isnt-it': { text: '_ですね', skip: OF_PEOPLE, roman: '_ですね', point: 'ja.ne' },
   'its-today': { text: '今日は_ですね', english: "It's {} today, isn't it?", kind: 'question', only: ['暑い', '寒い', '暖かい', '涼しい', '蒸し暑い', '静か', '忙しい'], roman: 'きょうは_ですね', point: 'ja.ne' },
-  'probably': { text: '多分_でしょう', roman: 'たぶん_でしょう', point: 'ja.deshou' },
-  'it-was': { text: '_', roman: '_', form: 'polite · past', point: 'ja.adjective_past' },
+  'probably': { text: '多分_でしょう', skip: OF_PEOPLE, roman: 'たぶん_でしょう', point: 'ja.deshou' },
+  'it-was': { text: '_', skip: OF_PEOPLE, roman: '_', form: 'polite · past', point: 'ja.adjective_past' },
   // A day in order.
   'first-then-go': { text: '_から、行きます', roman: '_から、いきます', form: 'te-form · plain', point: 'ja.te_kara' },
   'before-bed': { text: '寝る前に_', roman: 'ねるまえに_', form: 'polite · present', point: 'ja.mae_ni' },
@@ -205,7 +211,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'can-here': { text: 'ここで_もいいです', skip: NOT_WITH_DE, roman: 'ここで_もいいです', form: 'te-form · plain', point: 'ja.te_mo_ii' },
   'cant-here': { text: 'ここで_はいけません', skip: NOT_WITH_DE, roman: 'ここで_はいけません', form: 'te-form · plain', point: 'ja.te_mo_ii' },
   // Why, how someone looks, and which one.
-  'because-its': { text: '_から', roman: '_から', form: 'polite · present', point: 'ja.kara_node' },
+  'because-its': { text: '_から', skip: OF_PEOPLE, roman: '_から', form: 'polite · present', point: 'ja.kara_node' },
   'tired-because': { text: '_から、疲れました', roman: '_から、つかれました', form: 'past · plain', point: 'ja.kara_node' },
   'since-must': { text: '_なければならないので、家にいます', roman: '_なければならないので、いえにいます', form: 'negative · stem', point: 'ja.kara_node' },
   // "You look free" is no compliment.
