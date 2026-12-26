@@ -8,7 +8,7 @@ import { earCardStates, earCoverable, earReleasable } from './earTraining/cards'
 import { pointMissing } from './grammarCards';
 import { neededPoints, wordsToCome } from './lessonFirst';
 import { isTalkStep } from './unitTalk';
-import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, headwordsToCome, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, pointWordsWanted, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
+import { coverable, drillMaxDays, drillOfTags, fillerOf, fillersIn, headwordsToCome, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, pointWordsWanted, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
 
 /**
  * What a review session does to a collection's skill cards when it opens (`useSkillRelease`, which writes it), worked
@@ -24,8 +24,8 @@ export interface SkillReleasePlan {
   cover: Card[];
   /** Cards covered by a point that no longer asks their frame (`uncoverable`): the tag comes off. */
   uncover: Card[];
-  /** Drill cards due more than a week out, to bring into the week (`drillDueTooFar`). */
-  far: Card[];
+  /** Drill cards due further out than their cap (`drillDueTooFar`), to bring within it, by the cap's days (`drillMaxDays`). */
+  far: { days: number; cards: Card[] }[];
   /** Cards of a group their language no longer offers (`retiredGroupCards`): tagged covered. */
   retired: Card[];
 }
@@ -104,9 +104,13 @@ export function* skillReleaseSteps(a: SkillReleaseInput): Generator<void, SkillR
   const earRelease = new Set(earReleasable(ear).filter((id) => !earCover.has(id)));
   const earIds = new Set(ear.map((s) => s.id));
   const earCards = cards.filter((card) => earIds.has(card.id));
-  // A drill card due more than a week out (scheduled before the weekly cap, or answered in Anki) is brought into the week, as Set Due Date does. A grammar point's card and a frame of one sentence have no cap (`drillCapped`).
-  const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && drillCapped(notes.get(sk.card.noteId)?.tags ?? []) && drillDueTooFar(sk.card, now, dayStartsAtHour)).map((sk) => sk.card)
-    .concat(earCards.filter((card) => !earCover.has(card.id) && drillDueTooFar(card, now, dayStartsAtHour)));
+  // A drill card due further out than its cap (scheduled before it, or answered in Anki) is brought within it, as Set Due Date does. A drill that is one thing to know has none (`drillMaxDays`).
+  const byCap = new Map<number, Card[]>();
+  for (const card of [...skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id)).map((sk) => sk.card), ...earCards.filter((c) => !earCover.has(c.id))]) {
+    const days = drillMaxDays(notes.get(card.noteId)?.tags ?? []);
+    if (days !== undefined && drillDueTooFar(card, now, dayStartsAtHour, days)) byCap.set(days, [...(byCap.get(days) ?? []), card]);
+  }
+  const far = [...byCap].map(([days, list]) => ({ days, cards: list }));
   // A group its language no longer offers (Thai's classifiers, which every noun's card now asks) is set aside as covered.
   const retired = retiredGroupCards(cards, notes);
   if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size && !retired.length && !earCover.size && !earRelease.size) return undefined;

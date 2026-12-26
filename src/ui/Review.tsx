@@ -726,7 +726,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     return { emoji, name: rest, wash: tintOf(sub) };
   }, [current, note, deck, subdecks, tintOf]);
   // The card's own deck decides its FSRS settings, not the deck being studied.
-  // A drill card's maximum interval is a week (`cardAnswerParams`), whatever its preset says, unless it is one thing to know (`drillCapped`).
+  // A drill card's maximum interval is a week or a month (`cardAnswerParams`), whatever its preset says, unless it is one thing to know (`drillMaxDays`).
   const cardParams = note && current ? cardAnswerParams(current, note, allParams) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.

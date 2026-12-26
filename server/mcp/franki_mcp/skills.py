@@ -545,7 +545,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         order (`order`, one card each), a card each for
         Thai's consonant classes and vowel length, classifiers or counters, which case follows a
         preposition, a card per sound to tell apart (`hearing`: eight words played, each picked from two or three near-identical ones; Quiet mode holds them), and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
-        sentences to say with the deck's own words, spaced by FSRS like a word), and two cards per unit of the language's course
+        sentences to say with the deck's own words, spaced by FSRS like a word, but at most a month apart where the point changes
+        the word's form), and two cards per unit of the language's course
         (`listening`: a short conversation heard, then one question on it, held in Quiet mode; `replying`: someone says a line and the learner
         answers aloud or typed, corrected by the server; both start once the unit's words have been started). Says for each deck its three settings (`on`: the master switch, off means every skill
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),

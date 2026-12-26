@@ -12,7 +12,7 @@ import { atOnce } from '../core/slices';
 import { headword } from '../core/forms';
 import { grammarPoint } from '../core/grammar';
 import { htmlToText } from '../core/html';
-import { GRAMMAR_STEP_PREFIX, NUMBERS_EAR_STEP, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
+import { DRILL_MAX_INTERVAL_DAYS, FORMS_MAX_INTERVAL_DAYS, GRAMMAR_STEP_PREFIX, NUMBERS_EAR_STEP, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { fitsSentences, isSettled } from '../core/progress';
 import type { Card, Note, RenderedCard, RenderedSide } from '../core/types';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
@@ -41,7 +41,7 @@ import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddF
 import { SLOT_MARK } from './userFrames';
 import { isTalkStep, TALK_CARDS, talkKey, type TalkQuestion } from './unitTalk';
 import { TAKES_CARD_TAG, takesKey, takesSegments, type TakesQuestion } from './takesCards';
-import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
+import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { cantStart, lessonStepId, neededPoints, pointInLine } from './lessonFirst';
@@ -100,8 +100,10 @@ export interface FramesStep extends DrillStep { group: 'frames'; language: Langu
 /**
  * One grammar point (grammarCards.ts) in one language, and a card of its own: it asks the point's frames, and its first
  * showing is the point's lesson. Points start in the order they're learned, each once the ones before it have settled.
+ * `forms`: one of its sentences changes the word's form (`FramePattern.form`: a past tense, a case), so knowing the
+ * pattern isn't knowing every word in it, and the card is never put off more than a month (`drillMaxDays`).
  */
-export interface GrammarStep extends DrillStep { group: 'grammar'; language: Language; point: string }
+export interface GrammarStep extends DrillStep { group: 'grammar'; language: Language; point: string; forms?: true }
 
 /** One sound of a language to tell apart by ear (hearingCards.ts), and a card of its own: words played, not shown. */
 export interface HearingStep extends DrillStep { group: 'hearing'; language: Language; sound: string }
@@ -314,6 +316,7 @@ const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Langua
   language,
   point: p.point,
   title: p.title,
+  ...([...p.base, ...p.later].some((id) => FRAME_PATTERNS[language]?.[id]?.form) ? { forms: true } : {}),
   selfCheck: GRAMMAR_SELF_CHECK,
 })));
 export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
@@ -413,15 +416,21 @@ export type DrillQuestion =
   | TalkQuestion;
 
 /**
- * Whether a drill card keeps the weekly cap (`DRILL_MAX_INTERVAL_DAYS`): one that asks a few questions drawn from many,
- * so a Good says less than it does of a word (a time, a date, a frame that conjugates its word). A grammar point's card
- * and a frame of one sentence are one thing to know, and are spaced like a word. So are Listening and Replying cards: a
- * course has 48, which at one a week each would take most of a small goal. A drill tag this version doesn't know keeps it.
+ * The most days a drill card is put off, or undefined for no cap. A week (`DRILL_MAX_INTERVAL_DAYS`) for one that asks a few
+ * questions drawn from many, so a Good says less than it does of a word (a time, a date, a frame that conjugates its word).
+ * A month (`FORMS_MAX_INTERVAL_DAYS`) for a grammar point whose sentences change the word's form. A grammar point that takes its words as
+ * written and a frame of one sentence are one thing to know, and are spaced like a word. So are Listening and Replying cards: a
+ * course has 48, which at one a week each would take most of a small goal. A drill tag this version doesn't know keeps the week.
  */
-export function drillCapped(tags: readonly string[]): boolean {
+export function drillMaxDays(tags: readonly string[]): number | undefined {
   const step = drillOfTags(tags)?.step;
-  return !step || !(step.group === 'grammar' || isTalkStep(step) || (step.group === 'frames' && drillQuestions(step) === 1));
+  if (!step) return DRILL_MAX_INTERVAL_DAYS;
+  if (step.group === 'grammar') return (step as GrammarStep).forms ? FORMS_MAX_INTERVAL_DAYS : undefined;
+  return isTalkStep(step) || (step.group === 'frames' && drillQuestions(step) === 1) ? undefined : DRILL_MAX_INTERVAL_DAYS;
 }
+
+/** Whether a drill card keeps the weekly cap: only those have a run of clean weeks (`cleanWeeks`), and are offered Stop practicing. */
+export const drillCapped = (tags: readonly string[]): boolean => drillMaxDays(tags) === DRILL_MAX_INTERVAL_DAYS;
 
 /** A question's key, so the same one isn't asked twice in a row. */
 export function questionKey(q: DrillQuestion): string {
@@ -549,18 +558,19 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
  * round is drawn once and kept (drillRound.ts), so it is the same every time the card comes up that day.
  * A dates round picks each question's month first (`nextMonth`), from `missedMonths` among others.
  * `later` lets a grammar point's card ask its negative and past sentences too (the card has settled).
+ * `missed` are the keys of the sentences missed on an earlier day, which start the round (`missedSentences`).
  */
-export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[], later = false): DrillQuestion[] {
+export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[], later = false, missed: readonly string[] = []): DrillQuestion[] {
   // Ear training's answers and keys are spread over the round.
   if (step.group === 'ear') return earRound((step as EarDrillStep).mode, (step as EarDrillStep).step, random).map((q): DrillQuestion => ({ kind: 'ear', ...q }));
   // A sound's few pairs come round in turn, which is worked out for the round as a whole.
   if (step.group === 'hearing') return hearingRound((step as HearingStep).language, (step as HearingStep).sound, recent, random).map((q): DrillQuestion => ({ kind: 'sound', ...q }));
-  const round: DrillQuestion[] = [];
   // A grammar card with fewer different sentences than questions would ask one twice: it asks as many as there are.
   const count = step.group === 'grammar' && language
     ? Math.max(1, Math.min(drillQuestions(step), sentenceCount(language, (step as GrammarStep).point, fillers ?? [], later)))
     : drillQuestions(step);
-  for (let i = 0; i < count; i++) {
+  const round: DrillQuestion[] = missedSentences(step, missed, fillers ?? [], later).slice(0, count);
+  for (let i = round.length; i < count; i++) {
     // The round's own questions count as asked, so a small step doesn't repeat one within the round.
     const asked = [...recent, ...round.map(questionKey)];
     const months = only?.months?.length ? only.months : ALL_MONTHS;
@@ -568,6 +578,23 @@ export function drawRound(step: DrillStep, random: () => number = Math.random, l
     round.push(drawQuestion(step, round[i - 1], random, language, scope, asked, fillers, later, round));
   }
   return round;
+}
+
+/**
+ * The sentences of `missed` (keys, oldest miss first) that `step`'s round starts with: a grammar point's card and a frame
+ * that changes its word's form come back sooner for a sentence missed, so that sentence is what they ask, not another
+ * verb the learner had right all along. One that can't be asked now is passed over and keeps its place: its word isn't
+ * known well enough at the moment, was said to be odd there, or its pattern waits for the card to settle (`later`).
+ */
+export function missedSentences(step: DrillStep, missed: readonly string[], fillers: readonly FrameFiller[], later: boolean): DrillQuestion[] {
+  if (!missed.length || (step.group !== 'grammar' && step.group !== 'frames')) return [];
+  const { language } = step as GrammarStep | FramesStep;
+  const frames = step.group === 'grammar' ? framesOfPoint(language, (step as GrammarStep).point, later) : [(step as FramesStep).frame];
+  const askable = new Map(frames.flatMap((frame) => {
+    const saying = frameSaying(language, frame);
+    return saying ? fillersFor(fillers, saying).map((filler): [string, FrameQuestion] => [frameQuestionKey({ frame, filler }), { frame, filler }]) : [];
+  }));
+  return missed.flatMap((key) => { const q = askable.get(key); return q ? [{ kind: 'frame', ...q } as const] : []; });
 }
 
 const ALL_MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);

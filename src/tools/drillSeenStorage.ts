@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
-import { drawUnseen, forgetSeen, mergeSeen, missedList, parseSeen, recordSeen, seenList, type DrillSeen } from './drillSeen';
+import { drawUnseen, forgetSeen, markSentence, mergeSeen, missedKeys, missedList, parseSeen, recordSeen, seenList, unmarkSentence, type DrillSeen } from './drillSeen';
 
 /**
  * The questions skill drills have asked lately (drillSeen.ts), kept in the documents folder: read
@@ -42,6 +42,21 @@ export function noteDrillMonth(language: string, stepId: string, month: number, 
   // A month taken off before the file is read would come back with it (the merge only adds), so it's taken off again after.
   if (right) void loadDrillSeen().then(() => { seen = forgetSeen(seen, list, String(month)); });
   save();
+}
+
+/** The sentences a grammar card or a frame missed lately and hasn't had right on a later day, by question key, oldest miss first. */
+export const drillMissedSentences = (language: string, stepId: string): string[] => missedKeys(seen[missedList(language, stepId)]);
+
+/** A sentence was marked on the study day `day` (`markSentence`), or its mark was taken back (`right` undefined). */
+export function noteDrillSentence(language: string, stepId: string, key: string, right: boolean | undefined, day: string): void {
+  const list = missedList(language, stepId);
+  // Once the file is read, since the merge only adds: a sentence taken off before it would come back.
+  void loadDrillSeen().then(() => {
+    const next = right === undefined ? unmarkSentence(seen, list, key) : markSentence(seen, list, key, right, day);
+    if (next === seen) return;
+    seen = next;
+    save();
+  });
 }
 
 function save(): void {

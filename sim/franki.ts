@@ -154,8 +154,8 @@ export class Franki {
     for (const c of plan.uncover) tag(c, false);
     for (const c of plan.release) set(c, { suspended: false });
     for (const c of [...plan.hold, ...plan.cover]) set(c, { suspended: true });
-    // Set Due Date, a day picked in the week (`setDueDates`).
-    for (const c of plan.far) set(c, { sched: { ...c.sched, due: addCalendarDays(now, Math.floor(this.random() * 8)).toISOString() } });
+    // Set Due Date, a day picked within the cap (`setDueDates`).
+    for (const { days, cards } of plan.far) for (const c of cards) set(c, { sched: { ...c.sched, due: addCalendarDays(now, Math.floor(this.random() * (days + 1))).toISOString() } });
   }
 
   /** The daily goal's tuning, as the app does it on the first look at a study day. */

@@ -111,8 +111,7 @@ describe('hooks before an early return', () => {
     expect(hooksAfterReturn(`function summary(q) { if (!q) return ''; return useless(q); }`, 'a.ts')).toEqual([]);
   });
 
-  // Parsing every screen takes over a second alone and several times that beside the rest of the suite, so it has longer than the usual 5 seconds.
-  it('finds none in the app', { timeout: 30_000 }, () => {
+  it('finds none in the app', () => {
     const hits = files.flatMap((f) => hooksAfterReturn(readFileSync(f, 'utf8'), f).map((h) => `${relative(ROOT, f)}:${h.line} ${h.fn} calls ${h.hook} after an early return`));
     expect(hits).toEqual([]);
   });

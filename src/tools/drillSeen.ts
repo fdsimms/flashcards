@@ -32,8 +32,34 @@ export function forgetSeen(seen: DrillSeen, list: string, key: string): DrillSee
   return kept.length ? { ...rest, [list]: kept } : rest;
 }
 
-/** The list a step's missed months are kept in, beside its asked questions: a dates drill asks one of them first next time (`nextMonth`). */
+/**
+ * The list a step's misses are kept in, beside its asked questions, to ask first next time: a dates drill's months
+ * (`nextMonth`), or a grammar card's sentences (`markSentence`).
+ */
 export const missedList = (language: string, stepId: string): string => `${seenList(language, stepId)}:missed`;
+
+/** A missed sentence as it's kept: the study day of the miss, a space, and the question's key. */
+const sentenceOf = (entry: string): string => entry.slice(entry.indexOf(' ') + 1);
+
+/** The keys of the missed sentences in a list `markSentence` keeps, oldest miss first. */
+export const missedKeys = (entries: readonly string[] | undefined): string[] => (entries ?? []).map(sentenceOf);
+
+/**
+ * `seen` with the sentence `key` marked on the study day `day`. A miss puts it on `list` (or back at its end), and a
+ * right answer takes it off, but not on the day it was missed: that is the same sentence asked again minutes later, with
+ * the answer just seen, and the card would come back tomorrow without it (`weakForms` counts a typed form the same way).
+ */
+export function markSentence(seen: DrillSeen, list: string, key: string, right: boolean, day: string): DrillSeen {
+  const entry = seen[list]?.find((e) => sentenceOf(e) === key);
+  if (right) return entry && !entry.startsWith(`${day} `) ? forgetSeen(seen, list, entry) : seen;
+  return recordSeen(entry ? forgetSeen(seen, list, entry) : seen, list, `${day} ${key}`);
+}
+
+/** `seen` with the sentence off `list` whatever day it was missed: its mark was a mistake, or is being made again. */
+export function unmarkSentence(seen: DrillSeen, list: string, key: string): DrillSeen {
+  const entry = seen[list]?.find((e) => sentenceOf(e) === key);
+  return entry ? forgetSeen(seen, list, entry) : seen;
+}
 
 /**
  * A question from `draw` that isn't in `recent` (least recently asked first). A key listed twice counts

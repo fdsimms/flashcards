@@ -119,15 +119,15 @@ one of those reads `TreeQueueInput.skillCards` (`skillCardIds`), which is requir
 
 **A drill card's longest interval is a week** (`answerParams`, `DRILL_MAX_INTERVAL_DAYS` in `src/core/skillTag.ts`),
 whatever its preset says: a drill asks a few questions drawn from many, and the words it draws from grow (a month
-learned after the dates card went months out waited that long). It's applied in Franki through the card's params,
-not a preset of the Skills subdeck, which also holds the skill's words. It is `GURU_INTERVAL_DAYS` and no shorter, or a
-step would never settle and the next never open. Review brings a drill card due further out than that into the week with Set Due Date when it
-loads (`drillDueTooFar`): one scheduled before the cap, or answered in Anki. A step a later one of its ladder asks everything of
+learned after the dates card went months out waited that long). It's applied through the card's params,
+not a preset of the Skills subdeck, which also holds words. It is `GURU_INTERVAL_DAYS` and no shorter, or a
+step would never settle and the next never open. Review brings a card due past its cap within it when it
+loads (`drillDueTooFar`; Anki has no cap). A step a later one of its ladder asks everything of
 (`coversEarlier`) is set aside once that one settles (`coverable`, tagged `skill::covered`); after `STOP_SUGGESTED_AFTER`
 clean weeks (`cleanWeeks`) Review and Skill cards offer Stop practicing (`skill::stopped`). A step set aside stays
 suspended, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
-**A drill that is one thing to know has no cap** (`drillCapped`, `src/tools/skills.ts`): a grammar point's card (`src/tools/grammarCards.ts`,
-docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word, and which are never offered Stop practicing. **A frame that takes
+**A drill that is one thing to know has no cap** (`drillMaxDays`, `src/tools/skills.ts`): a grammar point that takes its words as written
+(docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word. A point that changes the word (`forms`) has a month. None is offered Stop practicing. **A missed sentence starts the next round** (`missedSentences`). **A frame that takes
 its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Points start in the catalog's order, as many at once as the deck
 starts drills a day, one just corrected in a conversation first, each once the points it `needs` have settled (`neededPoints`; docs/grammar.md step 8), frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
