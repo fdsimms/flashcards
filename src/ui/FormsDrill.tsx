@@ -115,7 +115,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const picking = (mode === 'pick' || !!prompt?.pickOnly) && !!prompt?.choices;
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
   // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
-  // Applied in one frame, as WaniKani's: a button under an animated footer can miss its first tap.
+  // Applied in one frame, as WaniKani's.
   const keyboard = useReservedKeyboard(prompt && !picking && !current ? String(index) : '', prompt?.say?.lang, false);
   // Pick or Type, in the header's menu. A form that can only be picked (a gender) dims Type without changing the saved choice.
   const toolbar = useAnswerModeToolbar(!typeOnly && !prompts && !loadError ? 'loading' : typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });

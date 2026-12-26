@@ -340,7 +340,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   // has its room from the start (`useReservedKeyboard`).
   const typedQuestion = !!question && !lesson && isTyped(study!.typed, question.kind);
   const questionKey = question && session ? `${question.assignmentId}:${question.kind}:${session.finished.length}` : '';
-  // Not animated: Check ignored its first tap while the footer was laid out through the keyboard's LayoutAnimation.
+  // Not animated: the card and the footer go straight to their places.
   const keyboard = useReservedKeyboard(typedQuestion && !revealed ? questionKey : '', 'wanikani', false);
   const keyboardPad = keyboardPadding(keyboard, insets.bottom);
 
