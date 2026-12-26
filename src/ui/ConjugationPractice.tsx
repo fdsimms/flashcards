@@ -17,8 +17,12 @@ import { checkTense, tenseNudge } from '../tools/tenseCards';
 import { formBand } from '../tools/formBand';
 import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
-import { afterMixed, cellAsk, cellKey, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableLead, tableShape, tableTitle, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
-import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
+import { afterMixed, cellAsk, fillPages, groupLesson, mixedPrompts, type FillPage, type GroupLesson, type MixedPrompt } from '../tools/conjugationTables';
+import { groupMiss } from '../tools/groupMiss';
+import { verbGroup, type VerbGroup } from '../tools/verbGroups';
+import { groupTitle, tableLead, tableShape, tableTitle, wholeEndings, type TableVerb } from '../tools/verbTables';
+import { groupKey, studiedVerbs, teachingIn } from '../tools/verbTeaching';
+import { ColumnHeads, usePersonWidth } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
@@ -31,15 +35,19 @@ import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 import { useRevealOverKeyboard } from './useRevealOverKeyboard';
 
+/** Sample rows for a tense of one form while the deck's verbs are read: how many it has isn't known yet. */
+const GHOST_ROWS = 3;
+
 /**
- * A tense's conjugation practice (conjugationTables.ts): a verb's table filled in, then its forms in mixed order.
- * Finishing lets the cards that ask the tense go on, and takes every mixed form typed right: one missed comes back, and
- * a cell missed in the table is among them.
+ * A verb group's practice (conjugationTables.ts): a verb of the deck's filled in, then forms of the group in mixed order with
+ * the groups known already. Finishing lets the cards that ask it go on, and takes every mixed form typed right: one missed comes
+ * back, and a cell missed in the table is among them.
  */
-export function ConjugationPractice({ repo, language, tense, deck, onDone }: { repo: Repo; language: Language; tense: string; deck: string; onDone: () => void }) {
-  const [table, setTable] = useState<Table | null>();
+export function ConjugationPractice({ repo, language, tense, group: id, deck, onDone }: { repo: Repo; language: Language; tense: string; /** The group's id (verbGroups.ts). */ group: string; deck: string; onDone: () => void }) {
+  const group = verbGroup(language, tense, id);
+  const [lesson, setLesson] = useState<GroupLesson | null>();
   const [prompts, setPrompts] = useState<MixedPrompt[]>([]);
-  // The verbs' tables come first, then `prompts`, then the end.
+  // The tables come first, then `prompts`, then the end.
   const [step, setStep] = useState(0);
   const missed = useRef(new Set<string>());
   const [error, setError] = useState<string | null>(null);
@@ -47,26 +55,26 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   useEffect(() => {
     let live = true;
     setError(null);
-    Promise.all([repo.listNotes(), repo.listCards(deck)])
-      .then(([notes, cards]) => {
+    Promise.all([repo.listNotes(), repo.listCards(deck), repo.formTablesDone()])
+      .then(([notes, cards, done]) => {
         if (!live) return;
-        const found = conjugationTable(notes, cards, deck, language, tense) ?? null;
-        setTable(found);
+        setLesson((group && groupLesson(teachingIn(language, studiedVerbs(notes, cards, deck), done), tense, group)) ?? null);
         missed.current = new Set();
       })
       .catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load this deck's verbs.", next: 'Try again.' })); });
     return () => { live = false; };
-  }, [repo, deck, language, tense, loads]);
+  }, [repo, deck, language, tense, group, loads]);
 
-  // A table practiced for the first time is today's one new table (tableHolds.ts); practicing one again isn't.
-  const save = async () => {
-    const key = tableKey(language, tense);
+  // A group practiced for the first time is today's one new table (tableHolds.ts); practicing one again isn't.
+  const save = async (practiced: VerbGroup) => {
+    const key = groupKey(language, tense, practiced);
     const [done, collection] = await Promise.all([repo.formTablesDone(), repo.collectionSettings()]);
     if (!done.includes(key)) await repo.saveFormTableDay(studyDayKey(new Date(), collection.dayStartsAtHour));
     await repo.saveFormTableDone(key);
   };
   const finish = () => {
-    save()
+    if (!group) return;
+    save(group)
       .then(() => { setStep((n) => n + 1); })
       .catch((e) => setError(failureText(e, { what: "Couldn't save that you practiced this.", next: 'Try again.' })));
   };
@@ -76,35 +84,36 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const header = useHeaderInset();
   // The tense says which people the table has rows for, so only the verb is still missing.
   const shape = tableShape(language, tense);
-  if (table === undefined && shape && !error) {
+  if (lesson === undefined && group && shape && !error) {
     const base = formBase(language, tense);
     const note = helperNote(language, tense);
-    const verb: TableVerb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {}, ...(base ? { base: { name: base.name, form: ghostWords(8, language) } } : {}), ...(note ? { note } : {}) };
-    return <FillTable key="loading" loading header={header} title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} tense={tense} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
+    const verb = (n: number): TableVerb => ({ noteId: String(n), entry: ghostWords(7, language), meaning: ghostWords(12), cells: {}, forms: [], ...(base ? { base: { name: base.name, form: ghostWords(8, language) } } : {}), ...(note ? { note } : {}) });
+    const [page] = fillPages({ shape, fill: Array.from({ length: GHOST_ROWS }, (_, n) => verb(n)) });
+    return <FillTable key="loading" loading header={header} title={title} bar={<ProgressBar value={1 / 3} />} language={language} tense={tense} group={group} page={page} last={false} onNext={nothing} />;
   }
-  if (!table) {
+  if (!lesson) {
     return (
       <Screen title={title} largeTitle={false}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
-          {table === null
-            ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs you've studied in this deck, with their forms filled in." />
+          {lesson === null
+            ? <EmptyState icon="textformat" title="No verbs to practice" body="Practice needs a verb of this kind you've studied in this deck, with its forms filled in." />
             : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
         </ScrollView>
       </Screen>
     );
   }
-  const verbs = table.fill.length;
+  const pages = fillPages(lesson);
   // The bar's three parts: the tables, the mixed forms, the end.
-  const progress = step < verbs ? (step + 1) / (verbs * 3) : step === verbs ? 2 / 3 : 1;
+  const progress = step < pages.length ? (step + 1) / (pages.length * 3) : step === pages.length ? 2 / 3 : 1;
   const bar = <ProgressBar value={progress} />;
-  if (step < verbs) {
-    return <FillTable key={step} header={header} title={title} bar={bar} language={language} tense={tense} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={(labels) => {
-      for (const label of labels) missed.current.add(cellKey(table.fill[step], label));
-      if (step === verbs - 1) setPrompts(mixedPrompts(language, tense, table, missed.current));
+  if (step < pages.length) {
+    return <FillTable key={step} header={header} title={title} bar={bar} language={language} tense={tense} group={lesson.group} page={pages[step]} last={step === pages.length - 1} onNext={(keys) => {
+      for (const key of keys) missed.current.add(key);
+      if (step === pages.length - 1) setPrompts(mixedPrompts(language, lesson, missed.current));
       setStep(step + 1);
     }} />;
   }
-  if (step === verbs) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onFinish={finish} />;
+  if (step === pages.length) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onFinish={finish} />;
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
@@ -123,83 +132,99 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
 interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 
 /**
- * One verb's table, filled in in any order. Return checks a field and goes to the next unchecked one; leaving a field
+ * One verb's table (or a row for each of a few verbs, in a tense of one form), filled in in any order. Return checks a field and goes to the next unchecked one; leaving a field
  * any other way checks nothing, since a stray tap marked a half-typed form wrong. The verb stays put above the table,
  * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
  */
-function FillTable({ loading = false, header, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; /** The cells not typed right. */ onNext: (missed: string[]) => void }) {
+function FillTable({ loading = false, header, title, bar, language, tense, group, page, last, onNext }: { /** The page's verbs are only samples. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; group: VerbGroup; page: FillPage; last: boolean; /** The cells not typed right (`cellKey`). */ onNext: (missed: string[]) => void }) {
   const c = usePaper();
-  const labels = table.shape.rows.flatMap((r) => r.labels);
+  const personWidth = usePersonWidth();
+  const { verb } = page;
+  const all = page.rows.flatMap((r) => r.cells);
+  const keys = all.map((x) => x.key);
   const lead = tableLead(language, tense);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
   const tiles = useRevealOverKeyboard();
-  const at = (label: string): Cell => cells[label] ?? { text: '' };
+  const at = (key: string): Cell => cells[key] ?? { text: '' };
   // A near miss is held for a second try the first time; after that the field is marked as it stands.
-  const marked = (label: string, cell: Cell): Cell => {
-    const asked = cellAsk(language, tense, verb, label);
+  const marked = (key: string, cell: Cell): Cell => {
+    const of = all.find((x) => x.key === key)!;
+    const asked = cellAsk(language, tense, of.verb, of.label);
     const verdict = checkTense(cell.text, asked);
     const nudge = cell.tried ? undefined : tenseNudge(cell.text, asked, verdict, language);
     return nudge ? { ...cell, tried: { given: cell.text, nudge } } : { ...cell, verdict };
   };
   /** True when the field stays open for another try. */
-  const check = (label: string): boolean => {
-    const cell = at(label);
+  const check = (key: string): boolean => {
+    const cell = at(key);
     if (cell.verdict || !cell.text.trim()) return false;
     // Leaving a held field as it was isn't the second try.
     if (cell.tried && cleanAnswer(cell.text) === cleanAnswer(cell.tried.given)) return false;
-    const next = marked(label, cell);
+    const next = marked(key, cell);
     if (next.verdict && next.verdict !== 'wrong') haptic.right(); else haptic.wrong();
-    setCells((all) => ({ ...all, [label]: next }));
+    setCells((prev) => ({ ...prev, [key]: next }));
     return !next.verdict;
   };
-  const checked = labels.every((l) => at(l).verdict);
+  const checked = keys.every((k) => at(k).verdict);
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
   const band = formBand(language, tense);
-  const checkAll = () => { haptic.select(); setCells(Object.fromEntries(labels.map((l) => [l, marked(l, at(l))]))); };
+  const checkAll = () => { haptic.select(); setCells(Object.fromEntries(keys.map((k) => [k, marked(k, at(k))]))); };
   return (
     <Screen
       title={title}
       largeTitle={false}
-      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(labels.filter((l) => at(l).verdict !== 'right')); } : checkAll} disabled={!checked && !labels.some((l) => at(l).text.trim())} />)}
+      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); } : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
           {band ? <FormBand band={band} boxed /> : <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>}
-          <Form loading={loading} gap={space.s}>
-            <Unread>
-              <PageTitle>{verb.entry}</PageTitle>
-              {verb.meaning ? <Help>{verb.meaning}</Help> : null}
-              {verb.base ? <Help>{`${verb.base.name}: ${verb.base.form}`}</Help> : null}
-              {verb.note ? <Help>{verb.note}</Help> : null}
-            </Unread>
-          </Form>
+          {verb ? (
+            <Form loading={loading} gap={space.s}>
+              <Unread>
+                <PageTitle>{verb.entry}</PageTitle>
+                {verb.meaning ? <Help>{verb.meaning}</Help> : null}
+                {verb.base ? <Help>{`${verb.base.name}: ${verb.base.form}`}</Help> : null}
+                {verb.note ? <Help>{verb.note}</Help> : null}
+              </Unread>
+            </Form>
+          ) : group.name ? <PageTitle>{wholeEndings(groupTitle(language, tense, group))}</PageTitle> : null}
+          {verb && group.name ? <Help>{`${group.one.charAt(0).toUpperCase()}${group.one.slice(1)}`}</Help> : null}
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
         <SheetScroll {...tiles.scrollProps} contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
-          <ColumnHeads columns={table.shape.columns} />
-          {table.shape.rows.map((row) => (
-            <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
-              <Text style={{ ...type.subhead, color: c.textSecondary, width: PERSON_WIDTH, paddingTop: space.m }}>{row.person}</Text>
+          <ColumnHeads columns={page.columns} />
+          {page.rows.map((row) => (
+            <View key={row.cells[0].key} style={{ flexDirection: 'row', gap: space.s }}>
+              {verb ? <Text style={{ ...type.subhead, color: c.textSecondary, width: personWidth, paddingTop: space.m }}>{row.head}</Text> : (
+                <View style={{ flex: 1, paddingTop: space.s }}>
+                  <Form loading={loading} gap={0}>
+                    <Unread>
+                      <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.headline, color: c.text }}>{row.head}</Text>
+                      {row.sub ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.sub}</Text> : null}
+                    </Unread>
+                  </Form>
+                </View>
+              )}
               {lead ? <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text, paddingTop: space.m }}>{lead}</Text> : null}
-              {row.labels.map((label, column) => {
-                const cell = at(label);
+              {row.cells.map(({ key, verb: of, label }, column) => {
+                const cell = at(key);
                 const look = cell.verdict ? toneLook(c, TONES[cell.verdict]) : { backgroundColor: c.surface, color: c.text };
                 return (
-                  <View key={label} style={{ flex: 1, gap: space.xs }}>
+                  <View key={key} style={{ flex: 1, gap: space.xs }}>
                     <TextInput
-                      ref={(field) => { fields.current[label] = field; }}
-                      accessibilityLabel={`${row.person}${lead ? ` ${lead}` : ''}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
+                      ref={(field) => { fields.current[key] = field; }}
+                      accessibilityLabel={`${row.head}${lead ? ` ${lead}` : ''}${page.columns.length ? `, ${page.columns[column].toLowerCase()}` : ''}`}
                       value={cell.text}
                       editable={!cell.verdict && !loading}
-                      onChangeText={(text) => setCells((all) => ({ ...all, [label]: { ...all[label], text } }))}
+                      onChangeText={(text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
                       onSubmitEditing={() => {
-                        if (check(label)) return;
-                        const from = labels.indexOf(label);
-                        const next = [...labels.slice(from + 1), ...labels.slice(0, from)].find((l) => !at(l).verdict);
+                        if (check(key)) return;
+                        const from = keys.indexOf(key);
+                        const next = [...keys.slice(from + 1), ...keys.slice(0, from)].find((k) => !at(k).verdict);
                         if (next) fields.current[next]?.focus();
-                        else fields.current[label]?.blur();
+                        else fields.current[key]?.blur();
                       }}
                       keyboardLanguage={LANGUAGES[language].speech}
                       autoCapitalize="none"
@@ -209,7 +234,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                       submitBehavior="submit"
                       style={{ ...type.body, ...look, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: cell.verdict ? 'transparent' : cell.tried ? c.warning : c.controlEdge }}
                     />
-                    {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{verb.cells[label][0]}</Text> : null}
+                    {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{of.cells[label][0]}</Text> : null}
                     {!cell.verdict && cell.tried ? <Text style={{ ...type.footnote, color: c.warningInk }}>{cell.tried.nudge === 'mark' ? 'Check the mark' : 'Check spelling'}</Text> : null}
                     {!cell.verdict && cell.tried?.nudge === 'mark' ? (
                       <View onLayout={tiles.reveal}>
@@ -217,7 +242,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                           text={cell.text}
                           language={language}
                           // Its field takes the focus, so return checks it.
-                          onChange={(text) => { setCells((all) => ({ ...all, [label]: { ...all[label], text } })); fields.current[label]?.focus(); }}
+                          onChange={(text) => { setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } })); fields.current[key]?.focus(); }}
                         />
                       </View>
                     ) : null}
@@ -250,7 +275,7 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
   );
 }
 
-/** The filled verbs' forms, one at a time in no order, until each has been typed right. */
+/** Forms of the new group and the known ones, one at a time in no order, until each has been typed right. */
 function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
@@ -275,6 +300,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
   const band = formBand(language, tense);
+  // Which ending it was instead, since telling the groups apart is what this asks.
+  const mixedUp = verdict === 'wrong' ? groupMiss(language, prompt.verb, `${tense} · ${prompt.label}`, prompt.asked.answers[0], text) : undefined;
   const check = (sent = text, show = false) => {
     if (verdict || !sent.trim()) return;
     const next = checkTense(sent, prompt.asked);
@@ -345,9 +372,9 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
               {band ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
-              <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
+              <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>
               {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
-              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text>
+              {prompt.person ? <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text> : null}
               {[prompt.verb.meaning, prompt.verb.base && `${prompt.verb.base.name}: ${prompt.verb.base.form}`, prompt.verb.note].map((line) => (
                 line ? <Text key={line} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{line}</Text> : null
               ))}
@@ -356,6 +383,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           back={verdict ? (
             <>
               <Result verdict={verdict} answers={prompt.asked.answers} typed={text.trim()} lang={speech} />
+              {mixedUp ? <Text style={{ ...type.body, color: c.text, textAlign: 'center' }}>{wholeEndings(mixedUp)}</Text> : null}
               {error ? <ErrorNote message={error} /> : null}
             </>
           ) : undefined}

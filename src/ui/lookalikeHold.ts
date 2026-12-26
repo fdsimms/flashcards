@@ -37,6 +37,6 @@ export async function loadHeld(repo: Repo, a: {
     dayStartsAtHour: a.dayStartsAtHour,
   });
   if (a.quiet) for (const id of quietHeldIds(a.cards, notes, await repo.listNoteTypes(), true)) held.add(id);
-  for (const id of heldForLessons(a.cards, notes, tables, a.now, a.dayStartsAtHour)) held.add(id);
+  for (const id of heldForLessons(a.cards, notes, tables, a.now, a.dayStartsAtHour).held) held.add(id);
   return held;
 }

@@ -1,0 +1,154 @@
+import { isInDeck, isTierDeck } from '../core/deckTree';
+import type { PracticeRecord } from '../core/forms';
+import { grammarPoint } from '../core/grammar';
+import type { Card, Note } from '../core/types';
+import type { Language } from '../reader/api';
+import { FRAME_PATTERNS, type FrameFiller } from './frames';
+import { framesOfPoint } from './grammarCards';
+import type { DrillStep, FramesStep, GrammarStep, TenseStep } from './skills';
+import { groupOf as tenseOf, tenseVerbOf, type TenseVerb } from './tenseCards';
+import { completeVerb, type TableVerb } from './verbTables';
+import { groupOf, tenseGroups, type VerbGroup } from './verbGroups';
+
+/**
+ * What the learner has been taught of a language's verbs: the groups whose tables they've practiced (verbGroups.ts), one
+ * at a time, in the order the groups are listed. No card asks a verb in a tense whose group is still to come, a card
+ * started long ago included. A verb no group covers (tener) is learned on its own: its table is shown the first time a
+ * card asks for it, once the groups of that tense are done.
+ */
+
+/** A tense's place in the list of tables practiced: its group's, or the tense's alone where it has only one. */
+export const groupKey = (language: Language, tense: string, group: Pick<VerbGroup, 'id' | 'name'>): string =>
+  group.name ? `${language}|${tense}|${group.id}` : tenseKey(language, tense);
+/** What a tense was marked practiced by before its verbs were in groups. */
+const tenseKey = (language: Language, tense: string): string => `${language}|${tense}`;
+/** What a verb on its own is marked shown by, in the same list. */
+export const ownKey = (language: Language, tense: string, noteId: string): string => `${tenseKey(language, tense)}|=${noteId}`;
+export const isOwnKey = (key: string): boolean => key.includes('|=');
+
+export interface TeachableGroup {
+  group: VerbGroup;
+  /** The deck's studied verbs of it that have every form of the table. */
+  verbs: readonly TableVerb[];
+}
+
+/** Where a verb stands in a tense: its group practiced or to come, or a verb of its own already met or new. */
+export type VerbPlace = 'taught' | 'waiting' | 'met' | 'new';
+
+export interface Teaching {
+  language: Language;
+  /** One of the deck's studied verbs, by its note. */
+  verb: (noteId: string) => TenseVerb | undefined;
+  /** A tense's groups the deck has a verb to practice, in the order they're taught. */
+  groupsIn: (tense: string) => readonly TeachableGroup[];
+  isDone: (tense: string, group: VerbGroup) => boolean;
+  /** The group to teach next in a tense, or undefined with every one done. */
+  next: (tense: string) => VerbGroup | undefined;
+  place: (verb: TenseVerb, tense: string) => VerbPlace;
+}
+
+/** The verbs of `deck` a lesson can use: studied, so it never asks for a new word. */
+export function studiedVerbs(notes: Iterable<Note>, cards: Iterable<Pick<Card, 'noteId' | 'suspended' | 'retired' | 'sched'>>, deck: string): TenseVerb[] {
+  const studied = new Set<string>();
+  for (const c of cards) if (!c.suspended && !c.retired && c.sched.state !== 0) studied.add(c.noteId);
+  const out: TenseVerb[] = [];
+  for (const n of notes) {
+    const verb = studied.has(n.id) && isInDeck(n.deck, deck) ? tenseVerbOf(n) : undefined;
+    if (verb && !verb.adjective) out.push(verb);
+  }
+  return out;
+}
+
+/** The first tier's verbs before the rest, then the oldest note: the same verbs each time. */
+const byTier = (a: TenseVerb, b: TenseVerb): number => tierOf(a).localeCompare(tierOf(b)) || a.noteId.localeCompare(b.noteId);
+const tierOf = (v: TenseVerb): string => (v.note && isTierDeck(v.note.deck) ? v.note.deck : '~');
+
+/**
+ * `studied`: the deck's verbs that have been studied (`studiedVerbs`), in any order. `done`: the keys of what was
+ * practiced or shown. `practice`: forms typed before, each of which means its verb has been met in that tense.
+ */
+export function teachingIn(language: Language, studied: readonly TenseVerb[], done: readonly string[], practice: readonly PracticeRecord[] = []): Teaching {
+  const keys = new Set(done);
+  const met = new Set(practice.map((r) => `${r.noteId}|${tenseOf(r.key)}`));
+  const groups = new Map<string, readonly TeachableGroup[]>();
+  const verbs = [...studied].sort(byTier);
+  const byNote = new Map(verbs.map((v) => [v.noteId, v]));
+  const groupsIn = (tense: string): readonly TeachableGroup[] => {
+    let found = groups.get(tense);
+    if (!found) {
+      const byGroup = new Map<VerbGroup, TableVerb[]>();
+      for (const v of verbs) {
+        const group = v.adjective ? undefined : groupOf(language, tense, v);
+        const verb = group && completeVerb(v, language, tense);
+        if (group && verb) byGroup.set(group, [...(byGroup.get(group) ?? []), verb]);
+      }
+      groups.set(tense, found = tenseGroups(language, tense).flatMap((group) => {
+        const has = byGroup.get(group);
+        return has ? [{ group, verbs: has }] : [];
+      }));
+    }
+    return found;
+  };
+  // Before groups, a tense had one table, usually of the verbs taught first: it counts as theirs.
+  const isDone = (tense: string, group: VerbGroup): boolean =>
+    keys.has(groupKey(language, tense, group)) || (keys.has(tenseKey(language, tense)) && groupsIn(tense)[0]?.group === group);
+  return {
+    language, groupsIn, isDone,
+    verb: (noteId) => byNote.get(noteId),
+    next: (tense) => groupsIn(tense).find((g) => !isDone(tense, g.group))?.group,
+    place: (verb, tense) => {
+      if (verb.adjective || !tenseGroups(language, tense).length) return 'taught';
+      const group = groupOf(language, tense, verb);
+      if (group && isDone(tense, group)) return 'taught';
+      // A group none of the deck's verbs could fill a table for is never taught, so its verbs are on their own.
+      if (group && groupsIn(tense).some((g) => g.group === group)) return 'waiting';
+      return keys.has(ownKey(language, tense, verb.noteId)) || met.has(`${verb.noteId}|${tense}`) ? 'met' : 'new';
+    },
+  };
+}
+
+/** The new verb of its own a tense brings in next: the first tier's before the rest, and none while a group is still to come. */
+function newcomer(t: Teaching, tense: string, verbs: readonly TenseVerb[]): string | undefined {
+  if (t.next(tense)) return undefined;
+  return verbs.filter((v) => v.forms.some((f) => f.group === tense) && t.place(v, tense) === 'new')
+    .sort(byTier)[0]?.noteId;
+}
+
+/**
+ * Which verbs on their own a card may ask: the ones met before and one new one, any of them (a verb card is about its verb), only the
+ * ones met (a test), or none, which leaves the verbs of the groups practiced.
+ */
+export type Newcomers = 'one' | 'all' | 'met' | 'none';
+
+/** `verbs`, each told which of `tenses` it isn't asked in yet. */
+export function taughtVerbs(t: Teaching, tenses: readonly string[], verbs: readonly TenseVerb[], newcomers: Newcomers = 'one'): TenseVerb[] {
+  const own = new Map(tenses.map((tense) => [tense, newcomers === 'one' ? newcomer(t, tense, verbs) : undefined]));
+  return verbs.map((v) => {
+    const untaught = tenses.filter((tense) => {
+      const place = t.place(v, tense);
+      return place === 'waiting' || (place === 'met' && newcomers === 'none') || (place === 'new' && newcomers !== 'all' && own.get(tense) !== v.noteId);
+    });
+    return untaught.length ? { ...v, untaught: new Set(untaught) } : v;
+  });
+}
+
+/** `fillers` without the forms they aren't asked in yet (`taughtVerbs`), so no sentence is made with one. */
+export function taughtFillers(t: Teaching, tenses: readonly string[], fillers: readonly FrameFiller[], newcomers: Newcomers = 'one'): FrameFiller[] {
+  if (!tenses.length) return [...fillers];
+  const verbs = fillers.flatMap((f) => { const v = f.forms && t.verb(f.id); return v ? [v] : []; });
+  const untaught = new Map(taughtVerbs(t, tenses, verbs, newcomers).flatMap((v) => (v.untaught ? [[v.noteId, v.untaught] as const] : [])));
+  return fillers.map((f) => {
+    const without = untaught.get(f.id);
+    return without && f.forms ? { ...f, forms: Object.fromEntries(Object.entries(f.forms).filter(([key]) => !without.has(tenseOf(key)))) } : f;
+  });
+}
+
+/** The tenses a card's drill asks verbs in that are taught in groups: a tense card's own, or the ones a grammar point's or a frame's sentences take a form of. */
+export function stepTenses(step: DrillStep, language: Language): string[] {
+  const patterns = (ids: readonly string[]) => ids.flatMap((id) => FRAME_PATTERNS[language]?.[id]?.form ?? []).map(tenseOf);
+  const tenses = step.group === 'tenses' ? [(step as TenseStep).tense]
+    : step.group === 'grammar' ? [...(grammarPoint((step as GrammarStep).point)?.forms ?? []), ...patterns(framesOfPoint(language, (step as GrammarStep).point, true))]
+    : step.group === 'frames' ? patterns([(step as FramesStep).frame])
+    : [];
+  return [...new Set(tenses)].filter((tense) => tenseGroups(language, tense).length > 0);
+}

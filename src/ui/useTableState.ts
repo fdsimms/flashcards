@@ -5,17 +5,28 @@ import { studyDayKey } from '../core/day';
 import { failureText } from '../core/failure';
 import type { Repo } from '../db/repo';
 import type { TableState } from '../tools/tableHolds';
+import { isOwnKey } from '../tools/verbTeaching';
 
-/** Which conjugation tables are practiced and whether today's new one is used, read again each time the screen comes back. */
-export function useTableState(repo: Repo): { tables: TableState | undefined; putOff: (now: Date, dayStartsAtHour: number) => void } {
-  const [tables, setTables] = useState<TableState>();
+/**
+ * Which verb groups are practiced and whether today's new one is used, read again each time the screen comes back.
+ * `shown` is the verbs on their own whose table has been seen, kept apart because they hold no card: one more mustn't build the queue again.
+ */
+export function useTableState(repo: Repo): { /** Undefined while being read, null when it couldn't be. */ tables: TableState | null | undefined; shown: readonly string[]; putOff: (now: Date, dayStartsAtHour: number) => void; markShown: (keys: readonly string[]) => void } {
+  const [tables, setTables] = useState<TableState | null>();
+  const [shown, setShown] = useState<readonly string[]>([]);
   useFocusEffect(useCallback(() => {
     let live = true;
     // Unread, nothing waits: a card must never be stuck behind a setting that can't be read.
     Promise.all([repo.formTablesDone(), repo.formTableDay()])
-      // The same object while nothing changed, so the queue isn't built again for it.
-      .then(([done, day]) => { if (live) setTables((prev) => (prev && prev.day === day && prev.done.join() === done.join() ? prev : { done, day })); })
-      .catch(() => undefined);
+      .then(([all, day]) => {
+        if (!live) return;
+        const done = all.filter((key) => !isOwnKey(key));
+        const own = all.filter(isOwnKey);
+        // The same object while nothing changed, so the queue isn't built again for it.
+        setTables((prev) => (prev && prev.day === day && prev.done.join() === done.join() ? prev : { done, day }));
+        setShown((prev) => (prev.join() === own.join() ? prev : own));
+      })
+      .catch(() => { if (live) setTables((prev) => prev ?? null); });
     return () => { live = false; };
   }, [repo]));
   const putOff = useCallback((now: Date, dayStartsAtHour: number) => {
@@ -24,5 +35,10 @@ export function useTableState(repo: Repo): { tables: TableState | undefined; put
       .then(() => setTables((prev) => prev && { ...prev, day }))
       .catch((e) => Alert.alert("Couldn't put this off", failureText(e, { next: 'Try again.' })));
   }, [repo]);
-  return { tables, putOff };
+  const markShown = useCallback((keys: readonly string[]) => {
+    setShown((prev) => [...prev, ...keys.filter((key) => !prev.includes(key))]);
+    // One that couldn't be saved is only shown once more.
+    void (async () => { for (const key of keys) await repo.saveFormTableDone(key); })().catch(() => undefined);
+  }, [repo]);
+  return { tables, shown, putOff, markShown };
 }

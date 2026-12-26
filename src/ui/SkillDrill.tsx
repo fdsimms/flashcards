@@ -17,9 +17,14 @@ import type { Particle } from '../reader/lessons';
 import { frameQuestionKey, frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
-import type { Table } from '../tools/conjugationTables';
-import { ConjugationTable } from './ConjugationTable';
-import { grammarCue, grammarPoint, grammarPointForForms } from '../core/grammar';
+import type { GroupLesson } from '../tools/conjugationTables';
+import type { CardVerbs } from './useConjugationGate';
+import { OwnVerbLesson, VerbGroupLesson, VerbGroupSection } from './VerbLesson';
+import { askedVerb } from '../tools/verbLessons';
+import { stepTenses } from '../tools/verbTeaching';
+import { groupMiss } from '../tools/groupMiss';
+import { wholeEndings } from '../tools/verbTables';
+import { grammarCue, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillMissedSentences, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth, noteDrillSentence } from '../tools/drillSeenStorage';
 import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
 import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
@@ -104,8 +109,8 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   /** A Listening or Replying card: what it can ask (useUnitTalks.ts). */
   talks?: TalksOnCard;
   practice?: readonly PracticeRecord[];
-  /** The conjugation table of the tense this card asks verbs in (useConjugationGate.ts). While `waiting`, the card shows it and asks nothing until the table has been practiced. */
-  table?: { tense: string; table: Table; waiting: boolean; open: () => void; putOff: () => void };
+  /** A card that asks verbs taught in groups: the lesson it waits for, and the verbs still to be shown (useConjugationGate.ts). */
+  lessons?: CardVerbs;
   onPractice?: (record: PracticeRecord) => void;
   /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
   onMark?: (record: PracticeRecord, correct: boolean) => void;
@@ -222,8 +227,12 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
   const step = asking?.step;
   // What only a language's drill has (a lesson, an answer said or typed, words of the deck's) reads `drill`, so ear training has none of it.
   const drill = asking?.language ? asking : undefined;
+  const [state, setState] = useState<DrillState | null>(null);
+  // A card already being answered isn't stopped for a lesson that becomes today's meanwhile.
+  const waiting = !!drill?.lessons?.waiting && state?.key !== showing;
   const first = useMemo((): Start | undefined => {
-    if (!step || !showing) return undefined;
+    // Its questions are drawn once the lesson is practiced, so they can ask what it taught.
+    if (!step || !showing || waiting) return undefined;
     void loadDrillSeen();
     void loadDrillRounds();
     void loadParticle().then((p) => { particle = p; });
@@ -265,24 +274,38 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
     return fresh(questions);
-  }, [showing, step?.id, !!drill?.talks?.set?.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [state, setState] = useState<DrillState | null>(null);
+  }, [showing, step?.id, waiting, !!drill?.talks?.set?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // A grammar point's or a frame's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
-  const waiting = !!drill?.table?.waiting;
+  // The verb group's lesson this showing waited for, still on the page once it's practiced.
+  const [group, setGroup] = useState<{ key: string; lesson: GroupLesson } | null>(null);
+  // The verbs of no group in the round whose tables are still to be shown, before its first question. Fixed for the round, since showing them marks them shown.
+  const [ownRead, setOwnRead] = useState<string>();
+  const own = useMemo(() => {
+    const lessons = drill?.lessons;
+    if (!lessons || !drill) return [];
+    const asked = (first?.questions ?? []).flatMap((q) => askedVerb(q, drill.language) ?? []);
+    return asked.filter((a, i) => asked.findIndex((b) => b.noteId === a.noteId && b.tense === a.tense) === i).flatMap(({ noteId, tense }) => lessons.own(noteId, tense) ?? []);
+  }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames';
   // Everything in the day's round was had right and rated: nothing is asked, and the card is only rated.
   const nothingLeft = !!first && !first.questions.length && !first.marks.length;
-  const lesson = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length ? 'intro' : 'off';
-  // A card that waited for its table stays on its lesson once the table is done, until its button starts the questions and their timing.
-  useEffect(() => { if (waiting && showing) setLesson({ key: showing, mode: 'intro' }); }, [waiting, showing]);
+  const reading = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length ? 'intro' : 'off';
+  const lesson = reading === 'off' && own.length && ownRead !== showing && state?.key !== showing ? 'own' : reading;
+  // A card that waited for its lesson stays on it once it's practiced, until its button starts the questions and their timing.
+  const groupLesson = drill?.lessons?.lesson;
+  useEffect(() => {
+    if (!waiting || !showing || !groupLesson) return;
+    setLesson({ key: showing, mode: 'intro' });
+    setGroup({ key: showing, lesson: groupLesson });
+  }, [waiting, showing, groupLesson]);
   // Chosen for the round they open, so every kind of word it asks is shown first (`chooseExamples`).
   const chosen = useMemo((): FrameQuestion[] => {
     if (!drill || !showing) return [];
     const asked = (first?.questions ?? []).flatMap((q) => (q.kind === 'frame' ? [q] : []));
     if (drill.step.group === 'grammar') return lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? [], asked);
     return drill.step.group === 'frames' ? frameLessonExamples(drill.language, (drill.step as FramesStep).frame, drill.fillers ?? [], asked) : [];
-  }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showing, drill?.step.id, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
   // Not one said to be odd since, when the lesson is opened again.
   const examples = useMemo(() => {
     const odd = new Set(drill?.fillers?.flatMap((f) => (f.odd ?? []).map((frame) => frameQuestionKey({ frame, filler: f }))));
@@ -359,13 +382,29 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       setState({ ...live, slipped: live.slipped.includes(place) ? live.slipped.filter((i) => i !== place) : [...live.slipped, place] });
     },
     /** A grammar point's lesson, while it's on the card (`intro` before the first question, `again` from the results), and its examples. */
-    lesson: lesson === 'off' ? undefined : lesson,
+    lesson: lesson === 'off' || (!live && !waiting) ? undefined : lesson,
     examples,
+    /** The card waits for its verb group's lesson: nothing is asked before it's practiced, or put off. */
+    waiting,
+    /** That lesson, while it's what the page shows: until it's practiced, and after, unless the card is new and has a lesson of its own. */
+    groupLesson: waiting ? groupLesson : lesson === 'intro' && group?.key === showing && !(hasLesson && drill?.lesson) ? group?.lesson : undefined,
+    /** `lesson` is `own`: the verbs of no group to show before the first question. */
+    own,
+    /** Not now: a card that can ask something without the lesson goes on to it, after its own lesson where it's new. */
+    putOff: () => {
+      if (showing) setLesson({ key: showing, mode: hasLesson && drill?.lesson ? 'intro' : 'off' });
+      drill?.lessons?.putOff();
+    },
     /** The lesson is read: the first question comes up, timed from now. */
     startPractice: () => {
       if (!showing || !live) return;
       setLesson({ key: showing, mode: 'off' });
-      setState({ ...live, askedAt: Date.now() });
+      if (lesson === 'own') {
+        setOwnRead(showing);
+        drill?.lessons?.shown(own.map((o) => ({ noteId: o.verb.noteId, tense: o.tense })));
+      }
+      // Its own verbs' page comes next, where the round has any.
+      if (lesson === 'own' || !own.length) setState({ ...live, askedAt: Date.now() });
     },
     openLesson: () => { if (showing) setLesson({ key: showing, mode: 'again' }); },
     closeLesson: () => { if (showing) setLesson({ key: showing, mode: 'off' }); },
@@ -512,7 +551,10 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     replaceOdd: (odd: FrameQuestion): FrameQuestion | undefined => {
       if (!drill || !live) return undefined;
       const round = (cardId && drillRoundFor(cardId, studyDayKey(new Date(), dayStartsAtHour), drill.step.id)?.round) || [...live.trail.map((t) => t.question), live.question, ...live.upcoming];
-      const to = insteadOf(odd, drill, round, drillSeenFor(drill.language, drill.step.id));
+      // Not a verb whose table hasn't been shown, since the round has started.
+      const tenses = drill.lessons ? stepTenses(drill.step, drill.language) : [];
+      const shown = { ...drill, fillers: drill.fillers?.filter((f) => !tenses.some((tense) => drill.lessons?.own(f.id, tense))) };
+      const to = insteadOf(odd, shown, round, drillSeenFor(drill.language, drill.step.id));
       if (to?.kind !== 'frame' || !swap(odd, to)) return undefined;
       noteDrillAsked(drill.language, drill.step.id, questionKey(to));
       return to;
@@ -573,12 +615,13 @@ export type SkillDrillState = ReturnType<typeof useSkillDrill>;
  */
 export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean; /** Ask Claude about a grammar card's point, from its lesson. */ onAsk?: () => void }) {
   const { drill } = skill;
+  const glossing = useLessonGlossing(drill?.language);
   if (!drill) return null;
   return (
     <PaperPage>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <RomanizationProvider always={romanShown} face={drill.step.id}>
-        {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} romanShown={romanShown} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} romanShown={romanShown} onAsk={onAsk} /> : <TenseLesson skill={skill} />}
+        {skill.lesson === 'own' ? <OwnVerbLesson language={drill.language} verbs={skill.own} /> : skill.groupLesson ? <VerbGroupLesson language={drill.language} lesson={skill.groupLesson} glossing={glossing} /> : drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} romanShown={romanShown} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} romanShown={romanShown} onAsk={onAsk} /> : null}
       </RomanizationProvider>
     </ScrollView>
     </PaperPage>
@@ -837,44 +880,11 @@ function GrammarLesson({ skill, say, romanShown, onAsk }: { skill: SkillDrillSta
   );
 }
 
-/** The tense's conjugation table on a lesson, with the way into practicing it again once it isn't the card's footer. */
+/** The verb group practiced last, on the lesson of a card that asks its tense. */
 function TableSection({ skill }: { skill: SkillDrillState }) {
-  const table = skill.drill?.table;
-  if (!table) return null;
-  return (
-    <>
-      <SectionTitle>The forms</SectionTitle>
-      <ConjugationTable table={table.table} />
-      {table.waiting ? null : <TextButton label="Practice the forms" onPress={table.open} style={{ alignSelf: 'flex-start' }} />}
-    </>
-  );
-}
-
-/**
- * What a tense card shows while its table waits to be practiced: the catalog's explanation of the tense (the grammar
- * point its Forms group belongs to, where there is one), then a verb of the deck's own in it.
- */
-function TenseLesson({ skill }: { skill: SkillDrillState }) {
-  const c = useTheme();
   const { drill } = skill;
-  const glossing = useLessonGlossing(drill?.language);
-  if (!drill?.table) return null;
-  const point = grammarPointForForms(drill.language, drill.table.tense);
-  return (
-    <View style={{ alignSelf: 'stretch', gap: space.m }}>
-      <View style={{ flexDirection: 'row' }}>
-        <Tag text={`${LANGUAGES[drill.language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} />
-      </View>
-      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
-      {point ? (
-        <>
-          <SectionTitle>How it works</SectionTitle>
-          <GrammarExplanation language={drill.language} explanation={point.explanation} page={point.id} glossing={glossing} />
-        </>
-      ) : null}
-      <TableSection skill={skill} />
-    </View>
-  );
+  const lesson = drill?.lessons?.lesson;
+  return lesson ? <VerbGroupSection language={drill.language} lesson={lesson} onPractice={() => drill.lessons?.open(lesson)} /> : null;
 }
 
 /** A lesson's examples: sentences made from the deck's words, each with its sound, and its romanization and English behind taps of its own. */
@@ -1062,6 +1072,9 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
   const reading = answerReading(q.answers);
   const others = otherAnswers(q.answers);
   const { forms } = skill;
+  // An ending of another verb group ("barrimos" for barremos): said in place of only repeating what was typed.
+  const verb = typed?.verdict === 'wrong' && !q.prompt && !skill.typedForm ? skill.drill.verbs?.find((v) => v.noteId === q.noteId) : undefined;
+  const mixedUp = verb && typed && groupMiss(skill.drill.language, verb, q.key, q.answers[0], typed.given);
   // A miss's buttons: Show forms, where there's a table, beside Mark correct.
   const missButtons = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xs }}>
@@ -1116,6 +1129,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
               <AnswerReading reading={reading} />
               {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
               {typed.verdict === 'wrong' && (q.takes || !skill.typedForm) ? <Help>{`You typed ${typed.given}`}</Help> : null}
+              {mixedUp ? <Help>{wholeEndings(mixedUp)}</Help> : null}
               {typed.verdict === 'wrong' && q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : typed.verdict === 'wrong' && skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
               {typed.verdict === 'wrong' && q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
               {missButtons}
@@ -1182,20 +1196,22 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
   // The card can be tapped to show the answer, which ends any listening the mic button started.
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
   if (skill.unasked) return <TalkMissingFooter onBury={onBury} />;
-  if (!drill || !question) return null;
+  if (!drill) return null;
   if (skill.lesson) {
-    const table = drill.table;
-    if (table?.waiting) return (
+    const waited = skill.waiting ? skill.groupLesson : undefined;
+    if (waited) return (
       <View style={{ gap: space.m }}>
-        <Button label="Practice the forms" onPress={() => { haptic.select(); table.open(); }} />
-        <Button variant="secondary" label="Not now" onPress={() => { haptic.select(); table.putOff(); }} />
+        <Button label="Practice the forms" onPress={() => { haptic.select(); drill.lessons?.open(waited); }} />
+        <Button variant="secondary" label="Not now" onPress={() => { haptic.select(); skill.putOff(); }} />
       </View>
     );
-    if (drill.step.group !== 'grammar' && drill.step.group !== 'frames') return <Button label="Continue" onPress={() => { haptic.select(); skill.startPractice(); }} />;
+    if (skill.lesson === 'own') return <Button label={`Practice ${skill.total} ${question?.kind === 'frame' ? 'sentence' : 'form'}${skill.total === 1 ? '' : 's'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
+    if (skill.groupLesson) return <Button label="Continue" onPress={() => { haptic.select(); skill.startPractice(); }} />;
     // A frame's lesson ends with Got it before the card, or Back to the card when it was opened from the menu.
     if (drill.step.group === 'frames') return <Button label={skill.lesson === 'again' ? 'Back to the card' : 'Got it'} onPress={() => { haptic.select(); if (skill.lesson === 'again') skill.closeLesson(); else skill.startPractice(); }} />;
     return <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
   }
+  if (!question) return null;
   if (question.kind === 'contrast') {
     const found = contrastOf(question);
     if (!found) return null;

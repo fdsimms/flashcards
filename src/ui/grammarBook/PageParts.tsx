@@ -12,7 +12,7 @@ import { elsewhere } from '../../tools/grammarBook/elsewhere';
 import { unitLines } from '../../tools/grammarBook/whereYouAre';
 import { verbTables } from '../../tools/grammarBook/yourWords';
 import { shownStress } from '../../tools/russian/stress';
-import { ConjugationTable } from '../ConjugationTable';
+import { VerbTable } from '../ConjugationTable';
 import { CorrectionLines } from '../CorrectionLines';
 import { Group, Section, Text, TextButton } from '../kit';
 import { PlayPill } from '../PlayButton';
@@ -41,7 +41,7 @@ export function TenseOnYours({ language, tense, notes, studied }: { language: La
   if (!found) return null;
   return (
     <Section title="On your words">
-      <ConjugationTable table={{ shape: found.shape, example: found.verbs[turn % found.verbs.length], fill: [] }} />
+      <VerbTable language={language} shape={found.shape} verb={found.verbs[turn % found.verbs.length]} />
       {found.verbs.length > 1 ? <TextButton label="Show another word" icon="arrow.triangle.2.circlepath" onPress={() => setTurn((t) => t + 1)} style={{ alignSelf: 'flex-start' }} /> : null}
     </Section>
   );

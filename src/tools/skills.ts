@@ -9,7 +9,7 @@ import { studyDayStart } from '../core/day';
 import { cardReading } from '../core/readings';
 import { isInDeck } from '../core/deckTree';
 import { atOnce } from '../core/slices';
-import { headword } from '../core/forms';
+import { answersOf, headword } from '../core/forms';
 import { grammarPoint } from '../core/grammar';
 import { htmlToText } from '../core/html';
 import { saidBy } from '../core/speaker';
@@ -1685,7 +1685,7 @@ export function formsOf(text: string, labels: ReadonlySet<string>): FrameFiller[
     if (at < 0) continue;
     const label = line.slice(0, at).trim();
     if (!labels.has(label)) continue;
-    const ways = line.slice(at + 2).split(' / ').map((x) => x.trim());
+    const ways = answersOf(line.slice(at + 2));
     const [written] = ways;
     const reading = KANJI.test(written) ? ways.find((w) => KANA_ONLY.test(w)) : KANA_ONLY.test(written) ? written : undefined;
     if (written) out[label] = { text: written, ...(reading ? { roman: reading } : {}) };

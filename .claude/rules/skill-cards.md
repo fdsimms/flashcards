@@ -7,9 +7,11 @@ paths:
   - "src/tools/drillRound.ts"
   - "src/tools/drillOrder.ts"
   - "src/tools/tenseCards.ts"
-  - "src/tools/verbCards.ts"
   - "src/tools/caseCards.ts"
   - "src/tools/conjugationTables.ts"
+  - "src/tools/verb*.ts"
+  - "src/tools/*/verbGroups.ts"
+  - "src/tools/groupMiss.ts"
   - "src/tools/adjectiveDrills.ts"
   - "src/tools/german/declension.ts"
   - "src/tools/aspectExamples.ts"
@@ -27,7 +29,9 @@ paths:
   - "src/anki/skillSettings.ts"
   - "src/ui/Skill*.tsx"
   - "src/ui/DrillScore.tsx"
-  - "src/ui/ConjugationPractice.tsx"
+  - "src/ui/Conjugation*.tsx"
+  - "src/ui/VerbLesson.tsx"
+  - "src/ui/useConjugationGate.ts"
   - "src/ui/Review.tsx"
   - "server/mcp/franki_mcp/skills.py"
 ---
@@ -85,6 +89,10 @@ the weekly cap. A verb card (`skill::verb::<note id>`, not a drill step) asks it
 added and released by `useVerbCards` (`planVerbCards`): only in a deck with automatic skill cards and Tenses on, at most
 `VERB_CARDS_A_DAY` waiting or started a day, and set aside as `skill::learned` once done (`verbLearned`). Each typed answer
 is written as a `PracticeRecord`; the outlined rating is `tenseRating` (an accent slip is Hard), and only the tap rates.
+**Verbs are taught a group at a time, and no card asks one whose group hasn't been practiced** (docs/grammar.md, "Verb groups"; the
+owner's choice, 26 December 2026): -ar, then -er, then -ir, then the stem changes. Anything new that asks for a verb's form gets its
+verbs through `taughtVerbs` or its words through `taughtFillers` (`src/tools/verbTeaching.ts`; Review's drills through `cardLesson`), or
+it asks for a pattern nobody taught. A new rule in a language's `verbGroups.ts` adds its line to `tests/fixtures/verb-group-models.txt`.
 **Case cards and noun cards are the same for Polish, Russian and Greek nouns** (`src/tools/caseCards.ts`): a case card
 (group `declension`, one per case of `CASE_LADDERS`) is a tense card whose `tense` is a case, asking nouns' `case · singular`
 and `case · plural` lines; the nominative singular is the word itself and never asked, so the nominative's card asks the

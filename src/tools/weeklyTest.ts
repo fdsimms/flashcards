@@ -26,6 +26,7 @@ import { drawPointQuestion } from './grammarCards';
 import { drillOfTags, frameStepPoint, type ContrastStep, type DrillStep, type FramesStep, type GrammarStep, type TenseStep } from './skills';
 import { checkTense, tenseQuestions, tenseTitle, type Asked, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { cueWho, tenseCue } from './tenseCue';
+import { stepTenses, taughtFillers, taughtVerbs, type Teaching } from './verbTeaching';
 
 // ==== Settings ====
 
@@ -442,6 +443,8 @@ export interface DrawInput {
   /** The deck's words a frame's sentence can be made with, and its verbs with their forms. */
   fillers: readonly FrameFiller[];
   verbs: readonly TenseVerb[];
+  /** What's been taught of its verbs, so a test asks nothing the cards don't yet. Undefined with no deck. */
+  teaching: Teaching | undefined;
   particle: Particle;
   speaker: Speaker | null;
   dayStartsAtHour: number;
@@ -455,7 +458,7 @@ export interface DrawInput {
 
 /** Every question each source can give for the steps studied, drawn the way their drills draw them. */
 export function drawSources(input: DrawInput, random: Random = Math.random): TestSources {
-  const { language, steps } = input;
+  const { language, steps, teaching } = input;
   const sources: TestSources = { fits: [], forms: [], which: [], say: [], heard: [], gaps: [], passage: [], mistakes: [] };
   const sentences: TestSentence[] = [];
   for (const step of steps) {
@@ -474,7 +477,8 @@ export function drawSources(input: DrawInput, random: Random = Math.random): Tes
       }
     } else if (step.group === 'tenses') {
       const tense = (step as TenseStep).tense;
-      for (const q of tenseQuestions(language, tense, input.verbs, [], input.dayStartsAtHour, random, PER_TENSE)) {
+      const verbs = teaching ? taughtVerbs(teaching, stepTenses(step, language), input.verbs, 'met') : input.verbs;
+      for (const q of tenseQuestions(language, tense, verbs, [], input.dayStartsAtHour, random, PER_TENSE)) {
         const form = formQuestion(language, q);
         if (form) sources.forms.push(form);
         const which = whichQuestion(language, q, random);
@@ -482,12 +486,13 @@ export function drawSources(input: DrawInput, random: Random = Math.random): Tes
       }
     } else if (step.group === 'grammar' || step.group === 'frames') {
       const point = step.group === 'grammar' ? (step as GrammarStep).point : frameStepPoint(step);
+      const fillers = teaching ? taughtFillers(teaching, stepTenses(step, language), input.fillers, 'met') : input.fillers;
       const seen = new Set<string>();
       let previous: FrameQuestion | undefined;
       for (let i = 0; i < PER_SET * 3 && seen.size < PER_SET; i++) {
         const q = step.group === 'grammar'
-          ? drawPointQuestion(language, (step as GrammarStep).point, input.fillers, false, previous, random)
-          : drawFrameQuestion(language, (step as FramesStep).frame, input.fillers, previous, random);
+          ? drawPointQuestion(language, (step as GrammarStep).point, fillers, false, previous, random)
+          : drawFrameQuestion(language, (step as FramesStep).frame, fillers, previous, random);
         if (!q) break;
         previous = q;
         const view = frameView(language, q, input.particle);

@@ -75,6 +75,12 @@ def test_the_forms_table_and_its_alternatives_are_matched_without_a_bracket():
     assert i.look_up("espero", "spanish") == [(1, "form")]
 
 
+def test_alternatives_a_comma_separates_are_each_a_form():
+    i = index({"Entry": "μισώ", "Forms": "present · αυτοί: μισούν, μισούνε"}, language="greek")
+    assert i.look_up("μισούν", "greek") == [(1, "form")]
+    assert i.look_up("μισούνε", "greek") == [(1, "form")]
+
+
 def test_a_dash_meaning_no_such_form_is_not_a_form():
     i = index({"Entry": "Obst", "Plural": "-"})
     assert i.look_up("-", "german") == []

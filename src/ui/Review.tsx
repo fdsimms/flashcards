@@ -266,7 +266,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
   recordChange: (change: RecordedChange) => void;
   /** Opens a tense's conjugation practice (ConjugationPractice.tsx), which a card asking it waits for. */
-  onPracticeForms?: (language: Language, tense: string, deck: string) => void;
+  onPracticeForms?: (language: Language, tense: string, group: string, deck: string) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
   onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */
@@ -472,18 +472,19 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // Running crams: a review of one of their words isn't put off past the cram's day (src/core/cram.ts).
   const { crams } = useCrams(repo as NoteStore);
   const deckOf = useMemo(() => new Map([...notes.values()].map((n) => [n.id, n.deck])), [notes]);
-  // Conjugation tables practiced, and whether today's new one is used: the cards waiting on another are held.
-  const { tables, putOff: putOffTable } = useTableState(repo);
+  // Verb groups practiced, and whether today's new one is used: the cards waiting on another are held.
+  const { tables, shown: shownVerbs, putOff: putOffTable, markShown } = useTableState(repo);
   // The session's queue (src/core/sessionQueue.ts): built from every card (`treeQueue`) when the deck opens,
   // reloads, or anything but an answer changes the cards (undo, the menu, an edit), and after an answer only
   // changed by it (`afterAnswer`), as Anki keeps its queue. Building it held up the next card and Show answer
   // on a big collection. `inputs` are what a build reads that an answer doesn't change: one of them changing
   // builds it again. Each answer's change to `cards` is kept by the array it made (`answerSteps`), so a
   // build can tell an answer's cards from anything else's.
-  const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string>; /** The last answer emptied the session and the full build is waiting for a frame. */ finishing?: boolean } | undefined>(undefined);
+  const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string>; /** The verb group a card teaches today (`heldForLessons`). */ pick?: string; /** The last answer emptied the session and the full build is waiting for a frame. */ finishing?: boolean } | undefined>(undefined);
   const answerSteps = useRef(new WeakMap<Card[], { from: Card[]; step: AnswerStep }>());
   const rebuilt = useMemo(() => {
-    if (!cards || settle) return null;
+    // The verb groups practiced say what a card may ask, so nothing comes up before they're read.
+    if (!cards || settle || tables === undefined) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
     const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, noteTypes, deckOf, tables];
@@ -516,7 +517,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const quietIds = quietHeldIds(cards, notes, noteTypes, quiet.active);
     const holdsTook = performance.now() - holdsFrom;
     // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
-    const lessonIds = heldForLessons(cards, notes, tables, now, H);
+    const { held: lessonIds, pick } = heldForLessons(cards, notes, tables ?? undefined, now, H);
     const held = quietIds.size || lessonIds.size ? new Set([...lookalikes, ...quietIds, ...lessonIds]) : lookalikes;
     // A card the rebuilt queue leaves out only because an answer used up a limit stays in the session (`keepSessionOrder`): still new, or still a due review, and not held, buried or suspended.
     const liveById = new Map(cards.map((cd) => [cd.id, cd]));
@@ -529,7 +530,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {
-      key, inputs, cards, session: sessionOf(queue), queue,
+      key, inputs, cards, session: sessionOf(queue), queue, pick,
       // Reviews a lookalike seen today holds until tomorrow, and the ones Quiet mode holds, for the done screen (`heldDue`).
       heldToday: heldDue(deck, byDeck, lookalikes, now, H),
       quietToday: quietIds.size ? heldDue(deck, byDeck, quietIds, now, H) : 0,
@@ -680,7 +681,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto, talks]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gated = useConjugationGate(tables, drill, note?.deck, notes, cards, onPracticeForms, () => putOffTable(now, H));
+  const gated = useConjugationGate({ tables, shown: shownVerbs, pick: lastBuilt?.pick, drill, deck: note?.deck, notes, cards, practice: forms.practice, onPractice: onPracticeForms, onPutOff: () => putOffTable(now, H), onShown: markShown });
   const skill = useSkillDrill(showing, gated, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // This sentence is odd (the "…" menu): the word is left out of the sentence on screen, and another is asked, its answer hidden again.
   const odd = useOddSentence(skill, current?.id, notes, () => setRevealedAt(undefined));
@@ -1912,7 +1913,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         />
       ))}
     </Reveal>
-  ) : drill && (skill.question || skill.unasked) ? (
+  ) : drill && (skill.question || skill.unasked || skill.lesson) ? (
     <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
@@ -2311,7 +2312,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         />
       ) : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
-      {drill && skill.question && skill.lesson ? (
+      {drill && skill.lesson ? (
         <CardFontScope {...fontScope}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && (skill.allDone || skill.unasked || (skill.question && !skill.lesson)) ? (

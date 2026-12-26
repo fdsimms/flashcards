@@ -5,6 +5,8 @@ import { courseProgress } from '../../src/tools/courses';
 import { planDay, parsePlanState, DEFAULT_PLAN_PREFS, type PlanOffer } from '../../src/tools/plan';
 import { drillTags, GRAMMAR_STEPS, TENSE_STEPS } from '../../src/tools/skills';
 import type { TenseQuestion } from '../../src/tools/tenseCards';
+import { teachingIn } from '../../src/tools/verbTeaching';
+import { SPANISH, verbOf } from '../support/verbs';
 import {
   isTestOpen,
   answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs, questionsFor,
@@ -197,7 +199,7 @@ describe('questions', () => {
     ];
     const written: WrittenTest = { passage: null, mistakes: [{ before: 'Ayer ', wrong: 'vamos', right: 'fuimos', after: '.', english: 'We went.', point: 'es.preterite' }] };
     const sources = drawSources({
-      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true, typing: true,
+      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], teaching: undefined, particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true, typing: true,
       gaps: [{ kind: 'gap', id: 1, point: 'es.preterite', before: 'Ayer ', answer: 'fui', after: '.', english: 'I went.', wrong: ['iba', 'voy', 'iré'], hint: '' }],
       written,
     }, seeded());
@@ -209,13 +211,25 @@ describe('questions', () => {
     expect(sources.passage).toEqual([]);
   });
 
+  it('asks no verb whose group has not been taught, and none of its own not met yet', () => {
+    const verbs = Object.values(SPANISH).map(verbOf);
+    const steps = TENSE_STEPS.filter((s) => s.id === 'tense-es-present');
+    const asked = (done: string[] | undefined) => new Set(Array.from({ length: 40 }, (_, i) => drawSources({
+      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs, teaching: done && teachingIn('es', verbs, done), particle: 'khrap', speaker: null, dayStartsAtHour: 4,
+      listening: true, typing: true, gaps: [], written: null,
+    }, seeded(i + 1)).forms.map((f) => f.key.split('|')[0].replace('form:', ''))).flat());
+    expect(asked(['es|present|ar'])).toEqual(new Set(['cantar', 'lavar']));
+    expect(asked(['es|present|ar', 'es|present|er', 'es|present|ir', 'es|present|ie', 'es|present|=tener'])).toEqual(new Set(['cantar', 'lavar', 'barrer', 'correr', 'subir', 'cerrar', 'tener']));
+    expect(asked(undefined)).toEqual(new Set(Object.keys(SPANISH)));
+  });
+
   it('leaves out every question answered by typing when typing is off', () => {
     const steps = [
       { id: 'contrast-es-for', group: 'contrast' as const, title: 'por / para', language: 'es' as const, set: 'es-for', selfCheck: '' },
     ];
     const written: WrittenTest = { passage: null, mistakes: [{ before: 'Ayer ', wrong: 'vamos', right: 'fuimos', after: '.', english: 'We went.', point: 'es.preterite' }] };
     const sources = drawSources({
-      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true, typing: false,
+      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], teaching: undefined, particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true, typing: false,
       gaps: [{ kind: 'gap', id: 1, point: 'es.preterite', before: 'Ayer ', answer: 'fui', after: '.', english: 'I went.', wrong: ['iba', 'voy', 'iré'], hint: '' }],
       written,
     }, seeded());

@@ -5,6 +5,7 @@ import type { DrillQuestionIn } from '../../core/grammarDrills';
 import { speakerForms } from '../../tools/frames';
 import { fillersIn, verbsIn } from '../../tools/skills';
 import { buildTest, drawSources, stepPoints, studiedSteps, type TestQuestion, type WrittenTest } from '../../tools/weeklyTest';
+import { studiedVerbs, teachingIn } from '../../tools/verbTeaching';
 import { useApp } from '../AppContext';
 import { loadParticle } from '../speakerPref';
 import type { Card, Note } from '../../core/types';
@@ -24,7 +25,7 @@ type Gap = Extract<DrillQuestionIn, { kind: 'gap' }>;
  * which the result counts for. `waiting` says what it's doing until they're ready.
  */
 export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; cards: Card[]; loaded: boolean }; language: Language; deck: string | undefined; week: string; count: number; listening: boolean; typing: boolean; sitting: number }): { questions: TestQuestion[] | null; week: string | undefined; waiting: string } {
-  const { reader } = useApp();
+  const { reader, repo } = useApp();
   const api = reader.api;
   const { collection } = input;
   const [drawn, setDrawn] = useState<{ sitting: number; week: string; questions: TestQuestion[] } | null>(null);
@@ -57,6 +58,8 @@ export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; car
           await new Promise((resolve) => setTimeout(resolve, ASK_EVERY_MS));
         }
       }
+      // Unread, the test asks every verb.
+      const taught = await Promise.all([repo.formTablesDone(), repo.listPractice()]).catch(() => null);
       if (!live) return;
       const sources = drawSources({
         language,
@@ -64,6 +67,7 @@ export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; car
         steps,
         fillers: deck ? fillersIn(notes, cards)(deck) : [],
         verbs: deck ? verbsIn(notes, cards)(deck) : [],
+        teaching: deck && taught ? teachingIn(language, studiedVerbs(notes, cards, deck), ...taught) : undefined,
         particle: await loadParticle(),
         speaker: speakerForms(),
         dayStartsAtHour: reader.dayStartsAtHour,

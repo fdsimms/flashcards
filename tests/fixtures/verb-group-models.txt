@@ -1,0 +1,152 @@
+es present | ar | hablar: hablo, hablas, habla, hablamos, habláis, hablan; comprar: compro, compras, compra, compramos, compráis, compran
+es present | er | comer: como, comes, come, comemos, coméis, comen; beber: bebo, bebes, bebe, bebemos, bebéis, beben
+es present | ir | vivir: vivo, vives, vive, vivimos, vivís, viven; abrir: abro, abres, abre, abrimos, abrís, abren
+es present | ie | pensar: pienso, piensas, piensa, pensamos, pensáis, piensan; entender: entiendo, entiendes, entiende, entendemos, entendéis, entienden
+es present | ue | contar: cuento, cuentas, cuenta, contamos, contáis, cuentan; volver: vuelvo, vuelves, vuelve, volvemos, volvéis, vuelven
+es present | i | pedir: pido, pides, pide, pedimos, pedís, piden; servir: sirvo, sirves, sirve, servimos, servís, sirven
+es present | go | salir: salgo, sales, sale, salimos, salís, salen; poner: pongo, pones, pone, ponemos, ponéis, ponen
+es present | zco | conocer: conozco, conoces, conoce, conocemos, conocéis, conocen; conducir: conduzco, conduces, conduce, conducimos, conducís, conducen
+es present | jo | coger: cojo, coges, coge, cogemos, cogéis, cogen; dirigir: dirijo, diriges, dirige, dirigimos, dirigís, dirigen
+es present | uyo | construir: construyo, construyes, construye, construimos, construís, construyen; incluir: incluyo, incluyes, incluye, incluimos, incluís, incluyen
+es present | accent | enviar: envío, envías, envía, enviamos, enviáis, envían; continuar: continúo, continúas, continúa, continuamos, continuáis, continúan
+es preterite | ar | hablar: hablé, hablaste, habló, hablamos, hablasteis, hablaron; comprar: compré, compraste, compró, compramos, comprasteis, compraron
+es preterite | er | comer: comí, comiste, comió, comimos, comisteis, comieron; vivir: viví, viviste, vivió, vivimos, vivisteis, vivieron
+es preterite | que | buscar: busqué, buscaste, buscó, buscamos, buscasteis, buscaron; llegar: llegué, llegaste, llegó, llegamos, llegasteis, llegaron
+es preterite | y | leer: leí, leíste, leyó, leímos, leísteis, leyeron; construir: construí, construiste, construyó, construimos, construisteis, construyeron
+es preterite | i | pedir: pedí, pediste, pidió, pedimos, pedisteis, pidieron; dormir: dormí, dormiste, durmió, dormimos, dormisteis, durmieron
+es imperfect | ar | hablar: hablaba, hablabas, hablaba, hablábamos, hablabais, hablaban; comprar: compraba, comprabas, compraba, comprábamos, comprabais, compraban
+es imperfect | er | comer: comía, comías, comía, comíamos, comíais, comían; vivir: vivía, vivías, vivía, vivíamos, vivíais, vivían
+es future | all | hablar: hablaré, hablarás, hablará, hablaremos, hablaréis, hablarán; comer: comeré, comerás, comerá, comeremos, comeréis, comerán; vivir: viviré, vivirás, vivirá, viviremos, viviréis, vivirán
+es conditional | all | hablar: hablaría, hablarías, hablaría, hablaríamos, hablaríais, hablarían; comer: comería, comerías, comería, comeríamos, comeríais, comerían; vivir: viviría, vivirías, viviría, viviríamos, viviríais, vivirían
+es present subjunctive | ar | hablar: hable, hables, hable, hablemos, habléis, hablen; comprar: compre, compres, compre, compremos, compréis, compren
+es present subjunctive | er | comer: coma, comas, coma, comamos, comáis, coman; tener: tenga, tengas, tenga, tengamos, tengáis, tengan
+es present subjunctive | stem | pensar: piense, pienses, piense, pensemos, penséis, piensen; volver: vuelva, vuelvas, vuelva, volvamos, volváis, vuelvan; sentir: sienta, sientas, sienta, sintamos, sintáis, sientan
+es present subjunctive | que | buscar: busque, busques, busque, busquemos, busquéis, busquen; llegar: llegue, llegues, llegue, lleguemos, lleguéis, lleguen
+es perfect | ar | hablar: hablado; comprar: comprado
+es perfect | er | comer: comido; vivir: vivido; leer: leído
+es progressive | ar | hablar: hablando; comprar: comprando
+es progressive | er | comer: comiendo; vivir: viviendo
+es progressive | change | leer: leyendo; pedir: pidiendo; dormir: durmiendo
+es imperative | all | hablar: habla; comer: come; pensar: piensa
+fr present | er | parler: parle, parles, parle, parlons, parlez, parlent; chercher: cherche, cherches, cherche, cherchons, cherchez, cherchent
+fr present | ir | finir: finis, finis, finit, finissons, finissez, finissent; choisir: choisis, choisis, choisit, choisissons, choisissez, choisissent
+fr present | re | vendre: vends, vends, vend, vendons, vendez, vendent; attendre: attends, attends, attend, attendons, attendez, attendent
+fr present | partir | partir: pars, pars, part, partons, partez, partent; dormir: dors, dors, dort, dormons, dormez, dorment
+fr present | ge | manger: mange, manges, mange, mangeons, mangez, mangent; commencer: commence, commences, commence, commençons, commencez, commencent
+fr present | è | acheter: achète, achètes, achète, achetons, achetez, achètent; espérer: espère, espères, espère, espérons, espérez, espèrent
+fr present | yer | essayer: essaie, essaies, essaie, essayons, essayez, essaient; nettoyer: nettoie, nettoies, nettoie, nettoyons, nettoyez, nettoient
+fr present | ouvrir | ouvrir: ouvre, ouvres, ouvre, ouvrons, ouvrez, ouvrent; offrir: offre, offres, offre, offrons, offrez, offrent
+fr imperfect | all | parler: parlais, parlais, parlait, parlions, parliez, parlaient; finir: finissais, finissais, finissait, finissions, finissiez, finissaient; prendre: prenais, prenais, prenait, prenions, preniez, prenaient
+fr future | all | parler: parlerai, parleras, parlera, parlerons, parlerez, parleront; finir: finirai, finiras, finira, finirons, finirez, finiront; vendre: vendrai, vendras, vendra, vendrons, vendrez, vendront
+fr future | stem | acheter: achèterai, achèteras, achètera, achèterons, achèterez, achèteront; appeler: appellerai, appelleras, appellera, appellerons, appellerez, appelleront
+fr conditional | all | parler: parlerais, parlerais, parlerait, parlerions, parleriez, parleraient; finir: finirais, finirais, finirait, finirions, finiriez, finiraient; vendre: vendrais, vendrais, vendrait, vendrions, vendriez, vendraient
+fr conditional | stem | acheter: achèterais, achèterais, achèterait, achèterions, achèteriez, achèteraient; appeler: appellerais, appellerais, appellerait, appellerions, appelleriez, appelleraient
+fr subjunctive | all | parler: parle, parles, parle, parlions, parliez, parlent; finir: finisse, finisses, finisse, finissions, finissiez, finissent; prendre: prenne, prennes, prenne, prenions, preniez, prennent
+fr perfect | er | parler: parlé; acheter: acheté
+fr perfect | ir | finir: fini; dormir: dormi
+fr perfect | re | vendre: vendu; attendre: attendu
+fr imperative | all | parler: parle; finir: finis; attendre: attends
+de present | reg | machen: mache, machst, macht, machen, macht, machen; spielen: spiele, spielst, spielt, spielen, spielt, spielen
+de present | t | arbeiten: arbeite, arbeitest, arbeitet, arbeiten, arbeitet, arbeiten; warten: warte, wartest, wartet, warten, wartet, warten
+de present | s | tanzen: tanze, tanzt, tanzt, tanzen, tanzt, tanzen; heißen: heiße, heißt, heißt, heißen, heißt, heißen
+de present | ä | fahren: fahre, fährst, fährt, fahren, fahrt, fahren; schlafen: schlafe, schläfst, schläft, schlafen, schlaft, schlafen
+de present | i | sprechen: spreche, sprichst, spricht, sprechen, sprecht, sprechen; sehen: sehe, siehst, sieht, sehen, seht, sehen
+de present | ln | sammeln: sammle, sammelst, sammelt, sammeln, sammelt, sammeln; klingeln: klingle, klingelst, klingelt, klingeln, klingelt, klingeln
+de perfect | ge | machen: gemacht; arbeiten: gearbeitet; spielen: gespielt
+de perfect | no | besuchen: besucht; verkaufen: verkauft; telefonieren: telefoniert
+de perfect | sep | einkaufen: eingekauft; aufmachen: aufgemacht
+de past | te | machen: machte, machtest, machte, machten, machtet, machten; spielen: spielte, spieltest, spielte, spielten, spieltet, spielten
+de past | ete | arbeiten: arbeitete, arbeitetest, arbeitete, arbeiteten, arbeitetet, arbeiteten; warten: wartete, wartetest, wartete, warteten, wartetet, warteten
+de imperative | stem | machen: mach; warten: warte; fahren: fahr
+de imperative | i | sprechen: sprich; helfen: hilf
+de subjunctive II | te | machen: machte, machtest, machte, machten, machtet, machten; warten: wartete, wartetest, wartete, warteten, wartetet, warteten
+de subjunctive II | umlaut | kommen: käme, kämest, käme, kämen, kämet, kämen; gehen: ginge, gingest, ginge, gingen, ginget, gingen; haben: hätte, hättest, hätte, hätten, hättet, hätten
+pl present | am | czytać: czytam, czytasz, czyta, czytamy, czytacie, czytają; grać: gram, grasz, gra, gramy, gracie, grają
+pl present | i | robić: robię, robisz, robi, robimy, robicie, robią; uczyć: uczę, uczysz, uczy, uczymy, uczycie, uczą
+pl present | change | prosić: proszę, prosisz, prosi, prosimy, prosicie, proszą; płacić: płacę, płacisz, płaci, płacimy, płacicie, płacą; chodzić: chodzę, chodzisz, chodzi, chodzimy, chodzicie, chodzą
+pl present | uje | pracować: pracuję, pracujesz, pracuje, pracujemy, pracujecie, pracują; kupować: kupuję, kupujesz, kupuje, kupujemy, kupujecie, kupują
+pl present | pisać | pisać: piszę, piszesz, pisze, piszemy, piszecie, piszą; skakać: skaczę, skaczesz, skacze, skaczemy, skaczecie, skaczą
+pl present | pić | pić: piję, pijesz, pije, pijemy, pijecie, piją; myć: myję, myjesz, myje, myjemy, myjecie, myją; żyć: żyję, żyjesz, żyje, żyjemy, żyjecie, żyją
+pl present | em | rozumieć: rozumiem, rozumiesz, rozumie, rozumiemy, rozumiecie, rozumieją; umieć: umiem, umiesz, umie, umiemy, umiecie, umieją
+pl present | nąć | ciągnąć: ciągnę, ciągniesz, ciągnie, ciągniemy, ciągniecie, ciągną; płynąć: płynę, płyniesz, płynie, płyniemy, płyniecie, płyną
+pl past | all | czytać: czytałem, czytałam, czytał, czytała, czytali, czytały; robić: robiłem, robiłam, robił, robiła, robili, robiły
+pl past | eć | widzieć: widziałem, widziałam, widział, widziała, widzieli, widziały; myśleć: myślałem, myślałam, myślał, myślała, myśleli, myślały
+pl past | ąć | zacząć: zacząłem, zaczęłam, zaczął, zaczęła, zaczęli, zaczęły; wziąć: wziąłem, wzięłam, wziął, wzięła, wzięli, wzięły
+pl imperative | aj | czytać: czytaj; słuchać: słuchaj
+pl imperative | soft | mówić: mów; prosić: proś; uczyć: ucz
+pl imperative | uj | pracować: pracuj; kupować: kupuj
+pl imperative | ij | pić: pij; myć: myj
+pl imperative | ej | rozumieć: rozumiej; umieć: umiej
+ru present | ать | читать: читаю, читаешь, читает, читаем, читаете, читают; гулять: гуляю, гуляешь, гуляет, гуляем, гуляете, гуляют
+ru present | ить | говорить: говорю, говоришь, говорит, говорим, говорите, говорят; учить: учу, учишь, учит, учим, учите, учат
+ru present | change | любить: люблю, любишь, любит, любим, любите, любят; ходить: хожу, ходишь, ходит, ходим, ходите, ходят
+ru present | овать | рисовать: рисую, рисуешь, рисует, рисуем, рисуете, рисуют; пробовать: пробую, пробуешь, пробует, пробуем, пробуете, пробуют
+ru present | еть | уметь: умею, умеешь, умеет, умеем, умеете, умеют; болеть: болею, болеешь, болеет, болеем, болеете, болеют
+ru present | нуть | тянуть: тяну, тянешь, тянет, тянем, тянете, тянут; тонуть: тону, тонешь, тонет, тонем, тонете, тонут
+ru present | писать | писать: пишу, пишешь, пишет, пишем, пишете, пишут; искать: ищу, ищешь, ищет, ищем, ищете, ищут
+ru present | авать | давать: даю, даёшь, даёт, даём, даёте, дают; вставать: встаю, встаёшь, встаёт, встаём, встаёте, встают
+ru past | all | читать: читал, читала, читало, читали; говорить: говорил, говорила, говорило, говорили
+ru future | буду | читать: буду читать, будешь читать, будет читать, будем читать, будете читать, будут читать; говорить: буду говорить, будешь говорить, будет говорить, будем говорить, будете говорить, будут говорить
+ru future | ать | прочитать: прочитаю, прочитаешь, прочитает, прочитаем, прочитаете, прочитают; узнать: узнаю, узнаешь, узнает, узнаем, узнаете, узнают
+ru future | ить | позвонить: позвоню, позвонишь, позвонит, позвоним, позвоните, позвонят; закончить: закончу, закончишь, закончит, закончим, закончите, закончат
+ru future | change | купить: куплю, купишь, купит, купим, купите, купят; приготовить: приготовлю, приготовишь, приготовит, приготовим, приготовите, приготовят
+ru future | овать | попробовать: попробую, попробуешь, попробует, попробуем, попробуете, попробуют; нарисовать: нарисую, нарисуешь, нарисует, нарисуем, нарисуете, нарисуют
+ru future | еть | суметь: сумею, сумеешь, сумеет, сумеем, сумеете, сумеют; заболеть: заболею, заболеешь, заболеет, заболеем, заболеете, заболеют
+ru future | нуть | отдохнуть: отдохну, отдохнёшь, отдохнёт, отдохнём, отдохнёте, отдохнут; вернуть: верну, вернёшь, вернёт, вернём, вернёте, вернут
+ru imperative | й | читать: читай; рисовать: рисуй; слушать: слушай
+ru imperative | и | говорить: говори; учить: учи
+ru imperative | ь | верить: верь; готовить: готовь
+el present | ω | γράφω: γράφω, γράφεις, γράφει, γράφουμε, γράφετε, γράφουν; θέλω: θέλω, θέλεις, θέλει, θέλουμε, θέλετε, θέλουν
+el present | άω | μιλάω: μιλάω, μιλάς, μιλάει, μιλάμε, μιλάτε, μιλάνε; αγαπάω: αγαπάω, αγαπάς, αγαπάει, αγαπάμε, αγαπάτε, αγαπάνε
+el present | ώ | μπορώ: μπορώ, μπορείς, μπορεί, μπορούμε, μπορείτε, μπορούν; οδηγώ: οδηγώ, οδηγείς, οδηγεί, οδηγούμε, οδηγείτε, οδηγούν
+el present | ομαι | έρχομαι: έρχομαι, έρχεσαι, έρχεται, ερχόμαστε, έρχεστε, έρχονται; σκέφτομαι: σκέφτομαι, σκέφτεσαι, σκέφτεται, σκεφτόμαστε, σκέφτεστε, σκέφτονται
+el present | άμαι | κοιμάμαι: κοιμάμαι, κοιμάσαι, κοιμάται, κοιμόμαστε, κοιμάστε, κοιμούνται; θυμάμαι: θυμάμαι, θυμάσαι, θυμάται, θυμόμαστε, θυμάστε, θυμούνται
+el present | ούμαι | αρνούμαι: αρνούμαι, αρνείσαι, αρνείται, αρνούμαστε, αρνείστε, αρνούνται; συνεννοούμαι: συνεννοούμαι, συνεννοείσαι, συνεννοείται, συνεννοούμαστε, συνεννοείστε, συνεννοούνται
+el present | λέω | λέω: λέω, λες, λέει, λέμε, λέτε, λένε; ακούω: ακούω, ακούς, ακούει, ακούμε, ακούτε, ακούνε
+el past | σα | αγοράζω: αγόρασα, αγόρασες, αγόρασε, αγοράσαμε, αγοράσατε, αγόρασαν; πληρώνω: πλήρωσα, πλήρωσες, πλήρωσε, πληρώσαμε, πληρώσατε, πλήρωσαν; χάνω: έχασα, έχασες, έχασε, χάσαμε, χάσατε, έχασαν
+el past | ησα | μιλάω: μίλησα, μίλησες, μίλησε, μιλήσαμε, μιλήσατε, μίλησαν; ζητάω: ζήτησα, ζήτησες, ζήτησε, ζητήσαμε, ζητήσατε, ζήτησαν; οδηγώ: οδήγησα, οδήγησες, οδήγησε, οδηγήσαμε, οδηγήσατε, οδήγησαν
+el past | ψα | γράφω: έγραψα, έγραψες, έγραψε, γράψαμε, γράψατε, έγραψαν; δουλεύω: δούλεψα, δούλεψες, δούλεψε, δουλέψαμε, δουλέψατε, δούλεψαν
+el past | ξα | ανοίγω: άνοιξα, άνοιξες, άνοιξε, ανοίξαμε, ανοίξατε, άνοιξαν; τρέχω: έτρεξα, έτρεξες, έτρεξε, τρέξαμε, τρέξατε, έτρεξαν; φτιάχνω: έφτιαξα, έφτιαξες, έφτιαξε, φτιάξαμε, φτιάξατε, έφτιαξαν
+el past | ηκα | εργάζομαι: εργάστηκα, εργάστηκες, εργάστηκε, εργαστήκαμε, εργαστήκατε, εργάστηκαν; σκέφτομαι: σκέφτηκα, σκέφτηκες, σκέφτηκε, σκεφτήκαμε, σκεφτήκατε, σκέφτηκαν
+el past | ήθηκα | κοιμάμαι: κοιμήθηκα, κοιμήθηκες, κοιμήθηκε, κοιμηθήκαμε, κοιμηθήκατε, κοιμήθηκαν; φοβάμαι: φοβήθηκα, φοβήθηκες, φοβήθηκε, φοβηθήκαμε, φοβηθήκατε, φοβήθηκαν
+el imperfect | ω | γράφω: έγραφα, έγραφες, έγραφε, γράφαμε, γράφατε, έγραφαν; διαβάζω: διάβαζα, διάβαζες, διάβαζε, διαβάζαμε, διαβάζατε, διάβαζαν
+el imperfect | ούσα | μιλάω: μιλούσα, μιλούσες, μιλούσε, μιλούσαμε, μιλούσατε, μιλούσαν; μπορώ: μπορούσα, μπορούσες, μπορούσε, μπορούσαμε, μπορούσατε, μπορούσαν
+el imperfect | όμουν | έρχομαι: ερχόμουν, ερχόσουν, ερχόταν, ερχόμασταν, ερχόσασταν, έρχονταν; σκέφτομαι: σκεφτόμουν, σκεφτόσουν, σκεφτόταν, σκεφτόμασταν, σκεφτόσασταν, σκέφτονταν
+el future | ω | γράφω: θα γράψω, θα γράψεις, θα γράψει, θα γράψουμε, θα γράψετε, θα γράψουν; αγοράζω: θα αγοράσω, θα αγοράσεις, θα αγοράσει, θα αγοράσουμε, θα αγοράσετε, θα αγοράσουν
+el future | ώ | σκέφτομαι: θα σκεφτώ, θα σκεφτείς, θα σκεφτεί, θα σκεφτούμε, θα σκεφτείτε, θα σκεφτούν; κοιμάμαι: θα κοιμηθώ, θα κοιμηθείς, θα κοιμηθεί, θα κοιμηθούμε, θα κοιμηθείτε, θα κοιμηθούν
+el subjunctive | all | γράφω: να γράψω, να γράψεις, να γράψει, να γράψουμε, να γράψετε, να γράψουν; σκέφτομαι: να σκεφτώ, να σκεφτείς, να σκεφτεί, να σκεφτούμε, να σκεφτείτε, να σκεφτούν
+el perfect | all | γράφω: έχω γράψει, έχεις γράψει, έχει γράψει, έχουμε γράψει, έχετε γράψει, έχουν γράψει; σκέφτομαι: έχω σκεφτεί, έχεις σκεφτεί, έχει σκεφτεί, έχουμε σκεφτεί, έχετε σκεφτεί, έχουν σκεφτεί
+el pluperfect | all | γράφω: είχα γράψει, είχες γράψει, είχε γράψει, είχαμε γράψει, είχατε γράψει, είχαν γράψει; σκέφτομαι: είχα σκεφτεί, είχες σκεφτεί, είχε σκεφτεί, είχαμε σκεφτεί, είχατε σκεφτεί, είχαν σκεφτεί
+nb present | all | snakke: snakker; bo: bor; kjøpe: kjøper
+nb past | et | snakke: snakket; jobbe: jobbet; vente: ventet
+nb past | te | kjøpe: kjøpte; spise: spiste; begynne: begynte
+nb past | de | prøve: prøvde; leve: levde; bygge: bygde
+nb past | dde | bo: bodde; tro: trodde; snu: snudde
+nb perfect | et | snakke: snakket; jobbe: jobbet; vente: ventet
+nb perfect | te | kjøpe: kjøpt; spise: spist; begynne: begynt
+nb perfect | de | prøve: prøvd; leve: levd; bygge: bygd
+nb perfect | dde | bo: bodd; tro: trodd; snu: snudd
+nb imperative | all | snakke: snakk; kjøpe: kjøp; vente: vent
+ja polite | る | 食べる: 食べます/たべます, 食べました/たべました, 食べません/たべません, 食べませんでした/たべませんでした; 見る: 見ます/みます, 見ました/みました, 見ません/みません, 見ませんでした/みませんでした
+ja polite | う | 書く: 書きます/かきます, 書きました/かきました, 書きません/かきません, 書きませんでした/かきませんでした; 飲む: 飲みます/のみます, 飲みました/のみました, 飲みません/のみません, 飲みませんでした/のみませんでした
+ja polite | する | する: します, しました, しません, しませんでした; 勉強する: 勉強します/べんきょうします, 勉強しました/べんきょうしました, 勉強しません/べんきょうしません, 勉強しませんでした/べんきょうしませんでした
+ja te-form | る | 食べる: 食べて/たべて; 見る: 見て/みて
+ja te-form | って | 買う: 買って/かって; 待つ: 待って/まって; 帰る: 帰って/かえって
+ja te-form | んで | 飲む: 飲んで/のんで; 遊ぶ: 遊んで/あそんで; 死ぬ: 死んで/しんで
+ja te-form | いて | 書く: 書いて/かいて; 泳ぐ: 泳いで/およいで
+ja te-form | して | 話す: 話して/はなして; 出す: 出して/だして
+ja te-form | する | する: して; 勉強する: 勉強して/べんきょうして
+ja past | all | 食べる: 食べた/たべた; 飲む: 飲んだ/のんだ; 書く: 書いた/かいた
+ja negative | る | 食べる: 食べない/たべない, 食べなかった/たべなかった; 見る: 見ない/みない, 見なかった/みなかった
+ja negative | う | 書く: 書かない/かかない, 書かなかった/かかなかった; 飲む: 飲まない/のまない, 飲まなかった/のまなかった
+ja negative | する | する: しない, しなかった; 勉強する: 勉強しない/べんきょうしない, 勉強しなかった/べんきょうしなかった
+ja desire | all | 食べる: 食べたい/たべたい; 飲む: 飲みたい/のみたい; する: したい
+ja volitional | る | 食べる: 食べましょう/たべましょう, 食べよう/たべよう; 見る: 見ましょう/みましょう, 見よう/みよう
+ja volitional | う | 書く: 書きましょう/かきましょう, 書こう/かこう; 飲む: 飲みましょう/のみましょう, 飲もう/のもう
+ja volitional | する | する: しましょう, しよう; 勉強する: 勉強しましょう/べんきょうしましょう, 勉強しよう/べんきょうしよう
+ja conditional | る | 食べる: 食べたら/たべたら, 食べれば/たべれば; 見る: 見たら/みたら, 見れば/みれば
+ja conditional | う | 書く: 書いたら/かいたら, 書けば/かけば; 飲む: 飲んだら/のんだら, 飲めば/のめば
+ja conditional | する | する: したら, すれば; 勉強する: 勉強したら/べんきょうしたら, 勉強すれば/べんきょうすれば
+ja causative | る | 食べる: 食べさせる/たべさせる; 見る: 見させる/みさせる
+ja causative | う | 書く: 書かせる/かかせる; 飲む: 飲ませる/のませる
+ja causative | する | する: させる; 勉強する: 勉強させる/べんきょうさせる
