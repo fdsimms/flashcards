@@ -1608,7 +1608,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // renders this screen several times. Refs here, ahead of the returns below; filled where each toolbar is drawn.
   const doneToolbar = useRef<SteadyCache<React.ReactNode>>({});
   const cardToolbar = useRef<SteadyCache<React.ReactNode>>({});
-  if (!cards) return <ReviewSkeleton title={title} error={loadError} onRetry={() => setReloads((n) => n + 1)} />;
+  if (!cards) return <ReviewSkeleton header={header} title={title} error={loadError} onRetry={() => setReloads((n) => n + 1)} />;
 
   // Undo takes back the latest thing done, an answer or a menu action, as Anki's does.
   const undoNext = nextUndo(history.length, actions);
