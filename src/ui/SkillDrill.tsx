@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
@@ -509,13 +510,27 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   );
 }
 
-/** The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts). */
-function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
+/**
+ * The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts).
+ * With `onLesson`, a grammar point's or a frame's chip opens its lesson.
+ * `asking`: an answer is still to be given. A grammar point's name is often the very word being asked for
+ * ("กำลัง"), so its chip says only Grammar until the answer is shown.
+ */
+function DrillChip({ drill, label, asking, onLesson }: { drill: Drill; label?: string; asking?: boolean; onLesson?: () => void }) {
   const c = useTheme();
+  if (onLesson && (drill.step.group === 'grammar' || drill.step.group === 'frames')) {
+    const name = drill.step.group === 'grammar' ? drill.step.title : GROUP_TITLES.frames;
+    const [color, fill] = drill.step.group === 'grammar' ? [c.violetInk, c.violetFill] : [c.accentInk, c.accentFill];
+    return (
+      <Tappable onPress={() => { haptic.select(); onLesson(); }} hitSlop={space.m} accessibilityRole="button" accessibilityLabel={`${name}, see the lesson`}>
+        <Tag text={name} color={color} fill={fill} icon={GROUP_ICONS[drill.step.group]} trailingIcon="chevron.right" />
+      </Tappable>
+    );
+  }
   return label
     ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : drill.step.group === 'grammar'
-    ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+    ? <Tag text={asking ? GROUP_TITLES.grammar : drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
     : isTalkStep(drill.step)
     ? (
       <>
@@ -536,10 +551,18 @@ function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
 }
 
 /** The card's face: a language's drill, or an ear training card's (SkillEar.tsx), which plays sounds of its own by `sound`'s rules. */
-export function SkillDrillCard({ sound, ...props }: Parameters<typeof LanguageCard>[0] & { sound: ReturnType<typeof useDrillSound> }) {
+export function SkillDrillCard({ sound, quietChip, ...props }: Parameters<typeof LanguageCard>[0] & { sound: ReturnType<typeof useDrillSound>; /** "Can't listen now", on a drill that is only heard: at the card's foot, whatever the drill draws above it. */ quietChip?: React.ReactNode }) {
   const c = useTheme();
-  if (!props.skill.ear) return <LanguageCard {...props} />;
-  return <EarCard skill={props.skill} revealed={props.revealed} sound={sound} chip={<Tag text={GROUP_TITLES.ear} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.ear} />} />;
+  const card = props.skill.ear
+    ? <EarCard skill={props.skill} revealed={props.revealed} sound={sound} chip={<Tag text={GROUP_TITLES.ear} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.ear} />} />
+    : <LanguageCard {...props} />;
+  // The same tree with and without the chip, so the card isn't remounted when it goes at the reveal.
+  return (
+    <View style={{ flex: 1 }}>
+      {card}
+      {quietChip ? <View style={{ paddingVertical: space.m }}>{quietChip}</View> : null}
+    </View>
+  );
 }
 
 /** A language's drill: the step's chip, then the question and its answer, or once done, how it went. */
@@ -578,14 +601,14 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
-        <DrillChip drill={drill} label={cue?.label} />
+        {/* A frame's lesson only once its sentence is shown: before that, the pattern would give the answer away. */}
+        <DrillChip drill={drill} label={cue?.label} asking={!skill.shown && !skill.done} onLesson={(revealed && skill.done && !skill.single) || (answer && question.kind === 'frame') ? skill.openLesson : undefined} />
         {frame?.aspect && !(revealed && skill.done && !skill.single) ? <AspectChip aspect={frame.aspect} /> : null}
       </View>
       {revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <DrillScore results={skill.results} total={skill.total} allRight={skill.suggested !== 2 ? undefined : skill.slow ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) ? 'All correct, with an accent or a mark missed.' : undefined} />
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
-          {drill.step.group === 'grammar' || drill.step.group === 'frames' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           <MissedSounds skill={skill} hearing={hearing} />
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
           {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} language={drill.language} question={a.question} given={a.typed!.given} />)}
@@ -607,8 +630,6 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
-          {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
-          {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
@@ -662,9 +683,10 @@ function TakesFace({ question, language, shown, heard, say, mark }: { /** Scroll
 /** The round speaker button under a drill's answer and beside a lesson's sentence. */
 function RoundPlay({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useTheme();
+  const quiet = useQuietPlay();
   return (
-    <Tappable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
-      <Icon name="speaker.wave.2.fill" size={20} color={c.accentInk} />
+    <Tappable onPress={quiet ?? (() => { haptic.select(); onPress(); })} accessibilityRole="button" accessibilityLabel={quiet ? QUIET_PLAY_LABEL : label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? c.fill : c.accentFill }}>
+      <Icon name={quiet ? QUIET_ICON : 'speaker.wave.2.fill'} size={20} color={quiet ? c.textSecondary : c.accentInk} />
     </Tappable>
   );
 }

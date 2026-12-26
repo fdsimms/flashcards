@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, type RefObject } from 'react';
+import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import { MarkCorrect } from './MarkCorrect';
@@ -24,9 +25,10 @@ type Say = (text: string, speech: string) => void;
 /** The play button: a round accent button, as the Listen modes of the Practice tools have. */
 function PlayButton({ label, size, onPress }: { label: string; size: number; onPress: () => void }) {
   const c = useTheme();
+  const quiet = useQuietPlay();
   return (
-    <Tappable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95} style={{ width: size, height: size, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="speaker.wave.2.fill" size={size / 2.5} color={c.onAccent} />
+    <Tappable onPress={quiet ?? (() => { haptic.select(); onPress(); })} accessibilityRole="button" accessibilityLabel={quiet ? QUIET_PLAY_LABEL : label} scaleTo={0.95} style={{ width: size, height: size, borderRadius: radius.pill, backgroundColor: quiet ? c.fill : c.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={quiet ? QUIET_ICON : 'speaker.wave.2.fill'} size={size / 2.5} color={quiet ? c.textSecondary : c.onAccent} />
     </Tappable>
   );
 }
