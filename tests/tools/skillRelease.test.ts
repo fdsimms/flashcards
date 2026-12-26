@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DRILL_MAX_INTERVAL_DAYS, FORMS_MAX_INTERVAL_DAYS } from '../../src/core/skillTag';
 import type { Card, Note } from '../../src/core/types';
 import { newSchedState } from '../../src/core/scheduler';
 import { COURSES } from '../../src/tools/courses';
@@ -141,18 +142,25 @@ describe('planSkillRelease', () => {
     const numbers = drill('n', 'numbers-10');
     const words = ['jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć'].map((w) => food(w, w));
     const known = words.map((n) => card(n.id, reviewed(8)));
-    const far = (over: Partial<Card>) => ids(plan([numbers, ...words], [card('n', { suspended: false, ...over }), ...known])?.far ?? []);
+    const far = (over: Partial<Card>) => ids(plan([numbers, ...words], [card('n', { suspended: false, ...over }), ...known])?.far.find((f) => f.days === DRILL_MAX_INTERVAL_DAYS)?.cards ?? []);
     expect(far(reviewed(30, 5))).toEqual([]);
     expect(far(reviewed(30, 20))).toEqual(['c-n']);
     const frame = drill('f', 'frames-pl-how-much');
     expect(plan([frame, ...FOODS], [card('f', { suspended: false, ...reviewed(30, 20) }), ...FOODS.map((n) => card(n.id, reviewed(8)))])).toBeUndefined();
   });
 
+  it('brings a grammar point that changes the word within a month, and leaves a review already within it', () => {
+    const accusative = drill('a', 'grammar-pl.accusative');
+    const far = (days: number) => plan([accusative, ...FOODS], [card('a', { suspended: false, ...reviewed(days) }), ...FOODS.map((n) => card(n.id, reviewed(8)))])?.far.map((f) => ({ days: f.days, cards: ids(f.cards) })) ?? [];
+    expect(far(28)).toEqual([]);
+    expect(far(80)).toEqual([{ days: FORMS_MAX_INTERVAL_DAYS, cards: ['c-a'] }]);
+  });
+
   it('runs Ear training\'s ladder beside the languages\', whatever deck its cards are in', () => {
     const ear = (id: string, tags: string[] = []): Note => ({ id, deck: 'Ear training', model: 'Basic', fields: { Front: id, Back: '' }, tags: ['skill', `skill::drill::ear-chords-${id}`, ...tags] });
     const notes = [ear('main'), ear('six-minor'), ear('key')];
     const cards = (second: Partial<Card>, first: Partial<Card> = reviewed(7)) => [card('main', first), card('six-minor', second), card('key', { suspended: true })];
-    const got = (p: ReturnType<typeof plan>) => p && { release: ids(p.release), cover: ids(p.cover), far: ids(p.far) };
+    const got = (p: ReturnType<typeof plan>) => p && { release: ids(p.release), cover: ids(p.cover), far: ids(p.far.flatMap((f) => f.cards)) };
     expect(got(plan(notes, cards(reviewed(4), reviewed(4))))).toBeUndefined();
     expect(got(plan(notes, cards({ suspended: true })))).toEqual({ release: ['c-six-minor'], cover: [], far: [] });
     expect(got(plan(notes, cards({ suspended: true }), true))).toBeUndefined();

@@ -67,18 +67,26 @@ export const GRAMMAR_STEP_PREFIX = 'grammar-';
 export const DRILL_MAX_INTERVAL_DAYS = GURU_INTERVAL_DAYS;
 
 /**
+ * The longest a grammar point's card is put off when its sentences change the word's form (`GrammarStep.forms`,
+ * src/tools/skills.ts). Four sentences say little about every other verb's past tense, and two clean rounds sent such a
+ * card months out. A month and not the drills' week: a language has up to 30 of these points, and a week would bring
+ * back several a day in every language for as long as it's studied.
+ */
+export const FORMS_MAX_INTERVAL_DAYS = 30;
+
+/**
  * The settings a card is answered with: its deck's, with a drill card's maximum interval capped at
- * `DRILL_MAX_INTERVAL_DAYS`. Applied in Franki only, through the preset's own maximum (so fuzz and the
+ * `maxDays` (`drillMaxDays` in src/tools/skills.ts, which knows the steps). Applied in Franki only, through the preset's own maximum (so fuzz and the
  * load balancer stay inside it, as Anki's do): the Skills subdeck also holds the skill's words, which a
  * preset of its own would cap too. A drill card answered in Anki gets its preset's interval, and the
- * next answer in Franki brings it back under the week. `uncapped` is for a drill that is one thing to
- * know and not a sample of many (a grammar point's card, a frame of one sentence: `drillCapped` in
- * src/tools/skills.ts, which knows the steps), spaced as far as FSRS takes it. Required, so every caller decides.
+ * next answer in Franki brings it back under the cap. Undefined is for a drill that is one thing to
+ * know and not a sample of many (a grammar point that takes its words as written, a frame of one sentence),
+ * spaced as far as FSRS takes it. Required, so every caller decides.
  */
-export function answerParams(params: DeckParams | undefined, note: Pick<Note, 'tags'> | undefined, uncapped: boolean): DeckParams | undefined {
-  if (!note || !isDrillNote(note) || uncapped) return params;
-  const base = params ?? { weights: [], desiredRetention: 0.9, maxInterval: DRILL_MAX_INTERVAL_DAYS };
-  return base.maxInterval <= DRILL_MAX_INTERVAL_DAYS ? base : { ...base, maxInterval: DRILL_MAX_INTERVAL_DAYS };
+export function answerParams(params: DeckParams | undefined, note: Pick<Note, 'tags'> | undefined, maxDays: number | undefined): DeckParams | undefined {
+  if (!note || !isDrillNote(note) || maxDays === undefined) return params;
+  const base = params ?? { weights: [], desiredRetention: 0.9, maxInterval: maxDays };
+  return base.maxInterval <= maxDays ? base : { ...base, maxInterval: maxDays };
 }
 
 /**
@@ -105,13 +113,13 @@ export function setAsideOf(tags: readonly string[]): SetAside | undefined {
 }
 
 /**
- * Whether a drill card is due further out than `DRILL_MAX_INTERVAL_DAYS` study days: scheduled before the
+ * Whether a drill card is due further out than its cap, `maxDays` study days (`drillMaxDays`): scheduled before the
  * cap, or answered in Anki, which doesn't know it. Review brings such a card in with Set Due Date when it
  * loads (`useSkillRelease`), so the cap holds for a card already months out and not only from its next answer.
- * Only a review: a card in learning is due within the week anyway, and a new card has no due day.
+ * Only a review: a card in learning is due sooner anyway, and a new card has no due day.
  */
-export function drillDueTooFar(card: Pick<Card, 'sched' | 'suspended' | 'retired'>, now: Date, dayStartsAtHour: number): boolean {
+export function drillDueTooFar(card: Pick<Card, 'sched' | 'suspended' | 'retired'>, now: Date, dayStartsAtHour: number, maxDays: number): boolean {
   if (card.sched.state !== 2 || card.suspended || card.retired) return false;
-  const last = addCalendarDays(studyDayStart(now, dayStartsAtHour), DRILL_MAX_INTERVAL_DAYS);
+  const last = addCalendarDays(studyDayStart(now, dayStartsAtHour), maxDays);
   return studyDayStart(new Date(card.sched.due), dayStartsAtHour).getTime() > last.getTime();
 }
