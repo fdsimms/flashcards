@@ -1019,7 +1019,7 @@ function ContrastFace({ skill, autoSay }: { skill: SkillDrillState; autoSay: (te
   const answer = found.set.sentences[q.index].answer;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xl }}>
-      <ContrastSentenceView language={found.language} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === answer} answer={shown.answer.word} /> : undefined} />
+      <ContrastSentenceView language={found.language} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === answer} answer={shown.answer.word} /> : undefined} missed={answered && skill.picked !== answer ? found.set.words[skill.picked!] : undefined} />
       <ContrastChoices
         set={found.set}
         language={found.language}
