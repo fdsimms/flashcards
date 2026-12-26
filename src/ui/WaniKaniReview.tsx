@@ -46,7 +46,7 @@ const WK_FLASH_PEAK = 0.8;
 import { useMiniCram } from './useMiniCram';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
-import { trackPlayer } from './useSoundingButton';
+import { trackPlayer, playTracked } from './useSoundingButton';
 import { StagePopup } from './StagePopup';
 import { useStagePopups } from './useStagePopups';
 import { SessionTiles } from './ReviewSessionSummary';
@@ -268,7 +268,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       untrackPlayer.current = trackPlayer(player.current);
     }
     player.current.replace({ uri: url });
-    player.current.play();
+    playTracked(player.current);
   }, [wake]);
 
   const session = study?.session;

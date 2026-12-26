@@ -1,7 +1,7 @@
 import type { AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { sounding } from '../core/sounding';
+import { playerTracker, sounding } from '../core/sounding';
 import { haptic } from './haptics';
 import { useLasting } from './useLasting';
 
@@ -12,7 +12,7 @@ export type PlaySound = () => void | Promise<unknown>;
  * For a play button: `playing` is true while the sound this button started is going, and `tap`
  * stops it then, else presses the button and runs `onPlay`. The button shows pause.fill while
  * `playing`, and a spinner while `loading`: the audio is being fetched, and another tap waits for it.
- * What reports the sound is `speechTracking` and `trackPlayer`.
+ * What reports the sound is `speechTracking`, and `trackPlayer` with `playTracked`.
  */
 export function useSoundingButton() {
   const id = useRef({}).current;
@@ -76,18 +76,20 @@ export function speechTracking<T extends object>(options: T): T & Pick<Speech.Sp
   };
 }
 
-/** Reports `player`'s playing and finishing to `sounding`, for the pause button. Returns the listener's remover. */
+const trackers = new WeakMap<AudioPlayer, ReturnType<typeof playerTracker>>();
+
+/** Reports `player`'s playing and finishing to `sounding`, for the pause button. Returns the listener's remover. Play it with `playTracked`. */
 export function trackPlayer(player: AudioPlayer): () => void {
-  let token: number | null = null;
-  const sub = player.addListener('playbackStatusUpdate', (status) => {
-    if (status.playing && token === null) {
-      token = sounding.begin(() => { try { player.pause(); } catch { /* released */ } });
-    } else if (!status.playing && token !== null) {
-      sounding.end(token);
-      token = null;
-    }
-  });
-  return () => { sub.remove(); if (token !== null) sounding.end(token); };
+  const tracker = playerTracker(sounding, () => { try { player.pause(); } catch { /* released */ } });
+  trackers.set(player, tracker);
+  const sub = player.addListener('playbackStatusUpdate', (status) => tracker.status(status));
+  return () => { sub.remove(); trackers.delete(player); tracker.end(); };
+}
+
+/** `player.play()` for a player given to `trackPlayer`: it counts as sounding from now, not from its first report. */
+export function playTracked(player: AudioPlayer): void {
+  trackers.get(player)?.asked();
+  player.play();
 }
 
 /** Resolves when what's playing reaches its end. Never when it's paused first: what was to come after it isn't wanted then. */

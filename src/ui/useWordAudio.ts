@@ -11,7 +11,7 @@ import { glossInfo } from '../reader/languages';
 import { recordingIndex, wordPlayback } from '../reader/wordAudio';
 import { useOutputWake } from './useOutputWake';
 import { usePhoneSpeech } from './usePhoneSpeech';
-import { trackPlayer } from './useSoundingButton';
+import { trackPlayer, playTracked } from './useSoundingButton';
 
 /**
  * Plays a word tapped in Read & Listen: the recording on its deck note when it has one and the
@@ -70,7 +70,7 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
         untrack.current = trackPlayer(player.current);
       }
       player.current.replace({ uri });
-      player.current.play();
+      playTracked(player.current);
       return;
     }
     const info = glossInfo(language);

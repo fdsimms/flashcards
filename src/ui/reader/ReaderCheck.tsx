@@ -16,7 +16,7 @@ import { Button, Card, Chip, Help, Icon, ProgressBar, Segments, Text } from '../
 import { OnPaper } from '../look';
 import { Reveal } from '../motion';
 import { PlayPill, SoundDot } from '../PlayButton';
-import { soundStarted, useSoundingButton, useSoundWait, useTrackedPlayer, type PlaySound } from '../useSoundingButton';
+import { soundStarted, useSoundingButton, useSoundWait, useTrackedPlayer, type PlaySound, playTracked } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';
 import type { ReadTextStyle } from './ReadWord';
 import { radius, smooth, space, type, useLook, useTheme, readable } from '../theme';
@@ -209,7 +209,7 @@ export function useLinePlayer(api: Api, text: ReaderText, rate: number) {
     await wake();
     if (mine !== latest.current) return;
     player.replace(api.audioSource(text.id, line, at));
-    player.play();
+    playTracked(player);
     await soundStarted(player);
   };
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSounding, FETCH_SHOWN_AFTER_MS, whenQuiet, pageSideSpeech } from '../../src/core/sounding';
+import { createSounding, FETCH_SHOWN_AFTER_MS, pageSideSpeech, PLAY_GAP_MS, PLAY_START_MS, playerTracker, whenQuiet } from '../../src/core/sounding';
 
 describe('sounding', () => {
   it('shows pause on the pressed button while its sound plays', () => {
@@ -205,5 +205,56 @@ describe('pageSideSpeech', () => {
     expect(pageSideSpeech({ ...silent, hasSound: true })).toBe('stop');
     expect(pageSideSpeech({ ...silent, mediaSound: true })).toBe('stop');
     expect(pageSideSpeech({ ...silent, revealed: true })).toBe('stop');
+  });
+});
+
+describe('playerTracker', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const setup = () => {
+    vi.useFakeTimers();
+    const s = createSounding();
+    return { s, t: playerTracker(s, () => {}) };
+  };
+  const quiet = (s: ReturnType<typeof createSounding>) => s.quietSince() !== null;
+
+  it('counts as sounding from the moment it is told to play', () => {
+    const { s, t } = setup();
+    t.asked();
+    t.status({ playing: false });
+    vi.advanceTimersByTime(PLAY_GAP_MS * 2);
+    expect(quiet(s)).toBe(false);
+    t.status({ playing: true });
+    t.status({ playing: false, didJustFinish: true });
+    expect(quiet(s)).toBe(true);
+  });
+
+  it('counts a replay after a stop whose pause was never reported', () => {
+    const { s, t } = setup();
+    t.asked();
+    t.status({ playing: true });
+    s.stop();
+    t.asked();
+    t.status({ playing: true });
+    expect(quiet(s)).toBe(false);
+  });
+
+  it('rides out a momentary report of not playing, and ends on a real one', () => {
+    const { s, t } = setup();
+    t.asked();
+    t.status({ playing: true });
+    t.status({ playing: false });
+    t.status({ playing: true });
+    vi.advanceTimersByTime(PLAY_GAP_MS * 2);
+    expect(quiet(s)).toBe(false);
+    t.status({ playing: false });
+    vi.advanceTimersByTime(PLAY_GAP_MS);
+    expect(quiet(s)).toBe(true);
+  });
+
+  it('gives up on a clip that never starts', () => {
+    const { s, t } = setup();
+    t.asked();
+    vi.advanceTimersByTime(PLAY_START_MS);
+    expect(quiet(s)).toBe(true);
   });
 });

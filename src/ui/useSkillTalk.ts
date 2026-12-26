@@ -20,7 +20,7 @@ import type { useDrillSound } from './useDrillSound';
 import { useLasting } from './useLasting';
 import { useOutputWake } from './useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
-import { trackPlayer } from './useSoundingButton';
+import { trackPlayer, playTracked } from './useSoundingButton';
 import { recordTalk } from './useUnitTalks';
 
 /**
@@ -95,7 +95,7 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
     const end = (whole: boolean) => { clearTimeout(stopped); clearTimeout(late); sub.remove(); resolve(whole); };
     const late = setTimeout(() => end(false), START_WAIT_MS);
     p.replace({ uri });
-    p.play();
+    playTracked(p);
   }), []);
 
   /** Stops what this card is saying, or was about to. */
