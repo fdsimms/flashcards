@@ -99,7 +99,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart, onL
   // What the drill will ask, from the drill's own function, so Start is enabled only when it has prompts
   // ("In a sentence" drops every form without an example sentence, which `chosen` doesn't see).
   const asked = useMemo(
-    () => (data && chosen.length ? drillPrompts({ kind: 'pattern', deck, sets: chosenSets, sentence: answering === 'sentence' }, { ...data, takes }).prompts.length : 0),
+    () => (data && chosen.length ? drillPrompts({ deck, sets: chosenSets, sentence: answering === 'sentence' }, { ...data, takes }).prompts.length : 0),
     [data, chosen, deck, chosenSets, takes, answering],
   );
   const name = deck.split('::').pop() ?? deck;
@@ -107,7 +107,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart, onL
   const upTo = limit ? Math.min(asked, limit) : asked;
   const start = () => {
     if (answering !== 'sentence') repo.saveFormsAnswerMode(answering);
-    onStart({ kind: 'pattern', deck, sets: chosenSets, sentence: answering === 'sentence', limit: limit || undefined });
+    onStart({ deck, sets: chosenSets, sentence: answering === 'sentence', limit: limit || undefined });
   };
 
   return (

@@ -263,7 +263,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
     : page === 'gate' ? gateSection
     : page === 'tagged' ? <DeckPriorityOptions deck={deck} notes={allNotes} all={withThis} onChange={onChange} />
     : page === 'fonts' ? <DeckFontOptions deck={deck} scripts={scripts} all={withThis} onChange={onChange} />
-    : page === 'forms' ? <DeckFormsPractice deck={deck} all={withThis} onChange={onChange} />
+    : page === 'forms' ? <DeckFormsPractice deck={deck} />
     : page === 'lookalikes' ? <DeckLookalikes deck={deck} all={withThis} onChange={onChange} />
     : (
       <>
