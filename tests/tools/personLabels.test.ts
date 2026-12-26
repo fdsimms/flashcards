@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
 import { FORM_LABELS } from '../../src/tools/frames';
-import { formLabel, personLabel } from '../../src/tools/personLabels';
+import { formLabel, formPills, personLabel } from '../../src/tools/personLabels';
 
 describe('personLabel', () => {
   it("says who a verb is said by in English beside the language's own word", () => {
@@ -26,8 +26,18 @@ describe('personLabel', () => {
   });
 
   it("puts it in a form's name", () => {
-    expect(formLabel('pl', 'present · ty')).toBe('present · ty (you)');
-    expect(formLabel('pl', 'accusative · singular')).toBe('accusative · singular');
+    expect(formLabel('pl', 'present · ty')).toBe('present, ty (you)');
+    expect(formLabel('pl', 'accusative · singular')).toBe('accusative singular');
+    expect(formLabel('ja', 'polite · past negative')).toBe('polite past negative');
     expect(formLabel('pl', undefined)).toBeUndefined();
+  });
+
+  it('makes a pill of the form and one of who says it', () => {
+    expect(formPills('el', { group: 'future', label: 'εγώ' })).toEqual(['future with θα', 'εγώ (I)']);
+    expect(formPills('es', { group: 'imperfect', label: 'yo / él' })).toEqual(['imperfect', 'yo (I) / él (he)']);
+    expect(formPills('ja', { group: 'desire', label: 'plain' })).toEqual(['"want to" form (たい)']);
+    expect(formPills('de', { group: '', label: 'gender' })).toEqual(['gender']);
+    expect(formPills('es', { group: '', label: 'present · yo / imperative · tú' })).toEqual(['present, yo (I) / command, tú (you)']);
+    expect(formPills(undefined, { group: 'present', label: 'yo' })).toEqual(['present', 'yo']);
   });
 });

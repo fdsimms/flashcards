@@ -24,7 +24,8 @@ import { contrastSet, drawSentence, showSentence, type ContrastSet } from './con
 import { drawFrameQuestion, frameView, type FrameFiller, type FrameQuestion } from './frames';
 import { drawPointQuestion } from './grammarCards';
 import { drillOfTags, frameStepPoint, type ContrastStep, type DrillStep, type FramesStep, type GrammarStep, type TenseStep } from './skills';
-import { checkTense, tenseQuestions, tenseTitle, type TenseQuestion, type TenseVerb } from './tenseCards';
+import { checkTense, tenseQuestions, tenseTitle, type Asked, type TenseQuestion, type TenseVerb } from './tenseCards';
+import { cueWho, tenseCue } from './tenseCue';
 
 // ==== Settings ====
 
@@ -202,7 +203,7 @@ export interface TestQuestion {
   /** Other ways to say a sentence to type, counted right too (`FramePattern.also`). */
   also?: string[];
   /** A typed form's accepted answers, and the verb's other forms with their names (`checkTense`). */
-  forms?: { answers: string[]; others: { text: string; name: string }[]; person: string; entry: string };
+  forms?: Asked;
   /** Played, not shown: typed as heard. */
   speak?: string;
   /** Shown with the question; once answered where it's heard (`speak`). */
@@ -216,7 +217,7 @@ export function answeredRight(q: TestQuestion, given: string): boolean {
   const typed = given.trim();
   if (!typed) return false;
   if (q.choices) return typed === q.answer;
-  if (q.forms) return checkTense(typed, { answers: q.forms.answers, otherForms: q.forms.others, person: q.forms.person, entry: q.forms.entry }) === 'right';
+  if (q.forms) return checkTense(typed, q.forms) === 'right';
   return [q.answer, ...(q.also ?? [])].some((a) => compareTyped(a, typed).sameWords);
 }
 
@@ -274,12 +275,15 @@ export function formQuestion(language: Language, q: TenseQuestion): TestQuestion
     kind: 'form' as const,
     topic: tenseTopic(language, q.tense),
     answer,
-    forms: { answers: q.answers, others: q.otherForms, person: q.person, entry: q.entry },
+    forms: { answers: q.answers, otherForms: q.otherForms, person: q.person, entry: q.entry, ...(q.lead ? { lead: q.lead } : {}) },
   };
-  if (q.sentence) {
-    return { ...base, ask: `Type the right form of ${q.entry}`, before: q.sentence.before, after: q.sentence.after, ...(q.sentence.translation ? { english: q.sentence.translation } : {}) };
-  }
-  return { ...base, ask: 'Type the form', lines: [`${q.entry} (${q.meaning})`, tenseTitle(language, q.tense), q.person] };
+  // Without its translation, a sentence doesn't say which tense it wants.
+  if (q.sentence?.translation) return { ...base, ask: `Type the right form of ${q.entry}`, before: q.sentence.before, after: q.sentence.after, english: q.sentence.translation };
+  const cue = tenseCue(language, q);
+  const verb = `${q.entry} (${q.meaning})`;
+  if (!cue) return { ...base, ask: 'Type the form', lines: [verb, tenseTitle(language, q.tense), q.person] };
+  const lines = [verb, cue.label, cue.english, cue.before && `${cue.before} ______`, cueWho(cue), cue.note];
+  return { ...base, ask: 'Type the form', lines: lines.filter((line): line is string => !!line) };
 }
 
 /** Which sentence is right: a verb's sentence with its form, against the same sentence with three of its other forms. */

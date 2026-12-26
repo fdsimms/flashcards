@@ -36,7 +36,7 @@ const EXEMPT: Record<string, string[]> = {
   // where a pick is only marked in the drill and the rating is the learner's tap).
   // The tools' own logic is held to the rule by tests/tools/noGrading.test.ts.
   'Practice, voices and speaking, which import only the Repo type': [
-    'src/ui/FormsDrill.tsx', 'src/ui/FormsPractice.tsx', 'src/ui/SpeakingSettings.tsx',
+    'src/ui/FormsDrill.tsx', 'src/ui/FormsHistory.tsx', 'src/ui/FormsPractice.tsx', 'src/ui/SpeakingSettings.tsx',
     'src/ui/Voices.tsx', 'src/ui/tools/GrammarDrill.tsx', 'src/ui/tools/ToolScreen.tsx', 'src/ui/tools/index.tsx',
     'src/ui/usePhoneSpeech.ts', 'src/ui/useWordAudio.ts', 'src/ui/tools/useHearingAudio.ts', 'src/ui/drillClips.ts', 'src/ui/SkillHearing.tsx',
   ],

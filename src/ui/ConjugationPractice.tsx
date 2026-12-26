@@ -5,15 +5,16 @@ import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import { cleanAnswer, type Verdict } from '../core/forms';
 import { studyDayKey } from '../core/day';
-import { nudgeFor, type Tried } from '../core/secondTry';
+import type { Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
 import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
-import { tenseTitle } from '../tools/tenseCards';
+import { formBase, helperNote } from '../tools/formAsk';
+import { checkTense, tenseNudge } from '../tools/tenseCards';
 import type { Language } from '../reader/api';
-import { checkCell, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableShape, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
+import { cellAsk, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableLead, tableShape, tableTitle, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
@@ -44,7 +45,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
         if (!live) return;
         const found = conjugationTable(notes, cards, deck, language, tense) ?? null;
         setTable(found);
-        setPrompts(found ? mixedPrompts(found) : []);
+        setPrompts(found ? mixedPrompts(language, tense, found) : []);
       })
       .catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load this deck's verbs.", next: 'Try again.' })); });
     return () => { live = false; };
@@ -69,7 +70,9 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   // The tense says which people the table has rows for, so only the verb is still missing.
   const shape = tableShape(language, tense);
   if (table === undefined && shape && !error) {
-    const verb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {} };
+    const base = formBase(language, tense);
+    const note = helperNote(language, tense);
+    const verb: TableVerb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {}, ...(base ? { base: { name: base.name, form: ghostWords(8, language) } } : {}), ...(note ? { note } : {}) };
     return <FillTable key="loading" loading header={header} title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} tense={tense} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
   }
   if (!table) {
@@ -95,7 +98,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
         <FootButton label="Done" onPress={onDone} />
-        <FootButton variant="secondary" label="Practice again" onPress={() => { setPrompts(mixedPrompts(table)); setStep(0); }} />
+        <FootButton variant="secondary" label="Practice again" onPress={() => { setPrompts(mixedPrompts(language, tense, table)); setStep(0); }} />
       </View>
     )}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingTop: space.s, gap: space.l }}>
@@ -115,14 +118,15 @@ interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 function FillTable({ loading = false, header, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
   const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
+  const lead = tableLead(language, tense);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
   const at = (label: string): Cell => cells[label] ?? { text: '' };
   // A near miss is held for a second try the first time; after that the field is marked as it stands.
   const marked = (label: string, cell: Cell): Cell => {
-    const others = Object.values(verb.cells).flatMap((a) => (a[0] === verb.cells[label][0] ? [] : [...a]));
-    const verdict = checkCell(cell.text, verb.cells[label], others);
-    const nudge = cell.tried ? undefined : nudgeFor(cell.text, verdict, verb.cells[label], others, language);
+    const asked = cellAsk(language, tense, verb, label);
+    const verdict = checkTense(cell.text, asked);
+    const nudge = cell.tried ? undefined : tenseNudge(cell.text, asked, verdict, language);
     return nudge ? { ...cell, tried: { given: cell.text, nudge } } : { ...cell, verdict };
   };
   /** True when the field stays open for another try. */
@@ -148,11 +152,13 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
-          <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
+          <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>
           <Form loading={loading} gap={space.s}>
             <Unread>
               <PageTitle>{verb.entry}</PageTitle>
               {verb.meaning ? <Help>{verb.meaning}</Help> : null}
+              {verb.base ? <Help>{`${verb.base.name}: ${verb.base.form}`}</Help> : null}
+              {verb.note ? <Help>{verb.note}</Help> : null}
             </Unread>
           </Form>
         </View>
@@ -162,6 +168,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
           {table.shape.rows.map((row) => (
             <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
               <Text style={{ ...type.subhead, color: c.textSecondary, width: PERSON_WIDTH, paddingTop: space.m }}>{row.person}</Text>
+              {lead ? <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text, paddingTop: space.m }}>{lead}</Text> : null}
               {row.labels.map((label, column) => {
                 const cell = at(label);
                 const look = cell.verdict ? toneLook(c, TONES[cell.verdict]) : { backgroundColor: c.surface, color: c.text };
@@ -169,7 +176,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                   <View key={label} style={{ flex: 1, gap: space.xs }}>
                     <TextInput
                       ref={(field) => { fields.current[label] = field; }}
-                      accessibilityLabel={`${row.person}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
+                      accessibilityLabel={`${row.person}${lead ? ` ${lead}` : ''}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
                       value={cell.text}
                       editable={!cell.verdict && !loading}
                       onChangeText={(text) => setCells((all) => ({ ...all, [label]: { ...all[label], text } }))}
@@ -242,10 +249,11 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   const last = index === prompts.length - 1;
   const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
+  const lead = tableLead(language, tense);
   const check = (sent = text, show = false) => {
     if (verdict || !sent.trim()) return;
-    const next = checkCell(sent, prompt.answers, prompt.others);
-    if (!show && retry.hold(sent, nudgeFor(sent, next, prompt.answers, prompt.others, language))) return;
+    const next = checkTense(sent, prompt.asked);
+    if (!show && retry.hold(sent, tenseNudge(sent, prompt.asked, next, language))) return;
     if (next === 'wrong') haptic.wrong(); else haptic.right();
     // Show answer marks the first answer, so the box and the result say that one.
     setText(sent);
@@ -307,15 +315,18 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
-              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tenseTitle(language, tense)}</Text>
+              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
-              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.entry}</Text>
-              {prompt.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.meaning}</Text> : null}
+              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: c.textTertiary }}>______</Text></Text> : null}
+              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text>
+              {[prompt.verb.meaning, prompt.verb.base && `${prompt.verb.base.name}: ${prompt.verb.base.form}`, prompt.verb.note].map((line) => (
+                line ? <Text key={line} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{line}</Text> : null
+              ))}
             </View>
           )}
           back={verdict ? (
             <>
-              <Result verdict={verdict} answer={prompt.answers[0]} typed={text.trim()} />
+              <Result verdict={verdict} answer={prompt.asked.answers[0]} typed={text.trim()} />
               {error ? <ErrorNote message={error} /> : null}
             </>
           ) : undefined}

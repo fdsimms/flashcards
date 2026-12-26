@@ -84,7 +84,7 @@ export interface ContrastSet {
    */
   needs?: readonly string[];
   /**
-   * The grammar point whose lesson explains the choice (`el.tha` for one action or ongoing), where one does: the set's card
+   * The grammar point whose lesson explains the choice (`el.aspect` for one action or ongoing), where one does: the set's card
    * waits until that lesson has been answered (`lessonBefore`, skills.ts) and comes right after it (`drillRank`).
    */
   lesson?: string;

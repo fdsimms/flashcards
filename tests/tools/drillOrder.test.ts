@@ -53,8 +53,8 @@ describe('drillRank', () => {
   });
 
   it('puts a choice a lesson explains right after that lesson', () => {
-    expect(rank('el', 'contrast-el-aspect')).toBeGreaterThan(rank('el', 'grammar-el.tha'));
-    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.perfect'));
+    expect(rank('el', 'contrast-el-aspect')).toBeGreaterThan(rank('el', 'grammar-el.aspect'));
+    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.pou'));
     expect(rank('es', 'contrast-es-past')).toBeGreaterThan(rank('es', 'grammar-es.imperfect'));
     // One no lesson explains comes with the unit that lists the tool, and last in a language with no course.
     expect(rank('el', 'contrast-el-see')).toBeLessThan(LAST);

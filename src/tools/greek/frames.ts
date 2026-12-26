@@ -129,9 +129,8 @@ export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
   'last': { ...agreeing('{τον} {περασμένο} _'), form: ONE, lesson: '**Περασμένος** ("last") matches the word: **τον περασμένο μήνα**, **την περασμένη εβδομάδα**, **το περασμένο Σάββατο**. The words are as they are after a verb, since they say when, and there is no word for "on".\n\n"Last year" is one word: **πέρσι**.' },
   'see-you': { ...agreeing('Τα λέμε {τον} _'), only: WEEKDAYS, lesson: '**Τα λέμε** is "see you", word for word "we say them", and is what friends say. A day of the week takes its "the", with no word for "on": **Τα λέμε την Παρασκευή**. **Σάββατο** is the only one with **το**.\n\n**Αύριο** has no "the": **Τα λέμε αύριο**.' },
 
-  // Around town. After θέλω: once, then a habit in the present.
+  // Around town.
   'want-to': { ...el('Θέλω _'), form: 'subjunctive · εγώ', point: 'el.na', withObject: el('Θέλω να το _') },
-  'want-to-every-day': { ...el('Θέλω να _ κάθε μέρα'), form: 'present · εγώ', point: 'el.na', withObject: el('Θέλω να το _ κάθε μέρα') },
   'not-want-to': { ...el('Δεν θέλω _'), form: 'subjunctive · εγώ', point: 'el.na', later: true, withObject: el('Δεν θέλω να το _') },
   'can': { ...el('Μπορώ _'), slot: ['action', 'task'], form: 'subjunctive · εγώ', point: 'el.boro_na', withObject: el('Μπορώ να το _'), also: [{ ...el('Ξέρω να _'), form: 'present · εγώ', only: SKILLS, withObject: el('Ξέρω να το _'), note: 'For a skill you have learned' }] },
   'can-i-here': { ...el('Μπορώ _ εδώ;'), form: 'subjunctive · εγώ', point: 'el.boro_na' },
@@ -185,9 +184,8 @@ export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
   'craving': { ...el('Έχω όρεξη για _'), nouns: ['mass'], form: ONE, lesson: '**Έχω όρεξη για** says what you feel like having, word for word "I have appetite for": **Έχω όρεξη για παγωτό**.\n\nFor something you feel like doing, use **να**: **Έχω όρεξη να βγω**, "I feel like going out". To say you don\'t, start with **Δεν**.' },
   'allergic': { ...many('Έχω αλλεργία {στους} _'), lesson: '**Έχω αλλεργία** is "I\'m allergic", word for word "I have allergy", and what you are allergic to follows **στους**, **στις** or **στα**: **Έχω αλλεργία στις γαρίδες**, **Έχω αλλεργία στα καρύδια**.\n\nFor something you don\'t count, it is **στον**, **στην** or **στο**: **Έχω αλλεργία στο γάλα**.' },
 
-  // Getting around. One action, then something ongoing, so the card asks for the choice: its present after the same θα.
+  // Getting around.
   'will-do': { ...el('_'), form: 'future · εγώ', point: 'el.tha', withObject: el('Θα το _') },
-  'will-be-all-day': { ...el('Θα _ όλη μέρα'), form: 'present · εγώ', point: 'el.tha', withObject: el('Θα το _ όλη μέρα') },
   'wont': { ...el('Δεν _'), form: 'future · εγώ', point: 'el.tha', later: true, withObject: el('Δεν θα το _') },
   'how-long': { ...agreeing('Πόση ώρα είναι μέχρι {τον} _;'), form: ONE, lesson: '**Πόση ώρα είναι;** asks how long it is, and **μέχρι** is "as far as": **Πόση ώρα είναι μέχρι το αεροδρόμιο;**\n\nThe answer is **Είναι μία ώρα**. To add how you are going, use **με**: **με το λεωφορείο**, or **με τα πόδια**, "on foot".' },
   'dont-forget': { ...agreeing('Μην ξεχάσεις {τον} _'), form: ONE, lesson: '**Μην ξεχάσεις** tells a friend not to forget something: **Μην ξεχάσεις το εισιτήριο**. To someone you call **εσείς**, say **Μην ξεχάσετε**.\n\nFor something to do, add **να**: **Μην ξεχάσεις να τηλεφωνήσεις**.', also: [{ ...agreeing('Μην ξεχάσετε {τον} _'), note: 'More formal' }, agreeing('Να μην ξεχάσεις {τον} _')] },
@@ -204,6 +202,11 @@ export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Health.
   'hurts': { ...agreeing('Με πονάει {ο} _'), point: 'el.ponaei', also: [agreeing('Με πονάει {ο} _ μου')] },
   'hurt-many': { ...agreeing('Με πονάνε {οι} _'), form: 'nominative · plural', point: 'el.ponaei', also: [agreeing('Με πονάνε {οι} _ μου')] },
+  // One action or ongoing: each after the same θα and να, with the words that decide it, so the card asks for the choice.
+  'will-tomorrow': { ...el('_ αύριο'), form: 'future · εγώ', point: 'el.aspect', withObject: el('Θα το _ αύριο'), also: [{ ...el('Αύριο _'), withObject: el('Αύριο θα το _') }] },
+  'will-be-all-day': { ...el('Θα _ όλη μέρα'), form: 'present · εγώ', point: 'el.aspect', withObject: el('Θα το _ όλη μέρα'), also: [{ ...el('Όλη μέρα θα _'), withObject: el('Όλη μέρα θα το _') }] },
+  'want-to-today': { ...el('Θέλω _ σήμερα'), form: 'subjunctive · εγώ', point: 'el.aspect', withObject: el('Θέλω να το _ σήμερα'), also: [{ ...el('Σήμερα θέλω _'), withObject: el('Σήμερα θέλω να το _') }] },
+  'want-to-every-day': { ...el('Θέλω να _ κάθε μέρα'), form: 'present · εγώ', point: 'el.aspect', withObject: el('Θέλω να το _ κάθε μέρα') },
   'since': { ...agreeing('Από {τον} _'), only: WEEKDAYS, lesson: '**Από** is "since" as well as "from". A day of the week takes its "the": **Από τη Δευτέρα**, **Από το Σάββατο**. **Χθες** has none: **Από χθες**.\n\nFor how long, say **εδώ και**: **εδώ και δύο μέρες**, "for two days".' },
   'should': { ...el('Θα έπρεπε _'), form: 'subjunctive · εσύ', withObject: el('Θα έπρεπε να το _'), lesson: '**Θα έπρεπε να** is "you should", softer than **πρέπει να**: **Θα έπρεπε να πας στον γιατρό**. It never changes, and the verb after **να** says who.\n\nPeople also say **Καλύτερα να**, "you\'d better": **Καλύτερα να ξαπλώσεις**.', also: [{ ...el('Θα έπρεπε _'), form: 'subjunctive · εσείς', withObject: el('Θα έπρεπε να το _'), note: 'More formal' }, { ...el('Καλύτερα _'), withObject: el('Καλύτερα να το _'), note: 'Like "you\'d better"' }] },
 

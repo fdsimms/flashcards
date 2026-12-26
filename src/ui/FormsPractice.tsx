@@ -10,6 +10,8 @@ import type { Card as StoredCard, Note } from '../core/types';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
+import { taughtName } from '../tools/formAsk';
+import { languageOfDeck } from '../tools/skills';
 import { Form, Ghost, Unread } from './Ghost';
 import { Button, Chip, EmptyState, Help, Loading, Screen, SECTION_GAP, SectionTitle, Segments, Text } from './kit';
 import { SheetScroll, sheetFooter } from './SheetScroll';
@@ -75,6 +77,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
   }, [repo, deck, loads]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loading = !words && !loadError;
+  const language = useMemo(() => languageOfDeck(deck)?.language, [deck]);
   const choices = useMemo(() => (words ? practiceChoices(words) : SAMPLE_CHOICES), [words]);
   const chosen = useMemo(
     () => (words ?? []).filter((w) => patterns.includes(patternOf(w.note)) && w.forms.some((f) => groups.includes(f.group))),
@@ -122,6 +125,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
           <ChipGroup
             label="Forms"
             options={choices.groups}
+            labelOf={(group) => taughtName(language, group)}
             selected={groups}
             onToggle={(v) => toggle(groups, setGroups, v)}
             help={preselected && sameItems(groups, preselected.groups) ? preselected.line : undefined}
@@ -171,12 +175,12 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
 
 const sameItems = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-function ChipGroup({ label, options, selected, onToggle, help }: { label: string; options: string[]; selected: string[]; onToggle: (v: string) => void; help?: string }) {
+function ChipGroup({ label, options, labelOf = (o) => o, selected, onToggle, help }: { label: string; options: string[]; /** What an option is called, where that isn't the option itself. */ labelOf?: (option: string) => string; selected: string[]; onToggle: (v: string) => void; help?: string }) {
   return (
     <View style={{ gap: space.s }}>
       <SectionTitle>{label}</SectionTitle>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        <Unread>{options.map((o) => <Chip key={o} label={o} selected={selected.includes(o)} onPress={() => onToggle(o)} />)}</Unread>
+        <Unread>{options.map((o) => <Chip key={o} label={labelOf(o)} selected={selected.includes(o)} onPress={() => onToggle(o)} />)}</Unread>
       </View>
       {help ? <Help>{help}</Help> : null}
     </View>

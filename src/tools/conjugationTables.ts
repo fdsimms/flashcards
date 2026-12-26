@@ -1,4 +1,4 @@
-import { checkAnswer, formsOf, headword, patternOf, type Verdict } from '../core/forms';
+import { formsOf, headword, patternOf } from '../core/forms';
 import { isInDeck } from '../core/deckTree';
 import { htmlToText } from '../core/html';
 import { grammarPoint } from '../core/grammar';
@@ -6,9 +6,11 @@ import { isAdjective } from '../core/nounAnswer';
 import { SKILL_TAG } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
+import { alsoSaid, beforeBlank, formBase, formLead, formNote, spokenPerson, taughtName } from './formAsk';
 import { FORM_LABELS, frameSaying } from './frames';
-import { personLabel } from './personLabels';
+import { englishPerson } from './personLabels';
 import type { DrillStep, FramesStep, GrammarStep, TenseStep } from './skills';
+import type { Asked } from './tenseCards';
 
 /**
  * Conjugation tables: before a card first asks for a tense's forms in a sentence, the learner sees one verb's whole
@@ -63,8 +65,22 @@ export function tableShape(language: Language, tense: string): TableShape | unde
   if (language === 'pl' && tense === 'past') return POLISH_PAST;
   const labels = labelsOf(language, tense);
   if (labels.length < MIN_ROWS) return undefined;
-  return { columns: [], rows: labels.map((label) => ({ person: personLabel(language, label), labels: [label] })) };
+  // Greek's θα stands right before each blank (`tableLead`); que goes before the person ("que yo (I)").
+  const row = (label: string) => `${tableLead(language, tense) ? spokenPerson(label) : beforeBlank(language, tense, label)} (${englishPerson(language, label)})`;
+  return { columns: [], rows: labels.map((label) => ({ person: row(label), labels: [label] })) };
 }
+
+/** The word printed right before each blank of a tense's table: Greek's θα or να, which its forms are written with. */
+export const tableLead = (language: Language, tense: string): string | undefined => {
+  const lead = formLead(language, tense);
+  return lead === 'que' ? undefined : lead;
+};
+
+/** What a tense's practice is headed: "Future with θα", "Present subjunctive". */
+export const tableTitle = (language: Language, tense: string): string => {
+  const name = taughtName(language, tense);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
 
 /** A verb with its whole table: each label's accepted answers, the first shown. */
 export interface TableVerb {
@@ -72,6 +88,10 @@ export interface TableVerb {
   entry: string;
   meaning: string;
   cells: Record<string, readonly string[]>;
+  /** The form its lesson makes this tense from, with its name: "Simple past", "μετάνιωσα". */
+  base?: { name: string; form: string };
+  /** What to type in each cell, where it's more than the verb (`formNote`). */
+  note?: string;
 }
 
 export interface Table {
@@ -97,7 +117,15 @@ export function tableVerb(note: Note, language: Language, tense: string): (Table
     cells[label] = made ? form.answers.map((a) => `${a.slice(0, a.length - made.drop.length)}${made.add}`) : form.answers;
   }
   const entry = headword(note);
-  return entry ? { noteId: note.id, entry, meaning: htmlToText(note.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), cells, regular } : undefined;
+  if (!entry) return undefined;
+  const first = shape.rows[0].labels[0];
+  const typing = formNote(language, { tense, person: first, entry, answers: cells[first] });
+  const from = formBase(language, tense);
+  const base = from && formsOf(note).forms.find((f) => f.key === from.key)?.answers[0];
+  return {
+    noteId: note.id, entry, meaning: htmlToText(note.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), cells, regular,
+    ...(base ? { base: { name: from.name, form: base } } : {}), ...(typing ? { note: typing } : {}),
+  };
 }
 
 /**
@@ -132,23 +160,32 @@ export function stemLength(verb: TableVerb): number {
   return n;
 }
 
+/** What a cell is checked against (`checkTense`), so a table takes the same answers as the tense's card. */
+export function cellAsk(language: Language, tense: string, verb: TableVerb, label: string): Asked {
+  const answers = [...verb.cells[label], ...alsoSaid(language, tense, label, verb.entry)];
+  const lead = formLead(language, tense);
+  return {
+    answers,
+    // The verb's other cells, so typing one is called wrong, never almost.
+    otherForms: Object.entries(verb.cells).flatMap(([name, forms]) => (forms[0] === answers[0] ? [] : forms.map((text) => ({ text, name })))),
+    person: spokenPerson(label),
+    entry: verb.entry,
+    ...(lead ? { lead } : {}),
+  };
+}
+
 export interface MixedPrompt {
-  entry: string;
-  meaning: string;
+  verb: TableVerb;
   person: string;
-  answers: readonly string[];
-  /** The verb's other forms, so typing one is called wrong. */
-  others: string[];
+  asked: Asked;
 }
 
 /** The forms of the filled verbs in no order: each cell once before any repeats, at most `count`. */
-export function mixedPrompts(table: Table, random: () => number = Math.random, count = MIXED_PROMPTS): MixedPrompt[] {
+export function mixedPrompts(language: Language, tense: string, table: Table, random: () => number = Math.random, count = MIXED_PROMPTS): MixedPrompt[] {
   const all = table.fill.flatMap((verb) => table.shape.rows.flatMap((row) => row.labels.map((label, i): MixedPrompt => ({
-    entry: verb.entry,
-    meaning: verb.meaning,
+    verb,
     person: table.shape.columns.length ? `${row.person} (${table.shape.columns[i].toLowerCase()})` : row.person,
-    answers: verb.cells[label],
-    others: Object.values(verb.cells).flatMap((a) => (a[0] === verb.cells[label][0] ? [] : [...a])),
+    asked: cellAsk(language, tense, verb, label),
   }))));
   for (let i = all.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -156,8 +193,6 @@ export function mixedPrompts(table: Table, random: () => number = Math.random, c
   }
   return all.slice(0, count);
 }
-
-export const checkCell = (typed: string, answers: readonly string[], others: string[] = []): Verdict => checkAnswer(typed, [...answers], others);
 
 // ==== What waits for a table ====
 
