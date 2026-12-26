@@ -10,10 +10,12 @@ import { FRENCH_FRAMES } from './french/frames';
 import { GERMAN_FRAMES } from './german/frames';
 import { germanOrder } from './german/wordOrder';
 import { norwegianOrder } from './norwegian/wordOrder';
+import { polishOrder } from './polish/wordOrder';
 import { NORWEGIAN_FRAMES } from './norwegian/frames';
 import { POLISH_FRAMES } from './polish/frames';
 import { SPANISH_FRAMES } from './spanish/frames';
 import { GREEK_FRAMES } from './greek/frames';
+import { distinct, type Phrase } from './phrase';
 import { pickOther } from './random';
 import { reflexiveFor } from './reflexive';
 import type { Particle } from '../reader/lessons';
@@ -387,9 +389,12 @@ const liveFrames: Frame[] = [...BUILTIN_FRAMES];
 export const FRAMES: readonly Frame[] = liveFrames;
 export const builtinFrameIds = (): string[] => BUILTIN_FRAMES.map((f) => f.id);
 
+/** Every form a pattern asks for: its own, and those of the other ways to say it (`also`). */
+export const formsAsked = (p: FramePattern): string[] => [p, ...(p.also ?? [])].flatMap((x) => (x.form ? [x.form] : []));
+
 /** Every form of a word the app's own patterns ask for, by language (`FramePattern.form`): each is a line of that language's Forms field. */
 export const builtinFormLabels = (): Partial<Record<Language, string[]>> =>
-  Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, patterns]) => [l, [...new Set(Object.values(patterns).flatMap((p) => (p.form ? [p.form] : [])))]]).filter(([, labels]) => labels.length));
+  Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, patterns]) => [l, [...new Set(Object.values(patterns).flatMap(formsAsked))]]).filter(([, labels]) => labels.length));
 
 /**
  * The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own.
@@ -494,6 +499,12 @@ export const ADJECTIVE_FORM_LABELS: Partial<Record<Language, readonly string[]>>
 /** Every form a pattern can ask for in a language (`FramePattern.form`): a verb's (`FORM_LABELS`), a noun's (`CASE_FORM_LABELS`, `NOUN_FORM_LABELS`) or a describing word's (`ADJECTIVE_FORM_LABELS`). */
 export const patternForms = (language: Language): readonly string[] => [...(FORM_LABELS[language] ?? []), ...(CASE_FORM_LABELS[language] ?? []), ...(NOUN_FORM_LABELS[language] ?? []), ...(ADJECTIVE_FORM_LABELS[language] ?? [])];
 
+/**
+ * Forms only another way to say a frame asks for (`FramePattern.also`): 読めます beside 読むことができます. They're apart from
+ * `FORM_LABELS` because each group there is a tense with cards of its own (`TENSE_LADDERS`), and these have none.
+ */
+export const ALSO_FORM_LABELS: Partial<Record<Language, readonly string[]>> = { ja: ['potential · plain', 'potential · polite', 'potential · polite negative'] };
+
 /** How a form a note's Forms field doesn't list is made from one it does. */
 interface DerivedForm {
   from: string;
@@ -514,6 +525,9 @@ export const DERIVED_FORMS: Readonly<Record<string, DerivedForm>> = {
   'desire · past': { from: 'desire · plain', drop: ['い'], add: 'かった' },
   // Every causative is a る verb (食べさせる, 行かせる), so its polite form is made the same way for all.
   'causative · polite': { from: 'causative · plain', drop: ['る'], add: 'ます' },
+  // Every potential is a る verb too: 読める gives 読めます and 読めません.
+  'potential · polite': { from: 'potential · plain', drop: ['る'], add: 'ます' },
+  'potential · polite negative': { from: 'potential · plain', drop: ['る'], add: 'ません' },
   // 食べ方. A verb with する has 仕方 in place of it (運転の仕方, not 運転し方), and one written with its object says の (薬の飲み方).
   'polite · stem': { from: 'polite · present', drop: ['ます'], add: '', unless: { form: 'negative · plain', ends: 'しない', written: /.[をにが]./ } },
   // 食べなければ, 食べなくても.
@@ -656,6 +670,25 @@ export interface FramePattern {
    * app's own patterns only.
    */
   speakers?: Partial<Record<Speaker, { text: string; roman?: string; form?: string }>>;
+  /**
+   * The other ways the app teaches to say the same sentence with the same word (Thai's กำลังหา_อยู่ and กำลังหา_ beside
+   * หา_อยู่), listed under the answer as "Also said" and counted right when said or typed: a learner who says one has to be
+   * able to tell they got it. Only what a grammar page, a lesson, a course or another frame in this language teaches, right for every
+   * word the pattern takes. Not a pronoun that could be added or left out, a word order nobody teaches, or a synonym of the
+   * slot's word. Set in the app's own patterns only.
+   */
+  also?: readonly AlsoSaid[];
+}
+
+/**
+ * Another way to say a pattern's sentence (`FramePattern.also`). It stands on its own: a sentence that agrees with the word or has
+ * a pronoun for its object gives its own `genders` or `withObject`, and one with no way to say the word is left off the list.
+ */
+export interface AlsoSaid extends Pick<FramePattern, 'text' | 'roman' | 'kind' | 'genders' | 'withObject' | 'last' | 'speakers' | 'impersonal' | 'only' | 'skip'> {
+  /** The form of the word it takes, where that isn't the pattern's own: null for the word as its note has it (Spanish "Voy a _" beside a future). */
+  form?: string | null;
+  /** When it's said this way, if that needs saying ("More formal"), shown under it. */
+  note?: string;
 }
 
 /** The patterns the app ships, by language and frame. */
@@ -668,12 +701,18 @@ let speaker: Speaker | null = null;
 /** The patterns as given, before each is said for `speaker` (`FramePattern.speakers`). */
 let givenPatterns: Patterns = Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, p]) => [l, { ...p }]));
 
-/** The patterns as `speaker` says them: one with `speakers` takes its sentence for them, and is left out with none. */
+/** A sentence as `speaker` says it: one with `speakers` takes theirs, and there is none before the choice is made. */
+function bySpeaker<T extends FramePattern | AlsoSaid>(said: T): T | undefined {
+  if (!said.speakers) return said;
+  const own = speaker ? said.speakers[speaker] : undefined;
+  return own && { ...said, text: own.text, roman: own.roman, form: own.form };
+}
+
+/** The patterns as `speaker` says them (`bySpeaker`), the other ways to say each included. One with no sentence for them is left out. */
 function saidByNow(patterns: Patterns): Patterns {
   return Object.fromEntries(Object.entries(patterns).map(([l, byFrame]) => [l, Object.fromEntries(Object.entries(byFrame ?? {}).flatMap(([id, p]) => {
-    if (!p.speakers) return [[id, p]];
-    const own = speaker ? p.speakers[speaker] : undefined;
-    return own ? [[id, { ...p, text: own.text, roman: own.roman, form: own.form }]] : [];
+    const said = bySpeaker(p);
+    return said ? [[id, said.also ? { ...said, also: said.also.flatMap((a) => bySpeaker(a) ?? []) } : said]] : [];
   }))]));
 }
 
@@ -806,7 +845,7 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips or leaves out of its `only`, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker or the "what" being asked), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips or leaves out of its `only`, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker or the "what" being asked), not a reflexive verb that takes one too (Spanish probarse, whose "it" goes after its own pronoun with an accent: probármelo), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
 export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, enough = Infinity): FrameFiller[] {
   const { names } = saying.pattern;
   if (names) return names.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: n.noun ?? 'name' }));
@@ -826,6 +865,7 @@ const fitsSlot = (f: FrameFiller, saying: FillerSlot): boolean =>
     && !(saying.pattern.inanimate && isAnimal(firstSense(f.meaning)))
     && (!saying.pattern.nouns || (!!f.noun && saying.pattern.nouns.includes(f.noun)))
     && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !objectElsewhere(saying.english))
+    && !(f.transitive && saying.verb && !!saying.pattern.withObject && reflexiveVerb(f.text))
     && (!!saying.pattern.last || !addsLast(saying.english, f.noun))
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
@@ -1076,6 +1116,8 @@ export interface FrameView {
   roman?: { before: string; slot: string; after: string };
   /** The whole answer, for speaking and for comparing what was said. */
   text: string;
+  /** The other ways to say it (`FramePattern.also`), each a whole sentence with the slot's word in it. */
+  also: Phrase[];
   /** The slot's verb as the note's headword (its infinitive), when the slot shows a conjugated form of it (ramassera, ramasser). */
   infinitive?: string;
   /** A Russian or Polish verb's aspect, shown with the English, which mostly reads the same for either ("They finished."). */
@@ -1113,6 +1155,36 @@ const agreesAs = (language: Language, gender: Gender, form: string | undefined):
 export function frameView(language: Language, q: FrameQuestion, particle: Particle = 'khrap'): FrameView | undefined {
   const saying = frameSaying(language, q.frame);
   if (!saying) return undefined;
+  const said = sentenceOf(language, saying, q, particle);
+  return {
+    english: englishFor(q.filler, saying),
+    ...said,
+    also: distinct([{ text: said.text }, ...alsoSaid(language, saying, q, particle)]).slice(1),
+    aspect: saying.verb && ASPECT_LANGUAGES.includes(language) ? q.filler.aspect : undefined,
+  };
+}
+
+/** The other ways to say `q` (`FramePattern.also`), leaving out one that can't take the word (`fitsSlot`): a verb without the form it asks for, or whose object it has no pronoun for. */
+function alsoSaid(language: Language, saying: FrameSaying, q: FrameQuestion, particle: Particle): Phrase[] {
+  return (saying.pattern.also ?? []).flatMap(({ note, form, ...own }) => {
+    const { counted, doubled, names, impersonal, aspect } = saying.pattern;
+    const other: FrameSaying = {
+      ...saying,
+      pattern: { counted, doubled, names, impersonal, aspect, ...own },
+      form: form === undefined ? saying.form : form ?? undefined,
+      kind: own.kind ?? saying.kind,
+    };
+    if (!names && !fitsSlot(q.filler, other)) return [];
+    const { text, roman } = sentenceOf(language, other, q, particle);
+    return [{ text, ...(roman ? { roman: joinedRoman(roman) } : {}), ...(note ? { note } : {}) }];
+  });
+}
+
+/** A sentence's romanization on one line. */
+export const joinedRoman = (roman: NonNullable<FrameView['roman']>): string => `${roman.before}${roman.slot}${roman.after}`.replace(/\s+/g, ' ').trim();
+
+/** `q`'s sentence as `saying` says it: the pattern's own, or another way to say it (`alsoSaid`). */
+function sentenceOf(language: Language, saying: FrameSaying, q: FrameQuestion, particle: Particle): Pick<FrameView, 'before' | 'slot' | 'after' | 'roman' | 'text' | 'infinitive'> {
   const ending = ENDINGS[language]?.[particle][saying.kind];
   // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
   const form = (saying.form && q.filler.forms?.[saying.form]) || undefined;
@@ -1135,9 +1207,10 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const finite = !!form && !HELPER_FORMS.includes(saying.form!);
   const { before, slot: placed, after: rest } = language === 'de' && saying.verb
     ? germanOrder(plain, { infinitive: q.filler.text, finite, ich: q.filler.forms?.['present · ich']?.text })
-    : language === 'nb' && saying.verb ? norwegianOrder(plain, finite) : plain;
-  // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
-  const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
+    : language === 'nb' && saying.verb ? norwegianOrder(plain, finite)
+    : language === 'pl' && saying.verb ? polishOrder(plain) : plain;
+  // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "¿Nadas mucho?"). The romanized line is how it sounds, and stays as it is.
+  const lead = (text: string) => (/[^¿¡]/.test(before) ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no
   // romanized line: the headword's would be the wrong word, and the form as written is not a romanization.
   const roman = said.roman === undefined || (form && !form.roman) ? undefined : (() => {
@@ -1147,10 +1220,8 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   })();
   const slot = lead(placed);
   return {
-    english: englishFor(q.filler, saying),
     before, slot, after: rest, roman,
     text: `${before}${slot}${rest}`,
     infinitive: saying.verb && form && form.text !== q.filler.text ? q.filler.text : undefined,
-    aspect: saying.verb && ASPECT_LANGUAGES.includes(language) ? q.filler.aspect : undefined,
   };
 }

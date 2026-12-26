@@ -800,3 +800,23 @@ describe('introducing yourself', () => {
     }
   });
 });
+
+describe('Spanish sentences', () => {
+  const word = (text: string, meaning: string, categories: FrameFiller['categories'], forms: Record<string, string> = {}, over: Partial<FrameFiller> = {}): FrameFiller =>
+    ({ id: text, text, meaning, categories, forms: Object.fromEntries(Object.entries(forms).map(([k, v]) => [k, { text: v }])), ...over });
+  it('open with a capital after ¿ too', () => {
+    expect(frameView('es', { frame: 'do-you-often', filler: word('nadar', 'to swim', ['action'], { 'present · tú': 'nadas' }) })!.text).toBe('¿Nadas mucho?');
+  });
+  it("compare good and bad with a word of their own, so más isn't put before them", () => {
+    const words = [word('bueno', 'good', ['quality']), word('caro', 'expensive', ['quality']), word('alto', 'tall', ['quality'])];
+    for (const [id, one] of [['more', 'alto'], ['most', 'caro']]) {
+      const fit = fillersFor(words, frameSaying('es', id)!).map((f) => f.text);
+      expect(fit, id).toContain(one);
+      expect(fit, id).not.toContain('bueno');
+    }
+  });
+  it('leave out a reflexive verb that takes an object, whose two pronouns no pattern can place', () => {
+    const words = [word('probarse', 'to try on', ['action'], {}, { transitive: true }), word('comprar', 'to buy', ['action'], {}, { transitive: true }), word('levantarse', 'to get up', ['action'])];
+    expect(fillersFor(words, frameSaying('es', 'want-to')!).map((f) => f.text)).toEqual(['comprar', 'levantarse']);
+  });
+});

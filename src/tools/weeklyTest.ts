@@ -190,7 +190,7 @@ export interface TestQuestion {
   lines?: string[];
   /** A sentence to type whose verb has an aspect the English doesn't show (`FrameView.aspect`). */
   aspect?: Aspect;
-  /** The grammar point a sentence to type is asked for, in English (`grammarCue`), since only one way of saying it is right here. */
+  /** The grammar point a sentence to type is practicing, in English (`grammarCue`). Another way the app teaches to say it (`also`) is right too. */
   cue?: string;
   /** A passage's title and its sentences before this one, answers filled in. */
   title?: string;
@@ -199,6 +199,8 @@ export interface TestQuestion {
   choices?: string[];
   /** The answer as it's shown. */
   answer: string;
+  /** Other ways to say a sentence to type, counted right too (`FramePattern.also`). */
+  also?: string[];
   /** A typed form's accepted answers, and the verb's other forms with their names (`checkTense`). */
   forms?: { answers: string[]; others: { text: string; name: string }[]; person: string; entry: string };
   /** Played, not shown: typed as heard. */
@@ -215,7 +217,7 @@ export function answeredRight(q: TestQuestion, given: string): boolean {
   if (!typed) return false;
   if (q.choices) return typed === q.answer;
   if (q.forms) return checkTense(typed, { answers: q.forms.answers, otherForms: q.forms.others, person: q.forms.person, entry: q.forms.entry }) === 'right';
-  return compareTyped(q.answer, typed).sameWords;
+  return [q.answer, ...(q.also ?? [])].some((a) => compareTyped(a, typed).sameWords);
 }
 
 type Random = () => number;
@@ -299,7 +301,7 @@ export function whichQuestion(language: Language, q: TenseQuestion, random: Rand
 }
 
 /** A sentence from a frame or a grammar point. */
-export interface TestSentence { key: string; english: string; text: string; point?: string; label?: string; aspect?: Aspect }
+export interface TestSentence { key: string; english: string; text: string; /** Other ways to say it (`FrameView.also`). */ also?: string[]; point?: string; label?: string; aspect?: Aspect }
 
 const sentenceTopic = (s: TestSentence): TestTopic => (s.point ? pointTopic(s.point) : { key: `frame:${s.key}`, label: s.label ?? 'Sentences' });
 
@@ -314,6 +316,7 @@ export const sayQuestion = (s: TestSentence, languageName: string): TestQuestion
     ask: `Type it in ${languageName}`,
     lines: [s.english],
     answer: s.text,
+    ...(s.also?.length ? { also: s.also } : {}),
     ...(s.aspect ? { aspect: s.aspect } : {}),
     ...(cue ? { cue } : {}),
   };
@@ -486,7 +489,7 @@ export function drawSources(input: DrawInput, random: Random = Math.random): Tes
         const view = frameView(language, q, input.particle);
         if (!view || seen.has(view.text)) continue;
         seen.add(view.text);
-        sentences.push({ key: `${step.id}:${view.text}`, english: view.english, text: view.text, ...(point ? { point } : { label: step.title }), ...(view.aspect ? { aspect: view.aspect } : {}) });
+        sentences.push({ key: `${step.id}:${view.text}`, english: view.english, text: view.text, also: view.also.map((p) => p.text), ...(point ? { point } : { label: step.title }), ...(view.aspect ? { aspect: view.aspect } : {}) });
       }
     }
   }

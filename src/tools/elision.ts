@@ -11,7 +11,8 @@ import type { Language } from '../reader/api';
  *   and de la is del. Which those are is listed: nothing in the spelling tells agua from amiga.
  * - Polish z and w take an e before consonants that are hard to say after them: ze before s, z, sz, rz and the like with
  *   another consonant, and before ws and wz (ze sprzedawcą, ze Szwecji, ze wsi); we before w or f with another
- *   consonant (we Francji, we Wrocławiu). The few said so by habit alone (we Lwowie) aren't.
+ *   consonant (we Francji, we Wrocławiu). The few said so by habit alone (we Lwowie) aren't. W is na before a place that
+ *   takes it (na poczcie, na lotnisku), learned noun by noun, so they are listed.
  * - Russian в is на before a noun that takes it (на почту, на вокзале), which is learned noun by noun, so they are listed.
  *   Otherwise в and с take an о before consonants that are hard to say after them: во before в or ф with another consonant,
  *   and before двор (во вторник, во Франции, во дворе); со before с, з, ш or ж with another consonant, щ, and вт, вс and
@@ -28,6 +29,7 @@ export function beforeWord(language: Language, before: string, word: string): st
   if (language === 'ru') return russianBefore(before, word);
   if (language === 'el') return LOSES_NU.test(word) ? before.replace(/(^|\s)(τη|στη|μη)ν $/i, '$1$2 ') : before;
   if (language === 'nb') return SAID_WITH_PAA.test(word) && !/vondt i $/.test(before) ? before.replace(/(^|\s)(i|I) ((?:en |ei |et )?)$/, (_, space, i, article) => `${space}${i === 'I' ? 'På' : 'på'} ${article}`) : before;
+  if (language === 'pl' && /(?:^|\s)w $/i.test(before) && POLISH_NA.test(word)) return before.replace(/(^|\s)(w) $/i, (_, space, w) => `${space}${w === 'W' ? 'Na' : 'na'} `);
   if (language === 'pl' && /(?:^|\s)w $/i.test(before) && /^[wf][^aeiouyąęó]/i.test(word)) return before.replace(/(w) $/i, '$1e ');
   return before;
 }
@@ -52,6 +54,9 @@ const STRESSED_A = /^(?:agua|águila|ala|alba|alma|ancla|ansia|arma|arpa|aula|á
 /** A Spanish sentence's words as they are before one of those. */
 const spanishBefore = (before: string): string =>
   before.replace(/(^|\s)a la $/i, '$1al ').replace(/(^|\s)de la $/i, '$1del ').replace(/(^|\s)La $/, '$1El ').replace(/(^|\s)la $/, '$1el ').replace(/(^|\s)Una $/, '$1Un ').replace(/(^|\s)una $/, '$1un ');
+
+/** A Polish place said with na, not w, for being at it, in the locative. */
+const POLISH_NA = /^(?:poczcie|dworcu|basenie|lotnisku|przystanku|peronie|stacji|plaży|stadionie|boisku|uniwersytecie|parkingu|targu|rynku|placu|cmentarzu)(?![a-ząćęłńóśźż])/i;
 
 /** Whether z is said ze before a Polish word: sz and rz are one sound, so szef and rzeka don't, and szkoła does. */
 function takesZe(word: string): boolean {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
 import type { Language } from '../../src/reader/api';
-import { FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
+import { ALSO_FORM_LABELS, FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import { coursePointOrder } from '../../src/tools/courses';
 import { wordKind } from '../../src/tools/frameLesson';
@@ -102,7 +102,7 @@ describe('every language with patterns of its own', () => {
 
   it('names only points of its own language, and asks only for forms its notes have', () => {
     for (const [language, labels] of Object.entries(builtinFormLabels())) {
-      for (const label of labels) expect(patternForms(language as Parameters<typeof patternForms>[0]), `${language} ${label}`).toContain(label);
+      for (const label of labels) expect([...patternForms(language as Language), ...(ALSO_FORM_LABELS[language as Language] ?? [])], `${language} ${label}`).toContain(label);
     }
     for (const [language, patterns] of Object.entries(FRAME_PATTERNS)) for (const [id, p] of Object.entries(patterns ?? {})) {
       if (!p.point) { expect(p.later, `${language} ${id}`).toBeUndefined(); continue; }

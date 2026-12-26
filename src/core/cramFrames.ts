@@ -1,8 +1,9 @@
 import type { Language } from '../reader/api';
 import type { Particle } from '../reader/lessons';
-import { fillersFor, frameView, framesIn, type FrameFiller } from '../tools/frames';
+import { fillersFor, frameView, framesIn, joinedRoman, type FrameFiller } from '../tools/frames';
 import { fillerOf } from '../tools/skills';
-import type { CramPhrase } from './cram';
+import { phraseRoundId, type CramPhrase } from './cram';
+import type { Phrase } from '../tools/phrase';
 import { MAX_PHRASES, phraseKey } from './cramPhrases';
 import type { Note } from './types';
 
@@ -50,10 +51,29 @@ export function framePhrases(language: Language, notes: Note[], particle: Partic
     if (!view || taken.has(phraseKey(view))) continue;
     usedWords.add(filler.id);
     taken.add(phraseKey(view));
-    const reading = view.roman ? `${view.roman.before}${view.roman.slot}${view.roman.after}`.replace(/\s+/g, ' ').trim() : undefined;
+    const reading = view.roman ? joinedRoman(view.roman) : undefined;
     out.push({ text: view.text, english: view.english, ...(reading ? { reading } : {}), frame: saying.frame.id, ...(view.aspect ? { aspect: view.aspect } : {}) });
   }
   return out;
+}
+
+/**
+ * The other ways to say one of a cram's frame sentences (`FrameView.also`), by its id in a round. The phrase keeps only the
+ * sentence, so it's worked out again from its frame and the cram's words: none for a line that isn't one, for one whose
+ * wording was changed, or once its word left the cram.
+ */
+export function otherWays(language: Language, phrases: readonly CramPhrase[], roundId: string, notes: readonly Note[]): Phrase[] {
+  const phrase = phrases.find((p) => phraseRoundId(p) === roundId);
+  if (!phrase?.frame) return [];
+  for (const n of notes) {
+    const filler = fillerOf(n, language);
+    // The ending it was saved with, which the setting may not be any more.
+    for (const particle of filler ? (['khrap', 'kha'] as const) : []) {
+      const view = frameView(language, { frame: phrase.frame, filler: filler! }, particle);
+      if (view && phraseKey(view) === phraseKey(phrase)) return view.also;
+    }
+  }
+  return [];
 }
 
 /** Whether the language has any frames, so a screen offers frame sentences only where there can be some. */

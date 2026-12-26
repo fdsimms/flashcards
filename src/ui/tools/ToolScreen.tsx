@@ -318,6 +318,17 @@ export function PlayButton({ label, onPress }: { label: string; onPress: PlaySou
   return <PlayPill label={label} onPlay={onPress} speech={language ? LANGUAGES[language].speech : undefined} />;
 }
 
+/** The other ways the app teaches to say a sentence just answered (`FrameView.also`), under it. Nothing where there are none. */
+export function AlsoSaid({ language, phrases, say }: { language: Language; phrases: Phrase[]; say: (text: string, speech: string) => void }) {
+  const speech = LANGUAGES[language].speech;
+  if (!phrases.length) return null;
+  return (
+    <View style={{ alignSelf: 'stretch' }}>
+      <ToolLanguage.Provider value={language}><Ways title="Also said" phrases={phrases} onPlay={(p) => { if (speech) say(p.text, speech); }} /></ToolLanguage.Provider>
+    </View>
+  );
+}
+
 /** Other ways to say it, under a small heading: each tappable to hear it, with a speaker at its end to say so. */
 export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phrase[]; onPlay: (p: Phrase) => void }) {
   const c = useTheme();
