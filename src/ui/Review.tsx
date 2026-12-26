@@ -683,8 +683,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const odd = useOddSentence(skill, current?.id, notes, () => setRevealedAt(undefined));
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
-  // So does one with nothing left to ask today: it goes straight to its rating buttons.
-  useEffect(() => { if ((skill.allDone || (skill.single && skill.shown)) && !revealed) revealSkill.current(); }, [skill.allDone, skill.single, skill.shown, revealed]);
+  // So do one left after its last mark and before its rating, and one with nothing left to ask today: they go straight to their rating buttons.
+  useEffect(() => { if ((skill.allDone || skill.done) && !revealed) revealSkill.current(); }, [skill.allDone, skill.done, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
   useSkillRelease(repo, cards, notes, deckSettings, allParams, H, useCallback((saved: Card[], savedNotes: Note[]) => {
     if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });

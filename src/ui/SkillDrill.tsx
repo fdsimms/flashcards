@@ -18,8 +18,8 @@ import type { Table } from '../tools/conjugationTables';
 import { ConjugationTable } from './ConjugationTable';
 import { grammarCue, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
-import { questionsToAsk, singleHadRight } from '../tools/drillRound';
-import { drillRightOf, drillRoundFor, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
+import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
+import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
 import { insteadOf } from '../tools/oddSentence';
 import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
@@ -174,29 +174,60 @@ interface DrillState {
   slipped: number[];
   /** The state at each earlier mark, newest last, so Back can return to a marked question to look at it again. */
   trail: DrillState[];
+  /** The `questionKey`s of the ones skipped in this round. */
+  skipped: string[];
+}
+
+/** Where a showing starts: `marks` are the ones made and not yet rated, `before` what had been had right before them. */
+interface Start { marks: DrillMark[]; skipped: string[]; questions: DrillQuestion[]; at: number; before: string[] }
+
+const fresh = (questions: DrillQuestion[]): Start => ({ marks: [], skipped: [], questions, at: Date.now(), before: [] });
+
+/** The showing's state: the first question to ask, or with none left the last one marked, after the marks already made. */
+function startState(key: string, { marks, skipped, questions, at }: Start): DrillState {
+  const all = [...marks.map((m) => m.question), ...questions];
+  const results = marks.map((m) => m.right);
+  const verdicts = marks.map((m) => m.verdict);
+  const times = marks.map((m) => m.ms);
+  const spoken = marks.map((m) => m.spoken);
+  const base = { key, total: all.length, missed: [] as DrillQuestion[], shown: false, askedAt: at, named: 0, slipped: [] as number[], skipped };
+  const trail: DrillState[] = [];
+  marks.forEach((m, i) => {
+    // As it was when it was marked, its answer showing, for Back.
+    trail.push({ ...base, question: m.question, upcoming: all.slice(i + 1), missed: marks.slice(0, i).filter((x) => !x.right).map((x) => x.question), shown: true, typed: m.typed, picked: m.picked, given: m.given, results: results.slice(0, i), verdicts: verdicts.slice(0, i), times: times.slice(0, i + 1), spoken: spoken.slice(0, i + 1), trail: trail.slice() });
+  });
+  return { ...base, question: questions[0] ?? all[all.length - 1], upcoming: questions.slice(1), missed: marks.filter((m) => !m.right).map((m) => m.question), results, verdicts, times, spoken, trail };
+}
+
+/** Saves the marks made so far, so a card left before its rating comes back with them. */
+function keepMarks(cardId: string, state: DrillState): void {
+  keepDrillMarks(cardId, state.trail.map((t, i) => ({ question: t.question, right: state.results[i], verdict: state.verdicts[i], ms: state.times[i], spoken: state.spoken[i], typed: t.typed, picked: t.picked, given: t.given })), state.skipped);
 }
 
 /**
  * The drill of the card on screen, started afresh for each showing (`showing`, Review's). Its questions
  * are the card's for the study day (src/tools/drillRound.ts): the same however often the card comes
- * up, an undo included, without the ones already had right.
+ * up, an undo included, without the ones already had right. A card left before its rating comes back with the marks it had.
  */
 export function useSkillDrill(showing: string | undefined, asking: Drill | EarDrill | undefined, cardId: string | undefined, hardShown: boolean, dayStartsAtHour: number) {
   const step = asking?.step;
   // What only a language's drill has (a lesson, an answer said or typed, words of the deck's) reads `drill`, so ear training has none of it.
   const drill = asking?.language ? asking : undefined;
-  const first = useMemo(() => {
+  const first = useMemo((): Start | undefined => {
     if (!step || !showing) return undefined;
     void loadDrillSeen();
     void loadDrillRounds();
     void loadParticle().then((p) => { particle = p; });
     const day = studyDayKey(new Date(), dayStartsAtHour);
     const kept = cardId ? drillRoundFor(cardId, day, step.id) : undefined;
-    if (kept) return { questions: questionsToAsk(kept), at: Date.now(), before: kept.right };
+    if (kept) {
+      const { marks, unasked, before } = resumeOf(kept);
+      return { marks, skipped: kept.skipped ?? [], questions: unasked, at: Date.now(), before };
+    }
     if (!drill) {
       const questions = drawRound(step);
       if (cardId) keepDrillRound(cardId, day, step.id, questions);
-      return { questions, at: Date.now(), before: [] as string[] };
+      return fresh(questions);
     }
     // A tense card's round is its verbs' forms, the ones missed lately first (`tenseQuestions`).
     // A verb card's is its verb's irregular forms, missed ones first (`verbCardQuestions`).
@@ -224,16 +255,16 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
-    return { questions, at: Date.now(), before: [] as string[] };
+    return fresh(questions);
   }, [showing, step?.id, !!drill?.talks?.set?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
   // A grammar point's or a frame's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
   const waiting = !!drill?.table?.waiting;
   const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames';
-  // Everything in the day's round was had right: nothing is asked, and the card is only rated.
-  const nothingLeft = !!first && !first.questions.length;
-  const lesson = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson ? 'intro' : 'off';
+  // Everything in the day's round was had right and rated: nothing is asked, and the card is only rated.
+  const nothingLeft = !!first && !first.questions.length && !first.marks.length;
+  const lesson = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length ? 'intro' : 'off';
   // A card that waited for its table stays on its lesson once the table is done, until its button starts the questions and their timing.
   useEffect(() => { if (waiting && showing) setLesson({ key: showing, mode: 'intro' }); }, [waiting, showing]);
   // Chosen for the round they open, so every kind of word it asks is shown first (`chooseExamples`).
@@ -248,7 +279,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     const odd = new Set(drill?.fillers?.flatMap((f) => (f.odd ?? []).map((frame) => frameQuestionKey({ frame, filler: f }))));
     return chosen.filter((q) => !odd.has(frameQuestionKey(q)));
   }, [chosen, drill?.fillers]);
-  const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], named: 0, slipped: [], trail: [] } : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? startState(showing, first) : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill. A word to hear is
   // picked, so it's right or wrong however few are left, and its choices stay up until Next to be compared. So is a chord or a note.
   const single = !!live && live.total === 1 && live.question.kind !== 'sound' && live.question.kind !== 'ear';
@@ -396,7 +427,9 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (drill && live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
       if (cardId) markDrillRight(cardId, questionKey(live.question), right);
       const missed = right ? live.missed : [...live.missed, live.question];
-      setState({ named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
+      const next: DrillState = { named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live], skipped: live.skipped };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
       return last;
     },
     /**
@@ -406,7 +439,9 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     skip: (): boolean => {
       if (!live || done || (!live.upcoming.length && !live.results.length)) return false;
       const last = !live.upcoming.length;
-      setState({ ...live, question: last ? live.question : live.upcoming[0], upcoming: live.upcoming.slice(1), total: live.total - 1, askedAt: Date.now() });
+      const next = { ...live, question: last ? live.question : live.upcoming[0], upcoming: live.upcoming.slice(1), total: live.total - 1, askedAt: Date.now(), skipped: [...live.skipped, questionKey(live.question)] };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
       return last;
     },
     /** Whether `skip` has somewhere to go. */
@@ -424,14 +459,18 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (cardId) markDrillRight(cardId, questionKey(question), right);
       const results = live.results.map((r, j) => (j === i ? right : r));
       const verdicts = live.verdicts.map((v, j): Verdict => (j === i ? (right ? 'right' : 'wrong') : v));
-      setState({ ...live, results, verdicts, missed: live.trail.map((t) => t.question).filter((_, j) => !results[j]) });
+      const next = { ...live, results, verdicts, missed: live.trail.map((t) => t.question).filter((_, j) => !results[j]) };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
     },
     /** Back to the question marked last, its answer showing, to be marked again (the Last answer line's Undo). The question on screen is let go; the marks it replaces are taken back. */
     back: () => {
       if (!live || !live.trail.length) return;
       const previous = live.trail[live.trail.length - 1];
       if (cardId) markDrillRight(cardId, questionKey(previous.question), false);
-      setState({ ...previous, askedAt: Date.now(), trail: live.trail.slice(0, -1) });
+      const next = { ...previous, askedAt: Date.now(), trail: live.trail.slice(0, -1) };
+      if (cardId) keepMarks(cardId, next);
+      setState(next);
     },
     /** The sentence on screen with a word of the learner's in it, which can be said to be odd (useOddSentence.ts). */
     sentence,
@@ -452,6 +491,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       const before: { right: string[]; swap?: Swap } = { right: first.before };
       rightBefore.set(cardId, [...(rightBefore.get(cardId) ?? []), before]);
       ratedSingle.delete(cardId);
+      // Rated: the next showing asks only what wasn't had right.
+      keepDrillMarks(cardId, []);
       if (!live || !single) return;
       const typedRight = !!live.typed && (live.typed.verdict === 'right' || !!live.typed.counted);
       const right = singleHadRight(rating, typedRight, live.question.kind === 'order' && !live.slipped.length);
