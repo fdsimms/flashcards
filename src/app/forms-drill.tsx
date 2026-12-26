@@ -8,7 +8,7 @@ import { leaveScreen } from '../ui/leaveScreen';
 import { OnTable } from '../ui/look';
 import { PRACTICE_PATH } from '../ui/tabPaths';
 
-/** A forms drill for the `request` parameter (a `DrillRequest` as JSON), from Review or forms practice. */
+/** A forms drill for the `request` parameter (a `DrillRequest` as JSON), from Practice forms. */
 export default function FormsDrillRoute() {
   const router = useRouter();
   const { repo, reader } = useApp();

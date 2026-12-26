@@ -1,7 +1,7 @@
 import { studiedNoteIds } from './progress';
 import { speechLangFor, isOmnilanguage } from './cards';
 import { studyDayStart } from './day';
-import { inheritedSetting, isInDeck } from './deckTree';
+import { isInDeck } from './deckTree';
 import { isKana } from './kana';
 import { examplesOf } from './examples';
 import { grammarPointForForms, type GrammarPointInfo } from './grammar';
@@ -9,7 +9,7 @@ import { elidesBefore } from './gender';
 import { htmlToText } from './html';
 import { withoutTts } from './tts';
 import { canonicalText, foldYo, unaccented } from './letters';
-import type { Card, DeckSettings, Note } from './types';
+import type { Card, Note } from './types';
 import { isNoForm } from './wordGrammar';
 
 /**
@@ -500,30 +500,6 @@ function shuffle<T>(xs: T[], random: () => number): T[] {
   return out;
 }
 
-/**
- * Which of a note's forms to ask, `count` at most: those still owed right answers (`weakForms`, the
- * most owed first), then those whose answer is often confused, then those of grammar practiced in
- * Read & Listen (`practiced`), then those never asked, then the ones asked longest ago. Ties are
- * shuffled.
- */
-export function chooseForms(
-  forms: WordForm[],
-  history: PracticeRecord[],
-  dayStartsAtHour: number,
-  count: number,
-  random: () => number = Math.random,
-  confused: Set<string> = new Set(),
-  practiced: (f: WordForm) => boolean = () => false,
-): WordForm[] {
-  const weak = weakForms(history, dayStartsAtHour);
-  const lastAsked = new Map<string, string>();
-  for (const r of history) if ((lastAsked.get(r.key) ?? '') < r.practicedAt) lastAsked.set(r.key, r.practicedAt);
-  const rank = (f: WordForm) => askRank(f, weak, lastAsked.has(f.key), confused, practiced(f));
-  return shuffle(forms, random)
-    .sort((a, b) => rank(a) - rank(b) || (weak.get(b.key) ?? 0) - (weak.get(a.key) ?? 0) || (lastAsked.get(a.key) ?? '').localeCompare(lastAsked.get(b.key) ?? ''))
-    .slice(0, count);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Prompts
 
@@ -708,42 +684,11 @@ export function mergeSentencePrompts(prompts: FormPrompt[]): FormPrompt[] {
 // ---------------------------------------------------------------------------------------------
 // Practice settings
 
-/** Prompts in one practice of a word's forms, unless Deck options says otherwise. */
-export const DEFAULT_FORM_PROMPTS = 6;
-export const FORM_PROMPT_CHOICES = [4, 6, 8, 10] as const;
 /** The caps offered for one practice of a pattern; 0 is no cap. */
 export const PATTERN_PROMPT_LIMITS = [10, 25, 0] as const;
 
-/** A deck's forms practice settings: its own, else its nearest ancestor's, else the defaults. */
-export function formsSettings(deck: string, all: Map<string, DeckSettings>): { prompts: number } {
-  return {
-    prompts: inheritedSetting(deck, all, 'formPrompts') ?? DEFAULT_FORM_PROMPTS,
-  };
-}
-
 /** How many days of answers Review loads to work out which lookalikes were seen lately. */
 export const NEW_WORD_DAYS = 7;
-
-/**
- * Prompts for practicing some words' forms: up to `perWord` each, taken in turn so one word's forms aren't all together.
- */
-export function wordPrompts(
-  notes: Note[],
-  pool: PracticeWord[],
-  history: PracticeRecord[],
-  dayStartsAtHour: number,
-  perWord: number,
-  random: () => number = Math.random,
-  confused: Set<string> = new Set(),
-  practicing: Set<string> = new Set(),
-): FormPrompt[] {
-  const lists = notes.map((n) => chooseForms(
-    formsOf(n).forms, history.filter((r) => r.noteId === n.id), dayStartsAtHour, perWord, random, confused, (f) => isPracticed(n, f, practicing),
-  ).map((f) => promptFor(n, f, pool, random)));
-  const out: FormPrompt[] = [];
-  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
-  return out;
-}
 
 /** What the drill says about Forms lines it couldn't read, so none is dropped silently. */
 export function unreadableNotice(notes: Note[]): string | undefined {
@@ -853,7 +798,7 @@ export function patternPrompts(
       });
     }
   }
-  // As `chooseForms` orders one word's: then the form asked longest ago, so yesterday's aren't as likely as last month's.
+  // The most owed first, and among the rest the form asked longest ago, so yesterday's aren't as likely as last month's.
   const ordered = shuffle(candidates, random)
     .sort((a, b) => a.rank - b.rank || b.owed - a.owed || a.lastAsked.localeCompare(b.lastAsked))
     .slice(0, count);
@@ -871,13 +816,15 @@ export function patternPrompts(
 // ---------------------------------------------------------------------------------------------
 // What a drill asks
 
-/**
- * What a drill is for, small enough to pass to its screen: some words' forms (a card's own word),
- * or a pattern across a deck.
- */
-export type DrillRequest =
-  | { kind: 'words'; noteIds: string[]; perWord: number }
-  | { kind: 'pattern'; deck: string; /** The sets of forms chosen (`FormSet.id`, src/tools/formSets.ts). */ sets: string[]; sentence: boolean; /** Most prompts to ask; absent means every one. */ limit?: number };
+/** What a drill is for, small enough to pass to its screen: some sets of forms across a deck. */
+export interface DrillRequest {
+  deck: string;
+  /** The sets of forms chosen (`FormSet.id`, src/tools/formSets.ts). */
+  sets: string[];
+  sentence: boolean;
+  /** Most prompts to ask; absent means every one. */
+  limit?: number;
+}
 
 /** Words in `deck` (and its subdecks) with forms, that are studied (`studiedNoteIds`). */
 export function studiedWords(deck: string, notes: Iterable<Note>, cards: Card[]): PracticeWord[] {
@@ -898,7 +845,7 @@ export function drillPrompts(
     practice: PracticeRecord[];
     /** The collection's "Next day starts at", which decides what counts as a retry the same day (`weakForms`). */
     dayStartsAtHour: number;
-    /** Which forms a pattern's practice asks. */
+    /** Which forms it asks. */
     takes: FormChoice;
     /** Grammar point ids practiced in Read & Listen, asked first. */
     practicing?: Set<string>;
@@ -908,11 +855,6 @@ export function drillPrompts(
   const practicing = data.practicing ?? new Set<string>();
   const pool = practicePool(data.notes);
   const confused = confusedAnswers(confusions(data.practice, pool));
-  if (request.kind === 'words') {
-    const byId = new Map(data.notes.map((n) => [n.id, n]));
-    const targets = request.noteIds.map((id) => byId.get(id)).filter((n): n is Note => !!n);
-    return { prompts: wordPrompts(targets, pool, data.practice, data.dayStartsAtHour, request.perWord, random, confused, practicing), notice: unreadableNotice(targets) };
-  }
   const words = studiedWords(request.deck, data.notes, data.cards);
   const limit = request.limit ?? Number.POSITIVE_INFINITY;
   // "In a sentence" filters after choosing, so it picks from every form rather than the first few.

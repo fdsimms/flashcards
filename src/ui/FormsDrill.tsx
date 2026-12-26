@@ -90,7 +90,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const input = useRef<TextInputInstance>(null);
   useEffect(() => { input.current?.focus(); }, [index]);
   // "In a sentence" is always typed; otherwise the last choice made, on any drill.
-  const typeOnly = request.kind === 'pattern' && request.sentence;
+  const typeOnly = request.sentence;
   const [mode, setMode] = useState<AnswerMode>('pick');
   // Set while an answer is being written: a second tap must not answer the same prompt twice.
   const busy = useRef(false);
@@ -110,9 +110,9 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
       const [notes, cards, practice, saved, done, practicing, { dayStartsAtHour }] = await Promise.all([
         repo.listNotes(), repo.listCards(), repo.listPractice(), repo.formsAnswerMode(), repo.formTablesDone(), practicingPoints(readerApi), repo.collectionSettings(),
       ]);
-      const sets = request.kind === 'pattern' ? formSets(request.deck, { notes, cards, practice, done }) : undefined;
-      const built = drillPrompts(request, { notes, cards, practice, dayStartsAtHour, practicing, takes: request.kind === 'pattern' && sets ? chosenForms(sets, request.sets) : () => true });
-      setFresh(sets?.tables(built.prompts) ?? []);
+      const sets = formSets(request.deck, { notes, cards, practice, done });
+      const built = drillPrompts(request, { notes, cards, practice, dayStartsAtHour, practicing, takes: chosenForms(sets, request.sets) });
+      setFresh(sets.tables(built.prompts));
       setMode(typeOnly ? 'type' : saved);
       setNotice(built.notice);
       setPrompts(built.prompts);
@@ -154,7 +154,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         )}
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
-          <CardSkeleton total={request.kind === 'words' ? request.noteIds.length * request.perWord : request.limit ?? USUAL_ROUND}><View style={{ width: '100%' }}><Question prompt={SAMPLE_PROMPT} /></View></CardSkeleton>
+          <CardSkeleton total={request.limit ?? USUAL_ROUND}><View style={{ width: '100%' }}><Question prompt={SAMPLE_PROMPT} /></View></CardSkeleton>
         </View>
       </Screen>
       </View>

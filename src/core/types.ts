@@ -415,8 +415,6 @@ export interface DeckSettings {
    * The settings below apply to the deck and its subdecks, unless a subdeck sets its own
    * (`inheritedSetting`). Undefined means the default.
    */
-  /** Prompts in one practice of a word's forms (default `DEFAULT_FORM_PROMPTS`). */
-  formPrompts?: number;
   /** Hold back lookalikes of a word just seen (default on). */
   keepLookalikesApart?: boolean;
   /** Study days a lookalike is held back: 1 is until tomorrow (default 1). */

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { answerReading, otherAnswers,
   deckHasForms,
-  againPrompts, checkAnswer, chooseForms, formGiven, formGrammar, practicedGroups, practicedGroupsLine, confusedAnswers, confusions, weakForms, formsOf, formsSettings, headword, patternOf, patternPrompts,
-  practiceGroups, practicePool, promptFor, promptKeys, drillPrompts, mergeSentencePrompts, studiedWords, sentenceFor, sentenceGap, unreadableNotice, withoutArticle, wordPrompts,
-  type FormChoice, type FormPrompt, type PracticeRecord, type WordForm,
+  againPrompts, checkAnswer, formGiven, formGrammar, practicedGroups, practicedGroupsLine, confusedAnswers, confusions, weakForms, formsOf, headword, patternOf, patternPrompts,
+  practiceGroups, practicePool, promptFor, promptKeys, drillPrompts, mergeSentencePrompts, studiedWords, sentenceFor, sentenceGap, unreadableNotice, withoutArticle,
+  type FormChoice, type FormPrompt, type PracticeRecord,
 } from '../../src/core/forms';
 import { newSchedState } from '../../src/core/scheduler';
 import type { Note } from '../../src/core/types';
@@ -225,36 +225,33 @@ describe('checkAnswer', () => {
   });
 });
 
-describe('chooseForms', () => {
-  const { forms } = formsOf(esperar());
+/** The forms of one note a practice of `count` picks. */
+const picks = (note: Note, count: number, history: PracticeRecord[] = [], confused?: Set<string>, practicing?: Set<string>, seed = 1): string[] =>
+  patternPrompts([{ note, forms: formsOf(note).forms }], () => true, history, DAY_START, count, seeded(seed), undefined, confused, practicing).map((p) => p.key);
+
+describe('which forms a practice asks first', () => {
   it('asks the forms missed last time first, then never-asked ones, then the oldest', () => {
     const history = [
       rec('present · yo', true, at(1)), rec('present · tú', true, at(1)), rec('present · él', true, at(1)),
       rec('present · nosotros', true, at(5)), rec('preterite · yo', false, at(5)),
     ];
-    const keys = chooseForms(forms, history, DAY_START, 4, seeded()).map((f) => f.key);
-    expect(keys[0]).toBe('preterite · yo');
-    expect(keys[1]).toBe('preterite · tú');
-    expect(keys.slice(2)).toEqual(expect.arrayContaining([expect.stringMatching(/^present · (yo|tú|él)$/)]));
-    expect(keys).not.toContain('present · nosotros');
+    expect(picks(esperar(), 1, history)).toEqual(['preterite · yo']);
+    expect(picks(esperar(), 2, history).sort()).toEqual(['preterite · tú', 'preterite · yo']);
+    expect(picks(esperar(), 5, history)).not.toContain('present · nosotros');
   });
   it('keeps asking a miss from days ago until it is put right twice', () => {
     const base = [rec('preterite · yo', false, at(1)), rec('present · yo', true, at(5)), rec('present · tú', true, at(5))];
-    const first = (history: PracticeRecord[]) => chooseForms(forms, history, DAY_START, 6, seeded()).map((f) => f.key)[0];
-    expect(first(base)).toBe('preterite · yo');
-    expect(first([...base, rec('preterite · yo', true, at(5))])).toBe('preterite · yo');
-    const cleared = chooseForms(forms, [...base, rec('preterite · yo', true, at(5)), rec('preterite · yo', true, at(6))], DAY_START, 6, seeded()).map((f) => f.key);
-    expect(cleared[0]).not.toBe('preterite · yo');
+    expect(picks(esperar(), 1, base)).toEqual(['preterite · yo']);
+    expect(picks(esperar(), 1, [...base, rec('preterite · yo', true, at(5))])).toEqual(['preterite · yo']);
+    expect(picks(esperar(), 1, [...base, rec('preterite · yo', true, at(5)), rec('preterite · yo', true, at(6))])).not.toEqual(['preterite · yo']);
   });
   it('asks the form missed most often first', () => {
     const history = [rec('present · yo', false, at(5)), rec('present · tú', false, at(4)), rec('present · tú', false, at(5))];
-    expect(chooseForms(forms, history, DAY_START, 2, seeded()).map((f) => f.key)).toEqual(['present · tú', 'present · yo']);
+    expect(picks(esperar(), 1, history)).toEqual(['present · tú']);
   });
   it('asks forms whose answer is often confused before forms never asked', () => {
     const tisch = omniNote({ Entry: 'der Tisch', Language: 'german', Gender: 'm', Plural: 'die Tische' });
-    const { forms: f } = formsOf(tisch);
-    const keys = chooseForms(f, [], DAY_START, 2, seeded(), new Set(['der'])).map((x) => x.key);
-    expect(keys[0]).toBe('field:Gender');
+    expect(picks(tisch, 1, [], new Set(['der']))).toEqual(['field:Gender']);
   });
 });
 
@@ -353,7 +350,7 @@ describe('confusions', () => {
       const list = confusions([wrong('hablar', 'hable', 1), wrong('esperar', 'espere', 2), wrong('mirar', 'mire', 3)], verbs);
       const tener = verb('tener', 'tuve', 'tenga');
       for (let seed = 1; seed <= 10; seed++) {
-        expect(chooseForms(tener.forms, [], DAY_START, 1, seeded(seed), confusedAnswers(list)).map((f) => f.key)).toEqual(['preterite · yo']);
+        expect(picks(tener.note, 1, [], confusedAnswers(list), undefined, seed)).toEqual(['preterite · yo']);
       }
     });
   });
@@ -483,15 +480,6 @@ describe('deckHasForms', () => {
   });
 });
 
-describe('formsSettings', () => {
-  it("takes a subdeck's own setting, else the nearest ancestor's, else the default", () => {
-    const all = new Map([['L', { formPrompts: 8 }], ['L::Es::Verbs', {}]]);
-    expect(formsSettings('L::Es', all)).toEqual({ prompts: 8 });
-    expect(formsSettings('L::Es::Verbs', all)).toEqual({ prompts: 8 });
-    expect(formsSettings('Other', all)).toEqual({ prompts: 6 });
-  });
-});
-
 describe('pattern practice', () => {
   const hablar = esperar({ Entry: 'hablar', Forms: 'present · yo: hablo<br>present · tú: hablas<br>preterite · yo: hablé' }, 'hablar');
   const tener = esperar({ Entry: 'tener', VerbClass: 'irregular', Forms: 'present · yo: tengo<br>present · tú: tienes' }, 'tener');
@@ -528,14 +516,6 @@ describe('pattern practice', () => {
   });
 });
 
-describe('wordPrompts', () => {
-  it("asks each word's forms in turn, up to the number per word", () => {
-    const hablar = esperar({ Entry: 'hablar', Forms: 'present · yo: hablo<br>present · tú: hablas' }, 'hablar');
-    const ps = wordPrompts([esperar(), hablar], practicePool([esperar(), hablar]), [], DAY_START, 2, seeded());
-    expect(ps.map((p) => p.noteId)).toEqual(['esperar', 'hablar', 'esperar', 'hablar']);
-  });
-});
-
 describe('practicePool', () => {
   it('keeps only notes with forms', () => {
     expect(practicePool([esperar(), omniNote()]).map((w) => w.note.id)).toEqual(['esperar']);
@@ -557,12 +537,8 @@ describe('drillPrompts', () => {
   const studied = (noteId: string) => ({ id: `${noteId}:forward`, noteId, kind: 'forward' as const, suspended: false, retired: false, sched: { ...newSchedState(NOW), state: 2 } });
   const data = { notes, cards: [studied('esperar')], practice: [], dayStartsAtHour: DAY_START, takes: ((_, f) => f.group === 'present') as FormChoice };
 
-  it("asks the words named, up to the number per word", () => {
-    const { prompts } = drillPrompts({ kind: 'words', noteIds: ['hablar', 'gone'], perWord: 6 }, data, seeded());
-    expect(prompts.map((p) => p.noteId)).toEqual(['hablar', 'hablar']);
-  });
   it('practices a pattern with studied words only, and in a sentence only forms the sentence holds', () => {
-    const request = { kind: 'pattern' as const, deck: '👅 Languages', sets: [], sentence: false };
+    const request = { deck: '👅 Languages', sets: [], sentence: false };
     expect(new Set(drillPrompts(request, data, seeded()).prompts.map((p) => p.noteId))).toEqual(new Set(['esperar']));
     const both = { ...data, cards: [studied('esperar'), studied('hablar')] };
     const inSentence = drillPrompts({ ...request, sentence: true }, both, seeded()).prompts;
@@ -575,7 +551,7 @@ describe('drillPrompts', () => {
       Forms: 'imperfect · yo: esperaba<br>imperfect · él: esperaba<br>imperfect · tú: esperabas<br>present · él: espera',
     });
     const takes: FormChoice = () => true;
-    const request = { kind: 'pattern' as const, deck: '👅 Languages', sets: [], sentence: true };
+    const request = { deck: '👅 Languages', sets: [], sentence: true };
     const { prompts } = drillPrompts(request, { ...data, notes: [espera], takes }, seeded());
     expect(prompts).toHaveLength(1);
     expect(prompts[0]).toMatchObject({ group: 'imperfect', answers: ['esperaba'], sentence: { before: 'Ella ', after: ' el autobús.' } });
@@ -590,12 +566,10 @@ describe('drillPrompts', () => {
       Forms: 'imperfect · yo: esperaba<br>imperfect · él: esperaba<br>imperfect · tú: esperabas',
     });
     const takes: FormChoice = (_, f) => f.group === 'imperfect';
-    const request = { kind: 'pattern' as const, deck: '👅 Languages', sets: [], sentence: false };
+    const request = { deck: '👅 Languages', sets: [], sentence: false };
     const picked = drillPrompts(request, { ...data, notes: [espera], takes }, seeded()).prompts;
     expect(picked.map((p) => p.key).sort()).toEqual(['imperfect · tú', 'imperfect · yo', 'imperfect · él']);
     expect(picked.every((p) => !p.sentence)).toBe(true);
-    const words = drillPrompts({ kind: 'words', noteIds: ['esperar'], perWord: 6 }, { ...data, notes: [espera], takes }, seeded()).prompts;
-    expect(words.filter((p) => p.key !== 'imperfect · tú').every((p) => !p.sentence)).toBe(true);
     const [merged] = drillPrompts({ ...request, sentence: true }, { ...data, notes: [espera], takes }, seeded()).prompts;
     expect(merged.sentence).toMatchObject({ before: 'Ella ', after: ' el autobús.' });
     expect([...promptKeys(merged)].sort()).toEqual(['imperfect · yo', 'imperfect · él']);
@@ -629,7 +603,7 @@ describe('drillPrompts', () => {
     expect(mergeSentencePrompts([bare, bare])).toHaveLength(2);
   });
   it('caps a pattern drill only when asked to', () => {
-    const request = { kind: 'pattern' as const, deck: '👅 Languages', sets: [], sentence: false };
+    const request = { deck: '👅 Languages', sets: [], sentence: false };
     const all = drillPrompts(request, data, seeded()).prompts.length;
     expect(all).toBeGreaterThan(1);
     expect(drillPrompts({ ...request, limit: 1 }, data, seeded()).prompts).toHaveLength(1);
@@ -660,16 +634,16 @@ describe('grammar points in forms practice (docs/grammar.md)', () => {
   });
 
   it("asks a practiced point's forms after the ones still owed, before the rest", () => {
-    const practiced = (f: WordForm) => f.group === 'preterite';
-    expect(chooseForms(forms, [], DAY_START, 2, seeded(), new Set(), practiced).map((f) => f.group)).toEqual(['preterite', 'preterite']);
+    expect(picks(esperar(), 2, [], undefined, preterite).sort()).toEqual(['preterite · tú', 'preterite · yo']);
     // A form still owed right answers comes first all the same.
-    const keys = chooseForms(forms, [rec('present · él', false, at(5))], DAY_START, 3, seeded(), new Set(), practiced).map((f) => f.key);
-    expect(keys).toEqual(['present · él', expect.stringMatching(/^preterite/), expect.stringMatching(/^preterite/)]);
+    expect(picks(esperar(), 1, [rec('present · él', false, at(5))], undefined, preterite)).toEqual(['present · él']);
+    expect(picks(esperar(), 3, [rec('present · él', false, at(5))], undefined, preterite).sort()).toEqual(['present · él', 'preterite · tú', 'preterite · yo']);
   });
 
   it("asks a drill's practiced forms first, by the choices passed in, and not without them", () => {
-    const data = { notes: [esperar()], cards: [], practice: [], dayStartsAtHour: DAY_START, takes: () => true };
-    const request = { kind: 'words' as const, noteIds: ['esperar'], perWord: 2 };
+    const studied = { id: 'esperar:forward', noteId: 'esperar', kind: 'forward' as const, suspended: false, retired: false, sched: { ...newSchedState(NOW), state: 2 } };
+    const data = { notes: [esperar()], cards: [studied], practice: [], dayStartsAtHour: DAY_START, takes: () => true };
+    const request = { deck: '👅 Languages', sets: [], sentence: false, limit: 2 };
     const groups = (practicing?: Set<string>) => drillPrompts(request, { ...data, practicing }, seeded()).prompts.map((p) => p.key.split(' · ')[0]);
     expect(groups(preterite)).toEqual(['preterite', 'preterite']);
     expect(groups(new Set(['es.future', 'pl.past']))).not.toEqual(['preterite', 'preterite']);
