@@ -9,6 +9,7 @@ npm run sim                                  # the arms: ways of using Franki fo
 npm run sim -- review-10 --days 90           # one arm; its result goes to node_modules/.cache/sim/
 npm run sim -- report                        # a table of every result there
 npm run sim -- course                        # whether each course unit's words are enough to start its grammar
+npm run sim -- sentences th --unit 6         # every sentence a unit asks, or a whole course without --unit
 ```
 
 Options: `--days` (180), `--seed` (1), `--minutes` a day (60), `--tune-every` (3, see "What isn't like the app"),
@@ -35,6 +36,7 @@ between them. If the app changes, a run changes.
 | `exam.ts` | The test outside Franki |
 | `arms.ts`, `run.ts`, `report.ts` | The ways of studying, the day loop, and the results |
 | `course.ts` | The course check, which needs no learner |
+| `sentences.ts` | Every sentence a course asks, to read before a change to it goes in, which needs no learner either |
 
 To run it for somebody else, write another `LearnerProfile`.
 

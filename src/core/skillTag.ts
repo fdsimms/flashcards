@@ -33,10 +33,10 @@ export function skillCardIds(notes: Iterable<Pick<Note, 'id' | 'tags'>>, cards: 
 /** The tag prefix of a drill step's card (`skill::drill::time-hours`), as src/tools/skills.ts writes it. */
 export const SKILL_DRILL_TAG = `${SKILL_TAG}::drill::`;
 
-/** A drill card: a skill card whose drill asks fresh questions each time (src/tools/skills.ts), not one fixed fact like a consonant's class. */
 /** A skill note whose sentences the learner hasn't checked yet (takesCards.ts): it stays suspended, a resume included, until they have. */
 export const SKILL_UNCHECKED_TAG = `${SKILL_TAG}::unchecked`;
 
+/** A drill card: a skill card whose drill asks fresh questions each time (src/tools/skills.ts), not one fixed fact like a consonant's class. */
 export const isDrillNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(SKILL_DRILL_TAG));
 
 /** What a Hearing sounds step id starts with (`hearing-pl-sz-si`, src/tools/hearingCards.ts). */

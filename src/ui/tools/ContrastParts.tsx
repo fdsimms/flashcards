@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { GAP_SHOWN, type ContrastSet, type ShownSentence } from '../../tools/contrasts';
+import { GAP_SHOWN, type ContrastSet, type ContrastWord, type ShownSentence } from '../../tools/contrasts';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasThai, romanLanguage } from '../../core/script';
@@ -25,10 +25,10 @@ export function ContrastVerdict({ right, answer }: { right: boolean; answer: str
 
 /**
  * The sentence: with its gap until a word is picked, then filled in, romanized, and with the rule for
- * the word that fits. The English stays hidden behind Show English until then, so the Thai has to be
+ * the word that fits, and after a miss for the word picked too, each named so it's clear which is which. The English stays hidden behind Show English until then, so the Thai has to be
  * read; once answered it always shows.
  */
-export function ContrastSentenceView({ shown, answered, verdict, language }: { shown: ShownSentence; answered: boolean; verdict?: React.ReactNode; language: Language }) {
+export function ContrastSentenceView({ shown, answered, verdict, language, missed }: { shown: ShownSentence; answered: boolean; verdict?: React.ReactNode; language: Language; /** The wrong word picked, if one was (not after I don't know). */ missed?: ContrastWord }) {
   // The sentence's language as a speech tag, so it draws in that language's font.
   const speech = LANGUAGES[language].speech;
   const c = useTheme();
@@ -70,10 +70,20 @@ export function ContrastSentenceView({ shown, answered, verdict, language }: { s
       )}
       {answered ? (
         <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m }}>
-          <RuleLine rule={shown.answer.rule} />
+          <RuleLine rule={namedRule(shown.answer, c.goodInk, speech)} then={missed ? namedRule(missed, c.danger, speech) : undefined} />
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** A word's rule under its name, in the color its button is marked with. An English label ("preterite") is read out in English. */
+function namedRule(word: ContrastWord, color: string, speech: string) {
+  return (
+    <>
+      <Text accessibilityLanguage={word.label ? 'en-US' : speech} style={{ fontWeight: '700', color }}>{word.word}</Text>
+      {`: ${word.rule}`}
+    </>
   );
 }
 

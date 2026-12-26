@@ -149,6 +149,7 @@ export function DeckCardRow({ row, first, picked, dueOnly, working, line, below,
       </View>
       {edit ? <DragHandle name={row.name} onHandle={edit.onHandle} onStep={edit.onStep} /> : (
         <>
+          {/* Due, then new: the owner's pick (25 December 2026). */}
           <DeckCount value={row.due} color={c.countDue} small={small} />
           {/* A maintained language keeps the column empty, so its due count stays under the others'. */}
           {dueOnly ? <View style={{ minWidth: COUNT_COLUMN }} /> : <DeckCount value={row.fresh} color={c.countNew} small={small} />}

@@ -1,0 +1,108 @@
+---
+paths:
+  - "src/tools/skills.ts"
+  - "src/tools/skillRelease.ts"
+  - "src/tools/tableHolds.ts"
+  - "src/tools/lessonFirst.ts"
+  - "src/tools/drillRound.ts"
+  - "src/tools/drillOrder.ts"
+  - "src/tools/tenseCards.ts"
+  - "src/tools/verbCards.ts"
+  - "src/tools/caseCards.ts"
+  - "src/tools/conjugationTables.ts"
+  - "src/tools/adjectiveDrills.ts"
+  - "src/tools/german/declension.ts"
+  - "src/tools/aspectExamples.ts"
+  - "src/tools/contrasts.ts"
+  - "src/tools/frameLesson.ts"
+  - "src/tools/grammarCards.ts"
+  - "src/tools/takesCards.ts"
+  - "src/tools/hearingCards.ts"
+  - "src/tools/unitTalk.ts"
+  - "src/core/skillTag.ts"
+  - "src/core/drillLimit.ts"
+  - "src/core/deckTree.ts"
+  - "src/core/queue.ts"
+  - "src/anki/skillCards.ts"
+  - "src/anki/skillSettings.ts"
+  - "src/ui/Skill*.tsx"
+  - "src/ui/DrillScore.tsx"
+  - "src/ui/ConjugationPractice.tsx"
+  - "src/ui/Review.tsx"
+  - "server/mcp/franki_mcp/skills.py"
+---
+
+# Skill cards
+
+Moved out of `scheduling.md` and `CLAUDE.md`, so it loads with the drills' own code (`CLAUDE.md`, "Rules that load by path").
+
+**A drill is many answers in one card, and Review was built for one.** A new kind of skill card settles each of these before it
+ships:
+
+- whether it can be answered without sound (`isHeardDrill`, `src/core/skillTag.ts`);
+- what it shows when left unrated and reopened (`src/tools/drillRound.ts`: `resumeOf`, and `isDrillQuestion`, which drops a kind of
+  question it doesn't know);
+- that each step is timed on its own (`AnswerClock`, `src/core/session.ts`: a lap for each change of the drill's `steps`);
+- that a hold covers cards already started (`heldForLessons`, `src/tools/tableHolds.ts`);
+- and that nothing on the question side names the answer (`grammarCue`, `src/core/grammar.ts`, is what a grammar point's pill says
+  until the answer is shown).
+
+**Skill cards (`src/tools/skills.ts`) are the one way practice reaches the collection**: Add skill cards (Deck options) writes Basic
+notes through `saveNote` after a preview the learner approves (`src/anki/skillCards.ts`), or the MCP's hourly job writes them for a
+deck whose automatic switch the learner turned on (`skillSettings.ts`), and a drill card in Review is rated by the learner's tap, its
+suggested rating only outlined.
+
+**Skill cards' reviews sit outside the limits; their new cards share the new limit** (`isSkillNote`, `src/core/skillTag.ts`):
+a note tagged `skill` uses no review room, is offered whatever review room is left, adds no review to today's
+studied counts (`studiedToday`, `answerCounts`), isn't counted by a progress gate (`inProgressCount`) and isn't
+in a deck's `unstudied` count (nor is a card on hold: "Add new words" is offered by that count, and it has to hold only cards that can come up). A *new* skill card takes new room like a word and its first answer counts as
+introduced, down the whole path, so a skills subdeck can't offer a language deck more new cards than that
+deck's limit. Every
+one of those reads `TreeQueueInput.skillCards` (`skillCardIds`), which is required so a new caller has to decide.
+
+**A drill card's longest interval is a week** (`answerParams`, `DRILL_MAX_INTERVAL_DAYS` in `src/core/skillTag.ts`),
+whatever its preset says: a drill asks a few questions drawn from many, and the words it draws from grow (a month
+learned after the dates card went months out waited that long). It's applied through the card's params,
+not a preset of the Skills subdeck, which also holds words. It is `GURU_INTERVAL_DAYS` and no shorter, or a
+step would never settle and the next never open. Review brings a card due past its cap within it when it
+loads (`drillDueTooFar`; Anki has no cap). A step a later one of its ladder asks everything of
+(`coversEarlier`) is set aside once that one settles (`coverable`, tagged `skill::covered`); after `STOP_SUGGESTED_AFTER`
+clean weeks (`cleanWeeks`) Review and Skill cards offer Stop practicing (`skill::stopped`). A step set aside stays
+suspended, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
+**A drill that is one thing to know has no cap** (`drillMaxDays`, `src/tools/skills.ts`): a grammar point that takes its words as written
+(docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word. A point that changes the word (`forms`) has a month. None is offered Stop practicing. **A missed sentence starts the next round** (`missedSentences`). **A frame that takes
+its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Points start in the catalog's order, as many at once as the deck
+starts drills a day, one just corrected in a conversation first, each once the points it `needs` have settled (`neededPoints`; docs/grammar.md step 8), frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
+`uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
+**A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), as a grammar card does: its pattern, `lesson` text and examples from the deck's words, ended by Got it, which starts the card. It reopens from Review's menu, or from the card's pill once the answer is shown, and never rates.
+**A deck starts `drillsPerDay` new drill cards a day** (Deck options; else 1, or 2 in a deck past `BIG_DECK`; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
+
+**Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
+tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms
+first and always one regular one, and waits for `TENSE_MIN_VERBS` verbs with the tense filled in (`tenseMissing`); it keeps
+the weekly cap. A verb card (`skill::verb::<note id>`, not a drill step) asks its verb's irregular forms (marked
+`<span class="irregular">` in Forms by the MCP) in the tenses its language's tense cards have reached, has no cap, and is
+added and released by `useVerbCards` (`planVerbCards`): only in a deck with automatic skill cards and Tenses on, at most
+`VERB_CARDS_A_DAY` waiting or started a day, and set aside as `skill::learned` once done (`verbLearned`). Each typed answer
+is written as a `PracticeRecord`; the outlined rating is `tenseRating` (an accent slip is Hard), and only the tap rates.
+**Case cards and noun cards are the same for Polish, Russian and Greek nouns** (`src/tools/caseCards.ts`): a case card
+(group `declension`, one per case of `CASE_LADDERS`) is a tense card whose `tense` is a case, asking nouns' `case · singular`
+and `case · plural` lines; the nominative singular is the word itself and never asked, so the nominative's card asks the
+plural. A noun card (`skill::noun::<note id>`, `WORD_CARDS.noun`) is a verb card for a noun, switched by Cases, added only
+after a miss on an irregular form (never up front), with its own `VERB_CARDS_A_DAY` allowance. German has no case cards.
+German's are its **articles and endings** instead (`src/tools/german/declension.ts`, group `articles`): five rungs (der, ein/kein/mein,
+an adjective after der, after ein, with none), each asking a preposition from Which case and a phrase of the learner's own nouns
+(their Forms lines give the noun's own case form) and `cat::quality` adjectives, typed in the preposition's case; endings are
+worked out by rule (`adjectiveStem` holds the exceptions). A wrong answer says which case the preposition takes and which case
+was typed. It writes no practice records.
+**The same group asks adjectives in the other languages** (`src/tools/adjectiveDrills.ts`, `ADJECTIVE_RUNGS`): Polish, Russian
+and Greek a phrase of a `cat::quality` adjective and a noun after a preposition, typed in its case (singular, then plural; the
+adjective's line is picked by the noun's gender, animacy and Polish's virile plural), Norwegian the indefinite (et stort hus, mange
+store biler) and the definite with double definiteness (den store bilen), and Japanese an adjective's negative, polite and
+linking forms. The forms come from the adjective's Forms lines (`forms.py`); an adjective is never a tense, case or word
+card's word (`TenseVerb.adjective`).
+**Which word fits waits for its set's words, or for `needs`** (`ContrastSet.needs`, `waitsFor`): a set of particles or endings
+(は and が, por and para, one action or ongoing) waits for none, or for its `lesson`, and a choice that is an English name is a `label`. **Aspect in
+the learner's own examples** (`src/tools/aspectExamples.ts`, `ASPECT_OWN_STEPS`, Russian and Polish) is a Which word fits card
+whose sentences are the Context lines of their verbs with an AspectPartner, labeled imperfective or perfective, the bold verb
+taken out; each question carries its own pair (`ContrastQuestion.set`), and the card waits for `ASPECT_MIN_SENTENCES` of them; Practice's In a sentence offers the same sentences under one chip (`inScope`).

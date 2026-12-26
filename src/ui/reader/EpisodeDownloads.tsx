@@ -4,7 +4,7 @@ import { SPACE_CHOICES, keptNewestFirst, queuedOf, savedKey, sizeLabel, totalByt
 import { Button, Group, Help, Meter, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
-import { space, type, usePaper } from '../theme';
+import { type, usePaper } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useOpenPlayer } from './useOpenPlayer';

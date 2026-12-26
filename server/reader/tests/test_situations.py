@@ -368,7 +368,8 @@ def test_clip_cleanup_reads_the_engine_clock_as_utc_whatever_the_process_zone(
         clips.write(ClipCache.key("next", "v"), b"mp3", NOW)
         assert clips.path(recent) is not None
     finally:
-        monkeypatch.delenv("TZ")
+        # Back to the suite's own zone (conftest.py), not the machine's.
+        monkeypatch.undo()
         time.tzset()
 
 

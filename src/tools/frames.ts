@@ -987,7 +987,7 @@ function withGloss(sense: string, object: boolean | undefined): string {
  * it."). A preposition is left off the end where nothing follows it ("to wait for" is "wait"), and keeps its object
  * where one does ("look for it").
  */
-function verbInSentence(sense: string, object: boolean | undefined): string {
+export function verbInSentence(sense: string, object: boolean | undefined): string {
   const bare = bareVerbPhrase(sense);
   const whole = sense.replace(/^to\s+(?=\S)/, '');
   // "put something on" has its object where it goes, so its last word isn't a preposition left hanging.

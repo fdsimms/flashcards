@@ -78,6 +78,8 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   swipe, a native control): where a mock can't show the change, describe each one in a line and
   ask before building, and keep one change in feel per PR, so a rejected one doesn't take the rest
   with it. The PR body says `Mock: <shown and picked>` or `Mock: skipped, <why>`.
+- **Check a layout change at 320 points, at 390, on an iPad and with large text, in light and dark**, and say in the PR which were
+  checked.
 
 ## Settings
 
