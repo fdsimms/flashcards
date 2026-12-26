@@ -19,12 +19,14 @@ import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
+import { MarkTiles } from './MarkTiles';
 import { SheetScroll, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { Status } from './tools/ToolScreen';
 import { useHeaderInset } from './useHeaderInset';
+import { useRevealOverKeyboard } from './useRevealOverKeyboard';
 
 /**
  * A tense's conjugation practice (conjugationTables.ts): a verb's table filled in, then its forms in mixed order.
@@ -122,6 +124,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
   const lead = tableLead(language, tense);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
+  const tiles = useRevealOverKeyboard();
   const at = (label: string): Cell => cells[label] ?? { text: '' };
   // A near miss is held for a second try the first time; after that the field is marked as it stands.
   const marked = (label: string, cell: Cell): Cell => {
@@ -164,7 +167,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
           </Form>
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
-        <SheetScroll contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
+        <SheetScroll {...tiles.scrollProps} contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
           <ColumnHeads columns={table.shape.columns} />
           {table.shape.rows.map((row) => (
             <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
@@ -198,6 +201,16 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
                     />
                     {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{verb.cells[label][0]}</Text> : null}
                     {!cell.verdict && cell.tried ? <Text style={{ ...type.footnote, color: c.warningInk }}>{cell.tried.nudge === 'mark' ? 'Check the mark' : 'Check spelling'}</Text> : null}
+                    {!cell.verdict && cell.tried?.nudge === 'mark' ? (
+                      <View onLayout={tiles.reveal}>
+                        <MarkTiles
+                          text={cell.text}
+                          language={language}
+                          // Its field takes the focus, so return checks it.
+                          onChange={(text) => { setCells((all) => ({ ...all, [label]: { ...all[label], text } })); fields.current[label]?.focus(); }}
+                        />
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}
@@ -299,7 +312,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             tone={verdict ? TONES[verdict] : undefined}
             warn={!verdict && !!retry.tried}
           />
-          {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+          {!verdict && retry.tried ? <RetryNote tried={retry.tried} text={text} onChangeText={setText} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
         </PickFooter>
       )}
     >

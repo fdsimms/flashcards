@@ -290,7 +290,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
             tone={!current ? undefined : current.fixed ? 'near' : isRight(current) ? 'good' : current.verdict === 'almost' ? 'near' : 'bad'}
             warn={!current && !!retry.tried}
           />
-          {!current && retry.tried ? <RetryNote tried={retry.tried} language={prompt.say?.lang} onShow={() => answer(retry.tried!.given, false, true)} /> : null}
+          {!current && retry.tried ? <RetryNote tried={retry.tried} text={typed} onChangeText={setTyped} language={prompt.say?.lang} onShow={() => answer(retry.tried!.given, false, true)} /> : null}
         </>
       )}
     </PickFooter>

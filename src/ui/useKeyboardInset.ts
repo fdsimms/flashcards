@@ -11,13 +11,13 @@ import { space } from './theme';
  * `animate: false` skips the animation and applies the padding in one frame: on a plain View under the native
  * stack, a button under the animated footer didn't receive its first tap (WaniKani's Check).
  * `reserved`: a height the screen already laid out before the keyboard showed (`useReservedKeyboard`). A keyboard
- * that comes up to it changes nothing, so no animation is set up to catch some other change.
+ * that comes up to it, or not yet that far, changes nothing, so no animation is set up to catch some other change.
  */
 export function useKeyboardInset(maxDuration?: number, animate = true, reserved?: RefObject<number>) {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const move = (height: number, duration: number) => {
-      const laidOut = !!reserved?.current && Math.abs(height - reserved.current) < 1;
+      const laidOut = !!reserved?.current && height > 0 && height < reserved.current + 1;
       if (animate && !laidOut && Platform.OS === 'ios' && duration > 0) {
         LayoutAnimation.configureNext({ duration: maxDuration ? Math.min(duration, maxDuration) : duration, update: { type: LayoutAnimation.Types.keyboard } });
       }
