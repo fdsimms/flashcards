@@ -35,7 +35,7 @@ export function norwegianOrder({ before, slot, after }: Parts, finite: boolean):
   const [, said, end] = /^([^,.;:!?]*)(.*)$/s.exec(after)!;
   const between = said.split(' ').filter(Boolean);
   const subject = finite && (between[0] ?? '') in SELF ? between.splice(0, 1) : [];
-  const it = between[0] === 'det' ? between.splice(0, 1) : [];
+  const it = /^(?:det|ham)$/.test(between[0] ?? '') ? between.splice(0, 1) : [];
   const adverbs: string[] = [];
   while (finite && between.length && BETWEEN.test(between[0])) adverbs.push(between.shift()!);
   const light = LIGHT.test(rest[0]) ? rest.splice(0, 1) : [];

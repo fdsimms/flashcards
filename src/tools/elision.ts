@@ -16,12 +16,15 @@ import type { Language } from '../reader/api';
  *   Otherwise в and с take an о before consonants that are hard to say after them: во before в or ф with another consonant,
  *   and before двор (во вторник, во Франции, во дворе); со before с, з, ш or ж with another consonant, щ, and вт, вс and
  *   the like (со студентом, со вторника). О is об before а, э, и, о and у (об урагане).
+ * - Norwegian i is på before a place that takes it (på kjøkkenet, på en skole, på Island), with or without its article. Learned
+ *   place by place too, so they are listed.
  */
 export function beforeWord(language: Language, before: string, word: string): string {
   if (language === 'fr') return VOWEL_SOUND.test(word) && !ASPIRATED_H.test(word) ? frenchBefore(before) : before;
   if (language === 'es') return STRESSED_A.test(word) ? spanishBefore(before) : before;
   if (language === 'pl' && /(?:^|\s)z $/i.test(before) && takesZe(word)) return before.replace(/(z) $/i, '$1e ');
   if (language === 'ru') return russianBefore(before, word);
+  if (language === 'nb') return SAID_WITH_PAA.test(word) && !/vondt i $/.test(before) ? before.replace(/(^|\s)(i|I) ((?:en |ei |et )?)$/, (_, space, i, article) => `${space}${i === 'I' ? 'På' : 'på'} ${article}`) : before;
   if (language === 'pl' && /(?:^|\s)w $/i.test(before) && /^[wf][^aeiouyąęó]/i.test(word)) return before.replace(/(w) $/i, '$1e ');
   return before;
 }
@@ -63,6 +66,14 @@ const SAID_WITH_NA = new RegExp(`^(?:${[
   'улиц', 'площад', 'пляж', 'мор[еюя]', 'озер', 'рек[аеуи]$', 'остров', 'гор[уы]$', 'пол[ею]$', 'ферм', 'родин', 'север', 'юг', 'восток', 'запад', 'крыш', 'кладбищ', 'мост', 'берег',
   'концерт', 'вечеринк', 'встреч', 'урок', 'лекци', 'экзамен', 'экскурси', 'выставк', 'свадьб', 'матч', 'футбол', 'спектакл', 'прогулк', 'пересадк', 'праздник', 'завтрак', 'обед', 'ужин', 'солнц', 'такси',
 ].join('|')})`, 'i');
+/**
+ * The places said with på, not i, for being in them. A compound goes by its last part (postkontoret, politistasjonen), so a word is
+ * matched by its end, in any of its forms. Then the islands and the inland towns.
+ */
+const SAID_WITH_PAA = new RegExp(`(?:(?:${[
+  'kjøkken', 'bad', 'toalett', 'soverom', 'hotellrom', 'gjesterom', 'loft', 'skole', 'universitet', 'jobb', 'kontor', 'fabrikk', 'verksted', 'gård', 'kino', 'teat(?:er|r)', 'kaf[ée]', 'restaurant', 'pub', '\\bbar(?!n)', 'hotell', 'hytte?',
+  'marked', 'torg', 'kjøpesenter', 'treningssenter', 'apotek', 'bibliotek', 'muse(?:um)?', 'sykehus', 'stasjon', 'stadion', 'plass', 'strand', 'fjell', '(?<!inn)sjø', 'konsert', 'fest', 'tog', 'buss', 'fly', 'trikk', 'ferge', '[Tt]-bane',
+].join('|')})(?:e?[nt]|a|e?r|e?ne)?|(?<![htl])øy(?:a|en|er|ene)?|Svalbard|Island|Grønland|Færøyene|Kypros|Malta|Kreta|Sicilia|Mallorca|Tenerife|Gran Canaria|Cuba|Jamaica|Hawaii|Bali|Sri Lanka|Madagaskar|Filippinene|Lillehammer|Hamar|Gjøvik|Røros|Kongsberg|Voss|Geilo)$`);
 const RU_VOWEL = 'аеёиоуыэюя';
 const HARD_AFTER_V = new RegExp(`^(?:[вф][^${RU_VOWEL}]|двор(?!е?ц))`, 'i');
 const HARD_AFTER_S = new RegExp(`^(?:[сзшж][^${RU_VOWEL}]|щ|в[сткз])`, 'i');

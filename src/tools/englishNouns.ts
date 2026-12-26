@@ -79,8 +79,9 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   const counted = kind === 'count' || kind === 'group';
   if (determiner === 'any') return kind === 'name' ? undefined : number === 'one' && counted ? article(noun) : `any ${several()}`;
   if (determiner === 'the') return kind === 'name' ? named(noun) : `the ${noun}`;
-  // "I have a new phone."
+  // "I have a new phone.", "Do you want the new phone?"
   if (/\ba new $/.test(before)) return counted ? noun : undefined;
+  if (/\bthe new $/.test(before)) return kind === 'name' ? undefined : noun;
   // "Is this a mango?", "This is not a mango." Before the next line, which leaves the article off ("Whose mango is it?", "I'll take this mango").
   if (/\b(?:Is this|This is(?: not)?) $/.test(before) && counted) return article(noun);
   // Nor does "my": "This is my sister.", "I'm calling my brother."

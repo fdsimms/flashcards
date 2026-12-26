@@ -48,6 +48,13 @@ describe('the words before the slot, spelled for the word after them', () => {
     expect(beforeWord('ru', 'Я скучаю по ', 'семье')).toBe('Я скучаю по ');
   });
 
+  it('says på for i before a Norwegian place that takes it', () => {
+    for (const word of ['kjøkkenet', 'badet', 'skolen', 'sykehuset', 'flyplassen', 'hytta', 'øya', 'Lillehammer']) expect(beforeWord('nb', 'Den er i ', word), word).toBe('Den er på ');
+    for (const word of ['stua', 'butikken', 'byen', 'Norge', 'koppen', 'banken']) expect(beforeWord('nb', 'Den er i ', word), word).toBe('Den er i ');
+    expect(beforeWord('nb', 'Jeg jobber i et ', 'kontor')).toBe('Jeg jobber på et ');
+    expect(beforeWord('nb', 'Jeg har vondt i ', 'øyet')).toBe('Jeg har vondt i ');
+  });
+
   it('changes only those words, at the end of what comes before', () => {
     expect(beforeWord('pl', 'Idę do ', 'szkoły')).toBe('Idę do ');
     expect(beforeWord('pl', 'Bez ', 'szkoły')).toBe('Bez ');

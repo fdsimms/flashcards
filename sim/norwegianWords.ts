@@ -22,6 +22,8 @@ nei: x - - +
 jeg heter: x - -
 hvor kommer du fra?: x question -
 være: v- - be
+her: x - where +
+hvor: x - question
 fra: x - preposition +
 jeg: x - pronouns
 du: x - pronouns
@@ -149,7 +151,6 @@ kilo: mc - - +
 pose: mc thing -
 flaske: fc thing - +
 det finnes: x - -
-her: x - where +
 en: x - numbers
 to: x - numbers +
 tre: x - numbers +
@@ -159,6 +160,7 @@ ti: x - numbers +
 hundre: x - numbers +
 uten: x - preposition
 penger: mu thing -
+god: a quality opinions +
 leilighet: mc place rooms
 rom: nc place rooms +
 kjøkken: nc place rooms +
@@ -185,19 +187,18 @@ på: x - preposition
 under: x - where +
 over: x - where +
 der: x - where +
-hvor: x - question
 hjemme: x - where +
 ny: a quality - +
 gammel: a quality -
 stor: a quality size
 liten: a quality size
-mandag: mc time weekdays +
-tirsdag: mc time weekdays
-onsdag: mc time weekdays
-torsdag: mc time weekdays
-fredag: mc time weekdays +
-lørdag: mc time weekdays
-søndag: mc time weekdays +
+mandag: ma time weekdays +
+tirsdag: ma time weekdays
+onsdag: ma time weekdays
+torsdag: ma time weekdays
+fredag: ma time weekdays +
+lørdag: ma time weekdays
+søndag: ma time weekdays +
 dag: mc time spans +
 uke: fc time spans +
 måned: mc time spans +
@@ -255,6 +256,7 @@ inngang: mc place inout
 utgang: mc place inout
 skyv: x - pushpull
 trekk: x - pushpull
+snill: a quality opinions
 jobb: mu activity - +
 lærer: mc person jobs
 lege: mc person jobs
@@ -304,6 +306,7 @@ løpe: v- activity hobbies
 gå på ski: v- activity hobbies +
 skulle: v- - modal
 tro: v- action thinking
+håpe: v- - - +
 at: x - link +
 ha lyst til: v- - -
 interessant: a quality opinions +
@@ -319,7 +322,6 @@ person: mc person people +
 folk: mu person people +
 kvinne: fc person people
 navn: nc thing - +
-snill: a quality opinions
 hyggelig: a quality opinions
 meg: x - pronouns +
 deg: x - pronouns
@@ -343,7 +345,7 @@ klær: pp thing clothes
 skjorte: fc thing clothes +
 T-skjorte: fc thing clothes +
 genser: mc thing clothes
-bukse: fc thing clothes
+bukse: fp thing clothes
 kjole: mc thing clothes
 skjørt: nc thing clothes +
 jakke: fc thing clothes +
@@ -388,10 +390,9 @@ litt: x - -
 temperatur: mu thing weather +
 grad: mc - - +
 om våren: x - seasons
-sommer: mc time seasons +
-høst: mc time seasons
-vinter: mc time seasons +
-god: a quality opinions +
+sommer: ma time seasons +
+høst: ma time seasons
+vinter: ma time seasons +
 dårlig: a quality opinions
 veldig: x - -
 våkne: v- action routine +
@@ -492,7 +493,7 @@ fjell: nc place nature
 innsjø: mc place nature
 fjord: mc place nature +
 hytte: fc place - +
-utsikt: mc thing -
+utsikt: mu thing -
 turist: mc person - +
 i utlandet: x - where
 tur: mc activity - +
@@ -523,7 +524,7 @@ syk: a feeling states +
 frisk: a feeling states
 feber: mu thing illness +
 influensa: mu thing illness +
-hoste: mc thing illness
+hoste: mu thing illness
 forkjølet: a - -
 medisin: mu thing - +
 pille: fc thing - +
@@ -642,7 +643,6 @@ gave: mc thing -
 gjest: mc person - +
 feire: v- activity -
 ønske: v-t - - +
-håpe: v- - - +
 ha det gøy: v- action -
 kose seg: v- action -
 lys: nc thing - +
@@ -672,8 +672,9 @@ endre: v-t task -
 flytte: v- action -
 gifte seg: v- action -
 lære: v- task - +
-klare: v- task -
+klare: v-t task -
 prøve igjen: v- task -
+si fra: v- task -
 verden: mc thing - +
 liv: nc thing - +
 mål: nc thing -

@@ -9,6 +9,7 @@ import { objectElsewhere, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './odd
 import { FRENCH_FRAMES } from './french/frames';
 import { GERMAN_FRAMES } from './german/frames';
 import { germanOrder } from './german/wordOrder';
+import { norwegianOrder } from './norwegian/wordOrder';
 import { NORWEGIAN_FRAMES } from './norwegian/frames';
 import { POLISH_FRAMES } from './polish/frames';
 import { SPANISH_FRAMES } from './spanish/frames';
@@ -1030,13 +1031,22 @@ function thaiSlot(word: string, pattern: FramePattern, filler: FrameFiller, roma
   return `${self ? '' : word}${pair(counted.text, c.text).join('')}`;
 }
 
+/**
+ * The gender a sentence's words agree with. A feminine Norwegian noun said with the ending -en takes the masculine words
+ * (boken min, jakken min), and one said with -a the feminine ones (jenta mi).
+ */
+const agreesAs = (language: Language, gender: Gender, form: string | undefined): Gender => (language === 'nb' && gender === 'f' && form?.endsWith('en') ? 'm' : gender);
+
 /** What the learner sees for `q` in `language`, with the polite ending they chose (`particle`, ครับ unless they chose otherwise) after the sentence. */
 export function frameView(language: Language, q: FrameQuestion, particle: Particle = 'khrap'): FrameView | undefined {
   const saying = frameSaying(language, q.frame);
   if (!saying) return undefined;
   const ending = ENDINGS[language]?.[particle][saying.kind];
+  // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
+  const form = (saying.form && q.filler.forms?.[saying.form]) || undefined;
   // A pattern whose words agree with the word: the sentence for its gender (`fillersFor` only offers a word with one).
-  const agreed = saying.pattern.genders && q.filler.gender ? saying.pattern.genders[q.filler.gender] : undefined;
+  const gender = q.filler.gender && agreesAs(language, q.filler.gender, form?.text);
+  const agreed = saying.pattern.genders && gender ? saying.pattern.genders[gender] : undefined;
   // A verb that takes an object: the sentence with its pronoun (`fillersFor` only offers it a pattern that has one).
   const objected = q.filler.transitive && saying.verb && saying.pattern.withObject ? objectSentence(language, saying.pattern.withObject, q.filler) : undefined;
   // A time the English calls "last": the sentence that says it too.
@@ -1044,16 +1054,15 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const said = agreed ?? objected ?? last ?? saying.pattern;
   const [patternBefore, after] = cut(said.text);
   const full = `${after}${ending?.text ?? ''}`;
-  // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
-  const form = (saying.form && q.filler.forms?.[saying.form]) || undefined;
   // The sentence has the article where it needs one, so an Entry written with its own ("el agua", "la casa") goes in without it. A pattern's own word (`names`) is whole as it is: French "en Italie" starts with Norwegian's en.
   const bare = (agreed || q.filler.noun) && !form && !saying.pattern.names ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : saying.verb && !saying.pattern.impersonal ? { ...q.filler, text: reflexiveFor(language, q.filler.text, saying.english) } : q.filler);
   const thai = (text: string) => (said === saying.pattern ? thaiSlot(text, saying.pattern, q.filler, false) : text);
   const plain = { before: beforeWord(language, patternBefore, word.text), slot: thai(word.text), after: full };
+  const finite = !!form && !HELPER_FORMS.includes(saying.form!);
   const { before, slot: placed, after: rest } = language === 'de' && saying.verb
-    ? germanOrder(plain, { infinitive: q.filler.text, finite: !!form && !HELPER_FORMS.includes(saying.form!), ich: q.filler.forms?.['present · ich']?.text })
-    : plain;
+    ? germanOrder(plain, { infinitive: q.filler.text, finite, ich: q.filler.forms?.['present · ich']?.text })
+    : language === 'nb' && saying.verb ? norwegianOrder(plain, finite) : plain;
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no

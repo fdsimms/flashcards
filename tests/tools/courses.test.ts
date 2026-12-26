@@ -7,6 +7,7 @@ import {
   type CourseUnit,
 } from '../../src/tools/courses';
 import type { Language } from '../../src/reader/api';
+import { LANGUAGES } from '../../src/reader/languages';
 import { GRAMMAR_POINTS } from '../../src/core/grammar';
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import { BUILTIN_PATTERNS } from '../../src/tools/frames';
@@ -16,6 +17,8 @@ import { DRILL_STEPS } from '../../src/tools/skills';
 import { omniNote } from '../support/fixtures';
 
 const DECK = '👅 Languages::💈 Polski';
+/** The app's languages still without a course, whichever they are. */
+const NO_COURSE = (Object.keys(LANGUAGES) as Language[]).filter((l) => !COURSES[l]);
 const word = (id: string, entry: string, deck = `${DECK}::Tier 1`): Note => ({ ...omniNote({ Entry: entry, Meaning: entry, Language: 'Polish', Transliteration: '' }), id, deck });
 const skill = (id: string, step: string): Note => ({ id, deck: `${DECK}::Skills`, model: 'Basic', fields: { Front: step, Back: '' }, tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${step}`] });
 /** A card: new, being learned (state 1), or reviewed `days` out (state 2). */
@@ -141,7 +144,7 @@ describe('progress, read from the cards', () => {
     expect(p.units[0].words.find((w) => w.word === 'cześć')?.noteIds).toEqual(['a']);
     expect(p.units[0].settled).toBe(1);
     expect(p.units[0].points).toEqual([{ point: 'pl.present', state: 'none' }, { point: 'pl.czy', state: 'none' }, { point: 'pl.formal', state: 'none' }]);
-    expect(courseProgress('nb', DECK, notes, [], NEVER)).toBeUndefined();
+    for (const l of NO_COURSE) expect(courseProgress(l, DECK, notes, [], NEVER), l).toBeUndefined();
   });
 
   it('reads a point or frame card as waiting, new, learning or settled, and none when there is no card', () => {
@@ -267,8 +270,8 @@ describe('progress, read from the cards', () => {
 
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
-    expect(coursesIn([omniNote({ Language: 'Norwegian' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['de', 'es', 'fr', 'pl', 'ru', 'th']);
+    for (const l of NO_COURSE) expect(coursesIn([omniNote({ Language: LANGUAGES[l].name })], [], NEVER), l).toEqual([]);
+    expect(Object.keys(COURSES)).toEqual(['de', 'es', 'fr', 'nb', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {

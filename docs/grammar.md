@@ -261,6 +261,20 @@ tenses it had. What the others don't need:
 - **Its finders are in `grammar_german.py`**, by the words around each word, as most German endings have several jobs. Its cases
   and tenses stay in `grammar_europe.py`.
 
+**Norwegian's came on 25 December 2026**, everyday bokmål. What the others don't need:
+
+- **"The" is the noun's own ending**, so most sentences about a thing ask its `definite · singular` line (`the` in
+  `src/tools/norwegian/frames.ts`): Hvor er stasjonen? A noun whose note has no forms isn't asked in those.
+- **Min, din and vår come after the noun, and agree with the ending it's said with** (`agreesAs`, `src/tools/frames.ts`): bilen
+  min, huset mitt, jenta mi, but boken min, since a feminine said with -en takes the masculine words.
+- **A verb's own words go around what the sentence has** (`norwegianOrder`, `src/tools/norwegian/wordOrder.ts`): Nå står jeg opp,
+  Jeg lager fortsatt mat, Jeg slår det på, Jeg venter på det. Seg is put in there too, as meg, deg or oss, so a pattern is
+  written with one gap.
+- **I becomes på before the places that take it** (på skolen, på kjøkkenet, på Island), learned place by place, so they are listed
+  (`SAID_WITH_PAA`, `src/tools/elision.ts`).
+- **Its finders are in `grammar_norwegian.py`**, which takes a word for a verb when it has a present participle (snakkende), since
+  -er is a verb's present and a noun's plural. Its tenses and passive stay in `grammar_europe.py`.
+
 ## The grammar book
 
 Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, Thai, then Russian, each
@@ -535,8 +549,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      in and 9 without. The switch is in Deck options, Skill cards.
    - **Nearly every point has a card**: all of a course's, in its order (`src/tools/courses/`), and in a language with no
      course the ones a pattern names: Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
-     the causative), Greek 6 (the past, θα, να, the imperfect, perfect, pluperfect), Norwegian 4 (past, perfect, future,
-     pluperfect).
+     the causative), Greek 6 (the past, θα, να, the imperfect, perfect, pluperfect).
      A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).

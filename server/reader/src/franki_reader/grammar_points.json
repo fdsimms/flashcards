@@ -4133,7 +4133,7 @@
       "words": [
         "skulle"
       ],
-      "explanation": "Norwegian has no future ending. It uses **skal**, **kommer til å** or the present with a time word.\n\n**Skal** plus an infinitive is for plans and intentions: **jeg skal reise i morgen**, \"I'm going to travel tomorrow\".\n\n**Kommer til å** plus an infinitive is for predictions, what will happen whatever anyone plans: **det kommer til å regne**, \"it's going to rain\".\n\n**Vil** can also mean \"will\", but more often it means \"want to\": **jeg vil hjem**, \"I want to go home\".",
+      "explanation": "Norwegian has no future ending. It uses **skal**, **kommer til å** or the present with a time word.\n\n**Skal** plus an infinitive is for plans and intentions: **jeg skal reise i morgen**, \"I'm going to travel tomorrow\". The dictionary has it as **skulle**.\n\n**Kommer til å** plus an infinitive is for predictions, what will happen whatever anyone plans: **det kommer til å regne**, \"it's going to rain\".\n\n**Vil** can also mean \"will\", but more often it means \"want to\": **jeg vil hjem**, \"I want to go home\".",
       "related": [
         "nb.infinitive",
         "nb.vil_at"
@@ -4209,7 +4209,7 @@
       "level": 4,
       "note": "The words for \"a\"",
       "example": "en hund, ei jente, et hus",
-      "explanation": "Every noun has a gender, and the word for \"a\" shows it: **en** for a masculine noun, **ei** for a feminine one, **et** for a neuter one.\n\n|  | a | the |\n| masculine | **en** hund | hunden |\n| feminine | **ei** jente | jenta |\n| neuter | **et** hus | huset |\n\nA feminine noun can always take **en** too: **ei bok** and **en bok** are both right, and many people only say **en** and **et**.\n\nNothing in the word tells you its gender, so learn each noun with its article. The app shows it on the card.\n\n**En** is also the number one, and **ett** is the number one before a neuter noun when you count: **ett eple**.",
+      "explanation": "Every noun has a gender, and the word for \"a\" shows it: **en** for a masculine noun, **ei** for a feminine one, **et** for a neuter one.\n\n|  | a | the |\n| masculine | **en** hund | hunden |\n| feminine | **ei** jente | jenta |\n| neuter | **et** hus | huset |\n\nA feminine noun can always take **en** too: **ei bok** and **en bok** are both right, and many people only say **en** and **et**.\n\nNothing in the word tells you its gender, so learn each noun with its article. The app shows it on the card.\n\nTo order, name what you want and add **takk**: **En vaffel, takk**, \"A waffle, please\". Norwegian has no single word for \"please\".\n\n**En** is also the number one, and **ett** is the number one before a neuter noun when you count: **ett eple**.",
       "related": [
         "nb.definite",
         "nb.adjectives"
@@ -4351,7 +4351,7 @@
       "id": "nb.adjectives",
       "word_named": true,
       "language": "nb",
-      "name": "Adjectives (ny, nytt, nye)",
+      "name": "Adjectives (ny, nytt)",
       "level": 12,
       "note": "A describing word matches its noun",
       "example": "en ny bil, et nytt hus, nye sko",
@@ -4417,7 +4417,7 @@
       "words": [
         "at"
       ],
-      "explanation": "**At** joins what you think or say to the rest: **Jeg tror at det er stengt**, \"I think that it's closed\".\n\nIt can be left out, as in English: **Jeg tror det er stengt**.\n\n**Tro** is thinking something is so. For your opinion of something you have tried, use **synes**: **Jeg synes at filmen er bra**, \"I think the film is good\".\n\nAfter **at**, **ikke** goes before the verb: **Jeg tror at han ikke kommer**, \"I think he isn't coming\".",
+      "explanation": "**At** joins what you think or say to the rest: **Jeg tror at det er stengt**, \"I think that it's closed\".\n\nIt can be left out, as in English: **Jeg tror det er stengt**.\n\nIt does the same for what you hope: **Jeg håper at du kommer**, \"I hope that you come\".\n\n**Tro** is thinking something is so. For your opinion of something you have tried, use **synes**: **Jeg synes at filmen er bra**, \"I think the film is good\".\n\nAfter **at**, **ikke** goes before the verb: **Jeg tror at han ikke kommer**, \"I think he isn't coming\".",
       "related": [
         "nb.fordi",
         "nb.som"

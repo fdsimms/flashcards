@@ -33,7 +33,13 @@ const many = (text: string): Pick<FramePattern, 'text' | 'commonNouns' | 'form' 
 const WEEKDAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
 
 /** Verbs of a day said with meg and deg. */
-const REFLEXIVE = ['legge seg', 'kle på seg', 'vaske seg', 'barbere seg', 'sette seg', 'sminke seg'];
+const REFLEXIVE = ['legge seg', 'kle på seg', 'vaske seg', 'barbere seg', 'sette seg', 'skynde seg'];
+
+/** What nobody sets out to do, so it isn't said with skal, which says what someone means to do. */
+const UNPLANNED = ['glemme', 'miste', 'våkne', 'sovne', 'falle', 'forstå', 'tro', 'gråte', 'ødelegge', 'høre', 'huske', 'finne', 'le', 'hende'];
+
+/** Rooms, corners and streets, which nobody travels to. */
+const NEAR_BY = ['bad', 'toalett', 'kjøkken', 'stue', 'soverom', 'rom', 'gang', 'hjørne', 'inngang', 'utgang', 'gate', 'vei'];
 
 /** Words that already say "very", so there is no more or less of them. */
 const NO_DEGREE = ['perfekt', 'fantastisk', 'forferdelig', 'nydelig', 'utmerket'];
@@ -61,18 +67,18 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'is-this': { ...agreeing('Er dette en _?', 'Er dette ei _?', 'Er dette et _?'), english: 'Is this a {}?', nouns: ['count'], point: 'nb.articles' },
   'i-have-a': { ...agreeing('Jeg har en _', 'Jeg har ei _', 'Jeg har et _'), point: 'nb.articles' },
   'do-you-have': { ...agreeing('Har du en _?', 'Har du ei _?', 'Har du et _?'), english: 'Do you have a {}?', slot: ['thing'], nouns: ['count'], point: 'nb.articles' },
+  'a-please': { ...agreeing('En _, takk', 'Ei _, takk', 'Et _, takk'), nouns: ['count'], point: 'nb.articles' },
   'this-is': { ...the('Dette er _'), point: 'nb.definite' },
   'this-is-my': { ...my('Dette er _ MIN'), point: 'nb.possessive' },
   'this-is-your': { ...theAgreeing('Er dette _ din?', 'Er dette _ di?', 'Er dette _ ditt?'), english: 'Is this your {}?', kind: 'question', point: 'nb.possessive' },
   'this-is-our': { ...theAgreeing('Dette er _ vår', 'Dette er _ vår', 'Dette er _ vårt'), point: 'nb.possessive' },
 
   // At a café.
-  'a-please': { ...agreeing('En _, takk', 'Ei _, takk', 'Et _, takk'), nouns: ['count'], lesson: 'To order, name what you want and add **takk** ("thanks"): **En vaffel, takk**. Norwegian has no single word for "please", and **takk** does its job here.\n\nA drink that comes in a cup or a glass takes **en** as well: **En kaffe, takk**.' },
   'can-i-have': { ...the('Kan jeg få _?'), lesson: '**Kan jeg få...?** politely asks for something, word for word "can I get": **Kan jeg få menyen?**, **Kan jeg få regningen?**\n\nTo order, name it with **en**, **ei** or **et**: **Kan jeg få en kaffe?**' },
   'want-to': { text: 'Jeg vil _', lesson: 'After **vil**, the next verb stays in its infinitive with no **å** (**Jeg vil spise**). **Vil** is the same for everyone.\n\nTo sound more polite, add **gjerne**: **Jeg vil gjerne bestille**, "I\'d like to order".', withObject: { text: 'Jeg vil _ det' } },
   'can': { text: 'Jeg kan _', lesson: 'After **kan**, the next verb stays in its infinitive with no **å** (**Jeg kan hjelpe**).\n\nNorwegian verbs do not change with who is speaking: **kan** is the same for everyone.', withObject: { text: 'Jeg kan _ det' } },
-  'like': { text: 'Jeg liker _', nouns: ['mass'], point: 'nb.like' },
-  'dont-like': { text: 'Jeg liker ikke _', nouns: ['mass'], point: 'nb.ikke' },
+  'like': { text: 'Jeg liker _', nouns: ['mass'], skip: ['jobb'], point: 'nb.like' },
+  'dont-like': { text: 'Jeg liker ikke _', nouns: ['mass'], skip: ['jobb', 'influensa'], point: 'nb.ikke' },
   'not-want-to': { text: 'Jeg vil ikke _', point: 'nb.ikke', withObject: { text: 'Jeg vil ikke _ det' } },
   'its-not-the': { ...the('Det er ikke _'), point: 'nb.ikke' },
 
@@ -82,7 +88,8 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'these-are': { ...many('Dette er _'), nouns: ['count'], point: 'nb.plural' },
   'like-many': { ...many('Jeg liker _ godt'), nouns: ['count'], point: 'nb.plural' },
   'there-is-a': { ...agreeing('Det er en _ her', 'Det er ei _ her', 'Det er et _ her'), nouns: ['count'], point: 'nb.det_er' },
-  'there-is-no': { text: 'Det er ikke noe _', nouns: ['mass'], point: 'nb.det_er' },
+  // Noe goes with what you can't count: penger and kontanter are plurals (ikke noen penger), a view is ikke noen utsikt.
+  'there-is-no': { text: 'Det er ikke noe _', nouns: ['mass'], skip: ['penger', 'kontanter', 'utsikt', 'uttale'], point: 'nb.det_er' },
   'how-much': { ...the('Hva koster _?'), lesson: '**Hva koster...?** asks a price, word for word "what costs": **Hva koster osten?** The noun takes its ending for "the".\n\nIt is the same for more than one: **Hva koster eplene?** When you point at it, say **Hva koster den?**' },
   'need': { ...the('Jeg trenger _'), lesson: '**Jeg trenger** is "I need", and what you need follows it: **Jeg trenger nøkkelen**, **Jeg trenger hjelp**.\n\nFor something you need to do, say **Jeg må**: **Jeg må betale**.' },
 
@@ -105,8 +112,8 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'please-do': { text: '_, er du snill', slot: ['action', 'task'], form: 'imperative · du', point: 'nb.imperative', withObject: { text: '_ det, er du snill' } },
   'dont': { text: 'Ikke _!', slot: ['action', 'task'], form: 'imperative · du', point: 'nb.imperative', withObject: { text: 'Ikke _ det!' } },
   'where-is': { ...the('Hvor er _?'), lesson: '**Hvor er...?** asks where something is, and the noun takes its ending for "the": **Hvor er stasjonen?**, **Hvor er toalettet?**\n\nTo a stranger, start with **unnskyld**: **Unnskyld, hvor er banken?**' },
-  'go-to': { ...the('Jeg vil dra til _'), lesson: '**Dra til** is "go to", for any trip that isn\'t only on foot: **Jeg vil dra til museet**. **Gå** is walking: **Jeg går til butikken**.\n\nFor going to school, to work and home, the words are fixed: **på skolen**, **på jobb**, **hjem**.' },
-  'get-to': { ...the('Hvordan kommer jeg til _?'), lesson: '**Hvordan kommer jeg til...?** asks the way, word for word "how come I to?": **Hvordan kommer jeg til stasjonen?**\n\nA city has no ending: **Hvordan kommer jeg til Bergen?**' },
+  'go-to': { ...the('Jeg vil dra til _'), skip: NEAR_BY, lesson: '**Dra til** is "go to", for any trip that isn\'t only on foot: **Jeg vil dra til museet**. **Gå** is walking: **Jeg går til butikken**.\n\nFor going to school, to work and home, the words are fixed: **på skolen**, **på jobb**, **hjem**.' },
+  'get-to': { ...the('Hvordan kommer jeg til _?'), skip: NEAR_BY, lesson: '**Hvordan kommer jeg til...?** asks the way, word for word "how come I to?": **Hvordan kommer jeg til stasjonen?**\n\nA city has no ending: **Hvordan kommer jeg til Bergen?**' },
   'next-to': { ...the('Det er ved siden av _'), lesson: '**Ved siden av** is "next to", word for word "by the side of": **Det er ved siden av banken**.\n\n**Bak** is "behind" and **foran** is "in front of": **bak kirken**, **foran museet**.' },
 
   // Work.
@@ -118,11 +125,12 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'still': { text: 'Jeg _ fortsatt', form: 'present · jeg', lesson: '**Fortsatt** is "still", and it goes after the verb: **Jeg jobber fortsatt**. A verb of two words has it in between: **Jeg lager fortsatt mat**.\n\n**Ennå** and **enda** mean the same. "Not yet" is **ikke ennå**.', withObject: { text: 'Jeg _ det fortsatt' } },
 
   // Free time.
-  'going-to': { text: 'Jeg skal _', point: 'nb.future', withObject: { text: 'Jeg skal _ det' } },
+  'going-to': { text: 'Jeg skal _', skip: UNPLANNED, point: 'nb.future', withObject: { text: 'Jeg skal _ det' } },
   'shall-we': { text: 'Skal vi _?', point: 'nb.future', withObject: { text: 'Skal vi _ det?' } },
   'wont': { text: 'Jeg kommer ikke til å _', point: 'nb.future', later: true, withObject: { text: 'Jeg kommer ikke til å _ det' } },
   'think-its': { ...the('Jeg tror at det er _'), point: 'nb.at' },
-  'think-ill': { text: 'Jeg tror at jeg skal _', point: 'nb.at', withObject: { text: 'Jeg tror at jeg skal _ det' } },
+  'think-ill': { text: 'Jeg tror at jeg skal _', skip: UNPLANNED, point: 'nb.at', withObject: { text: 'Jeg tror at jeg skal _ det' } },
+  'hope-you': { text: 'Jeg håper at du _', form: 'present · jeg', point: 'nb.at', withObject: { text: 'Jeg håper at du _ det' } },
   'id-like-to': { text: 'Jeg har lyst til å _', lesson: '**Jeg har lyst til å** says what you feel like doing: **Jeg har lyst til å danse**, "I\'d like to dance". **Lyst** on its own is "desire".\n\nFor food or a thing, it is **lyst på**: **Jeg har lyst på kaffe**. To ask, say **Har du lyst til å...?**', withObject: { text: 'Jeg har lyst til å _ det' } },
 
   // Friends.
@@ -147,14 +155,17 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Weather.
   'its-today': { text: 'Det er _ i dag', point: 'nb.det_regner', names: [{ text: 'kaldt', english: 'cold' }, { text: 'varmt', english: 'warm' }, { text: 'sol', english: 'sunny' }, { text: 'overskyet', english: 'cloudy' }, { text: 'glatt', english: 'slippery' }] },
   'not-feeling': { text: 'Jeg er ikke _', lesson: '**Jeg er ikke** says how you don\'t feel, with **ikke** after the verb: **Jeg er ikke sulten**, "I\'m not hungry".\n\nIn a question, **ikke** goes after the person: **Er du ikke sulten?**' },
-  'a-little': { text: 'Jeg er litt _', skip: NO_DEGREE, lesson: '**Litt** is "a little", before a describing word: **Jeg er litt kald**, "I\'m a little cold".\n\nWith a thing it needs nothing else: **litt vann**, "a little water".' },
+  'a-little': { text: 'Jeg er litt _', skip: [...NO_DEGREE, 'klar', 'frisk', 'glad', 'rolig', 'stolt'], lesson: '**Litt** is "a little", before a describing word: **Jeg er litt kald**, "I\'m a little cold".\n\nWith a thing it needs nothing else: **litt vann**, "a little water".' },
   'so': { text: 'Den er så _!', skip: OF_PEOPLE, lesson: '**Så** before a describing word is "so", as in English: **Den er så fin!** Of the weather, or of things in general, say **det** and add **-t**: **Det er så kaldt!**\n\n"How nice!" is **Så fint!**' },
 
-  // A day in my life. Only a verb with meg and deg goes with tidlig here.
+  // A day in my life. Reflexive's own sentences take only a verb with meg and deg.
   'i-early': { text: 'Jeg _ tidlig', form: 'present · jeg', only: REFLEXIVE, point: 'nb.reflexive' },
   'do-you-early': { text: '_ du tidlig?', form: 'present · jeg', only: REFLEXIVE, point: 'nb.reflexive' },
+  'first': { text: 'Først _ jeg', form: 'present · jeg', only: REFLEXIVE, point: 'nb.reflexive' },
+  'did-not': { text: 'Jeg _ ikke', form: 'past · jeg', only: REFLEXIVE, point: 'nb.reflexive' },
   'do-you-often': { text: 'Pleier du å _?', english: 'Do you usually {}?', point: 'nb.pleier', withObject: { text: 'Pleier du å _ det?' } },
   'before-bed': { text: 'Jeg pleier å _ før jeg legger meg', english: 'I usually {} before bed.', point: 'nb.pleier', withObject: { text: 'Jeg pleier å _ det før jeg legger meg' } },
+  'used-to': { text: 'Jeg pleide å _', point: 'nb.pleier', later: true, withObject: { text: 'Jeg pleide å _ det' } },
   'dont-have-to': { text: 'Du trenger ikke å _', lesson: '**Du trenger ikke å** is "you don\'t have to": **Du trenger ikke å vente**. The **å** is often left out: **Du trenger ikke vente**.\n\nIt doesn\'t forbid anything. "You mustn\'t" is **Du må ikke**: **Du må ikke røyke her**.', withObject: { text: 'Du trenger ikke å _ det' } },
 
   // Cooking.
@@ -167,7 +178,7 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
 
   // Getting around.
   'so-i-can': { text: 'Jeg sparer penger for å _', point: 'nb.for_aa', withObject: { text: 'Jeg sparer penger for å _ det' } },
-  'how-long': { ...the('Hvor lang tid tar det å komme til _?'), lesson: '**Hvor lang tid tar det?** asks how long something takes, and **å komme til** adds where to: **Hvor lang tid tar det å komme til flyplassen?**\n\nThe answer is **Det tar en time**.' },
+  'how-long': { ...the('Hvor lang tid tar det å komme til _?'), skip: NEAR_BY, lesson: '**Hvor lang tid tar det?** asks how long something takes, and **å komme til** adds where to: **Hvor lang tid tar det å komme til flyplassen?**\n\nThe answer is **Det tar en time**.' },
   'dont-forget': { ...the('Ikke glem _'), lesson: '**Ikke glem** tells someone not to forget something: **Ikke glem passet**. As with every command, **ikke** can come first.\n\nBefore a verb, it takes **å**: **Ikke glem å ringe**.' },
   'bus-goes-to': { ...the('Går denne bussen til _?'), lesson: 'A bus or a train "walks" in Norwegian: **Går denne bussen til flyplassen?** For a train, say **Går dette toget til Bergen?**\n\n**Gå** is also for when it leaves: **Når går bussen?**' },
   'thanks-for-the': { ...the('Takk for _'), lesson: '**Takk for** thanks someone for something, and the noun takes its ending: **Takk for hjelpen**, **Takk for turen**.\n\nSome are said every day: **Takk for maten** after a meal, **Takk for i dag** at the end of a class or a day at work, and **Takk for sist** when you meet again.' },
@@ -193,7 +204,7 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'hate': { ...many('Jeg hater _'), nouns: ['count'], slot: ['food', 'thing'], lesson: '**Jeg hater** is "I hate", with no article for things in general: **Jeg hater mygg**, **Jeg hater edderkopper**.\n\nIt is a strong word. For something milder, say **Jeg liker ikke**.' },
 
   // Feelings.
-  'because-must': { text: 'Jeg blir hjemme fordi jeg må _', point: 'nb.fordi', withObject: { text: 'Jeg blir hjemme fordi jeg må _ det' } },
+  'because-must': { text: 'Jeg blir fordi jeg må _', point: 'nb.fordi', withObject: { text: 'Jeg blir fordi jeg må _ det' } },
   'tired-because': { text: 'Jeg er sliten fordi jeg _', form: 'past · jeg', point: 'nb.fordi', withObject: { text: 'Jeg er sliten fordi jeg _ det' } },
   'very': { text: 'Jeg er veldig _', skip: NO_DEGREE, lesson: '**Veldig** is "very", before a describing word: **Jeg er veldig glad**.\n\nWith a verb, "very much" is **veldig godt** or **kjempegodt**: **Jeg liker det veldig godt**.' },
   'why-are-you': { text: 'Hvorfor er du _?', lesson: '**Hvorfor** is "why", and the verb comes right after it: **Hvorfor er du trist?**\n\nThe answer starts with **fordi**, "because": **Fordi jeg må dra**, "Because I have to go".' },
@@ -203,7 +214,7 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Describing people.
   'more': { text: 'Han er _ enn meg', english: "He's {} than me.", point: 'nb.comparative', names: [{ text: 'høyere', english: 'tall' }, { text: 'eldre', english: 'old' }, { text: 'yngre', english: 'young' }, { text: 'sterkere', english: 'strong' }] },
   'like-more': { text: 'Jeg liker _ bedre enn kaffe', nouns: ['mass'], skip: ['kaffe', 'en kaffe'], point: 'nb.comparative' },
-  'not-very': { text: 'Han er ikke så _', english: "He's not very {}.", skip: NO_DEGREE, lesson: '**Ikke så** is the everyday "not very": **Han er ikke så høy**, word for word "he is not so tall". **Ikke veldig** is the same.\n\nIt softens a criticism: **Det var ikke så bra** means it was rather bad.' },
+  'not-very': { text: 'Den er ikke så _', skip: [...NO_DEGREE, ...OF_PEOPLE], lesson: '**Ikke så** is the everyday "not very": **Den er ikke så dyr**, word for word "it is not so expensive". Of a person, say **han** or **hun**: **Han er ikke så høy**.\n\nIt softens a criticism: **Det var ikke så bra** means it was rather bad.' },
   'trust': { ...my('Jeg stoler på _ MIN'), english: 'I trust my {}.', lesson: '**Stole på** is "to trust", and the person comes after **på**: **Jeg stoler på venninnen min**, **Jeg stoler på deg**.\n\nIt has nothing to do with **en stol**, "a chair".' },
   'you-look': { text: 'Du ser _ ut', lesson: '**Se ut** is "to look", and the describing word goes in the middle: **Du ser glad ut**, "You look happy".\n\nFor looking like someone, it is **ligne på**: **Du ligner på broren din**.' },
 
@@ -212,18 +223,16 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-had': { text: 'Jeg hadde _', form: 'perfect · participle', point: 'nb.pluperfect', withObject: { text: 'Jeg hadde _ det' } },
   'just': { text: 'Jeg har nettopp _', form: 'perfect · participle', lesson: '**Nettopp** with **har** is "just", for something that ended a moment ago: **Jeg har nettopp spist**, "I\'ve just eaten". It goes between **har** and the other verb.\n\n"Only" is another word, **bare**: **Jeg har bare en**, "I just have one".', withObject: { text: 'Jeg har nettopp _ det' } },
   'forgot-to': { text: 'Jeg glemte å _', lesson: '**Jeg glemte å** says what you forgot to do: **Jeg glemte å betale**. Leaving something behind is **glemme igjen**: **Jeg glemte igjen paraplyen**.\n\nThe opposite is **huske**: **Husk å ringe!**, "Remember to call!"', withObject: { text: 'Jeg glemte å _ det' } },
-  'used-to': { text: 'Jeg pleide å _', lesson: '**Pleide å** says what you used to do, and no longer do: **Jeg pleide å danse**. It is the past of **pleier å**, what you usually do.\n\nTo be used to something is **vant til**: **Jeg er vant til kulden**, "I\'m used to the cold".', withObject: { text: 'Jeg pleide å _ det' } },
 
   // Celebrations.
   'want-you-to': { text: 'Jeg vil at du skal _', point: 'nb.vil_at', withObject: { text: 'Jeg vil at du skal _ det' } },
-  'hope-you': { text: 'Jeg håper du _', form: 'present · jeg', lesson: '**Jeg håper** is "I hope", and what you hope for is in the present, as in English: **Jeg håper du kommer**, "I hope you come". You can add **at**: **Jeg håper at du kommer**.\n\nOf the past, say **har**: **Jeg håper du har hatt det gøy**, "I hope you had fun".', withObject: { text: 'Jeg håper du _ det' } },
   'wish-you': { text: 'Jeg ønsker deg _', nouns: ['mass'], lesson: '**Jeg ønsker deg** wishes someone something, with no article: **Jeg ønsker deg lykke**.\n\n"Good luck!" is **Lykke til!** On a birthday, people say **Gratulerer med dagen!**' },
 
   // Plans and wishes.
   'if-time': { text: 'Hvis du har tid, kan vi _', point: 'nb.hvis', withObject: { text: 'Hvis du har tid, kan vi _ det' } },
-  'if-tell': { text: 'Hvis jeg _, forteller jeg deg det', form: 'present · jeg', point: 'nb.hvis', withObject: { text: 'Hvis jeg _ det, forteller jeg deg det' } },
+  'if-tell': { text: 'Hvis jeg _, sier jeg fra', form: 'present · jeg', point: 'nb.hvis', withObject: { text: 'Hvis jeg _ det, sier jeg fra' } },
   'would': { text: 'Hvis jeg var deg, ville jeg _', english: 'If I were you, I would {}.', point: 'nb.ville', withObject: { text: 'Hvis jeg var deg, ville jeg _ det' } },
-  'might': { text: 'Jeg skal kanskje _', lesson: 'Norwegian has no word like "might". It says **kanskje**, "maybe", after **skal**: **Jeg skal kanskje flytte**, "I might move".\n\nPut first, it is often followed by the person, not the verb: **Kanskje jeg flytter**.', withObject: { text: 'Jeg skal kanskje _ det' } },
+  'might': { text: 'Jeg skal kanskje _', skip: UNPLANNED, lesson: 'Norwegian has no word like "might". It says **kanskje**, "maybe", after **skal**: **Jeg skal kanskje flytte**, "I might move".\n\nPut first, it is often followed by the person, not the verb: **Kanskje jeg flytter**.', withObject: { text: 'Jeg skal kanskje _ det' } },
 
   // Learning Norwegian.
   'could-you': { text: 'Kunne du _?', lesson: '**Kunne du...?** politely asks someone to do something, and the next verb has no **å**: **Kunne du gjenta det?** **Kan du...?** is just as polite with friends.\n\nTo say please, add **være så snill å**: **Kunne du være så snill å vente?**', withObject: { text: 'Kunne du _ det?' } },
