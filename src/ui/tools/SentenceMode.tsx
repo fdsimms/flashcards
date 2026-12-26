@@ -205,6 +205,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
                     language={language}
                     answered={answered}
                     verdict={answered ? <ContrastVerdict right={picked === answer} answer={shown.answer.word} /> : undefined}
+                    missed={answered && picked !== answer ? set?.words[picked!] : undefined}
                   />
                 </View>
               )}

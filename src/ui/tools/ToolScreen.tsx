@@ -2,7 +2,7 @@ import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../../core/sounding';
 import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from '../quietPlay';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Repo } from '../../db/repo';
 import { japaneseFont, romanLanguage } from '../../core/script';
@@ -284,13 +284,17 @@ export function AnswerContent({ answer, rule, onPlay, centered, play }: { answer
   );
 }
 
-/** The rule behind an answer (rules.ts), shown after a miss: why it's said this way. */
-export function RuleLine({ rule }: { rule: string }) {
+/** The rule behind an answer (rules.ts), shown after a miss: why it's said this way. `then` is a second rule under it, past a line, by the same lightbulb. */
+export function RuleLine({ rule, then }: { rule: React.ReactNode; then?: React.ReactNode }) {
   const c = useTheme();
   return (
     <View accessible accessibilityRole="text" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
       <Icon name="lightbulb" size={16} color={c.textSecondary} />
-      <Text selectable style={{ ...type.subhead, color: c.text, flex: 1 }}>{rule}</Text>
+      <View style={{ flex: 1, gap: space.s }}>
+        <Text selectable style={{ ...type.subhead, color: c.text }}>{rule}</Text>
+        {then ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.raisedEdge }} /> : null}
+        {then ? <Text selectable style={{ ...type.subhead, color: c.text }}>{then}</Text> : null}
+      </View>
     </View>
   );
 }
