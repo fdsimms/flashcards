@@ -1,5 +1,6 @@
 // `npm run verify`: the typecheck, and the suite in your zone and in UTC+14 as CI runs it, all at
-// once (one after another they take nearly twice as long), then `git status --short`. Each step's
+// once (one after another they take nearly twice as long), then any line this branch removes that
+// marks a choice of the owner's (scripts/removed-decisions.cjs), then `git status --short`. Each step's
 // output is held until it ends, so two never mix, and the steps that failed are named again last.
 import { spawn, spawnSync } from 'node:child_process';
 
@@ -35,6 +36,7 @@ if (failed.length > 0) {
   console.log(`\nFAILED: ${failed.map(step => step.name).join(', ')}`);
   process.exitCode = 1;
 } else {
+  spawnSync(process.execPath, ['scripts/removed-decisions.cjs'], { stdio: 'inherit' });
   console.log('\nAll passed. git status:');
   process.exitCode = spawnSync('git', ['status', '--short'], { stdio: 'inherit' }).status ?? 1;
 }

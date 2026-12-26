@@ -335,6 +335,10 @@ running. In that case, name the tradeoff next to the recommendation so the owner
 code that merely looks improvable isn't the task (see "Bugs, siblings, orphans and follow-ups" for
 what to do about a real bug).
 
+**"The owner's choice" in a comment or doc marks a decision: ask before changing what it describes.** When the owner picks
+between options and a later session could undo it without noticing, leave a mark at the site: what was picked, what was turned
+down, and the date. `npm run verify` prints any such line your branch removes.
+
 **Verify an unfamiliar API instead of guessing it.** Expo changes every SDK; fetch the versioned
 docs (AGENTS.md says how) or read the package's `.d.ts` in `node_modules` before writing a call.
 The same goes for `ts-fsrs` and for Anki's export formats: if a format detail can't be confirmed,
