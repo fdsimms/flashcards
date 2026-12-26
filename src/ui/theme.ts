@@ -256,6 +256,8 @@ const light = {
   flags: ['', '#d0453f', '#d8792a', '#3e9354', '#3a78c9', '#cc5fae', '#22999a', '#8656c8'],
   /** Set on the card table and the paper on it (`Look`), and nowhere else: what a pile of cards and a button's edge are drawn with. */
   cards: undefined as CardColors | undefined,
+  /** A small button's fill where `fill` is opaque and boxes are drawn in it (the paper): see `controlFill`. */
+  controlWash: undefined as string | undefined,
 };
 
 /** The card table's own colors: the cards under the top one, and the thick bottom edge of its buttons. */
@@ -278,6 +280,7 @@ export interface CardColors {
 }
 
 const dark: typeof light = {
+  controlWash: undefined,
   bg: '#0f1115',
   surface: '#1a1d24',
   fill: '#242833',
@@ -501,6 +504,7 @@ const paperLight: Colors = {
   bg: '#fff9ea',
   surface: '#fffdf7',
   fill: '#f6e8c2',
+  controlWash: 'rgba(214, 158, 10, 0.25)',
   ghost: '#efdfb4',
   raised: '#fdf0cf',
   raisedEdge: '#d9bf7c',
@@ -541,6 +545,7 @@ const paperDark: Colors = {
   bg: '#2c2416',
   surface: '#3a2f1c',
   fill: '#43371f',
+  controlWash: 'rgba(238, 184, 62, 0.16)',
   ghost: '#4a3d23',
   raised: '#43371f',
   raisedEdge: '#5b4924',
@@ -578,6 +583,7 @@ const paperDark: Colors = {
 /** What's on a choice filled in the good or the again color once it's marked (AnswerChoice): white, and a fill for its play button that shows on both. */
 const onMark = {
   fill: 'rgba(255, 255, 255, 0.2)',
+  controlWash: undefined,
   text: '#ffffff',
   textSecondary: '#ffffff',
   textBody: '#ffffff',
@@ -606,6 +612,12 @@ const markedLight: Colors = { ...paperLight, ...onMark };
 const markedDark: Colors = { ...paperDark, ...onMark };
 
 export type Colors = typeof light;
+
+/**
+ * What a small button or a pill you press is filled with. On the paper it's see-through, so it still shows as a button
+ * inside a box filled with `fill` (a drill's result, a card's note); everywhere else `fill` already does.
+ */
+export const controlFill = (c: Colors): string => c.controlWash ?? c.fill;
 
 /** One of the tools' colors (`TOOL_SCREENS`): the theme has each as a tile's fill, and in `toolInks` as a symbol's. */
 export type ToolColor = keyof Colors['toolInks'];

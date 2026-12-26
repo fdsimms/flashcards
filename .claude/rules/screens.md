@@ -25,7 +25,7 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **No button is words alone** (the owner's choice, 22 December 2026): words with nothing behind them
   don't read as something to press. A small action is kit's `TextButton` (gold words on a faint gold
   pill, `destructive` for taking something away), a larger one `Button`, never a `Tappable` around a
-  bare `Text`. The reader's per-line `LineLink` is a smaller gray pill. A link stays words: one that
+  bare `Text`. The reader's per-line `LineLink` is a smaller gray pill. A pill or small button styled by hand is filled with `controlFill(c)`, never `c.fill`: on the paper `fill` is opaque and boxes are drawn in it, so the button vanishes inside one. A link stays words: one that
   opens a place (with a chevron, or naming the source) or a timestamp that jumps to its time.
 - **A row or tile a screen builds from a raw `Pressable` is a `HoverPressable`** (`src/ui/hover.tsx`), so it gets the iPad and Mac pointer effect: `highlight` for a row (the default), `hover="lift"` for a tile or a choice button. The `kit.tsx` controls already have it. Leave a plain `Pressable` where an effect would be noise: a backdrop that dismisses, a tap anywhere on a card to reveal it, a word in a sentence, a chart bar.
 - **The header is the native stack's, never drawn by a screen.** `Screen` sets the title and
