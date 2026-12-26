@@ -4,9 +4,10 @@ import { isInDeck } from '../core/deckTree';
 import { htmlToText } from '../core/html';
 import { isSettled } from '../core/progress';
 import { SKILL_TAG } from '../core/skillTag';
-import { checkAnswer, formGiven, formsOf, headword, sentenceFor, weakForms, type FormPrompt, type PracticeRecord, type Verdict, type WordForm } from '../core/forms';
+import { checkAnswer, answerReading, formGiven, formsOf, headword, otherAnswers, sentenceFor, weakForms, type FormPrompt, type PracticeRecord, type Verdict, type WordForm } from '../core/forms';
 import { nudgeFor, type Nudge } from '../core/secondTry';
 import { isAdjective } from '../core/nounAnswer';
+import { closest, compareTypedAnswer, type TypedComparison } from '../core/typedCompare';
 import type { Card, Note } from '../core/types';
 import { alsoSaid, formLead, isReflexive, spokenPerson, tenseName } from './formAsk';
 import { FORM_LABELS } from './frames';
@@ -285,6 +286,31 @@ export function tenseNudge(typed: string, q: Asked, verdict: Verdict, language?:
     if (nudge) return nudge;
   }
   return undefined;
+}
+
+/** A typed form drawn against its answer: the two compared letter by letter, and what goes under the answer. */
+export interface TenseComparison {
+  comparison: TypedComparison;
+  /** The answer's other writing: the card's own spelling under a reading that matched best, or the reading under it. */
+  under?: string;
+  /** The other accepted answers, the one drawn left out. */
+  also: string[];
+}
+
+/**
+ * What a missed typed form is drawn against. What `checkTense` lets be typed or left out (the person, the word before the
+ * blank) isn't marked as a mistake either way, and nothing is shown as typed that wasn't.
+ */
+export function compareTense(typed: string, q: Asked, speech?: string): TenseComparison {
+  const whole = typed.trim().replace(/\s+/g, ' ');
+  const words = [spokenPerson(q.person), q.lead].filter((w): w is string => !!w);
+  const answers = [...q.answers, ...q.answers.flatMap((a) => words.filter((w) => a.startsWith(`${w} `)).map((w) => a.slice(w.length + 1)))];
+  const kept = typedVariants(typed, q).filter((v) => whole.includes(v));
+  const comparison = closest(kept.map((v) => compareTypedAnswer(answers, v, speech)));
+  const drawn = comparison.expected.map((p) => p.text).join('');
+  const reading = answerReading(q.answers);
+  const under = drawn !== q.answers[0] && !q.answers[0]?.endsWith(` ${drawn}`) ? q.answers[0] : reading !== drawn ? reading : undefined;
+  return { comparison, under, also: otherAnswers(q.answers).filter((a) => a !== drawn) };
 }
 
 /** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */
