@@ -13,6 +13,8 @@ import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import { formBase, helperNote } from '../tools/formAsk';
 import { checkTense, tenseNudge } from '../tools/tenseCards';
+import { formBand } from '../tools/formBand';
+import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
 import { cellAsk, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableLead, tableShape, tableTitle, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
@@ -143,6 +145,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
   };
   const checked = labels.every((l) => at(l).verdict);
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
+  const band = formBand(language, tense);
   const checkAll = () => { haptic.select(); setCells(Object.fromEntries(labels.map((l) => [l, marked(l, at(l))]))); };
   return (
     <Screen
@@ -153,7 +156,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, table
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
-          <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>
+          {band ? <FormBand band={band} boxed /> : <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text>}
           <Form loading={loading} gap={space.s}>
             <Unread>
               <PageTitle>{verb.entry}</PageTitle>
@@ -250,6 +253,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
+  const band = formBand(language, tense);
   const check = (sent = text, show = false) => {
     if (verdict || !sent.trim()) return;
     const next = checkTense(sent, prompt.asked);
@@ -312,12 +316,13 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           onMark={() => {}}
           waiting={prompts.length - index - 1}
           progress={bar}
+          band={band ? <FormBand band={band} /> : undefined}
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
-              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>
+              {band ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
-              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: c.textTertiary }}>______</Text></Text> : null}
+              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
               <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text>
               {[prompt.verb.meaning, prompt.verb.base && `${prompt.verb.base.name}: ${prompt.verb.base.form}`, prompt.verb.note].map((line) => (
                 line ? <Text key={line} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{line}</Text> : null
