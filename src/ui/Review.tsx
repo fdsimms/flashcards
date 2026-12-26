@@ -36,7 +36,7 @@ import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleSe
 import { askReplay, NO_REPLAY, replayFor, replayPage } from '../core/replay';
 import { dueDateLabel, type DueDateSpec } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
-import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, upNext, type AnswerRecord, type CardAction } from '../core/session';
+import { bumpStudied, clockMs, currentCard, keepSessionOrder, nextUndo, sessionProgress, startClock, upNext, type AnswerRecord, type CardAction } from '../core/session';
 import { afterAnswer, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
@@ -183,6 +183,7 @@ import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
 import { missMnemonic } from '../core/missMnemonic';
 import { AnswerButton, MoreAnswersButton } from './AnswerButton';
 import { AnswerTimer } from './AnswerTimer';
+import { useAnswerClock } from './useAnswerClock';
 import { ReviewCounts } from './ReviewCounts';
 import { OnPaper } from './look';
 import { useTimebox } from './useTimebox';
@@ -908,7 +909,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     } catch { /* not a message of ours */ }
   };
 
-  // When the card came up, for the time Anki records against each answer.
+  // The time Anki records against each answer, a drill's step by step.
+  const answerClock = useAnswerClock(showing, skill.steps, cardParams);
+  // When the card came up, for a slow answer's suggestion.
   const shownAt = useRef(Date.now());
   // The frame waiting to start the answer's sound (`reveal`), and the showing on screen now, so a sound that comes
   // due after an answer or a new card isn't played over the next one.
@@ -1084,7 +1087,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       // Time capped at the preset's maximum answer time, as Anki caps it, so a phone put down mid-card doesn't swell the summary.
       // `reviewId` and `anki` are filled in by the write below; undo waits for it (`reviewWrites.idle()`).
       // Grade now answers with no time taken, as Anki's does (rslib's `grade_now`).
-      const takenMs = redo ? redo.takenMs : graded ? 0 : answerTimeMs(when.getTime() - shownAt.current, params);
+      const takenMs = redo ? redo.takenMs : graded ? 0 : clockMs(answerClock.current, when.getTime(), params);
       const record: AnswerRecord = {
         before: cur, deck: cardDeck(cur, nt.deck), buried: siblings,
         rating, takenMs, preview, counts: answerCounts(cur, when, H, !!preview, isSkillNote(nt)), ...(keptMiss ? { miss: keptMiss } : {}),
@@ -2296,7 +2299,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <ReviewCounts
           counts={showRemaining ? counts : undefined}
           current={shownCount}
-          timer={cardParams?.showTimer ? <AnswerTimer key={showing} revealed={revealed} params={cardParams} /> : null}
+          timer={cardParams?.showTimer ? <AnswerTimer key={showing} clock={answerClock} revealed={revealed} params={cardParams} /> : null}
           progress={progressRef.current}
         />
       ) : null}
@@ -2404,7 +2407,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         </View>
       ) : null}
     </Screen>
-    {missCover.shown ? <MissMnemonicCover shown={missCover.shown} onContinue={() => { shownAt.current = Date.now(); missCover.hide(); }} /> : null}
+    {missCover.shown ? <MissMnemonicCover shown={missCover.shown} onContinue={() => { shownAt.current = Date.now(); answerClock.current = startClock(shownAt.current); missCover.hide(); }} /> : null}
     </View>
     </QuietPlayProvider>
     </>

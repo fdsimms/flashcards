@@ -115,7 +115,7 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
             {switchRow('autoplay', 'Play audio on its own', "A side's sounds play as soon as it shows. Off, tap a play button.", true)}
             {switchRow('replayQuestion', 'Replay the question with the answer', "Replaying on the answer side plays the question's sounds first.")}
           </Group>
-          <Group>{field('maxAnswerSecs', 'Most seconds an answer counts', `From ${MAX_ANSWER_SECS.min} to ${MAX_ANSWER_SECS.max}. A longer answer is logged as this many seconds.`, 'number-pad', true)}</Group>
+          <Group>{field('maxAnswerSecs', 'Most seconds an answer counts', `From ${MAX_ANSWER_SECS.min} to ${MAX_ANSWER_SECS.max}. A longer answer is logged as this many seconds. A skill drill counts each step up to this.`, 'number-pad', true)}</Group>
           <Group>
             {switchRow('showTimer', 'Show answer timer', 'Seconds spent on the card, above it in Review.', true)}
             {m.showTimer ? switchRow('stopTimerOnAnswer', 'Stop the timer on the answer', 'The timer stops once the answer shows.') : null}

@@ -307,6 +307,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
   };
   return {
     drill,
+    /** What changes at each step of the drill, for timing each one on its own (useAnswerClock.ts). */
+    steps: [state, lessonState] as const,
     /** An ear training card's step; `drill` is a language's. */
     ear: asking && !asking.language ? asking.step : undefined,
     /** The day's exercises are all had right: the card shows that, and its rating buttons. */
