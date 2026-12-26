@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beforeWord } from '../../src/tools/elision';
+import { beforeWord, withSecondAccent, wordAsSaid } from '../../src/tools/elision';
 
 describe('the words before the slot, spelled for the word after them', () => {
   it('drops the vowel of French le, la and de before a vowel or an h', () => {
@@ -48,9 +48,40 @@ describe('the words before the slot, spelled for the word after them', () => {
     expect(beforeWord('ru', 'Я скучаю по ', 'семье')).toBe('Я скучаю по ');
   });
 
+  it('drops the ν of Greek την, στην and μην before a consonant that lets it go', () => {
+    for (const word of ['Δευτέρα', 'γυναίκα', 'μητέρα', 'σοκολάτα', 'φίλη', 'νύχτα', 'χώρα']) expect(beforeWord('el', 'Θέλω την ', word), word).toBe('Θέλω τη ');
+    for (const word of ['Αμερική', 'εβδομάδα', 'καρέκλα', 'πόλη', 'τσάντα', 'μπίρα', 'ντομάτα', 'γκαρσονιέρα', 'ξαδέρφη', 'ψαριά']) expect(beforeWord('el', 'Θέλω την ', word), word).toBe('Θέλω την ');
+    expect(beforeWord('el', 'Πάω στην ', 'δουλειά')).toBe('Πάω στη ');
+    expect(beforeWord('el', 'Μην ', 'φύγεις')).toBe('Μη ');
+    // Not τον, έναν or δεν, which keep it, and not a word that only ends the same way.
+    for (const before of ['Θέλω τον ', 'Θέλω έναν ', 'Δεν ', 'Αυτήν ']) expect(beforeWord('el', before, 'φίλο'), before).toBe(before);
+  });
+
   it('changes only those words, at the end of what comes before', () => {
     expect(beforeWord('pl', 'Idę do ', 'szkoły')).toBe('Idę do ');
     expect(beforeWord('pl', 'Bez ', 'szkoły')).toBe('Bez ');
     expect(beforeWord('pl', '', 'szkoła')).toBe('');
+  });
+});
+
+describe('the word in the slot, spelled for the words around it', () => {
+  it("leaves out a Greek verb form's own particle where the sentence says one", () => {
+    expect(wordAsSaid('el', 'Θέλω ', 'να γράψω', '')).toBe('να γράψω');
+    expect(wordAsSaid('el', 'Θέλω να το ', 'να γράψω', '')).toBe('γράψω');
+    expect(wordAsSaid('el', 'Μην ', 'να φύγεις', '')).toBe('φύγεις');
+    expect(wordAsSaid('el', 'Αν ', 'να βρέξει', ', θα μείνω')).toBe('βρέξει');
+    expect(wordAsSaid('el', 'Δεν θα το ', 'θα γράψω', '')).toBe('γράψω');
+    expect(wordAsSaid('el', 'Δεν ', 'θα γράψω', '')).toBe('θα γράψω');
+    // A word that only starts with those letters is whole.
+    expect(wordAsSaid('el', 'Θα ', 'θαυμάζω', '')).toBe('θαυμάζω');
+    expect(wordAsSaid('pl', 'Chcę ', 'na', ' mu')).toBe('na');
+  });
+
+  it('gives a Greek word stressed on its third syllable from the end a second accent before a possessive', () => {
+    expect(wordAsSaid('el', 'Αυτό είναι το ', 'τηλέφωνο', ' μου')).toBe('τηλέφωνό');
+    expect(wordAsSaid('el', 'Αυτό είναι το ', 'τηλέφωνο', ' μας')).toBe('τηλέφωνό');
+    expect(wordAsSaid('el', 'Το ', 'τηλέφωνο', ' είναι καινούργιο')).toBe('τηλέφωνο');
+    expect(['αυτοκίνητο', 'οικογένεια', 'δωμάτιο', 'πορτοφόλι', 'φίλος', 'παιδί', 'αρρώστια', 'μπλούζα', 'κινούμενο σχέδιο'].map(withSecondAccent))
+      .toEqual(['αυτοκίνητό', 'οικογένειά', 'δωμάτιό', 'πορτοφόλι', 'φίλος', 'παιδί', 'αρρώστια', 'μπλούζα', 'κινούμενο σχέδιό']);
   });
 });

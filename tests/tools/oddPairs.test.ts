@@ -68,7 +68,7 @@ describe('nouns that make nonsense of a sentence', () => {
 
   it('are never more than one of what there is one of, in any sentence', () => {
     const several = (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: ['thing'], name: false, several: true }));
-    expect(several('I like {} a lot.', 'sun', 'cloud', 'life', 'dog')).toEqual(['sun', 'life']);
+    expect(several('I like {} a lot.', 'sun', 'cloud', 'life', 'subway', 'dog')).toEqual(['sun', 'life', 'subway']);
     expect(several('A sentence no rule names: {}.', 'world', 'dog')).toEqual(['world']);
     expect(noun('Where is the {}?', 'sun')).toEqual([]);
   });
@@ -95,6 +95,9 @@ describe('nouns in a sentence about liking or a habit', () => {
   it('can be hated without being liked', () => {
     expect(noun('I like {}.', 'homework', 'mosquito', 'hats', 'spoon')).toEqual(['homework', 'mosquito', 'spoon']);
     expect(noun("I don't like {}.", 'homework', 'mosquito', 'hats', 'spoon')).toEqual(['spoon']);
+    // Two facts to pass: "cough" is something bad, and still nobody says "I don't like cough."
+    expect(noun("I don't like {}.", 'cough', 'flu', 'coffee')).toEqual(['cough', 'flu']);
+    expect(noun('I hate {}.', 'cough')).toEqual([]);
   });
 
   it('are any food or activity the table does not have, but not any thing', () => {
@@ -144,6 +147,7 @@ describe('nouns in the sentences for a trip, a shop and a day', () => {
 
   it('are what runs out, what is lent and what is eaten', () => {
     expect(noun("We're out of {}.", 'paper', 'ticket', 'phone', 'table')).toEqual(['phone', 'table']);
+    expect(noun('Is this your {}?', 'dog', 'bee', 'snake')).toEqual(['bee', 'snake']);
     expect(noun('Can I borrow the {}?', 'pen', 'umbrella', 'toothbrush', 'sun')).toEqual(['toothbrush', 'sun']);
     expect(nounAs('food')("I can't eat {}.", 'shrimp', 'coffee', 'breakfast')).toEqual(['coffee', 'breakfast']);
   });
@@ -174,6 +178,11 @@ describe('people in a sentence about the learner\'s life', () => {
     expect(person('I have a {}.', 'older brother', 'customer', 'tourist')).toEqual(['tourist']);
   });
 
+  it('are ones whose book it is, or who are thanked by the word for them', () => {
+    expect(person("It's my {}'s book.", 'friend', 'older brother', 'baby', 'foreigner')).toEqual(['baby', 'foreigner']);
+    expect(person('Thank you, {}!', 'mother', 'doctor', 'sir', 'friend', 'boss', 'thief', 'person', 'wife')).toEqual(['boss', 'thief', 'person', 'wife']);
+  });
+
   it('are anyone, to trust, visit or be angry at', () => {
     for (const s of ['I trust {}.', "I'm angry at {}.", "I'm going to see {}."]) expect(person(s, 'repairman', 'mother', 'flibber')).toEqual([]);
   });
@@ -181,7 +190,7 @@ describe('people in a sentence about the learner\'s life', () => {
 
 describe('what the app knows of nouns', () => {
   /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
-  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Are you from {}?', "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
+  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", "I'm a {}.", "I'm from {}.", 'Are you from {}?', "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
   const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
 
   it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
@@ -274,8 +283,14 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(verbIt('Have you ever {}?', 'to eat', 'to open', 'to remember')).toEqual(['to remember']);
   });
 
+  it('are not "be" and a word, said as it is listed: "I be careful too."', () => {
+    for (const s of ['I {} too.', 'I {} every day.', "If you {}, you'll understand.", 'I hope you {}.']) expect(verb(s, 'to be careful', 'to be late', 'to study'), s).toEqual(expect.arrayContaining(['to be careful', 'to be late']));
+    expect(verb('I need to {}.', 'to be careful')).toEqual([]);
+  });
+
   it('are what people do that often, or then, in a sentence that lists them', () => {
     expect(verb('Do you {} often?', 'to swim', 'to cook', 'to sleep', 'to graduate')).toEqual(['to sleep', 'to graduate']);
+    expect(verb('I {} early.', 'to get up', 'to get ready', 'to come', 'to cook')).toEqual(['to cook']);
     expect(verb('I {} every day.', 'to work', 'to exercise', 'to wake up', 'to get married')).toEqual(['to wake up', 'to get married']);
     expect(verb('I {} before bed.', 'to read', 'to take a shower', 'to drive', 'to work')).toEqual(['to drive', 'to work']);
     expect(verb('Could you {} again?', 'to explain', 'to wait', 'to hurry')).toEqual(['to wait', 'to hurry']);

@@ -43,9 +43,11 @@ describe('drillRank', () => {
 
   it('puts a choice a lesson explains right after that lesson', () => {
     expect(rank('el', 'contrast-el-aspect')).toBeGreaterThan(rank('el', 'grammar-el.tha'));
-    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.na'));
+    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.perfect'));
     expect(rank('es', 'contrast-es-past')).toBeGreaterThan(rank('es', 'grammar-es.imperfect'));
-    expect(rank('el', 'contrast-el-see')).toBe(LAST);
+    // One no lesson explains comes with the unit that lists the tool, and last in a language with no course.
+    expect(rank('el', 'contrast-el-see')).toBeLessThan(LAST);
+    expect(DRILL_STEPS.filter((s) => s.group === 'contrast' && stepIn(s, 'nb')).map((s) => drillRank('nb', s)).every((r) => r === LAST)).toBe(true);
   });
 
   it('puts each sound with the unit that practices its kind of sound', () => {

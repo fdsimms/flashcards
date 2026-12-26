@@ -285,6 +285,11 @@
    "definite · plural"
   ]
  },
+ "adjectiveFormLabels": {
+  "el": [
+   "nominative · neuter"
+  ]
+ },
  "points": {
   "es.preterite": {
    "language": "es",
@@ -1530,51 +1535,231 @@
   },
   "el.tha": {
    "language": "el",
-   "name": "θα (will, would)",
-   "course": null,
-   "level": 2
+   "name": "θα (will)",
+   "course": 26,
+   "level": 27
   },
   "el.na": {
    "language": "el",
-   "name": "να (to, so that)",
-   "course": null,
-   "level": 3
+   "name": "να (to)",
+   "course": 14,
+   "level": 15
   },
   "el.past": {
    "language": "el",
    "name": "Simple past",
-   "course": null,
-   "level": 1
+   "course": 13,
+   "level": 14
   },
   "el.imperfect": {
    "language": "el",
    "name": "Imperfect",
-   "course": null,
-   "level": 4
+   "course": 33,
+   "level": 34
   },
   "el.perfect": {
    "language": "el",
    "name": "Perfect",
-   "course": null,
-   "level": 5
+   "course": 27,
+   "level": 28
   },
   "el.pluperfect": {
    "language": "el",
    "name": "Pluperfect",
-   "course": null,
-   "level": 6
+   "course": 34,
+   "level": 35
   },
   "el.accusative": {
    "language": "el",
    "name": "Accusative",
-   "course": null,
+   "course": 6,
    "level": 7
   },
   "el.genitive": {
    "language": "el",
    "name": "Genitive",
-   "course": null,
+   "course": 18,
+   "level": 19
+  },
+  "el.eimai": {
+   "language": "el",
+   "name": "Είμαι, είσαι (I am, you are)",
+   "course": 0,
+   "level": 1
+  },
+  "el.present": {
+   "language": "el",
+   "name": "Present tense",
+   "course": 1,
+   "level": 2
+  },
+  "el.esis": {
+   "language": "el",
+   "name": "Formal and informal you (μιλάς, μιλάτε)",
+   "course": 2,
+   "level": 3
+  },
+  "el.articles": {
+   "language": "el",
+   "name": "Ο, η, το, ένας, μια, ένα (the, a)",
+   "course": 3,
+   "level": 4
+  },
+  "el.possessive": {
+   "language": "el",
+   "name": "Μου, σου, μας (my, your, our)",
+   "course": 4,
+   "level": 5
+  },
+  "el.echo": {
+   "language": "el",
+   "name": "Έχω, έχεις (I have, you have)",
+   "course": 5,
+   "level": 6
+  },
+  "el.mou_aresei": {
+   "language": "el",
+   "name": "Μου αρέσει, μου αρέσουν (I like)",
+   "course": 7,
    "level": 8
+  },
+  "el.den": {
+   "language": "el",
+   "name": "Δεν (not)",
+   "course": 8,
+   "level": 9
+  },
+  "el.plural": {
+   "language": "el",
+   "name": "Plural nouns (καφέδες, πατάτες, μήλα)",
+   "course": 9,
+   "level": 10
+  },
+  "el.yparchei": {
+   "language": "el",
+   "name": "Υπάρχει (there is)",
+   "course": 10,
+   "level": 11
+  },
+  "el.se": {
+   "language": "el",
+   "name": "Στον, στην, στο (in the, on the, at the)",
+   "course": 11,
+   "level": 12
+  },
+  "el.adjectives": {
+   "language": "el",
+   "name": "Καινούργιος, καινούργια, καινούργιο (describing words)",
+   "course": 12,
+   "level": 13
+  },
+  "el.boro_na": {
+   "language": "el",
+   "name": "Μπορώ να (I can)",
+   "course": 15,
+   "level": 16
+  },
+  "el.prepei_na": {
+   "language": "el",
+   "name": "Πρέπει να (I have to)",
+   "course": 16,
+   "level": 17
+  },
+  "el.oti": {
+   "language": "el",
+   "name": "Νομίζω ότι (I think that)",
+   "course": 17,
+   "level": 18
+  },
+  "el.vocative": {
+   "language": "el",
+   "name": "Calling someone (φίλε, γιατρέ)",
+   "course": 19,
+   "level": 20
+  },
+  "el.demonstratives": {
+   "language": "el",
+   "name": "Αυτός, εκείνος (this, that)",
+   "course": 20,
+   "level": 21
+  },
+  "el.object_pronouns": {
+   "language": "el",
+   "name": "Τον, την, το (him, her, it)",
+   "course": 21,
+   "level": 22
+  },
+  "el.kanei": {
+   "language": "el",
+   "name": "Κάνει (it's cold, it's hot)",
+   "course": 22,
+   "level": 23
+  },
+  "el.kryono": {
+   "language": "el",
+   "name": "Κρυώνω, πεινάω (I'm cold, I'm hungry)",
+   "course": 23,
+   "level": 24
+  },
+  "el.reflexive": {
+   "language": "el",
+   "name": "Verbs in -μαι (σηκώνομαι)",
+   "course": 24,
+   "level": 25
+  },
+  "el.imperative": {
+   "language": "el",
+   "name": "Commands (περίμενε, μη φύγεις)",
+   "course": 25,
+   "level": 26
+  },
+  "el.superlative": {
+   "language": "el",
+   "name": "Το πιο (the most)",
+   "course": 28,
+   "level": 29
+  },
+  "el.ponaei": {
+   "language": "el",
+   "name": "Με πονάει, με πονάνε (it hurts, they hurt)",
+   "course": 29,
+   "level": 30
+  },
+  "el.pou": {
+   "language": "el",
+   "name": "Που (that, which, who)",
+   "course": 30,
+   "level": 31
+  },
+  "el.giati": {
+   "language": "el",
+   "name": "Γιατί, επειδή (why, because)",
+   "course": 31,
+   "level": 32
+  },
+  "el.comparative": {
+   "language": "el",
+   "name": "Πιο από (more than)",
+   "course": 32,
+   "level": 33
+  },
+  "el.allos_na": {
+   "language": "el",
+   "name": "Θέλω να έρθεις (I want you to come)",
+   "course": 35,
+   "level": 36
+  },
+  "el.tha_imperfect": {
+   "language": "el",
+   "name": "Would (θα ήθελα, θα έπαιρνα)",
+   "course": 36,
+   "level": 37
+  },
+  "el.an": {
+   "language": "el",
+   "name": "Αν (if)",
+   "course": 37,
+   "level": 38
   },
   "pl.past": {
    "language": "pl",
@@ -11809,84 +11994,2078 @@
    }
   },
   "el": {
+   "my-name-is": {
+    "text": "Με λένε _",
+    "roman": "Me léne _",
+    "lesson": "**Με λένε** gives your name: **Με λένε Άννα**. Word for word it is \"they call me\".\n\nA man's name loses its final **-ς** here: he is **ο Νίκος**, and says **Με λένε Νίκο**.\n\nTo ask, say **Πώς σας λένε;**, or **Πώς σε λένε;** to a child or someone your own age.\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Άννα",
+      "roman": "Ánna",
+      "english": "Anna"
+     },
+     {
+      "text": "Νίκο",
+      "roman": "Níko",
+      "english": "Nikos"
+     },
+     {
+      "text": "Μαρία",
+      "roman": "María",
+      "english": "Maria"
+     },
+     {
+      "text": "Γιώργο",
+      "roman": "Yiórgo",
+      "english": "Giorgos"
+     },
+     {
+      "text": "Ελένη",
+      "roman": "Eléni",
+      "english": "Eleni"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Είμαι από τον _",
+    "roman": "Íme apó ton _",
+    "genders": {
+     "m": {
+      "text": "Είμαι από τον _",
+      "roman": "Íme apó ton _"
+     },
+     "f": {
+      "text": "Είμαι από την _",
+      "roman": "Íme apó tin _"
+     },
+     "n": {
+      "text": "Είμαι από το _",
+      "roman": "Íme apó to _"
+     }
+    },
+    "form": "accusative · singular",
+    "nouns": [
+     "name"
+    ],
+    "lesson": "**Είμαι από** says where you are from: **Είμαι από την Αμερική**. **Είμαι** is \"I am\", and **από** is \"from\".\n\nA country or a city takes its \"the\": **την** for a feminine one, as most are, **τον** for a masculine one, which loses its final **-ς** (**ο Καναδάς**, but **από τον Καναδά**), and **το** for a neuter one.\n\nTo ask, say **Από πού είστε;**"
+   },
+   "are-you": {
+    "text": "Είσαι από τον _;",
+    "roman": "Íse apó ton _?",
+    "genders": {
+     "m": {
+      "text": "Είσαι από τον _;",
+      "roman": "Íse apó ton _?"
+     },
+     "f": {
+      "text": "Είσαι από την _;",
+      "roman": "Íse apó tin _?"
+     },
+     "n": {
+      "text": "Είσαι από το _;",
+      "roman": "Íse apó to _?"
+     }
+    },
+    "english": "Are you from {}?",
+    "slot": [
+     "place"
+    ],
+    "nouns": [
+     "name"
+    ],
+    "form": "accusative · singular",
+    "point": "el.eimai"
+   },
+   "i-am-a": {
+    "text": "Είμαι _",
+    "roman": "Íme _",
+    "point": "el.eimai",
+    "names": [
+     {
+      "text": "γιατρός",
+      "roman": "yiatrós",
+      "english": "doctor",
+      "noun": "count"
+     },
+     {
+      "text": "δικηγόρος",
+      "roman": "dikigóros",
+      "english": "lawyer",
+      "noun": "count"
+     },
+     {
+      "text": "μηχανικός",
+      "roman": "mihanikós",
+      "english": "engineer",
+      "noun": "count"
+     },
+     {
+      "text": "δημοσιογράφος",
+      "roman": "dimosiográfos",
+      "english": "journalist",
+      "noun": "count"
+     }
+    ]
+   },
+   "also": {
+    "text": "Κι εγώ _",
+    "roman": "Ki egó _",
+    "form": "present · εγώ",
+    "point": "el.present",
+    "withObject": {
+     "text": "Κι εγώ το _",
+     "roman": "Ki egó to _"
+    }
+   },
+   "right-now": {
+    "text": "Τώρα _",
+    "roman": "Tóra _",
+    "form": "present · εγώ",
+    "point": "el.present",
+    "withObject": {
+     "text": "Τώρα το _",
+     "roman": "Tóra to _"
+    }
+   },
+   "do-you-often": {
+    "text": "_ πολύ;",
+    "roman": "_ polí?",
+    "english": "Do you {} a lot?",
+    "form": "present · εσύ",
+    "point": "el.present",
+    "withObject": {
+     "text": "Το _ πολύ;",
+     "roman": "To _ polí?"
+    }
+   },
+   "do-you-stranger": {
+    "text": "Συγγνώμη, _;",
+    "roman": "Singnómi, _?",
+    "form": "present · εσείς",
+    "point": "el.esis"
+   },
+   "do-you-friend": {
+    "text": "Γεια σου, _;",
+    "roman": "Yia sou, _?",
+    "form": "present · εσύ",
+    "point": "el.esis"
+   },
+   "this-is": {
+    "text": "Αυτός είναι ο _",
+    "roman": "Aftós íne o _",
+    "genders": {
+     "m": {
+      "text": "Αυτός είναι ο _",
+      "roman": "Aftós íne o _"
+     },
+     "f": {
+      "text": "Αυτή είναι η _",
+      "roman": "Aftí íne i _"
+     },
+     "n": {
+      "text": "Αυτό είναι το _",
+      "roman": "Aftó íne to _"
+     }
+    },
+    "point": "el.articles"
+   },
+   "is-this": {
+    "text": "Αυτό είναι ένας _;",
+    "roman": "Aftó íne énas _?",
+    "genders": {
+     "m": {
+      "text": "Αυτό είναι ένας _;",
+      "roman": "Aftó íne énas _?"
+     },
+     "f": {
+      "text": "Αυτό είναι μια _;",
+      "roman": "Aftó íne mia _?"
+     },
+     "n": {
+      "text": "Αυτό είναι ένα _;",
+      "roman": "Aftó íne éna _?"
+     }
+    },
+    "nouns": [
+     "count"
+    ],
+    "point": "el.articles"
+   },
+   "this-is-my": {
+    "text": "Αυτός είναι ο _ μου",
+    "roman": "Aftós íne o _ mou",
+    "genders": {
+     "m": {
+      "text": "Αυτός είναι ο _ μου",
+      "roman": "Aftós íne o _ mou"
+     },
+     "f": {
+      "text": "Αυτή είναι η _ μου",
+      "roman": "Aftí íne i _ mou"
+     },
+     "n": {
+      "text": "Αυτό είναι το _ μου",
+      "roman": "Aftó íne to _ mou"
+     }
+    },
+    "point": "el.possessive"
+   },
+   "this-is-your": {
+    "text": "Αυτός είναι ο _ σου;",
+    "roman": "Aftós íne o _ sou?",
+    "genders": {
+     "m": {
+      "text": "Αυτός είναι ο _ σου;",
+      "roman": "Aftós íne o _ sou?"
+     },
+     "f": {
+      "text": "Αυτή είναι η _ σου;",
+      "roman": "Aftí íne i _ sou?"
+     },
+     "n": {
+      "text": "Αυτό είναι το _ σου;",
+      "roman": "Aftó íne to _ sou?"
+     }
+    },
+    "english": "Is this your {}?",
+    "kind": "question",
+    "point": "el.possessive"
+   },
+   "this-is-our": {
+    "text": "Αυτός είναι ο _ μας",
+    "roman": "Aftós íne o _ mas",
+    "genders": {
+     "m": {
+      "text": "Αυτός είναι ο _ μας",
+      "roman": "Aftós íne o _ mas"
+     },
+     "f": {
+      "text": "Αυτή είναι η _ μας",
+      "roman": "Aftí íne i _ mas"
+     },
+     "n": {
+      "text": "Αυτό είναι το _ μας",
+      "roman": "Aftó íne to _ mas"
+     }
+    },
+    "point": "el.possessive"
+   },
+   "i-have-a": {
+    "text": "Έχω έναν _",
+    "roman": "Ého énan _",
+    "genders": {
+     "m": {
+      "text": "Έχω έναν _",
+      "roman": "Ého énan _"
+     },
+     "f": {
+      "text": "Έχω μια _",
+      "roman": "Ého mia _"
+     },
+     "n": {
+      "text": "Έχω ένα _",
+      "roman": "Ého éna _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "el.echo"
+   },
+   "do-you-have": {
+    "text": "Έχεις _;",
+    "roman": "Éhis _?",
+    "english": "Do you have a {}?",
+    "slot": [
+     "thing",
+     "person"
+    ],
+    "nouns": [
+     "count"
+    ],
+    "form": "accusative · singular",
+    "point": "el.echo"
+   },
+   "a-please": {
+    "text": "Έναν _, παρακαλώ",
+    "roman": "Énan _, parakaló",
+    "genders": {
+     "m": {
+      "text": "Έναν _, παρακαλώ",
+      "roman": "Énan _, parakaló"
+     },
+     "f": {
+      "text": "Μια _, παρακαλώ",
+      "roman": "Mia _, parakaló"
+     },
+     "n": {
+      "text": "Ένα _, παρακαλώ",
+      "roman": "Éna _, parakaló"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "el.accusative"
+   },
+   "want-thing": {
+    "text": "Θέλεις τον _;",
+    "roman": "Thélis ton _?",
+    "genders": {
+     "m": {
+      "text": "Θέλεις τον _;",
+      "roman": "Thélis ton _?"
+     },
+     "f": {
+      "text": "Θέλεις την _;",
+      "roman": "Thélis tin _?"
+     },
+     "n": {
+      "text": "Θέλεις το _;",
+      "roman": "Thélis to _?"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "form": "accusative · singular",
+    "point": "el.accusative"
+   },
+   "like": {
+    "text": "Μου αρέσει ο _",
+    "roman": "Mou arési o _",
+    "genders": {
+     "m": {
+      "text": "Μου αρέσει ο _",
+      "roman": "Mou arési o _"
+     },
+     "f": {
+      "text": "Μου αρέσει η _",
+      "roman": "Mou arési i _"
+     },
+     "n": {
+      "text": "Μου αρέσει το _",
+      "roman": "Mou arési to _"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "point": "el.mou_aresei"
+   },
+   "like-many": {
+    "text": "Μου αρέσουν πολύ οι _",
+    "roman": "Mou arésoun polí i _",
+    "genders": {
+     "m": {
+      "text": "Μου αρέσουν πολύ οι _",
+      "roman": "Mou arésoun polí i _"
+     },
+     "f": {
+      "text": "Μου αρέσουν πολύ οι _",
+      "roman": "Mou arésoun polí i _"
+     },
+     "n": {
+      "text": "Μου αρέσουν πολύ τα _",
+      "roman": "Mou arésoun polí ta _"
+     }
+    },
+    "form": "nominative · plural",
+    "point": "el.mou_aresei"
+   },
+   "like-to": {
+    "text": "Μου αρέσει να _",
+    "roman": "Mou arési na _",
+    "form": "present · εγώ",
+    "point": "el.mou_aresei",
+    "withObject": {
+     "text": "Μου αρέσει να το _",
+     "roman": "Mou arési na to _"
+    }
+   },
+   "dont-like": {
+    "text": "Δεν μου αρέσει ο _",
+    "roman": "Den mou arési o _",
+    "genders": {
+     "m": {
+      "text": "Δεν μου αρέσει ο _",
+      "roman": "Den mou arési o _"
+     },
+     "f": {
+      "text": "Δεν μου αρέσει η _",
+      "roman": "Den mou arési i _"
+     },
+     "n": {
+      "text": "Δεν μου αρέσει το _",
+      "roman": "Den mou arési to _"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "point": "el.den"
+   },
+   "its-not-the": {
+    "text": "Δεν είναι ο _",
+    "roman": "Den íne o _",
+    "genders": {
+     "m": {
+      "text": "Δεν είναι ο _",
+      "roman": "Den íne o _"
+     },
+     "f": {
+      "text": "Δεν είναι η _",
+      "roman": "Den íne i _"
+     },
+     "n": {
+      "text": "Δεν είναι το _",
+      "roman": "Den íne to _"
+     }
+    },
+    "point": "el.den"
+   },
+   "not-right-now": {
+    "text": "Δεν _ τώρα",
+    "roman": "Den _ tóra",
+    "form": "present · εγώ",
+    "point": "el.den",
+    "withObject": {
+     "text": "Δεν το _ τώρα",
+     "roman": "Den to _ tóra"
+    }
+   },
+   "can-i-have": {
+    "text": "Μου φέρνετε τον _, παρακαλώ;",
+    "roman": "Mou férnete ton _, parakaló?",
+    "genders": {
+     "m": {
+      "text": "Μου φέρνετε τον _, παρακαλώ;",
+      "roman": "Mou férnete ton _, parakaló?"
+     },
+     "f": {
+      "text": "Μου φέρνετε την _, παρακαλώ;",
+      "roman": "Mou férnete tin _, parakaló?"
+     },
+     "n": {
+      "text": "Μου φέρνετε το _, παρακαλώ;",
+      "roman": "Mou férnete to _, parakaló?"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Μου φέρνετε...;** politely asks a waiter for something, word for word \"do you bring me?\": **Μου φέρνετε τον λογαριασμό, παρακαλώ;**\n\nTo order, say **θα ήθελα** and what you want: **Θα ήθελα έναν καφέ**. In a shop, say **Μου δίνετε...;**, \"do you give me?\""
+   },
+   "without": {
+    "text": "Χωρίς _, παρακαλώ",
+    "roman": "Horís _, parakaló",
+    "slot": [
+     "food"
+    ],
+    "form": "accusative · singular",
+    "lesson": "**Χωρίς** is \"without\", and what you don't want follows it with no \"the\" or \"a\": **Χωρίς ζάχαρη, παρακαλώ**.\n\nThe opposite is **με**: **με γάλα**, \"with milk\". People order Greek coffee **σκέτο** (no sugar), **μέτριο** (a little) or **γλυκό** (sweet)."
+   },
+   "two-of": {
+    "text": "Δύο _, παρακαλώ",
+    "roman": "Dío _, parakaló",
+    "form": "accusative · plural",
+    "point": "el.plural"
+   },
+   "five-of": {
+    "text": "Πέντε _, παρακαλώ",
+    "roman": "Pénde _, parakaló",
+    "form": "accusative · plural",
+    "point": "el.plural"
+   },
+   "these-are": {
+    "text": "Είναι _",
+    "roman": "Íne _",
+    "form": "nominative · plural",
+    "point": "el.plural"
+   },
+   "there-is-a": {
+    "text": "Υπάρχει ένας _ εδώ",
+    "roman": "Ipárhi énas _ edó",
+    "genders": {
+     "m": {
+      "text": "Υπάρχει ένας _ εδώ",
+      "roman": "Ipárhi énas _ edó"
+     },
+     "f": {
+      "text": "Υπάρχει μια _ εδώ",
+      "roman": "Ipárhi mia _ edó"
+     },
+     "n": {
+      "text": "Υπάρχει ένα _ εδώ",
+      "roman": "Ipárhi éna _ edó"
+     }
+    },
+    "point": "el.yparchei"
+   },
+   "there-is-no": {
+    "text": "Δεν υπάρχει _",
+    "roman": "Den ipárhi _",
+    "genders": {
+     "m": {
+      "text": "Δεν υπάρχει _",
+      "roman": "Den ipárhi _"
+     },
+     "f": {
+      "text": "Δεν υπάρχει _",
+      "roman": "Den ipárhi _"
+     },
+     "n": {
+      "text": "Δεν υπάρχει _",
+      "roman": "Den ipárhi _"
+     }
+    },
+    "nouns": [
+     "mass"
+    ],
+    "point": "el.yparchei"
+   },
+   "how-much": {
+    "text": "Πόσο κάνει ο _;",
+    "roman": "Póso káni o _?",
+    "genders": {
+     "m": {
+      "text": "Πόσο κάνει ο _;",
+      "roman": "Póso káni o _?"
+     },
+     "f": {
+      "text": "Πόσο κάνει η _;",
+      "roman": "Póso káni i _?"
+     },
+     "n": {
+      "text": "Πόσο κάνει το _;",
+      "roman": "Póso káni to _?"
+     }
+    },
+    "lesson": "**Πόσο κάνει;** asks what one thing costs: **Πόσο κάνει το ψωμί;** It is **κάνω**, \"to do\", and more common than **κοστίζει**.\n\nFor more than one, **κάνει** becomes **κάνουν**: **Πόσο κάνουν τα μήλα;** At a market the price is mostly by the kilo: **δύο ευρώ το κιλό**."
+   },
+   "need": {
+    "text": "Χρειάζομαι τον _",
+    "roman": "Hriázome ton _",
+    "genders": {
+     "m": {
+      "text": "Χρειάζομαι τον _",
+      "roman": "Hriázome ton _"
+     },
+     "f": {
+      "text": "Χρειάζομαι την _",
+      "roman": "Hriázome tin _"
+     },
+     "n": {
+      "text": "Χρειάζομαι το _",
+      "roman": "Hriázome to _"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Χρειάζομαι** is \"I need\", and what you need follows it: **Χρειάζομαι τη σακούλα**, **Χρειάζομαι το κλειδί**.\n\nIt changes with who is speaking: **χρειάζεσαι**, **χρειάζεται**, **χρειαζόμαστε**. To need to do something is mostly **πρέπει να**, a later lesson."
+   },
+   "its-in": {
+    "text": "Είναι στον _",
+    "roman": "Íne ston _",
+    "genders": {
+     "m": {
+      "text": "Είναι στον _",
+      "roman": "Íne ston _"
+     },
+     "f": {
+      "text": "Είναι στην _",
+      "roman": "Íne stin _"
+     },
+     "n": {
+      "text": "Είναι στο _",
+      "roman": "Íne sto _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "el.se"
+   },
+   "on-the-table": {
+    "text": "Ο _ είναι στο τραπέζι",
+    "roman": "O _ íne sto trapézi",
+    "genders": {
+     "m": {
+      "text": "Ο _ είναι στο τραπέζι",
+      "roman": "O _ íne sto trapézi"
+     },
+     "f": {
+      "text": "Η _ είναι στο τραπέζι",
+      "roman": "I _ íne sto trapézi"
+     },
+     "n": {
+      "text": "Το _ είναι στο τραπέζι",
+      "roman": "To _ íne sto trapézi"
+     }
+    },
+    "point": "el.se"
+   },
+   "the-is-new": {
+    "text": "Ο _ είναι καινούργιος",
+    "roman": "O _ íne kenoúryios",
+    "genders": {
+     "m": {
+      "text": "Ο _ είναι καινούργιος",
+      "roman": "O _ íne kenoúryios"
+     },
+     "f": {
+      "text": "Η _ είναι καινούργια",
+      "roman": "I _ íne kenoúryia"
+     },
+     "n": {
+      "text": "Το _ είναι καινούργιο",
+      "roman": "To _ íne kenoúryio"
+     }
+    },
+    "commonNouns": true,
+    "point": "el.adjectives"
+   },
+   "have-a-new": {
+    "text": "Έχω έναν καινούργιο _",
+    "roman": "Ého énan kenoúryio _",
+    "genders": {
+     "m": {
+      "text": "Έχω έναν καινούργιο _",
+      "roman": "Ého énan kenoúryio _"
+     },
+     "f": {
+      "text": "Έχω μια καινούργια _",
+      "roman": "Ého mia kenoúryia _"
+     },
+     "n": {
+      "text": "Έχω ένα καινούργιο _",
+      "roman": "Ého éna kenoúryio _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "el.adjectives"
+   },
    "i-did": {
     "text": "_",
     "roman": "_",
     "form": "past · εγώ",
-    "point": "el.past"
+    "point": "el.past",
+    "withObject": {
+     "text": "Το _",
+     "roman": "To _"
+    }
    },
-   "was-doing": {
+   "he-did": {
     "text": "_",
     "roman": "_",
-    "form": "imperfect · εγώ",
-    "point": "el.imperfect"
+    "form": "past · αυτός",
+    "point": "el.past",
+    "withObject": {
+     "text": "Το _",
+     "roman": "To _"
+    }
    },
-   "used-to": {
-    "text": "_",
-    "roman": "_",
-    "form": "imperfect · εγώ",
-    "point": "el.imperfect"
+   "didnt-yesterday": {
+    "text": "Χθες δεν _",
+    "roman": "Hthes den _",
+    "form": "past · εγώ",
+    "point": "el.past",
+    "later": true,
+    "withObject": {
+     "text": "Χθες δεν το _",
+     "roman": "Hthes den to _"
+    }
    },
-   "he-used-to": {
-    "text": "_",
-    "roman": "_",
-    "form": "imperfect · αυτός",
-    "point": "el.imperfect"
+   "last": {
+    "text": "Τον περασμένο _",
+    "roman": "Ton perasméno _",
+    "genders": {
+     "m": {
+      "text": "Τον περασμένο _",
+      "roman": "Ton perasméno _"
+     },
+     "f": {
+      "text": "Την περασμένη _",
+      "roman": "Tin perasméni _"
+     },
+     "n": {
+      "text": "Το περασμένο _",
+      "roman": "To perasméno _"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Περασμένος** (\"last\") matches the word: **τον περασμένο μήνα**, **την περασμένη εβδομάδα**, **το περασμένο Σάββατο**. The words are as they are after a verb, since they say when, and there is no word for \"on\".\n\n\"Last year\" is one word: **πέρσι**."
    },
-   "will-do": {
-    "text": "_",
-    "roman": "_",
-    "form": "future · εγώ",
-    "point": "el.tha"
-   },
-   "will-be-all-day": {
-    "text": "Θα _ όλη μέρα",
-    "roman": "Tha _ óli méra",
-    "form": "present · εγώ",
-    "point": "el.tha"
-   },
-   "i-have": {
-    "text": "_",
-    "roman": "_",
-    "form": "perfect · εγώ",
-    "point": "el.perfect"
-   },
-   "i-had": {
-    "text": "_",
-    "roman": "_",
-    "form": "pluperfect · εγώ",
-    "point": "el.pluperfect"
+   "see-you": {
+    "text": "Τα λέμε τον _",
+    "roman": "Ta léme ton _",
+    "genders": {
+     "m": {
+      "text": "Τα λέμε τον _",
+      "roman": "Ta léme ton _"
+     },
+     "f": {
+      "text": "Τα λέμε την _",
+      "roman": "Ta léme tin _"
+     },
+     "n": {
+      "text": "Τα λέμε το _",
+      "roman": "Ta léme to _"
+     }
+    },
+    "only": [
+     "Δευτέρα",
+     "Τρίτη",
+     "Τετάρτη",
+     "Πέμπτη",
+     "Παρασκευή",
+     "Σάββατο",
+     "Κυριακή"
+    ],
+    "lesson": "**Τα λέμε** is \"see you\", word for word \"we say them\", and is what friends say. A day of the week takes its \"the\", with no word for \"on\": **Τα λέμε την Παρασκευή**. **Σάββατο** is the only one with **το**.\n\n**Αύριο** has no \"the\": **Τα λέμε αύριο**."
    },
    "want-to": {
     "text": "Θέλω _",
     "roman": "Thélo _",
     "form": "subjunctive · εγώ",
-    "point": "el.na"
+    "point": "el.na",
+    "withObject": {
+     "text": "Θέλω να το _",
+     "roman": "Thélo na to _"
+    }
    },
    "want-to-every-day": {
     "text": "Θέλω να _ κάθε μέρα",
     "roman": "Thélo na _ káthe méra",
     "form": "present · εγώ",
-    "point": "el.na"
+    "point": "el.na",
+    "withObject": {
+     "text": "Θέλω να το _ κάθε μέρα",
+     "roman": "Thélo na to _ káthe méra"
+    }
+   },
+   "not-want-to": {
+    "text": "Δεν θέλω _",
+    "roman": "Den thélo _",
+    "form": "subjunctive · εγώ",
+    "point": "el.na",
+    "later": true,
+    "withObject": {
+     "text": "Δεν θέλω να το _",
+     "roman": "Den thélo na to _"
+    }
+   },
+   "can": {
+    "text": "Μπορώ _",
+    "roman": "Boró _",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "subjunctive · εγώ",
+    "point": "el.boro_na",
+    "withObject": {
+     "text": "Μπορώ να το _",
+     "roman": "Boró na to _"
+    }
+   },
+   "can-i-here": {
+    "text": "Μπορώ _ εδώ;",
+    "roman": "Boró _ edó?",
+    "form": "subjunctive · εγώ",
+    "point": "el.boro_na"
+   },
+   "cannot": {
+    "text": "Δεν μπορώ _",
+    "roman": "Den boró _",
+    "form": "subjunctive · εγώ",
+    "point": "el.boro_na",
+    "later": true,
+    "withObject": {
+     "text": "Δεν μπορώ να το _",
+     "roman": "Den boró na to _"
+    }
+   },
+   "where-is": {
+    "text": "Πού είναι ο _;",
+    "roman": "Poú íne o _?",
+    "genders": {
+     "m": {
+      "text": "Πού είναι ο _;",
+      "roman": "Poú íne o _?"
+     },
+     "f": {
+      "text": "Πού είναι η _;",
+      "roman": "Poú íne i _?"
+     },
+     "n": {
+      "text": "Πού είναι το _;",
+      "roman": "Poú íne to _?"
+     }
+    },
+    "lesson": "**Πού είναι;** asks where something is: **Πού είναι ο σταθμός;**, **Πού είναι η τουαλέτα;** For more than one it is the same: **Πού είναι τα κλειδιά;**\n\n**Πού** has an accent when it asks. To be polite, start with **Συγγνώμη**."
+   },
+   "get-to": {
+    "text": "Πώς πάω στον _;",
+    "roman": "Pós páo ston _?",
+    "genders": {
+     "m": {
+      "text": "Πώς πάω στον _;",
+      "roman": "Pós páo ston _?"
+     },
+     "f": {
+      "text": "Πώς πάω στην _;",
+      "roman": "Pós páo stin _?"
+     },
+     "n": {
+      "text": "Πώς πάω στο _;",
+      "roman": "Pós páo sto _?"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Πώς πάω;** asks the way, word for word \"how do I go?\", and **στον**, **στην** or **στο** adds where to: **Πώς πάω στο μουσείο;**, **Πώς πάω στην πλατεία;**\n\nYou may hear **Πάτε ευθεία** (\"go straight ahead\") or **Στρίψτε δεξιά** (\"turn right\")."
+   },
+   "go-to": {
+    "text": "Θέλω να πάω στον _",
+    "roman": "Thélo na páo ston _",
+    "genders": {
+     "m": {
+      "text": "Θέλω να πάω στον _",
+      "roman": "Thélo na páo ston _"
+     },
+     "f": {
+      "text": "Θέλω να πάω στην _",
+      "roman": "Thélo na páo stin _"
+     },
+     "n": {
+      "text": "Θέλω να πάω στο _",
+      "roman": "Thélo na páo sto _"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Θέλω να πάω** is \"I want to go\", and **στον**, **στην** or **στο** is \"to the\": **Θέλω να πάω στην τράπεζα**, **Θέλω να πάω στο πάρκο**.\n\nHome has no \"the\": **Θέλω να πάω σπίτι**."
+   },
+   "need-to": {
+    "text": "Πρέπει _",
+    "roman": "Prépi _",
+    "english": "I have to {}.",
+    "form": "subjunctive · εγώ",
+    "point": "el.prepei_na",
+    "withObject": {
+     "text": "Πρέπει να το _",
+     "roman": "Prépi na to _"
+    }
+   },
+   "one-must": {
+    "text": "Πρέπει _",
+    "roman": "Prépi _",
+    "form": "subjunctive · εσύ",
+    "point": "el.prepei_na",
+    "withObject": {
+     "text": "Πρέπει να το _",
+     "roman": "Prépi na to _"
+    }
+   },
+   "do-i-have-to": {
+    "text": "Πρέπει _;",
+    "roman": "Prépi _?",
+    "form": "subjunctive · εγώ",
+    "point": "el.prepei_na",
+    "withObject": {
+     "text": "Πρέπει να το _;",
+     "roman": "Prépi na to _?"
+    }
+   },
+   "work-at": {
+    "text": "Δουλεύω σε έναν _",
+    "roman": "Doulévo se énan _",
+    "genders": {
+     "m": {
+      "text": "Δουλεύω σε έναν _",
+      "roman": "Doulévo se énan _"
+     },
+     "f": {
+      "text": "Δουλεύω σε μια _",
+      "roman": "Doulévo se mia _"
+     },
+     "n": {
+      "text": "Δουλεύω σε ένα _",
+      "roman": "Doulévo se éna _"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Δουλεύω σε** says where you work: **Δουλεύω σε ένα σχολείο**, **Δουλεύω σε μια εταιρεία**. **Σε** doesn't join with \"a\", as it does with \"the\": **Δουλεύω στο κέντρο**.\n\nTo say what you do, use **είμαι** with no \"a\": **Είμαι δάσκαλος**, or **δασκάλα** for a woman."
+   },
+   "think-its": {
+    "text": "Νομίζω ότι είναι ο _",
+    "roman": "Nomízo óti íne o _",
+    "genders": {
+     "m": {
+      "text": "Νομίζω ότι είναι ο _",
+      "roman": "Nomízo óti íne o _"
+     },
+     "f": {
+      "text": "Νομίζω ότι είναι η _",
+      "roman": "Nomízo óti íne i _"
+     },
+     "n": {
+      "text": "Νομίζω ότι είναι το _",
+      "roman": "Nomízo óti íne to _"
+     }
+    },
+    "point": "el.oti"
+   },
+   "think-must": {
+    "text": "Νομίζω ότι πρέπει _",
+    "roman": "Nomízo óti prépi _",
+    "form": "subjunctive · εγώ",
+    "point": "el.oti",
+    "withObject": {
+     "text": "Νομίζω ότι πρέπει να το _",
+     "roman": "Nomízo óti prépi na to _"
+    }
+   },
+   "shall-we": {
+    "text": "_;",
+    "roman": "_?",
+    "form": "subjunctive · εμείς",
+    "skip": [
+     "πλένομαι"
+    ],
+    "lesson": "**Να** and the \"we\" form asks whether to do something together: **Να χορέψουμε;**, \"Shall we dance?\"\n\nAn invitation is often **πάμε**, \"we go\": **Πάμε σινεμά;**, with no word for \"to the\". To say yes, say **Πάμε!**",
+    "withObject": {
+     "text": "Να το _;",
+     "roman": "Na to _?"
+    }
+   },
+   "book-of": {
+    "text": "Είναι το βιβλίο του _ μου",
+    "roman": "Íne to vivlío tou _ mou",
+    "genders": {
+     "m": {
+      "text": "Είναι το βιβλίο του _ μου",
+      "roman": "Íne to vivlío tou _ mou"
+     },
+     "f": {
+      "text": "Είναι το βιβλίο της _ μου",
+      "roman": "Íne to vivlío tis _ mou"
+     },
+     "n": {
+      "text": "Είναι το βιβλίο του _ μου",
+      "roman": "Íne to vivlío tou _ mou"
+     }
+    },
+    "english": "It's my {}'s book.",
+    "form": "genitive · singular",
+    "point": "el.genitive"
+   },
+   "vocative-thanks": {
+    "text": "Ευχαριστώ, _!",
+    "roman": "Efharistó, _!",
+    "skip": [
+     "γιος",
+     "κόρη",
+     "αδελφή"
+    ],
+    "form": "vocative · singular",
+    "point": "el.vocative"
+   },
+   "go-with": {
+    "text": "Πάω με τον _ μου",
+    "roman": "Páo me ton _ mou",
+    "genders": {
+     "m": {
+      "text": "Πάω με τον _ μου",
+      "roman": "Páo me ton _ mou"
+     },
+     "f": {
+      "text": "Πάω με την _ μου",
+      "roman": "Páo me tin _ mou"
+     },
+     "n": {
+      "text": "Πάω με το _ μου",
+      "roman": "Páo me to _ mou"
+     }
+    },
+    "english": "I'm going with my {}.",
+    "form": "accusative · singular",
+    "lesson": "**Με** is \"with\", and the person takes \"the\": **Πάω με τον φίλο μου**, **Πάω με τη φίλη μου**.\n\n\"With me\" is **μαζί μου**, and \"with you\" is **μαζί σου**: **Έρχεσαι μαζί μου;**, \"Are you coming with me?\""
+   },
+   "live-with": {
+    "text": "Μένω με τον _ μου",
+    "roman": "Méno me ton _ mou",
+    "genders": {
+     "m": {
+      "text": "Μένω με τον _ μου",
+      "roman": "Méno me ton _ mou"
+     },
+     "f": {
+      "text": "Μένω με την _ μου",
+      "roman": "Méno me tin _ mou"
+     },
+     "n": {
+      "text": "Μένω με το _ μου",
+      "roman": "Méno me to _ mou"
+     }
+    },
+    "english": "I live with my {}.",
+    "form": "accusative · singular",
+    "lesson": "**Μένω με** says who you live with: **Μένω με την οικογένειά μου**, **Μένω με τον αδελφό μου**.\n\nTo say you live alone, a man says **Μένω μόνος μου** and a woman **Μένω μόνη μου**."
+   },
+   "miss": {
+    "text": "Μου λείπει ο _ μου",
+    "roman": "Mou lípi o _ mou",
+    "genders": {
+     "m": {
+      "text": "Μου λείπει ο _ μου",
+      "roman": "Mou lípi o _ mou"
+     },
+     "f": {
+      "text": "Μου λείπει η _ μου",
+      "roman": "Mou lípi i _ mou"
+     },
+     "n": {
+      "text": "Μου λείπει το _ μου",
+      "roman": "Mou lípi to _ mou"
+     }
+    },
+    "english": "I miss my {}.",
+    "lesson": "**Μου λείπει** is \"I miss\", word for word \"is missing to me\", so the person is the subject, as after **μου αρέσει**: **Μου λείπει ο αδελφός μου**.\n\nFor more than one, it is **μου λείπουν**: **Μου λείπουν οι φίλοι μου**. \"I miss you\" is **Μου λείπεις**."
+   },
+   "take-this": {
+    "text": "Παίρνω αυτόν τον _",
+    "roman": "Pérno aftón ton _",
+    "genders": {
+     "m": {
+      "text": "Παίρνω αυτόν τον _",
+      "roman": "Pérno aftón ton _"
+     },
+     "f": {
+      "text": "Παίρνω αυτή την _",
+      "roman": "Pérno aftí tin _"
+     },
+     "n": {
+      "text": "Παίρνω αυτό το _",
+      "roman": "Pérno aftó to _"
+     }
+    },
+    "form": "accusative · singular",
+    "point": "el.demonstratives"
+   },
+   "how-much-that": {
+    "text": "Πόσο κάνει εκείνος ο _;",
+    "roman": "Póso káni ekínos o _?",
+    "genders": {
+     "m": {
+      "text": "Πόσο κάνει εκείνος ο _;",
+      "roman": "Póso káni ekínos o _?"
+     },
+     "f": {
+      "text": "Πόσο κάνει εκείνη η _;",
+      "roman": "Póso káni ekíni i _?"
+     },
+     "n": {
+      "text": "Πόσο κάνει εκείνο το _;",
+      "roman": "Póso káni ekíno to _?"
+     }
+    },
+    "point": "el.demonstratives"
+   },
+   "ill-take-it": {
+    "text": "Ο _; Τον παίρνω",
+    "roman": "O _? Ton pérno",
+    "genders": {
+     "m": {
+      "text": "Ο _; Τον παίρνω",
+      "roman": "O _? Ton pérno"
+     },
+     "f": {
+      "text": "Η _; Την παίρνω",
+      "roman": "I _? Tin pérno"
+     },
+     "n": {
+      "text": "Το _; Το παίρνω",
+      "roman": "To _? To pérno"
+     }
+    },
+    "point": "el.object_pronouns"
+   },
+   "dont-have-it": {
+    "text": "Ο _; Δεν τον έχω",
+    "roman": "O _? Den ton ého",
+    "genders": {
+     "m": {
+      "text": "Ο _; Δεν τον έχω",
+      "roman": "O _? Den ton ého"
+     },
+     "f": {
+      "text": "Η _; Δεν την έχω",
+      "roman": "I _? Den tin ého"
+     },
+     "n": {
+      "text": "Το _; Δεν το έχω",
+      "roman": "To _? Den to ého"
+     }
+    },
+    "point": "el.object_pronouns"
    },
    "favorite": {
     "text": "Ο _ είναι ο αγαπημένος μου",
-    "lesson": "The articles and **αγαπημένος** match the word's gender: **Ο καφές είναι ο αγαπημένος μου**, **Η σοκολάτα είναι η αγαπημένη μου**, **Το ψωμί είναι το αγαπημένο μου**.",
-    "roman": "O _ íne o agapiménos mu",
+    "roman": "O _ íne o agapiménos mou",
     "genders": {
      "m": {
       "text": "Ο _ είναι ο αγαπημένος μου",
-      "roman": "O _ íne o agapiménos mu"
+      "roman": "O _ íne o agapiménos mou"
      },
      "f": {
       "text": "Η _ είναι η αγαπημένη μου",
-      "roman": "I _ íne i agapiméni mu"
+      "roman": "I _ íne i agapiméni mou"
      },
      "n": {
       "text": "Το _ είναι το αγαπημένο μου",
-      "roman": "To _ íne to agapiméno mu"
+      "roman": "To _ íne to agapiméno mou"
      }
+    },
+    "lesson": "The articles and **αγαπημένος** match the word's gender: **Ο καφές είναι ο αγαπημένος μου**, **Η σοκολάτα είναι η αγαπημένη μου**, **Το ψωμί είναι το αγαπημένο μου**."
+   },
+   "too": {
+    "text": "Είναι υπερβολικά _",
+    "roman": "Íne ipervoliká _",
+    "form": "nominative · neuter",
+    "skip": [
+     "υπέροχος",
+     "τέλειος",
+     "απαίσιος",
+     "φανταστικός",
+     "εξαιρετικός",
+     "τεράστιος",
+     "ηλικιωμένος"
+    ],
+    "lesson": "**Υπερβολικά** before a describing word means \"too\": **Είναι υπερβολικά ακριβό**. The describing word is neuter when you haven't said what \"it\" is, and matches the thing when you have: **Η φούστα είναι υπερβολικά μεγάλη**.\n\nIn conversation, people often just say **πολύ**, \"very\": **Είναι πολύ μεγάλο**."
+   },
+   "its-today": {
+    "text": "Σήμερα _",
+    "roman": "Símera _",
+    "point": "el.kanei",
+    "names": [
+     {
+      "text": "κάνει κρύο",
+      "roman": "káni krío",
+      "english": "cold"
+     },
+     {
+      "text": "κάνει ζέστη",
+      "roman": "káni zésti",
+      "english": "hot"
+     },
+     {
+      "text": "έχει ήλιο",
+      "roman": "éhi ílio",
+      "english": "sunny"
+     },
+     {
+      "text": "έχει αέρα",
+      "roman": "éhi aéra",
+      "english": "windy"
+     },
+     {
+      "text": "έχει συννεφιά",
+      "roman": "éhi sinnefiá",
+      "english": "cloudy"
+     }
+    ]
+   },
+   "feel": {
+    "text": "_",
+    "roman": "_",
+    "english": "I'm {}.",
+    "point": "el.kryono",
+    "names": [
+     {
+      "text": "κρυώνω",
+      "roman": "krióno",
+      "english": "cold"
+     },
+     {
+      "text": "ζεσταίνομαι",
+      "roman": "zesténome",
+      "english": "hot"
+     },
+     {
+      "text": "πεινάω",
+      "roman": "pináo",
+      "english": "hungry"
+     },
+     {
+      "text": "διψάω",
+      "roman": "dipsáo",
+      "english": "thirsty"
+     },
+     {
+      "text": "νυστάζω",
+      "roman": "nistázo",
+      "english": "sleepy"
+     }
+    ]
+   },
+   "not-feeling": {
+    "text": "Δεν _",
+    "roman": "Den _",
+    "point": "el.kryono",
+    "names": [
+     {
+      "text": "κρυώνω",
+      "roman": "krióno",
+      "english": "cold"
+     },
+     {
+      "text": "ζεσταίνομαι",
+      "roman": "zesténome",
+      "english": "hot"
+     },
+     {
+      "text": "πεινάω",
+      "roman": "pináo",
+      "english": "hungry"
+     },
+     {
+      "text": "διψάω",
+      "roman": "dipsáo",
+      "english": "thirsty"
+     },
+     {
+      "text": "νυστάζω",
+      "roman": "nistázo",
+      "english": "sleepy"
+     }
+    ]
+   },
+   "so": {
+    "text": "Είναι τόσο _!",
+    "roman": "Íne tóso _!",
+    "form": "nominative · neuter",
+    "skip": [
+     "υπέροχος",
+     "τέλειος",
+     "απαίσιος",
+     "φανταστικός",
+     "εξαιρετικός",
+     "τεράστιος",
+     "ηλικιωμένος"
+    ],
+    "lesson": "**Τόσο** before a describing word is \"so\": **Είναι τόσο όμορφο!** Of a man or a masculine word it is **όμορφος**, and of a woman or a feminine one **όμορφη**.\n\nFor the weather, it goes with the verb: **Κάνει τόσο κρύο!**, \"It's so cold!\"\n\n**Τι** does the same with no verb at all: **Τι ωραία!**, \"How nice!\""
+   },
+   "i-early": {
+    "text": "_ νωρίς",
+    "roman": "_ norís",
+    "form": "present · εγώ",
+    "only": [
+     "σηκώνομαι",
+     "ντύνομαι",
+     "ετοιμάζομαι",
+     "πλένομαι",
+     "έρχομαι",
+     "κοιμάμαι"
+    ],
+    "point": "el.reflexive"
+   },
+   "do-you-early": {
+    "text": "_ νωρίς;",
+    "roman": "_ norís?",
+    "form": "present · εσύ",
+    "only": [
+     "σηκώνομαι",
+     "ντύνομαι",
+     "ετοιμάζομαι",
+     "πλένομαι",
+     "έρχομαι",
+     "κοιμάμαι"
+    ],
+    "point": "el.reflexive"
+   },
+   "every-day": {
+    "text": "_ κάθε μέρα",
+    "roman": "_ káthe méra",
+    "form": "present · εγώ",
+    "withObject": {
+     "text": "Το _ κάθε μέρα",
+     "roman": "To _ káthe méra"
+    },
+    "lesson": "**Κάθε** is \"every\", and the word after it has no \"the\": **κάθε μέρα**, **κάθε πρωί**, **κάθε Δευτέρα**. It goes first or last: **Κάθε μέρα διαβάζω**, **Διαβάζω κάθε μέρα**.\n\nThe verb is in the present, since it is what you usually do."
+   },
+   "dont-have-to": {
+    "text": "Δεν χρειάζεται _",
+    "roman": "Den hriázete _",
+    "form": "subjunctive · εσύ",
+    "withObject": {
+     "text": "Δεν χρειάζεται να το _",
+     "roman": "Den hriázete na to _"
+    },
+    "lesson": "**Δεν χρειάζεται να** is \"you don't have to\", word for word \"it isn't needed\": **Δεν χρειάζεται να περιμένεις**. The verb after **να** says who.\n\n**Δεν πρέπει να** is stronger, and means \"you must not\": **Δεν πρέπει να καπνίζεις**."
+   },
+   "please-do": {
+    "text": "_, παρακαλώ",
+    "roman": "_, parakaló",
+    "point": "el.imperative",
+    "names": [
+     {
+      "text": "περίμενε",
+      "roman": "Perímene",
+      "english": "wait"
+     },
+     {
+      "text": "έλα",
+      "roman": "Éla",
+      "english": "come"
+     },
+     {
+      "text": "κάθισε",
+      "roman": "Káthise",
+      "english": "sit down"
+     },
+     {
+      "text": "πρόσεχε",
+      "roman": "Prósehe",
+      "english": "be careful"
+     },
+     {
+      "text": "άκου",
+      "roman": "Ákou",
+      "english": "listen"
+     },
+     {
+      "text": "κοίτα",
+      "roman": "Kíta",
+      "english": "look"
+     }
+    ]
+   },
+   "dont": {
+    "text": "Μην _",
+    "roman": "Min _",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "subjunctive · εσύ",
+    "point": "el.imperative",
+    "withObject": {
+     "text": "Μην το _",
+     "roman": "Min to _"
     }
+   },
+   "craving": {
+    "text": "Έχω όρεξη για _",
+    "roman": "Ého órexi yia _",
+    "nouns": [
+     "mass"
+    ],
+    "form": "accusative · singular",
+    "lesson": "**Έχω όρεξη για** says what you feel like having, word for word \"I have appetite for\": **Έχω όρεξη για παγωτό**.\n\nFor something you feel like doing, use **να**: **Έχω όρεξη να βγω**, \"I feel like going out\". To say you don't, start with **Δεν**."
+   },
+   "allergic": {
+    "text": "Έχω αλλεργία στους _",
+    "roman": "Ého alleryía stous _",
+    "genders": {
+     "m": {
+      "text": "Έχω αλλεργία στους _",
+      "roman": "Ého alleryía stous _"
+     },
+     "f": {
+      "text": "Έχω αλλεργία στις _",
+      "roman": "Ého alleryía stis _"
+     },
+     "n": {
+      "text": "Έχω αλλεργία στα _",
+      "roman": "Ého alleryía sta _"
+     }
+    },
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "commonNouns": true,
+    "lesson": "**Έχω αλλεργία** is \"I'm allergic\", word for word \"I have allergy\", and what you are allergic to follows **στους**, **στις** or **στα**: **Έχω αλλεργία στις γαρίδες**, **Έχω αλλεργία στα καρύδια**.\n\nFor something you don't count, it is **στον**, **στην** or **στο**: **Έχω αλλεργία στο γάλα**."
+   },
+   "will-do": {
+    "text": "_",
+    "roman": "_",
+    "form": "future · εγώ",
+    "point": "el.tha",
+    "withObject": {
+     "text": "Θα το _",
+     "roman": "Tha to _"
+    }
+   },
+   "will-be-all-day": {
+    "text": "Θα _ όλη μέρα",
+    "roman": "Tha _ óli méra",
+    "form": "present · εγώ",
+    "point": "el.tha",
+    "withObject": {
+     "text": "Θα το _ όλη μέρα",
+     "roman": "Tha to _ óli méra"
+    }
+   },
+   "wont": {
+    "text": "Δεν _",
+    "roman": "Den _",
+    "form": "future · εγώ",
+    "point": "el.tha",
+    "later": true,
+    "withObject": {
+     "text": "Δεν θα το _",
+     "roman": "Den tha to _"
+    }
+   },
+   "how-long": {
+    "text": "Πόση ώρα είναι μέχρι τον _;",
+    "roman": "Pósi óra íne méhri ton _?",
+    "genders": {
+     "m": {
+      "text": "Πόση ώρα είναι μέχρι τον _;",
+      "roman": "Pósi óra íne méhri ton _?"
+     },
+     "f": {
+      "text": "Πόση ώρα είναι μέχρι την _;",
+      "roman": "Pósi óra íne méhri tin _?"
+     },
+     "n": {
+      "text": "Πόση ώρα είναι μέχρι το _;",
+      "roman": "Pósi óra íne méhri to _?"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Πόση ώρα είναι;** asks how long it is, and **μέχρι** is \"as far as\": **Πόση ώρα είναι μέχρι το αεροδρόμιο;**\n\nThe answer is **Είναι μία ώρα**. To add how you are going, use **με**: **με το λεωφορείο**, or **με τα πόδια**, \"on foot\"."
+   },
+   "dont-forget": {
+    "text": "Μην ξεχάσεις τον _",
+    "roman": "Min xehásis ton _",
+    "genders": {
+     "m": {
+      "text": "Μην ξεχάσεις τον _",
+      "roman": "Min xehásis ton _"
+     },
+     "f": {
+      "text": "Μην ξεχάσεις την _",
+      "roman": "Min xehásis tin _"
+     },
+     "n": {
+      "text": "Μην ξεχάσεις το _",
+      "roman": "Min xehásis to _"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Μην ξεχάσεις** tells a friend not to forget something: **Μην ξεχάσεις το εισιτήριο**. To someone you call **εσείς**, say **Μην ξεχάσετε**.\n\nFor something to do, add **να**: **Μην ξεχάσεις να τηλεφωνήσεις**."
+   },
+   "bus-goes-to": {
+    "text": "Αυτό το λεωφορείο πάει στον _;",
+    "roman": "Aftó to leoforío pái ston _?",
+    "genders": {
+     "m": {
+      "text": "Αυτό το λεωφορείο πάει στον _;",
+      "roman": "Aftó to leoforío pái ston _?"
+     },
+     "f": {
+      "text": "Αυτό το λεωφορείο πάει στην _;",
+      "roman": "Aftó to leoforío pái stin _?"
+     },
+     "n": {
+      "text": "Αυτό το λεωφορείο πάει στο _;",
+      "roman": "Aftó to leoforío pái sto _?"
+     }
+    },
+    "form": "accusative · singular",
+    "lesson": "**Αυτό το λεωφορείο πάει στο...;** checks where a bus is going: **Αυτό το λεωφορείο πάει στο λιμάνι;**\n\nOf a train say **αυτό το τρένο**, and of a ferry **αυτό το πλοίο**. For a city, it is **στην**: **Πάει στην Αθήνα;**"
+   },
+   "i-have": {
+    "text": "_",
+    "roman": "_",
+    "form": "perfect · εγώ",
+    "point": "el.perfect",
+    "withObject": {
+     "text": "Το _",
+     "roman": "To _"
+    }
+   },
+   "ever": {
+    "text": "_ ποτέ;",
+    "roman": "_ poté?",
+    "form": "perfect · εσύ",
+    "point": "el.perfect",
+    "withObject": {
+     "text": "Το _ ποτέ;",
+     "roman": "To _ poté?"
+    }
+   },
+   "not-yet": {
+    "text": "Δεν _ ακόμα",
+    "roman": "Den _ akóma",
+    "form": "perfect · εγώ",
+    "point": "el.perfect",
+    "later": true,
+    "withObject": {
+     "text": "Δεν το _ ακόμα",
+     "roman": "Den to _ akóma"
+    }
+   },
+   "most": {
+    "text": "Είναι το πιο _",
+    "roman": "Íne to pio _",
+    "form": "nominative · neuter",
+    "skip": [
+     "υπέροχος",
+     "τέλειος",
+     "απαίσιος",
+     "φανταστικός",
+     "εξαιρετικός",
+     "τεράστιος",
+     "ηλικιωμένος"
+    ],
+    "point": "el.superlative"
+   },
+   "like-most": {
+    "text": "Πιο πολύ μου αρέσει ο _",
+    "roman": "Pio polí mou arési o _",
+    "genders": {
+     "m": {
+      "text": "Πιο πολύ μου αρέσει ο _",
+      "roman": "Pio polí mou arési o _"
+     },
+     "f": {
+      "text": "Πιο πολύ μου αρέσει η _",
+      "roman": "Pio polí mou arési i _"
+     },
+     "n": {
+      "text": "Πιο πολύ μου αρέσει το _",
+      "roman": "Pio polí mou arési to _"
+     }
+    },
+    "point": "el.superlative"
+   },
+   "been-to": {
+    "text": "Έχεις πάει ποτέ στον _;",
+    "roman": "Éhis pái poté ston _?",
+    "genders": {
+     "m": {
+      "text": "Έχεις πάει ποτέ στον _;",
+      "roman": "Éhis pái poté ston _?"
+     },
+     "f": {
+      "text": "Έχεις πάει ποτέ στην _;",
+      "roman": "Éhis pái poté stin _?"
+     },
+     "n": {
+      "text": "Έχεις πάει ποτέ στο _;",
+      "roman": "Éhis pái poté sto _?"
+     }
+    },
+    "form": "accusative · singular",
+    "nouns": [
+     "name"
+    ],
+    "lesson": "**Έχεις πάει ποτέ;** asks whether someone has ever been to a place, with **πάω**, \"to go\": **Έχεις πάει ποτέ στην Κρήτη;**\n\n**Ποτέ** is \"ever\" in a question and \"never\" after **δεν**. To answer, say **Ναι, δύο φορές** or **Όχι, ποτέ**."
+   },
+   "hurts": {
+    "text": "Με πονάει ο _",
+    "roman": "Me ponái o _",
+    "genders": {
+     "m": {
+      "text": "Με πονάει ο _",
+      "roman": "Me ponái o _"
+     },
+     "f": {
+      "text": "Με πονάει η _",
+      "roman": "Me ponái i _"
+     },
+     "n": {
+      "text": "Με πονάει το _",
+      "roman": "Me ponái to _"
+     }
+    },
+    "point": "el.ponaei"
+   },
+   "hurt-many": {
+    "text": "Με πονάνε οι _",
+    "roman": "Me ponáne i _",
+    "genders": {
+     "m": {
+      "text": "Με πονάνε οι _",
+      "roman": "Me ponáne i _"
+     },
+     "f": {
+      "text": "Με πονάνε οι _",
+      "roman": "Me ponáne i _"
+     },
+     "n": {
+      "text": "Με πονάνε τα _",
+      "roman": "Me ponáne ta _"
+     }
+    },
+    "form": "nominative · plural",
+    "point": "el.ponaei"
+   },
+   "since": {
+    "text": "Από τον _",
+    "roman": "Apó ton _",
+    "genders": {
+     "m": {
+      "text": "Από τον _",
+      "roman": "Apó ton _"
+     },
+     "f": {
+      "text": "Από την _",
+      "roman": "Apó tin _"
+     },
+     "n": {
+      "text": "Από το _",
+      "roman": "Apó to _"
+     }
+    },
+    "only": [
+     "Δευτέρα",
+     "Τρίτη",
+     "Τετάρτη",
+     "Πέμπτη",
+     "Παρασκευή",
+     "Σάββατο",
+     "Κυριακή"
+    ],
+    "lesson": "**Από** is \"since\" as well as \"from\". A day of the week takes its \"the\": **Από τη Δευτέρα**, **Από το Σάββατο**. **Χθες** has none: **Από χθες**.\n\nFor how long, say **εδώ και**: **εδώ και δύο μέρες**, \"for two days\"."
+   },
+   "should": {
+    "text": "Θα έπρεπε _",
+    "roman": "Tha éprepe _",
+    "form": "subjunctive · εσύ",
+    "withObject": {
+     "text": "Θα έπρεπε να το _",
+     "roman": "Tha éprepe na to _"
+    },
+    "lesson": "**Θα έπρεπε να** is \"you should\", softer than **πρέπει να**: **Θα έπρεπε να πας στον γιατρό**. It never changes, and the verb after **να** says who.\n\nPeople also say **Καλύτερα να**, \"you'd better\": **Καλύτερα να ξαπλώσεις**."
+   },
+   "that-i-like": {
+    "text": "Ο _ που μου αρέσει",
+    "roman": "O _ pou mou arési",
+    "genders": {
+     "m": {
+      "text": "Ο _ που μου αρέσει",
+      "roman": "O _ pou mou arési"
+     },
+     "f": {
+      "text": "Η _ που μου αρέσει",
+      "roman": "I _ pou mou arési"
+     },
+     "n": {
+      "text": "Το _ που μου αρέσει",
+      "roman": "To _ pou mou arési"
+     }
+    },
+    "point": "el.pou"
+   },
+   "afraid-of": {
+    "text": "Φοβάμαι τους _",
+    "roman": "Fováme tous _",
+    "genders": {
+     "m": {
+      "text": "Φοβάμαι τους _",
+      "roman": "Fováme tous _"
+     },
+     "f": {
+      "text": "Φοβάμαι τις _",
+      "roman": "Fováme tis _"
+     },
+     "n": {
+      "text": "Φοβάμαι τα _",
+      "roman": "Fováme ta _"
+     }
+    },
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "commonNouns": true,
+    "slot": [
+     "thing"
+    ],
+    "lesson": "**Φοβάμαι** is \"I'm afraid of\", with no word for \"of\", and what you fear takes **τους**, **τις** or **τα**: **Φοβάμαι τις αράχνες**, **Φοβάμαι τα φίδια**.\n\nIt changes with who is speaking: **φοβάσαι**, **φοβάται**, **φοβόμαστε**. To calm someone, say **Μη φοβάσαι**, \"Don't be afraid\"."
+   },
+   "hate": {
+    "text": "Μισώ τους _",
+    "roman": "Misó tous _",
+    "genders": {
+     "m": {
+      "text": "Μισώ τους _",
+      "roman": "Misó tous _"
+     },
+     "f": {
+      "text": "Μισώ τις _",
+      "roman": "Misó tis _"
+     },
+     "n": {
+      "text": "Μισώ τα _",
+      "roman": "Misó ta _"
+     }
+    },
+    "form": "accusative · plural",
+    "inflect": "plural",
+    "commonNouns": true,
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "lesson": "**Μισώ** is \"I hate\". A thing in general takes its \"the\": **Μισώ τα κουνούπια**, **Μισώ τις ελιές**.\n\nIt is a strong word. For something milder, say **Δεν μου αρέσουν**."
+   },
+   "why-are-you": {
+    "text": "Γιατί είναι _;",
+    "roman": "Yiatí íne _?",
+    "english": "Why is he {}?",
+    "skip": [
+     "έτοιμος"
+    ],
+    "point": "el.giati"
+   },
+   "because-must": {
+    "text": "Θα μείνω επειδή πρέπει _",
+    "roman": "Tha míno epidí prépi _",
+    "form": "subjunctive · εγώ",
+    "point": "el.giati",
+    "withObject": {
+     "text": "Θα μείνω επειδή πρέπει να το _",
+     "roman": "Tha míno epidí prépi na to _"
+    }
+   },
+   "cant-go-because": {
+    "text": "Δεν μπορώ να πάω γιατί πρέπει _",
+    "roman": "Den boró na páo yiatí prépi _",
+    "form": "subjunctive · εγώ",
+    "point": "el.giati",
+    "withObject": {
+     "text": "Δεν μπορώ να πάω γιατί πρέπει να το _",
+     "roman": "Den boró na páo yiatí prépi na to _"
+    }
+   },
+   "very": {
+    "text": "Είναι πολύ _",
+    "roman": "Íne polí _",
+    "english": "He's very {}.",
+    "skip": [
+     "υπέροχος",
+     "τέλειος",
+     "απαίσιος",
+     "φανταστικός",
+     "εξαιρετικός",
+     "τεράστιος",
+     "έτοιμος"
+    ],
+    "lesson": "**Πολύ** before a describing word is \"very\": **Είναι πολύ κουρασμένος**. Of a woman, the word ends in **-η**: **Είναι πολύ κουρασμένη**.\n\nOf yourself, say **είμαι**: **Είμαι πολύ χαρούμενος** or **χαρούμενη**. To ask how someone feels, say **Πώς νιώθεις;**"
+   },
+   "worried": {
+    "text": "Ανησυχώ για τον _ μου",
+    "roman": "Anisihó yia ton _ mou",
+    "genders": {
+     "m": {
+      "text": "Ανησυχώ για τον _ μου",
+      "roman": "Anisihó yia ton _ mou"
+     },
+     "f": {
+      "text": "Ανησυχώ για την _ μου",
+      "roman": "Anisihó yia tin _ mou"
+     },
+     "n": {
+      "text": "Ανησυχώ για το _ μου",
+      "roman": "Anisihó yia to _ mou"
+     }
+    },
+    "english": "I'm worried about my {}.",
+    "form": "accusative · singular",
+    "lesson": "**Ανησυχώ για** is \"I'm worried about\", one verb with no word for \"am\": **Ανησυχώ για τη γιαγιά μου**.\n\nTo tell someone not to worry, say **Μην ανησυχείς**."
+   },
+   "proud-of": {
+    "text": "Είναι περήφανος για τον _ του",
+    "roman": "Íne perífanos yia ton _ tou",
+    "genders": {
+     "m": {
+      "text": "Είναι περήφανος για τον _ του",
+      "roman": "Íne perífanos yia ton _ tou"
+     },
+     "f": {
+      "text": "Είναι περήφανος για την _ του",
+      "roman": "Íne perífanos yia tin _ tou"
+     },
+     "n": {
+      "text": "Είναι περήφανος για το _ του",
+      "roman": "Íne perífanos yia to _ tou"
+     }
+    },
+    "english": "He's proud of his {}.",
+    "form": "accusative · singular",
+    "lesson": "**Περήφανος για** is \"proud of\": **Είναι περήφανος για την κόρη του**. **Του** after the word is \"his\".\n\nFor a woman, it is **περήφανη**, and \"her\" is **της**: **Είναι περήφανη για την κόρη της**."
+   },
+   "more": {
+    "text": "Είναι πιο _ από μένα",
+    "roman": "Íne pio _ apó ména",
+    "english": "He's {} than me.",
+    "skip": [
+     "υπέροχος",
+     "τέλειος",
+     "απαίσιος",
+     "φανταστικός",
+     "εξαιρετικός",
+     "τεράστιος"
+    ],
+    "point": "el.comparative"
+   },
+   "like-more": {
+    "text": "Μου αρέσει πιο πολύ ο _ από τον καφέ",
+    "roman": "Mou arési pio polí o _ apó ton kafé",
+    "genders": {
+     "m": {
+      "text": "Μου αρέσει πιο πολύ ο _ από τον καφέ",
+      "roman": "Mou arési pio polí o _ apó ton kafé"
+     },
+     "f": {
+      "text": "Μου αρέσει πιο πολύ η _ από τον καφέ",
+      "roman": "Mou arési pio polí i _ apó ton kafé"
+     },
+     "n": {
+      "text": "Μου αρέσει πιο πολύ το _ από τον καφέ",
+      "roman": "Mou arési pio polí to _ apó ton kafé"
+     }
+    },
+    "nouns": [
+     "mass"
+    ],
+    "skip": [
+     "καφές"
+    ],
+    "point": "el.comparative"
+   },
+   "not-very": {
+    "text": "Δεν είναι πολύ _",
+    "roman": "Den íne polí _",
+    "form": "nominative · neuter",
+    "skip": [
+     "υπέροχος",
+     "τέλειος",
+     "απαίσιος",
+     "φανταστικός",
+     "εξαιρετικός",
+     "τεράστιος",
+     "ηλικιωμένος"
+    ],
+    "lesson": "**Δεν είναι πολύ** is a softer way to say something isn't: **Δεν είναι πολύ ακριβό**, \"It's not very expensive\". Of a person, the word matches: **Δεν είναι πολύ ψηλός**, \"He's not very tall\".\n\n**Καθόλου** is stronger, \"not at all\": **Δεν είναι καθόλου ακριβό**."
+   },
+   "trust": {
+    "text": "Εμπιστεύομαι τον _ μου",
+    "roman": "Embistévome ton _ mou",
+    "genders": {
+     "m": {
+      "text": "Εμπιστεύομαι τον _ μου",
+      "roman": "Embistévome ton _ mou"
+     },
+     "f": {
+      "text": "Εμπιστεύομαι την _ μου",
+      "roman": "Embistévome tin _ mou"
+     },
+     "n": {
+      "text": "Εμπιστεύομαι το _ μου",
+      "roman": "Embistévome to _ mou"
+     }
+    },
+    "english": "I trust my {}.",
+    "form": "accusative · singular",
+    "lesson": "**Εμπιστεύομαι** is \"I trust\", and the person takes \"the\": **Εμπιστεύομαι τη φίλη μου**.\n\n\"I trust you\" is **Σε εμπιστεύομαι**, with **σε** before the verb."
+   },
+   "was-doing": {
+    "text": "_",
+    "roman": "_",
+    "form": "imperfect · εγώ",
+    "point": "el.imperfect",
+    "withObject": {
+     "text": "Το _",
+     "roman": "To _"
+    }
+   },
+   "used-to": {
+    "text": "Παλιά _",
+    "roman": "Paliá _",
+    "form": "imperfect · εγώ",
+    "point": "el.imperfect",
+    "withObject": {
+     "text": "Παλιά το _",
+     "roman": "Paliá to _"
+    }
+   },
+   "he-used-to": {
+    "text": "Παλιά _",
+    "roman": "Paliá _",
+    "form": "imperfect · αυτός",
+    "point": "el.imperfect",
+    "withObject": {
+     "text": "Παλιά το _",
+     "roman": "Paliá to _"
+    }
+   },
+   "while-i": {
+    "text": "Κάποιος τηλεφώνησε ενώ _",
+    "roman": "Kápios tilefónise enó _",
+    "form": "imperfect · εγώ",
+    "point": "el.imperfect",
+    "withObject": {
+     "text": "Κάποιος τηλεφώνησε ενώ το _",
+     "roman": "Kápios tilefónise enó to _"
+    }
+   },
+   "i-had": {
+    "text": "_",
+    "roman": "_",
+    "form": "pluperfect · εγώ",
+    "point": "el.pluperfect",
+    "withObject": {
+     "text": "Το _",
+     "roman": "To _"
+    }
+   },
+   "just": {
+    "text": "Μόλις _",
+    "roman": "Mólis _",
+    "form": "past · εγώ",
+    "withObject": {
+     "text": "Μόλις το _",
+     "roman": "Mólis to _"
+    },
+    "lesson": "**Μόλις** before the simple past is \"just\": **Μόλις έφτασα**, \"I've just arrived\". English says it with \"have\", and Greek with the simple past.\n\nWith two halves, it is \"as soon as\": **Μόλις έφτασα, τηλεφώνησα**."
+   },
+   "forgot-to": {
+    "text": "Ξέχασα _",
+    "roman": "Xéhasa _",
+    "form": "subjunctive · εγώ",
+    "withObject": {
+     "text": "Ξέχασα να το _",
+     "roman": "Xéhasa na to _"
+    },
+    "lesson": "**Ξέχασα** is \"I forgot\", from **ξεχνάω**, and what you were going to do follows **να**: **Ξέχασα να τηλεφωνήσω**.\n\nFor a thing, no **να** is needed: **Ξέχασα τα κλειδιά**."
+   },
+   "want-you-to": {
+    "text": "Θέλω _",
+    "roman": "Thélo _",
+    "form": "subjunctive · εσύ",
+    "point": "el.allos_na",
+    "withObject": {
+     "text": "Θέλω να το _",
+     "roman": "Thélo na to _"
+    }
+   },
+   "want-him-to": {
+    "text": "Θέλω _",
+    "roman": "Thélo _",
+    "form": "subjunctive · αυτός",
+    "point": "el.allos_na",
+    "withObject": {
+     "text": "Θέλω να το _",
+     "roman": "Thélo na to _"
+    }
+   },
+   "hope-you": {
+    "text": "Ελπίζω _",
+    "roman": "Elpízo _",
+    "form": "subjunctive · εσύ",
+    "point": "el.allos_na",
+    "withObject": {
+     "text": "Ελπίζω να το _",
+     "roman": "Elpízo na to _"
+    }
+   },
+   "wish-you": {
+    "text": "Σου εύχομαι _",
+    "roman": "Sou éfhome _",
+    "nouns": [
+     "mass"
+    ],
+    "form": "accusative · singular",
+    "lesson": "**Σου εύχομαι** wishes someone something, with no \"the\": **Σου εύχομαι υγεία**, **Σου εύχομαι καλή τύχη**.\n\nTo several people, or politely, say **Σας εύχομαι**."
+   },
+   "would": {
+    "text": "Θα _",
+    "roman": "Tha _",
+    "form": "imperfect · εγώ",
+    "point": "el.tha_imperfect",
+    "withObject": {
+     "text": "Θα το _",
+     "roman": "Tha to _"
+    }
+   },
+   "id-like-to": {
+    "text": "Θα ήθελα _",
+    "roman": "Tha íthela _",
+    "form": "subjunctive · εγώ",
+    "point": "el.tha_imperfect",
+    "withObject": {
+     "text": "Θα ήθελα να το _",
+     "roman": "Tha íthela na to _"
+    }
+   },
+   "if-tell": {
+    "text": "Αν _, θα σου πω",
+    "roman": "An _, tha sou po",
+    "form": "subjunctive · εγώ",
+    "point": "el.an",
+    "withObject": {
+     "text": "Αν το _, θα σου πω",
+     "roman": "An to _, tha sou po"
+    }
+   },
+   "if-understand": {
+    "text": "Αν _, θα καταλάβεις",
+    "roman": "An _, tha katalávis",
+    "form": "subjunctive · εσύ",
+    "point": "el.an",
+    "withObject": {
+     "text": "Αν το _, θα καταλάβεις",
+     "roman": "An to _, tha katalávis"
+    }
+   },
+   "if-time": {
+    "text": "Αν έχεις χρόνο, μπορούμε _",
+    "roman": "An éhis hróno, boroúme _",
+    "form": "subjunctive · εμείς",
+    "point": "el.an",
+    "withObject": {
+     "text": "Αν έχεις χρόνο, μπορούμε να το _",
+     "roman": "An éhis hróno, boroúme na to _"
+    }
+   },
+   "planning": {
+    "text": "Σκοπεύω _",
+    "roman": "Skopévo _",
+    "form": "subjunctive · εγώ",
+    "withObject": {
+     "text": "Σκοπεύω να το _",
+     "roman": "Skopévo na to _"
+    },
+    "lesson": "**Σκοπεύω να** is \"I'm planning to\": **Σκοπεύω να ταξιδέψω**. The verb after **να** is the one for a single action.\n\n**Λέω να** is lighter, \"I'm thinking of\": **Λέω να μείνω σπίτι απόψε**."
+   },
+   "could-you": {
+    "text": "Μπορείτε _;",
+    "roman": "Boríte _?",
+    "form": "subjunctive · εσείς",
+    "skip": [
+     "πλένομαι",
+     "μετακομίζω"
+    ],
+    "withObject": {
+     "text": "Μπορείτε να το _;",
+     "roman": "Boríte na to _?"
+    },
+    "lesson": "**Μπορείτε να...;** politely asks someone to do something: **Μπορείτε να επαναλάβετε;** Both verbs say \"you\" with **-τε**.\n\nTo a friend, both change: **Μπορείς να επαναλάβεις;** Politer still is **Θα μπορούσατε να...;**"
+   },
+   "know-how": {
+    "text": "Ξέρω να _",
+    "roman": "Xéro na _",
+    "form": "present · εγώ",
+    "skip": [
+     "πλένομαι"
+    ],
+    "withObject": {
+     "text": "Ξέρω να το _",
+     "roman": "Xéro na to _"
+    },
+    "lesson": "**Ξέρω να** is \"I know how to\", with no word for \"how\": **Ξέρω να μαγειρεύω**. The verb after it is in the present, since it is something you can always do.\n\n**Μπορώ να** says that you are able to, or allowed to, this time: **Μπορώ να μαγειρέψω απόψε**."
+   },
+   "what-means": {
+    "text": "Τι σημαίνει «_»;",
+    "roman": "Ti siméni «_»?",
+    "lesson": "**Τι σημαίνει;** asks what a word means: **Τι σημαίνει «παρέα»;**\n\nTo ask how to say something, use **Πώς λέγεται;**: **Πώς λέγεται αυτό στα ελληνικά;**"
    }
   },
   "ru": {

@@ -107,7 +107,7 @@ the table, with Practice the forms under it.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts`, and one file each for Thai, Russian, Spanish and French, each 24
+`src/tools/courses/polish.ts`, and one file each for Thai, Russian, Spanish, French, German and Greek, each 24
 units through A2, every unit with its `goal`, which the course card and Your level show). All were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit also has, by its end, the
@@ -260,6 +260,25 @@ tenses it had. What the others don't need:
   both with "I like".
 - **Its finders are in `grammar_german.py`**, by the words around each word, as most German endings have several jobs. Its cases
   and tenses stay in `grammar_europe.py`.
+
+**Greek's came on 25 December 2026**, everyday modern Greek as it's spoken in Athens. What the others don't need:
+
+- **A verb's form carries its particle in the note** (να γράψω, θα γράψω), so "Θέλω _" is whole. Where a sentence says the
+  particle itself, or puts a word between the two (Θέλω να το _, Μην _, Αν _), the form's own is left out (`wordAsSaid`,
+  `src/tools/elision.ts`).
+- **Την, στην and μην lose their ν before some consonants** (`beforeWord`): τη Δευτέρα, μη φύγεις. Τον, έναν and δεν always
+  keep it. A pattern is written with the ν.
+- **A word stressed on its third syllable from the end gets a second accent before μου** (`withSecondAccent`): το τηλέφωνό μου.
+- **The words around a noun agree with its gender and its case together** (`agreeing`, `src/tools/greek/frames.ts`): Έχω έναν
+  καινούργιο καναπέ, Η λάμπα είναι καινούργια. The noun's form is read from its Forms field, so one whose note has no forms isn't
+  asked in those sentences.
+- **What nobody has named is neuter** (Είναι ακριβό), which is a line of the describing word's Forms field
+  (`ADJECTIVE_FORM_LABELS`). A sentence about a person says it of a man, whose describing word is the one on the card.
+- **Commands are listed in the pattern**, since a note has no line for them, and "don't" is the form after να (Μη φύγεις).
+- **Cold, hungry and thirsty are verbs** (Κρυώνω, Πεινάω), so that lesson's words are its own, as Russian's Мне холодно has.
+- **A Greek form has no romanized line**, so a sentence that changes its word shows none.
+- **Its finders are in `grammar_greek.py`**, by the words around each word, with simplemma saying which are verbs. Its cases and
+  tenses stay in `grammar_europe.py`, less a command (κόψε) and "would" (θα ήθελα), which have points of their own.
 
 ## The grammar book
 
@@ -535,14 +554,13 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      in and 9 without. The switch is in Deck options, Skill cards.
    - **Nearly every point has a card**: all of a course's, in its order (`src/tools/courses/`), and in a language with no
      course the ones a pattern names: Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
-     the causative), Greek 6 (the past, θα, να, the imperfect, perfect, pluperfect), Norwegian 4 (past, perfect, future,
-     pluperfect).
+     the causative), Norwegian 4 (past, perfect, future, pluperfect).
      A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
    - **A pattern can ask a noun's case form** (4 December 2026): `form` is a verb's line
      (`FORM_LABELS`) or a Polish, Russian or Greek noun's (`CASE_FORM_LABELS`, `genitive · singular`),
-     or another language's noun's (`NOUN_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
+     or another language's noun's (`NOUN_FORM_LABELS`), or a Greek describing word's neuter (`ADJECTIVE_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
      so "I don't like _" asks only nouns, never an activity's verb.
    - **A point that needs two clauses keeps one slot**: the other clause is fixed ("If I ___,
      I'll tell you.", ___たら、教えます; "I'm staying because I have to ___.", Ich bleibe, weil
@@ -567,7 +585,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      Spanish's participle and gerund and Greek's perfect and pluperfect came that way.
    - **What has none, and why.** The Spanish imperfect subjunctive and the German passive, which
      want a sentence of their own shape. A choice no slot shows (Japanese keigo).
-     The German genitive and Greek's cases, which Which case's own skill cards drill.
+     The German genitive, which Which case's own skill cards drill.
 
 ## Case and aspect
 
