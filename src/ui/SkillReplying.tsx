@@ -42,7 +42,7 @@ export function ReplyingFace({ skill, talk, mark }: { skill: SkillDrillState; ta
       {skill.shown
         ? <SaidLine center text={text} english={meaning} language={language} style={{ fontWeight: '600' }} />
         : <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{text}</Text>}
-      {skill.shown || !talk.audible ? null : (
+      {skill.shown ? null : (
         <View style={{ alignItems: 'center' }}><PlayCircle size="bar" {...play} accessibilityLabel={play.playing ? 'Pause' : `Play ${who}'s line`} /></View>
       )}
       {skill.shown || english

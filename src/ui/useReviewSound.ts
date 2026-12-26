@@ -25,7 +25,7 @@ const RECORDING_START_WAIT_MS = 900;
  * The sounds of the card Review is showing, kept beside Review rather than inside it: the note's
  * recording or the phone's voice (`speak`), the Example sentence's speaker button
  * (`speakSentence`), a template card's {{tts:}} tags (`readAloud`) and Record yourself (`self`).
- * Quiet mode plays nothing and stops what is playing.
+ * Quiet mode plays nothing and stops what is playing (its play buttons say so: quietPlay.tsx).
  */
 export function useReviewSound({ repo, rendered, current, quiet }: {
   repo: Repo;
