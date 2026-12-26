@@ -89,7 +89,7 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
     haptic.select();
     setText('');
     // Marked correct counts in the score too.
-    if (skill.mark(!!skill.typed?.counted || skill.typed?.verdict !== 'wrong')) onFinished();
+    if (skill.mark(skill.checked ?? true)) onFinished();
   };
   if (skill.shown && last) {
     return (

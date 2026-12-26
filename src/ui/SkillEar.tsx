@@ -112,7 +112,7 @@ function EarFace({ skill, question: q, chip, loading, failed, tapToHear, onPlay 
       <ScrollView ref={scroll} {...answerScroll.scrollProps} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: short ? space.s : space.l, paddingBottom: space.s }}>
         <View style={{ alignItems: 'center', gap: short ? space.s : space.m }}>
           {chip}
-          <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.results} total={skill.total} at={skill.results.length} /></View>
+          <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.strip} total={skill.total} at={skill.results.length} /></View>
         </View>
         <ListenPrompt
           wave
@@ -197,7 +197,7 @@ export function EarFooter({ skill, onFinished }: Drilled & { onFinished: () => v
         haptic.select();
         // A step or a pair still sounding would hold up the next question, which waits for quiet.
         sounding.stop();
-        if (skill.mark(earRight(q, skill.given))) onFinished();
+        if (skill.mark(!!skill.checked)) onFinished();
       }}
       giveUp={giveUp}
       check={q.answer.length > 1 ? (
