@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DRILL_STEPS } from '../../src/tools/skills';
+import { DRILL_STEPS, type ArticleStep } from '../../src/tools/skills';
 import { askedForms } from '../../src/tools/tenseCards';
 import { verbGroup } from '../../src/tools/verbGroups';
-import { groupKey, isOwnKey, ownKey, stepTenses, studiedVerbs, taughtFillers, taughtVerbs, teachingIn } from '../../src/tools/verbTeaching';
+import { frameTense, groupKey, isOwnKey, ownKey, stepTenses, studiedVerbs, taughtFillers, taughtVerbs, teachingIn } from '../../src/tools/verbTeaching';
+import { adjectiveTense, phraseTense, pl, sg } from '../../src/tools/lessonKeys';
+import { adjectiveNote, GERMAN, NOWY, POLISH } from '../support/nouns';
 import { SPANISH, verbOf, wordCard } from '../support/verbs';
 
 const verbs = Object.values(SPANISH).map(verbOf);
@@ -94,4 +96,82 @@ describe('what a card may ask', () => {
 it('reads a verb the same whatever order the notes come in', () => {
   const back = teachingIn('es', [...verbs].reverse(), []);
   expect(back.groupsIn('present').map((g) => g.verbs.map((v) => v.entry))).toEqual(teach().groupsIn('present').map((g) => g.verbs.map((v) => v.entry)));
+});
+
+describe('nouns', () => {
+  const notes = Object.values(POLISH);
+  const nouns = studiedVerbs(notes, notes.map((n) => wordCard(n.id)), 'Deck');
+  const at = (done: string[]) => teachingIn('pl', nouns, done);
+  const noun = (id: string) => nouns.find((n) => n.noteId === id)!;
+  const genitive = (id: string) => `pl|${sg('genitive')}|${id}`;
+
+  it('are taught a kind at a time in one case, and its plural apart', () => {
+    expect(at([]).groupsIn(sg('genitive')).map((g) => [g.group.id, g.verbs.map((v) => v.entry)])).toEqual([
+      ['a', ['lampa', 'zupa']], ['alive', ['kot', 'parasol', 'sąsiad']], ['thing', ['bilet', 'most']], ['neuter', ['kino', 'pióro']],
+    ]);
+    const t = at([genitive('a')]);
+    expect([t.place(noun('lampa'), sg('genitive')), t.place(noun('kot'), sg('genitive')), t.place(noun('lampa'), pl('genitive'))]).toEqual(['taught', 'waiting', 'waiting']);
+  });
+
+  it("are asked only in the cases they've been taught in", () => {
+    const [lampa] = taughtVerbs(at([genitive('a')]), [sg('genitive'), pl('genitive')], [noun('lampa')]);
+    expect([...lampa.untaught!]).toEqual([pl('genitive')]);
+    expect(askedForms(lampa, 'genitive').map((f) => f.key)).toEqual([sg('genitive')]);
+  });
+
+  it('go into no sentence in a case still to come', () => {
+    const filler = { id: 'lampa', text: 'lampa', english: 'lamp', categories: ['thing'], known: true, forms: { [sg('genitive')]: 'lampy', [pl('genitive')]: 'lamp', [sg('accusative')]: 'lampę' } } as never;
+    const [kept] = taughtFillers(at([genitive('a')]), [sg('genitive'), pl('genitive')], [filler]);
+    expect(Object.keys(kept.forms!)).toEqual([sg('genitive'), sg('accusative')]);
+  });
+});
+
+describe('articles and adjectives', () => {
+  const read = (notes: Parameters<typeof studiedVerbs>[0]) => studiedVerbs(notes, [...notes].map((n) => wordCard(n.id)), 'Deck');
+
+  it("are among a deck's words, with or without Forms lines, but never a noun or a verb of a lesson", () => {
+    const words = read([adjectiveNote('alt', {}), NOWY, POLISH.lampa]);
+    expect(words.map((w) => [w.entry, !!w.adjective])).toEqual([['alt', true], ['nowy', true], ['lampa', false]]);
+    expect(teachingIn('pl', words, []).groupsIn(sg('accusative')).flatMap((g) => g.verbs.map((v) => v.entry))).toEqual(['lampa']);
+  });
+
+  it("have a case's lesson once some of the deck's nouns have been taught in it", () => {
+    const words = read([...Object.values(POLISH), NOWY]);
+    const tense = phraseTense('singular');
+    expect(teachingIn('pl', words, []).groupsIn(tense)).toEqual([]);
+    const t = teachingIn('pl', words, [`pl|${sg('accusative')}|a`]);
+    expect(t.groupsIn(tense).map((g) => [g.group.id, g.verbs.map((v) => v.cells[tense][0])])).toEqual([['accusative', ['nową lampę', 'nową zupę']]]);
+    expect(t.next(tense)?.id).toBe('accusative');
+  });
+
+  it("wait for no noun lesson in German, which has none", () => {
+    const t = teachingIn('de', read(Object.values(GERMAN)), []);
+    expect(t.groupsIn(phraseTense('definite')).map((g) => g.group.id)).toEqual(['accusative', 'dative', 'genitive']);
+    expect(t.groupsIn(phraseTense('weak'))).toEqual([]);
+  });
+});
+
+describe('the lessons a card asks for', () => {
+  const of = (id: string, language: 'pl' | 'de' | 'es' | 'ja') => stepTenses(DRILL_STEPS.find((s) => s.id === id)!, language);
+  it("are a case's singular, then its plural, or an articles card's own", () => {
+    expect(of('case-pl-genitive', 'pl')).toEqual([sg('genitive'), pl('genitive')]);
+    expect(of('case-pl-nominative', 'pl')).toEqual([pl('nominative')]);
+    const articles = DRILL_STEPS.find((s) => s.group === 'articles' && 'rung' in s && s.rung === 'definite')!;
+    expect(stepTenses(articles, 'de')).toEqual([phraseTense('definite')]);
+  });
+
+  it("are the kinds of adjective for a Norwegian or a Japanese card, and for a sentence with one in it", () => {
+    const articles = (language: 'nb' | 'ja', rung: string) => stepTenses((DRILL_STEPS.filter((s) => s.group === 'articles') as ArticleStep[]).find((s) => s.language === language && s.rung === rung)!, language);
+    expect(articles('nb', 'indefinite')).toEqual([adjectiveTense('indefinite')]);
+    expect(articles('nb', 'definite')).toEqual([adjectiveTense('indefinite'), phraseTense('definite')]);
+    expect(articles('ja', 'linking')).toEqual([adjectiveTense('linking')]);
+    expect(frameTense('ja', 'its-not')).toBe(adjectiveTense('polite'));
+    // Taught by the point itself, and a verb's.
+    expect([frameTense('ja', 'one-thats'), frameTense('ja', 'wont')]).toEqual([undefined, 'polite']);
+    expect(of('grammar-ja.adjective_negative', 'ja')).toEqual([adjectiveTense('polite')]);
+  });
+
+  it("are the singular's for a point on a case", () => {
+    expect(of('grammar-pl.genitive', 'pl')).toEqual([sg('genitive')]);
+  });
 });

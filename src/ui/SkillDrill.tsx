@@ -22,7 +22,7 @@ import type { CardVerbs } from './useConjugationGate';
 import { OwnVerbLesson, VerbGroupLesson, VerbGroupSection } from './VerbLesson';
 import { askedVerb } from '../tools/verbLessons';
 import { stepTenses } from '../tools/verbTeaching';
-import { groupMiss } from '../tools/groupMiss';
+import { adjectiveMiss, groupMiss } from '../tools/groupMiss';
 import { wholeEndings } from '../tools/verbTables';
 import { grammarCue, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillMissedSentences, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth, noteDrillSentence } from '../tools/drillSeenStorage';
@@ -103,14 +103,16 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   verbs?: readonly TenseVerb[];
   /** A tense (case) card: whether a verb (noun) missed on an irregular form gets a card of its own (the deck adds them, and it has none). */
   newVerbCard?: (wordNoteId: string) => boolean;
-  /** A verb card: the tenses it asks (`verbCardTenses`). */
+  /** A verb card: the tenses it asks (`verbCardTenses`). A noun card: the cases. */
   tenses?: readonly string[];
+  /** An articles and adjectives card: the cases taught so far (`cardLesson`). */
+  cases?: readonly string[];
   /** A takes card: its word and the sentences on it (takesCards.ts). */
   takes?: { word: { entry: string; takes: string }; sentences: readonly TakesSentence[] };
   /** A Listening or Replying card: what it can ask (useUnitTalks.ts). */
   talks?: TalksOnCard;
   practice?: readonly PracticeRecord[];
-  /** A card that asks verbs taught in groups: the lesson it waits for, and the verbs still to be shown (useConjugationGate.ts). */
+  /** A card that asks forms taught in groups: the lesson it waits for, and the verbs still to be shown (useConjugationGate.ts). */
   lessons?: CardVerbs;
   onPractice?: (record: PracticeRecord) => void;
   /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
@@ -263,7 +265,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour, Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Articles and adjectives: phrases of the learner's nouns and adjectives (after a preposition), or a Japanese adjective's forms.
       : drill.step.group === 'articles'
-      ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? [], Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? [], Math.random, undefined, drillSeenFor(drill.language, drill.step.id), drill.cases).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Aspect in the learner's own examples: sentences of their verbs, each carrying its pair.
       : (drill.step as ContrastStep).own
       ? aspectRound(drill.language, drill.verbs ?? [], Math.random, undefined, drillMissedSentences(drill.language, drill.step.id)).map((set): DrillQuestion => ({ kind: 'contrast', setId: set.id, index: 0, set }))
@@ -285,7 +287,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
   const own = useMemo(() => {
     const lessons = drill?.lessons;
     if (!lessons || !drill) return [];
-    const asked = (first?.questions ?? []).flatMap((q) => askedVerb(q, drill.language) ?? []);
+    const asked = (first?.questions ?? []).flatMap((q) => askedVerb(q, drill) ?? []);
     return asked.filter((a, i) => asked.findIndex((b) => b.noteId === a.noteId && b.tense === a.tense) === i).flatMap(({ noteId, tense }) => lessons.own(noteId, tense) ?? []);
   }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames';
@@ -1075,9 +1077,11 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
   const compared = typed && typed.verdict !== 'right' && !typed.fixed ? compareTense(typed.given, q, speech) : undefined;
   const others = compared ? compared.also : otherAnswers(q.answers);
   const { forms } = skill;
-  // An ending of another verb group ("barrimos" for barremos): said under the two compared.
-  const verb = typed?.verdict === 'wrong' && !q.prompt && !skill.typedForm ? skill.drill.verbs?.find((v) => v.noteId === q.noteId) : undefined;
-  const mixedUp = verb && typed && groupMiss(skill.drill.language, verb, q.key, q.answers[0], typed.given);
+  // An ending of another verb group ("barrimos" for barremos), or of another kind of adjective: said under the two compared.
+  const { language, step, verbs = [] } = skill.drill;
+  const wrong = typed?.verdict === 'wrong' && !skill.typedForm ? typed.given : undefined;
+  const verb = q.prompt ? undefined : verbs.find((v) => v.noteId === q.noteId);
+  const mixedUp = wrong === undefined ? undefined : step.group === 'articles' ? adjectiveMiss(language, verbs, q, wrong) : verb && groupMiss(language, verb, q.key, q.answers[0], wrong);
   // A miss's buttons: Show forms, where there's a table, beside Mark correct.
   const missButtons = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xs }}>

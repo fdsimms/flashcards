@@ -508,11 +508,14 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         key, key, key,
       );
     },
-    async formTableDay() {
-      return (await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'form_table_day'"))?.value;
+    async formTableDays() {
+      const rows = await db.getAllAsync<{ key: string; value: string }>("SELECT key, value FROM settings WHERE key IN ('form_table_day', 'form_table_day_noun')");
+      const of = (key: string) => rows.find((r) => r.key === key)?.value;
+      const [verb, noun] = [of('form_table_day'), of('form_table_day_noun')];
+      return { ...(verb ? { verb } : {}), ...(noun ? { noun } : {}) };
     },
-    async saveFormTableDay(day) {
-      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('form_table_day', ?)", day);
+    async saveFormTableDay(kind, day) {
+      await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', kind === 'verb' ? 'form_table_day' : 'form_table_day_noun', day);
     },
     async grammarHintsDismissed() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'grammar_hints_dismissed'");

@@ -77,6 +77,41 @@ pl imperative | soft | mówić: mów; prosić: proś; uczyć: ucz
 pl imperative | uj | pracować: pracuj; kupować: kupuj
 pl imperative | ij | pić: pij; myć: myj
 pl imperative | ej | rozumieć: rozumiej; umieć: umiej
+pl accusative · singular | a | kobieta: kobietę; herbata: herbatę; córka: córkę
+pl accusative · singular | alive | ptak: ptaka; student: studenta; lekarz: lekarza
+pl accusative · singular | same | telefon: telefon; okno: okno; noc: noc
+pl accusative · plural | y | telefon: telefony; kobieta: kobiety; ptak: ptaki; herbata: herbaty
+pl accusative · plural | a | okno: okna; miasto: miasta; mieszkanie: mieszkania
+pl accusative · plural | e | ulica: ulice; hotel: hotele; kuchnia: kuchnie; kość: kości
+pl accusative · plural | men | student: studentów; kelner: kelnerów; lekarz: lekarzy
+pl genitive · singular | a | kobieta: kobiety; książka: książki; kuchnia: kuchni
+pl genitive · singular | alive | ptak: ptaka; student: studenta; lekarz: lekarza
+pl genitive · singular | thing | telefon: telefonu; sklep: sklepu; papier: papieru
+pl genitive · singular | neuter | okno: okna; miasto: miasta; mieszkanie: mieszkania
+pl genitive · singular | noc | noc: nocy; kość: kości; rzecz: rzeczy
+pl genitive · singular | vowel | budynek: budynku; stół: stołu; ogród: ogrodu
+pl genitive · plural | ów | telefon: telefonów; ptak: ptaków; student: studentów
+pl genitive · plural | none | kobieta: kobiet; miasto: miast; ulica: ulic
+pl genitive · plural | soft | lekarz: lekarzy; hotel: hoteli; noc: nocy
+pl genitive · plural | vowel | książka: książek; okno: okien; szkoła: szkół
+pl locative · singular | a | kobieta: kobiecie; szkoła: szkole; książka: książce
+pl locative · singular | soft | ulica: ulicy; kuchnia: kuchni; noc: nocy
+pl locative · singular | e | telefon: telefonie; okno: oknie; sklep: sklepie
+pl locative · singular | u | ptak: ptaku; hotel: hotelu; jabłko: jabłku
+pl locative · plural | all | telefon: telefonach; kobieta: kobietach; okno: oknach
+pl instrumental · singular | ą | kobieta: kobietą; książka: książką; noc: nocą
+pl instrumental · singular | em | telefon: telefonem; ptak: ptakiem; okno: oknem
+pl instrumental · plural | all | telefon: telefonami; kobieta: kobietami; okno: oknami
+pl dative · singular | f | kobieta: kobiecie; książka: książce; ulica: ulicy
+pl dative · singular | owi | student: studentowi; ptak: ptakowi; telefon: telefonowi
+pl dative · singular | u | okno: oknu; miasto: miastu; jabłko: jabłku
+pl dative · plural | all | telefon: telefonom; kobieta: kobietom; okno: oknom
+pl nominative · plural | same | telefon: telefony; kobieta: kobiety; okno: okna
+pl nominative · plural | men | student: studenci; kelner: kelnerzy; lekarz: lekarze
+pl vocative · singular | o | kobieta: kobieto; córka: córko; babcia: babciu
+pl vocative · singular | loc | student: studencie; ptak: ptaku; lekarz: lekarzu
+pl vocative · singular | same | okno: okno; miasto: miasto; mieszkanie: mieszkanie
+pl vocative · plural | all | kobieta: kobiety; student: studenci; ptak: ptaki
 ru present | ать | читать: читаю, читаешь, читает, читаем, читаете, читают; гулять: гуляю, гуляешь, гуляет, гуляем, гуляете, гуляют
 ru present | ить | говорить: говорю, говоришь, говорит, говорим, говорите, говорят; учить: учу, учишь, учит, учим, учите, учат
 ru present | change | любить: люблю, любишь, любит, любим, любите, любят; ходить: хожу, ходишь, ходит, ходим, ходите, ходят
@@ -96,6 +131,34 @@ ru future | нуть | отдохнуть: отдохну, отдохнёшь, �
 ru imperative | й | читать: читай; рисовать: рисуй; слушать: слушай
 ru imperative | и | говорить: говори; учить: учи
 ru imperative | ь | верить: верь; готовить: готовь
+ru accusative · singular | а | книга: книгу; школа: школу; неделя: неделю
+ru accusative · singular | alive | студент: студента; кот: кота; учитель: учителя
+ru accusative · singular | same | стол: стол; окно: окно; ночь: ночь
+ru accusative · plural | ы | стол: столы; книга: книги; дверь: двери
+ru accusative · plural | а | окно: окна; место: места; здание: здания
+ru accusative · plural | alive | студент: студентов; учитель: учителей; девушка: девушек
+ru genitive · singular | а | школа: школы; книга: книги; неделя: недели
+ru genitive · singular | m | стол: стола; студент: студента; учитель: учителя
+ru genitive · singular | n | окно: окна; место: места; море: моря
+ru genitive · singular | ь | ночь: ночи; дверь: двери; тетрадь: тетради
+ru genitive · singular | vowel | рынок: рынка; отец: отца; день: дня
+ru genitive · plural | ов | стол: столов; студент: студентов; музей: музеев
+ru genitive · plural | none | книга: книг; место: мест; неделя: недель
+ru genitive · plural | ей | ночь: ночей; учитель: учителей; врач: врачей
+ru genitive · plural | vowel | окно: окон; сумка: сумок; девушка: девушек
+ru prepositional · singular | е | книга: книге; стол: столе; окно: окне
+ru prepositional · singular | ие | здание: здании; станция: станции; упражнение: упражнении
+ru prepositional · singular | ь | ночь: ночи; дверь: двери; тетрадь: тетради
+ru prepositional · plural | all | стол: столах; книга: книгах; неделя: неделях
+ru instrumental · singular | ой | книга: книгой; школа: школой; неделя: неделей
+ru instrumental · singular | ом | стол: столом; окно: окном; учитель: учителем
+ru instrumental · singular | ью | ночь: ночью; дверь: дверью; тетрадь: тетрадью
+ru instrumental · plural | all | стол: столами; книга: книгами; неделя: неделями
+ru dative · singular | f | книга: книге; неделя: неделе; ночь: ночи
+ru dative · singular | у | стол: столу; окно: окну; учитель: учителю
+ru dative · plural | all | стол: столам; книга: книгам; неделя: неделям
+ru nominative · plural | ы | студент: студенты; книга: книги; девушка: девушки
+ru nominative · plural | а | окно: окна; здание: здания; учитель: учителя
 el present | ω | γράφω: γράφω, γράφεις, γράφει, γράφουμε, γράφετε, γράφουν; θέλω: θέλω, θέλεις, θέλει, θέλουμε, θέλετε, θέλουν
 el present | άω | μιλάω: μιλάω, μιλάς, μιλάει, μιλάμε, μιλάτε, μιλάνε; αγαπάω: αγαπάω, αγαπάς, αγαπάει, αγαπάμε, αγαπάτε, αγαπάνε
 el present | ώ | μπορώ: μπορώ, μπορείς, μπορεί, μπορούμε, μπορείτε, μπορούν; οδηγώ: οδηγώ, οδηγείς, οδηγεί, οδηγούμε, οδηγείτε, οδηγούν
@@ -117,6 +180,29 @@ el future | ώ | σκέφτομαι: θα σκεφτώ, θα σκεφτείς, �
 el subjunctive | all | γράφω: να γράψω, να γράψεις, να γράψει, να γράψουμε, να γράψετε, να γράψουν; σκέφτομαι: να σκεφτώ, να σκεφτείς, να σκεφτεί, να σκεφτούμε, να σκεφτείτε, να σκεφτούν
 el perfect | all | γράφω: έχω γράψει, έχεις γράψει, έχει γράψει, έχουμε γράψει, έχετε γράψει, έχουν γράψει; σκέφτομαι: έχω σκεφτεί, έχεις σκεφτεί, έχει σκεφτεί, έχουμε σκεφτεί, έχετε σκεφτεί, έχουν σκεφτεί
 el pluperfect | all | γράφω: είχα γράψει, είχες γράψει, είχε γράψει, είχαμε γράψει, είχατε γράψει, είχαν γράψει; σκέφτομαι: είχα σκεφτεί, είχες σκεφτεί, είχε σκεφτεί, είχαμε σκεφτεί, είχατε σκεφτεί, είχαν σκεφτεί
+el genitive · singular | f | πόρτα: πόρτας; ώρα: ώρας; αδελφή: αδελφής
+el genitive · singular | ος | δρόμος: δρόμου; φίλος: φίλου; άνθρωπος: ανθρώπου
+el genitive · singular | ας | πατέρας: πατέρα; μαθητής: μαθητή
+el genitive · singular | ο | βιβλίο: βιβλίου; αυτοκίνητο: αυτοκινήτου
+el genitive · singular | ι | σπίτι: σπιτιού; παιδί: παιδιού
+el genitive · singular | μα | πράγμα: πράγματος; όνομα: ονόματος
+el genitive · plural | ος | δρόμος: δρόμων; βιβλίο: βιβλίων; άνθρωπος: ανθρώπων
+el genitive · plural | α | πόρτα: πορτών; μαθητής: μαθητών; πατέρας: πατέρων
+el genitive · plural | ι | σπίτι: σπιτιών; παιδί: παιδιών
+el genitive · plural | μα | πράγμα: πραγμάτων; όνομα: ονομάτων
+el accusative · singular | m | δρόμος: δρόμο; πατέρας: πατέρα; μαθητής: μαθητή
+el accusative · singular | same | πόρτα: πόρτα; βιβλίο: βιβλίο; παιδί: παιδί
+el accusative · plural | ος | δρόμος: δρόμους; φίλος: φίλους; άνθρωπος: ανθρώπους
+el accusative · plural | ες | πόρτα: πόρτες; πατέρας: πατέρες; αδελφή: αδελφές
+el accusative · plural | n | βιβλίο: βιβλία; σπίτι: σπίτια; παιδί: παιδιά
+el accusative · plural | εις | πόλη: πόλεις; λύση: λύσεις
+el accusative · plural | μα | πράγμα: πράγματα; όνομα: ονόματα
+el nominative · plural | ος | δρόμος: δρόμοι; φίλος: φίλοι; άνθρωπος: άνθρωποι
+el nominative · plural | same | πόρτα: πόρτες; βιβλίο: βιβλία; πατέρας: πατέρες
+el vocative · singular | ος | φίλος: φίλε; άνθρωπος: άνθρωπε; δρόμος: δρόμε
+el vocative · singular | ας | πατέρας: πατέρα; μαθητής: μαθητή
+el vocative · singular | same | πόρτα: πόρτα; παιδί: παιδί; βιβλίο: βιβλίο
+el vocative · plural | all | φίλος: φίλοι; παιδί: παιδιά; πόρτα: πόρτες
 nb present | all | snakke: snakker; bo: bor; kjøpe: kjøper
 nb past | et | snakke: snakket; jobbe: jobbet; vente: ventet
 nb past | te | kjøpe: kjøpte; spise: spiste; begynne: begynte
@@ -127,6 +213,10 @@ nb perfect | te | kjøpe: kjøpt; spise: spist; begynne: begynt
 nb perfect | de | prøve: prøvd; leve: levd; bygge: bygd
 nb perfect | dde | bo: bodd; tro: trodd; snu: snudd
 nb imperative | all | snakke: snakk; kjøpe: kjøp; vente: vent
+nb adjectives indefinite | t | stor: stort, store; fin: fint, fine; trygg: trygt, trygge
+nb adjectives indefinite | - | viktig: viktig, viktige; norsk: norsk, norske; glad: glad, glade
+nb adjectives indefinite | en | åpen: åpent, åpne; gammel: gammelt, gamle; vakker: vakkert, vakre
+nb adjectives indefinite | tt | ny: nytt, nye; fri: fritt, frie; stri: stritt, strie
 ja polite | る | 食べる: 食べます/たべます, 食べました/たべました, 食べません/たべません, 食べませんでした/たべませんでした; 見る: 見ます/みます, 見ました/みました, 見ません/みません, 見ませんでした/みませんでした
 ja polite | う | 書く: 書きます/かきます, 書きました/かきました, 書きません/かきません, 書きませんでした/かきませんでした; 飲む: 飲みます/のみます, 飲みました/のみました, 飲みません/のみません, 飲みませんでした/のみませんでした
 ja polite | する | する: します, しました, しません, しませんでした; 勉強する: 勉強します/べんきょうします, 勉強しました/べんきょうしました, 勉強しません/べんきょうしません, 勉強しませんでした/べんきょうしませんでした
@@ -150,3 +240,9 @@ ja conditional | する | する: したら, すれば; 勉強する: 勉強し�
 ja causative | る | 食べる: 食べさせる/たべさせる; 見る: 見させる/みさせる
 ja causative | う | 書く: 書かせる/かかせる; 飲む: 飲ませる/のませる
 ja causative | する | する: させる; 勉強する: 勉強させる/べんきょうさせる
+ja adjectives negative | い | 高い: 高くない/たかくない, 高かった/たかかった, 高くなかった/たかくなかった; 安い: 安くない/やすくない, 安かった/やすかった, 安くなかった/やすくなかった; 大きい: 大きくない/おおきくない, 大きかった/おおきかった, 大きくなかった/おおきくなかった
+ja adjectives negative | な | 静か: 静かじゃない/しずかじゃない, 静かだった/しずかだった, 静かじゃなかった/しずかじゃなかった; 簡単: 簡単じゃない/かんたんじゃない, 簡単だった/かんたんだった, 簡単じゃなかった/かんたんじゃなかった; きれい: きれいじゃない, きれいだった, きれいじゃなかった
+ja adjectives polite | い | 高い: 高かったです/たかかったです, 高くないです/たかくないです, 高くなかったです/たかくなかったです; 安い: 安かったです/やすかったです, 安くないです/やすくないです, 安くなかったです/やすくなかったです; 大きい: 大きかったです/おおきかったです, 大きくないです/おおきくないです, 大きくなかったです/おおきくなかったです
+ja adjectives polite | な | 静か: 静かでした/しずかでした, 静かじゃないです/しずかじゃないです, 静かじゃなかったです/しずかじゃなかったです; 簡単: 簡単でした/かんたんでした, 簡単じゃないです/かんたんじゃないです, 簡単じゃなかったです/かんたんじゃなかったです; きれい: きれいでした, きれいじゃないです, きれいじゃなかったです
+ja adjectives linking | い | 高い: 高くて/たかくて, 高く/たかく, 高い/たかい, 高ければ/たかければ; 安い: 安くて/やすくて, 安く/やすく, 安い/やすい, 安ければ/やすければ; 大きい: 大きくて/おおきくて, 大きく/おおきく, 大きい/おおきい, 大きければ/おおきければ
+ja adjectives linking | な | 静か: 静かで/しずかで, 静かに/しずかに, 静かな/しずかな, 静かなら/しずかなら; 簡単: 簡単で/かんたんで, 簡単に/かんたんに, 簡単な/かんたんな, 簡単なら/かんたんなら; きれい: きれいで, きれいに, きれいな, きれいなら

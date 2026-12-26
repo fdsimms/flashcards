@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '../../src/core/types';
-import { adjectiveMissing, adjectiveQuestions, adjectiveRungsOf } from '../../src/tools/adjectiveDrills';
+import { adjectiveMissing, adjectiveQuestions, adjectiveRungsOf, askedAdjective } from '../../src/tools/adjectiveDrills';
+import { adjectiveTense } from '../../src/tools/lessonKeys';
 import { checkTense, tenseGiven, tenseVerbOf, verbQuestions, type TenseVerb } from '../../src/tools/tenseCards';
 
 const note = (id: string, deck: string, fields: Record<string, string>, tags: string[] = []): Note =>
@@ -49,6 +50,14 @@ describe('an adjective is no tense or case card\'s word', () => {
 });
 
 describe('Polish adjectives with nouns', () => {
+  it('asks only the cases taught, and a noun only where its own form has been', () => {
+    const words = [dom, { ...pan, untaught: new Set(['genitive · singular']) }, ksiazka, nowy];
+    const asked = (cases: string[]) => Array.from({ length: 40 }, () => adjectiveQuestions('pl', 'singular', words, [], Math.random, 3, [], cases)).flat();
+    expect(new Set(asked(['genitive', 'instrumental']).map((q) => q.tense))).toEqual(new Set(['genitive', 'instrumental']));
+    expect(new Set(asked(['genitive']).map((q) => q.noteId))).toEqual(new Set(['dom', 'książka']));
+    expect(asked([])).toEqual([]);
+  });
+
   it('asks the nouns not asked lately first', () => {
     const recent = ['dom|x', 'pan|x'];
     for (let i = 0; i < 20; i++) {
@@ -120,8 +129,15 @@ describe('Norwegian adjectives', () => {
   it('takes -t on a neuter, and its plural after to, tre or mange', () => {
     const qs = [...all('nb', 'indefinite', [bil, hus, bok, liten]).values()];
     expect(qs.find((q) => q.prompt === 'a + liten + hus')?.answers).toEqual(['et lite hus']);
-    expect(qs.find((q) => q.prompt === 'a + liten + bok')?.answers).toEqual(['ei liten bok', 'en liten bok']);
+    expect(qs.find((q) => q.prompt === 'a + liten + bok')?.answers).toEqual(['ei lita bok', 'en liten bok']);
     expect(qs.find((q) => q.prompt === 'mange + liten + biler')?.answers).toEqual(['mange små biler']);
+  });
+
+  it('says which adjective a question asks, and the lesson its kind is in', () => {
+    const [q] = adjectiveQuestions('nb', 'definite', [bil, liten], []);
+    expect(askedAdjective('nb', q)).toEqual({ noteId: 'small', tense: adjectiveTense('indefinite') });
+    expect(askedAdjective('ja', { key: 'past · plain', noteId: 'quiet' })).toEqual({ noteId: 'quiet', tense: adjectiveTense('negative') });
+    expect(askedAdjective('pl', { key: 'pl|dla|x', noteId: 'dom' })).toBeUndefined();
   });
 
   it('marks the definite twice: den, det or de, and the noun\'s own definite', () => {
@@ -148,6 +164,12 @@ describe('Japanese adjectives', () => {
     expect([neg.entry, neg.tense, neg.person, neg.answers]).toEqual(['高い', 'negative', 'plain', ['高くない', 'たかくない']]);
     expect(tenseGiven('高かった', neg)).toBe('past · plain');
     expect(adjectiveMissing('ja', 'negative', [takai, shizuka], [], false)).toBe('1 more adjective with their forms filled in');
+  });
+
+  it("asks none of an adjective whose kind hasn't been taught in that card's lesson", () => {
+    const later = { ...shizuka, untaught: new Set([adjectiveTense('negative')]) };
+    expect(new Set([...all('ja', 'negative', [takai, later]).values()].map((q) => q.noteId))).toEqual(new Set(['expensive']));
+    expect([...all('ja', 'linking', [takai, later]).values()].some((q) => q.noteId === 'quiet')).toBe(true);
   });
 
   it('has three cards, each after the one before', () => {

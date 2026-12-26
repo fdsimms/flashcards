@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
 import { spokenPerson } from './formAsk';
+import { isAdjectives } from './lessonKeys';
 import type { TenseVerb } from './tenseCards';
 import { groupOf, labelsMadeBy, tenseGroups, tenseLabels, type VerbGroup } from './verbGroups';
 import { tableShape, tableVerb, type TableShape, type TableVerb } from './verbTables';
@@ -33,18 +34,29 @@ export function ownVerb(t: Teaching, verb: TenseVerb, tense: string): OwnVerb | 
   const shape = { ...full, rows: full.rows.filter((r) => r.labels.some((l) => table.cells[l])) };
   const own = groupOf(language, tense, verb);
   if (own) return { tense, verb: table, shape, lines: [own.rule], unusual: new Set() };
-  const alone = `${verb.entry} isn't in any group, so it's learned on its own.`;
+  const alone = (isAdjectives(tense) && adjectiveAlone(language, table)) || `${table.entry} isn't in any group, so it's learned on its own.`;
   const near = nearest(language, tense, verb, tenseGroups(language, tense).filter((g) => !g.change && t.isDone(tense, g)));
   const labels = tenseLabels(language, tense).filter((l) => table.cells[l]);
-  if (!near || labels.length < 2) return { tense, verb: table, shape, lines: [alone], unusual: new Set() };
+  // One that never changes has nothing to mark.
+  if (!near || labels.length < 2 || (isAdjectives(tense) && labels.every((l) => table.cells[l][0] === table.entry))) return { tense, verb: table, shape, lines: [alone], unusual: new Set() };
   const usual = new Set(near.labels);
   const unusual = labels.filter((l) => !usual.has(l));
+  // An adjective's few forms are marked in its table, and read oddly in a sentence.
+  if (isAdjectives(tense)) return { tense, verb: table, shape, lines: [alone], unusual: usual.size ? new Set(unusual) : new Set() };
   const name = near.group.ending ? `usual ${near.group.ending} forms` : 'usual forms';
   const who = (some: readonly string[]) => list([...new Set(some.map(spokenPerson))]);
   const said = !usual.size ? `None of its forms are the ${name}.`
     : unusual.length < usual.size ? `Only ${who(unusual)} ${unusual.length === 1 ? "doesn't" : "don't"} take the ${name}.`
     : `Only ${who(labels.filter((l) => usual.has(l)))} ${labels.filter((l) => usual.has(l)).length === 1 ? 'takes' : 'take'} the ${name}.`;
   return { tense, verb: table, shape, lines: [alone, said], unusual: usual.size ? new Set(unusual) : new Set(), ...(near.group.ending ? { ending: near.group.ending } : {}) };
+}
+
+/** What there is to say of an adjective of no kind: Norwegian bra, and Japanese いい and かっこいい. */
+function adjectiveAlone(language: Language, { entry, cells }: TableVerb): string | undefined {
+  const forms = Object.values(cells).map(([form]) => form);
+  if (language === 'nb' && forms.every((form) => form === entry)) return `${entry} never changes.`;
+  const yo = language === 'ja' && entry.endsWith('いい') ? entry.replace(/いい$/, 'よ') : undefined;
+  return yo && forms.some((form) => form.startsWith(yo)) ? `${entry} changes to ${yo} before its endings.` : undefined;
 }
 
 /** Of the groups practiced, the one whose rule gives most of the verb's forms. */

@@ -173,7 +173,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart, onL
                 {chosen.length > NAMED_WORDS ? `, and ${chosen.length - NAMED_WORDS} more` : ''}
               </Text>
             ) : (
-              <Help>{!picked.length ? 'Pick at least one kind of form.' : sections.some((s) => s.sets.some((set) => set.lesson)) ? 'Tap a kind of verb above. One you haven\'t had starts with its lesson.' : 'Pick at least one kind of word to practice.'}</Help>
+              <Help>{!picked.length ? 'Pick at least one kind of form.' : sections.some((s) => s.sets.some((set) => set.lesson)) ? 'Tap a kind of word above. One you haven\'t had starts with its lesson.' : 'Pick at least one kind of word to practice.'}</Help>
             )}
             <Help>Uses only words you've already studied.</Help>
           </View>

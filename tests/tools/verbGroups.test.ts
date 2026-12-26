@@ -2,15 +2,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
+import { adjectiveRows } from '../../src/tools/adjectiveRows';
+import { isAdjectives, isPhrases } from '../../src/tools/lessonKeys';
 import { groupedTenses, groupOf, groupTyped, labelsMadeBy, modelForms, tenseGroups, tenseLabels, verbGroup } from '../../src/tools/verbGroups';
 import { SPANISH, verbNote, verbOf } from '../support/verbs';
 
 const LANGUAGES: Language[] = ['es', 'fr', 'de', 'pl', 'ru', 'el', 'nb', 'ja'];
-const every = LANGUAGES.flatMap((language) => groupedTenses(language).flatMap((tense) => tenseGroups(language, tense).map((group) => ({ language, tense, group }))));
+// A phrase lesson's group has no models of its own: its phrases come from the deck (phraseLessons.test.ts).
+const every = LANGUAGES.flatMap((language) => groupedTenses(language).filter((tense) => !isPhrases(tense)).flatMap((tense) => tenseGroups(language, tense).map((group) => ({ language, tense, group }))));
 const groupIn = (language: Language, tense: string, entry: string, words: string) => groupOf(language, tense, verbOf(verbNote(language, entry, { [tense]: words })))?.id;
 
 describe('verb groups', () => {
-  it('make the forms of the verbs their lessons show', () => {
+  it('make the forms of the verbs and nouns their lessons show', () => {
     // The fixture was read through by eye: a changed rule shows here as a changed form.
     const written = readFileSync(join(__dirname, '../fixtures/verb-group-models.txt'), 'utf8').trim().split('\n');
     expect(every.map(({ language, tense, group }) =>
@@ -22,7 +25,7 @@ describe('verb groups', () => {
       group.models.forEach((m, i) => {
         const made = modelForms(language, tense, group, i);
         expect(Object.keys(made), `${language} ${tense} ${m.entry}`).toEqual(tenseLabels(language, tense));
-        const forms = [...Object.entries(made).map(([label, answers]) => ({ key: `${tense} · ${label}`, group: tense, label, answers })), ...Object.entries(m.from ?? {}).map(([key, form]) => ({ key, group: '', label: '', answers: [form] }))];
+        const forms = [...Object.entries(made).map(([label, answers]) => ({ key: isAdjectives(tense) ? adjectiveRows(tense).find((r) => r.label === label)!.keys[0] : `${tense} · ${label}`, group: tense, label, answers })), ...Object.entries(m.from ?? {}).map(([key, form]) => ({ key, group: '', label: '', answers: [form] }))];
         expect(groupOf(language, tense, { entry: m.entry, forms } as never)?.id, `${language} ${tense} ${m.entry}`).toBe(group.id);
       });
     }

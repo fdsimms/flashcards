@@ -4,6 +4,9 @@ import type { Card, Note } from '../../src/core/types';
 import { chosenForms, formSets, type FormSection } from '../../src/tools/formSets';
 import { ownKey, groupKey } from '../../src/tools/verbTeaching';
 import { verbGroup } from '../../src/tools/verbGroups';
+import { adjectiveTense, pl, sg } from '../../src/tools/lessonKeys';
+import { JAPANESE, NORWEGIAN } from '../support/adjectives';
+import { NOWY, POLISH } from '../support/nouns';
 import { SPANISH, verbNote, wordCard } from '../support/verbs';
 
 const ES = 'Languages::Español';
@@ -48,13 +51,44 @@ describe('what each kind of form offers', () => {
 
   it("goes by part of speech for words that aren't verbs, and asks nothing about a note's own field", () => {
     const notes = [
-      word({ PartOfSpeech: 'noun', Forms: 'genitive · singular: kota', Plural: 'koty' }, 'kot', PL),
       word({ PartOfSpeech: 'adjective', Forms: 'genitive · masculine: dobrego', Plural: 'dobrzy' }, 'dobry', PL),
+      word({ PartOfSpeech: 'pronoun', Forms: 'genitive · masculine: mojego', Plural: 'moi' }, 'mój', PL),
     ];
     const polish = sets([], notes, PL);
-    expect(polish.sections('genitive')[0].title).toMatch(/^Words in the genitive/);
-    expect(shown(polish.sections('genitive')[0])).toEqual(['Noun on', 'Adjective on']);
+    expect(polish.sections('genitive').map((s) => s.title)).toEqual(['Words in the genitive']);
+    expect(shown(polish.sections('genitive')[0])).toEqual(['Adjective on', 'Pronoun on']);
     expect(polish.sections('plural').every((s) => !s.asks)).toBe(true);
+  });
+
+  it("lists a case's nouns by kind, the singular and the plural apart, then its other words", () => {
+    const polish = sets([`pl|${sg('genitive')}|a`], at(PL, [...Object.values(POLISH), NOWY]), PL);
+    const genitive = polish.sections('genitive');
+    expect(genitive.map((s) => s.title)).toEqual(['Nouns in the genitive', 'Nouns in the genitive plural', 'Other words in the genitive']);
+    expect(shown(genitive[0])).toEqual(['-a nouns on', 'People and animals lesson', 'Masculine things lesson', 'Neuter nouns lesson']);
+    expect(genitive[0].sets[1].lesson).toEqual({ language: 'pl', tense: sg('genitive'), group: 'alive', deck: PL });
+    expect(genitive[1].sets.every((s) => s.lesson?.tense === pl('genitive'))).toBe(true);
+    // The nominative singular is the question itself.
+    expect(polish.sections('nominative').map((s) => s.title)).toEqual(['Nouns in the nominative plural', 'Other words in the nominative']);
+    const lampa = polish.words.find((w) => w.note.id === 'lampa')!;
+    expect(polish.setOf(lampa, lampa.forms.find((f) => f.key === sg('nominative'))!)).toBeUndefined();
+  });
+
+  it('lists Norwegian and Japanese adjectives by kind under each kind of form their lesson is on, picked apart', () => {
+    const JA = 'Languages::日本語';
+    const verb = verbNote('ja', '食べる', { negative: '食べない, 食べなかった', past: '食べた' });
+    const japanese = sets([`ja|${adjectiveTense('negative')}|い`], at(JA, [...Object.values(JAPANESE), verb]), JA);
+    const negative = japanese.sections('negative');
+    expect(negative.map((s) => s.title)).toEqual(['Verbs in the negative form', 'Adjectives in the negative form']);
+    expect(shown(negative[1])).toEqual(['い adjectives on', 'な adjectives lesson', 'Other adjectives']);
+    expect(negative[1].sets[1].lesson).toEqual({ language: 'ja', tense: adjectiveTense('negative'), group: 'な', deck: JA });
+    const past = japanese.sections('past')[1];
+    expect(past.title).toBe('Adjectives in the past');
+    expect(past.sets[0].id).not.toBe(negative[1].sets[0].id);
+    expect(japanese.sections('before a noun').map((s) => s.title)).toEqual(['Adjectives before a noun']);
+    const 新しい = japanese.words.find((w) => w.note.id === '新しい')!;
+    expect(japanese.setOf(新しい, 新しい.forms.find((f) => f.key === 'past · plain')!)).toBe(past.sets[0].id);
+    const nb = sets([], at('Languages::Norsk', Object.values(NORWEGIAN)), 'Languages::Norsk').sections('indefinite');
+    expect(nb.map((s) => [s.title, shown(s)])).toEqual([['Adjectives in the indefinite', ['Most adjectives lesson', 'Adjectives with no -t lesson', 'Adjectives in -en, -el and -er lesson', 'Other adjectives']]]);
   });
 
   it('keeps two languages of one deck apart', () => {

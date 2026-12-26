@@ -126,8 +126,9 @@ verb: -emos, not -imos.", `src/tools/groupMiss.ts`), there and on the cards. It 
 brings in one new one at a time, and shows its table, the forms the usual endings don't give in gold, before the
 first question about it. A verb whose forms were typed before counts as met.
 
-**One new group a day, whatever the language** (`heldForTables`, `src/tools/tableHolds.ts`; 26 December 2026, the
-owner: "WAY too much verb conjugation in one review session", after two tables of 22 forms each). Every other card
+**One new group of verbs and one of nouns or adjectives a day, whatever the language** (`heldForTables`,
+`src/tools/tableHolds.ts`; the owner's choice, 26 December 2026, over one lesson a day of any kind, after "WAY too much
+verb conjugation in one review session", when two tables of 22 forms each came up together). Every other card
 with nothing to ask stays out of reviews until a later day, and Not now puts today's off. A tense practiced
 before it had groups counts as its first one.
 
@@ -136,11 +137,43 @@ before it had groups counts as its first one.
 has verbs of, so a learner can practice only -ir verbs, and other words by part of speech. Every group already taught is
 on until it's tapped off. **A group whose lesson is to come opens the lesson and its practice instead** (the owner's
 choice, over asking its forms with no lesson), and is on afterward, here and on the cards. That lesson was asked for, so it
-isn't the day's one new group. Verbs of no group are "Other verbs": they need no lesson, and a round brings in one new
+isn't one of the day's new groups. Verbs of no group are "Other verbs": they need no lesson, and a round brings in one new
 one, its table before the first question.
 
 A tense whose verbs are all made one way (Spanish's future) is one group, and one with nothing to learn verb by
-verb has none. Nouns' and adjectives' cases aren't in groups.
+verb has none.
+
+## Noun and adjective groups
+
+Case endings are taught the same way (26 December 2026): Polish, Russian and Greek nouns a kind at a time in each case, then the
+adjectives that go with them, and German's articles and adjective endings a case at a time. Everything under "Verb groups" holds
+for them too, with these differences.
+
+**A noun's lesson is one case in one number, and the singular comes first** (the owner's choice from a mock, over a case's singular
+and plural at once): every kind of noun in the genitive singular, then the genitive plural in lessons of its own. The case's card
+asks only the singular until then. Its key is the Forms line itself, `genitive · singular` (`src/tools/lessonKeys.ts`). The rules
+are `src/tools/<language>/nounGroups.ts`, and the kinds follow the ending taught, not a textbook's declension numbers: "people and
+animals" is a kind of its own in the accusative because its ending is. A noun whose stem changes in a way that has a rule (pies,
+psa) is a later group; one that has none (rok, lata) is met on its own.
+
+**The table sets one noun of each kind known beside the new one, with a row for each case known** (`src/tools/lessonTable.ts`; the
+owner's choice from the mock, over the new case alone with more examples). A language's first case has only one row to show, so its
+lessons are a list of nouns.
+
+**Articles and adjectives are a case at a time** (`src/tools/phraseGroups.ts`): a row for each gender, a column for each case known.
+They're practiced as phrases of the deck's own words (`src/tools/phraseLessons.ts`), typed whole, since the noun can change too
+(den Kindern). In Polish, Russian and Greek a case's adjectives wait for its nouns, so a phrase never asks a noun's form that
+hasn't been taught.
+
+**Norwegian and Japanese adjectives are a kind at a time**, since they have no case endings but don't all change the same way
+(`src/tools/norwegian/adjectiveGroups.ts`, `src/tools/japanese/adjectiveGroups.ts`; the rows of their tables and the Forms lines each
+is read from are `src/tools/adjectiveRows.ts`). Norwegian: most adjectives, those with no -t (viktig), those in -en, -el and -er
+(åpen), those that end in a vowel (ny), and then "the big car" for all of them at once (`definitePhrases.ts`). Its table has the
+adjective on its own under "en bil, et hus, to biler" (the owner's choice from a mock, 26 December 2026, over whole phrases).
+Japanese: い adjectives, then な adjectives, on each of its three cards in turn (the owner's choice, 26 December 2026, over all of the
+い forms first). Which kind an adjective is of is read off its own forms, never its spelling: きれい ends in い and is a な adjective,
+and fersk takes a -t that norsk doesn't. Liten, bra and いい are of no kind and are met on their own. A lesson's key is the card's
+rung (`adjectives negative`), as a German article's is.
 
 ## A course for each language
 
