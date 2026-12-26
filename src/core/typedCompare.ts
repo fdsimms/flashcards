@@ -122,7 +122,12 @@ export function compareTypedAnswer(answers: readonly string[], typedRaw: string,
   const typed = speechLang?.startsWith('ja') && /[a-z]/i.test(typedRaw) ? toKana(typedRaw.trim(), true) : typedRaw;
   const tried = answers.filter((a) => a.trim()).map((a) => compareTyped(a, typed));
   if (!tried.length) return compareTyped('', typed);
-  return tried.reduce((best, c) => {
+  return closest(tried);
+}
+
+/** The closest of several comparisons, the earlier one on a tie. */
+export function closest(comparisons: readonly TypedComparison[]): TypedComparison {
+  return comparisons.reduce((best, c) => {
     const [a, b] = [closeness(c), closeness(best)];
     const i = a.findIndex((n, k) => n !== b[k]);
     return i >= 0 && a[i] < b[i] ? c : best;
