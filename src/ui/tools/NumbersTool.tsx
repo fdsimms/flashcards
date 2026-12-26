@@ -200,7 +200,7 @@ function DigitsField({ question, label, typed, onType, onSubmit, checked }: {
         locked={!!checked}
         onSubmitEditing={onSubmit}
         keyboardType="number-pad"
-      error={!!checked && !checked.right}
+      tone={!checked ? undefined : checked.right ? 'good' : 'bad'}
     />
   );
 }
