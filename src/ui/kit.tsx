@@ -832,8 +832,10 @@ export function Button(props: {
    * `destructive` is for what deletes or switches something off: quiet until pressed, red text.
    * `tinted` is a way out beside a question's answers (I don't know): gold-tinted, so it reads as
    * neither an answer nor the screen's main action.
+   * `key` is a quieter button in a row of raised ones (Show answer between Type it and Say it): the same
+   * thick edge, in the neutral color.
    */
-  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted';
+  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted' | 'key';
   disabled?: boolean;
   /** Shows a spinner in place of the label, and can't be pressed. */
   busy?: boolean;
@@ -858,7 +860,8 @@ export function Button(props: {
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const edge = variant === 'primary' && !small ? c.cards?.buttonEdge : undefined;
+  const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'key' ? c.cards?.edge : undefined;
+  const face = variant === 'primary' ? c.button : variant === 'key' ? c.surface : c.fill;
   const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
@@ -875,15 +878,15 @@ export function Button(props: {
         {
           minHeight: small ? MIN_TAP : 52, ...buttonShape(c), ...(small ? { borderRadius: radius.m + 2 } : null), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: edge ? undefined : variant === 'primary' ? c.button : variant === 'tinted' && !onPaper ? c.accentFill : c.fill,
+          backgroundColor: edge ? undefined : variant === 'tinted' && !onPaper ? c.accentFill : face,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
           // On paper it is a flat cream fill, as every quieter control there is.
-          ...(variant === 'primary' || variant === 'tinted' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
+          ...(variant === 'primary' || variant === 'tinted' || variant === 'key' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
       ]}
     >
-      {edge ? <Backing round={buttonShape(c).borderRadius} color={c.button} edges={ledge(edge)} /> : null}
+      {edge ? <Backing round={buttonShape(c).borderRadius} color={face} edges={ledge(edge)} /> : null}
       {props.busy && props.busyLabel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <WorkingMark color={fg} />

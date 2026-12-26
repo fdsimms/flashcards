@@ -8,6 +8,7 @@ import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
+import { tenseTitle } from '../tools/tenseCards';
 import type { Language } from '../reader/api';
 import { checkCell, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableShape, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
@@ -18,6 +19,7 @@ import { SheetScroll, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
+import { Status } from './tools/ToolScreen';
 import { useHeaderInset } from './useHeaderInset';
 
 /**
@@ -58,7 +60,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const shape = tableShape(language, tense);
   if (table === undefined && shape && !error) {
     const verb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {} };
-    return <FillTable key="loading" loading header={header} title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
+    return <FillTable key="loading" loading header={header} title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} tense={tense} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
   }
   if (!table) {
     return (
@@ -76,9 +78,9 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   const progress = step < verbs ? (step + 1) / (verbs * 3) : step === verbs ? 2 / 3 : 1;
   const bar = <ProgressBar value={progress} />;
   if (step < verbs) {
-    return <FillTable key={step} header={header} title={title} bar={bar} language={language} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
+    return <FillTable key={step} header={header} title={title} bar={bar} language={language} tense={tense} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
   }
-  if (step === verbs) return <Mixed title={title} bar={bar} language={language} prompts={prompts} error={error} onFinish={finish} />;
+  if (step === verbs) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onFinish={finish} />;
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
@@ -100,7 +102,7 @@ interface Cell { text: string; verdict?: Verdict }
  * One verb's table, filled in in any order. Return checks a field and goes to the next empty one. The verb stays put
  * above the table, which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
  */
-function FillTable({ loading = false, header, title, bar, language, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
+function FillTable({ loading = false, header, title, bar, language, tense, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
   const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
   const [cells, setCells] = useState<Record<string, Cell>>({});
@@ -126,6 +128,7 @@ function FillTable({ loading = false, header, title, bar, language, table, verb,
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
+          <Text style={{ ...type.headline, color: c.text }}>{tenseTitle(language, tense)}</Text>
           <Form loading={loading} gap={space.s}>
             <Unread>
               <PageTitle>{verb.entry}</PageTitle>
@@ -179,8 +182,27 @@ function FillTable({ loading = false, header, title, bar, language, table, verb,
   );
 }
 
+const TONES = { right: 'good', almost: 'near', wrong: 'bad' } as const;
+
+/** What a typed form came to, said as the other drills say it (FormsDrill's Feedback). */
+function Result({ verdict, answer, typed }: { verdict: Verdict; answer: string; typed: string }) {
+  const c = usePaper();
+  return (
+    <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: space.s }}>
+      <View style={{ alignItems: 'center' }}>
+        <Status tone={verdict === 'right' ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>
+          {verdict === 'right' ? 'Right.' : verdict === 'almost' ? `Almost: ${answer}` : `Not quite. It's ${answer}.`}
+        </Status>
+      </View>
+      {verdict === 'right' ? <Text selectable style={{ ...type.cardBack, color: c.goodInk, textAlign: 'center' }}>{answer}</Text> : null}
+      {verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
+      {verdict === 'wrong' ? <Help>{`You typed ${typed}`}</Help> : null}
+    </View>
+  );
+}
+
 /** The forms of both verbs, one at a time in no order. */
-function Mixed({ title, bar, language, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
+function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
   const header = useHeaderInset();
@@ -213,7 +235,6 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
     setText('');
     setVerdict(undefined);
   };
-  const color = verdict === 'wrong' ? c.danger : verdict === 'almost' ? c.warning : c.goodInk;
   return (
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
@@ -241,7 +262,7 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
             spellCheck={false}
             returnKeyType="done"
             submitBehavior="submit"
-            error={verdict === 'wrong'}
+            tone={verdict ? TONES[verdict] : undefined}
           />
         </PickFooter>
       )}
@@ -258,6 +279,7 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
+              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tenseTitle(language, tense)}</Text>
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
               <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.entry}</Text>
               {prompt.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.meaning}</Text> : null}
@@ -265,7 +287,7 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
           )}
           back={verdict ? (
             <>
-              <Text selectable accessibilityLiveRegion="polite" style={{ ...type.cardBack, color, textAlign: 'center' }}>{prompt.answers[0]}</Text>
+              <Result verdict={verdict} answer={prompt.answers[0]} typed={text.trim()} />
               {error ? <ErrorNote message={error} /> : null}
             </>
           ) : undefined}

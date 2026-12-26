@@ -20,9 +20,10 @@ export function RoundProgress({ results, total, at }: { results: readonly (boole
   const right = results.filter((r) => r === true).length;
   const answered = results.filter((r) => r !== undefined).length;
   const place = at !== undefined && at < total ? at + 1 : answered;
-  // The rating colors are too close to the gold of the table to tell apart on a line this thin; the inks of the same colors aren't.
-  const [good, again] = c.cards ? [c.goodInk, c.danger] : [c.good, c.again];
-  const color = (i: number) => (results[i] === true ? good : results[i] === false ? again : c.cards && i === at ? c.accent : c.fill);
+  // On the card table the current question is filled, so missed is the deeper red: the pale `danger` reads as the gold beside it.
+  // Right is the ink, which stays apart from that red by lightness too.
+  const good = c.cards ? c.goodInk : c.good;
+  const color = (i: number) => (results[i] === true ? good : results[i] === false ? c.again : c.cards && i === at ? c.button : c.fill);
   const label = `${place} of ${total}, ${right} right so far`;
   if (total > MOST_SEGMENTS) {
     return (
