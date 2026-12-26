@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { mix } from '../../src/core/order';
 import { studiedKind, type Queue } from '../../src/core/queue';
-import { answerTimeMs, answerTimer, bumpStudied, clockText, currentCard, keepSessionOrder, nextUndo, restoreCard, sessionProgress, recallVsExpected, sessionSummary, SWIPE_DISTANCE, swipeRating, timeboxMessage, timeboxReached, upNext, type AnswerRecord, type CardAction } from '../../src/core/session';
+import { answerTimeMs, answerTimer, bumpStudied, clockMs, clockText, currentCard, keepSessionOrder, lapClock, nextUndo, restoreCard, sessionProgress, recallVsExpected, sessionSummary, startClock, SWIPE_DISTANCE, swipeRating, timeboxMessage, timeboxReached, upNext, type AnswerRecord, type CardAction } from '../../src/core/session';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -14,6 +14,29 @@ describe('answerTimeMs', () => {
     expect(answerTimeMs(4_000, { maxAnswerSecs: 30 })).toBe(4_000);
     // A clock that moved back records nothing rather than a negative time.
     expect(answerTimeMs(-500, undefined)).toBe(0);
+  });
+});
+
+describe('a card timed in laps', () => {
+  const params = { maxAnswerSecs: 60 };
+
+  it("counts a drill's steps in full past the maximum, and caps only the one walked away from", () => {
+    let clock = startClock(0);
+    clock = lapClock(clock, 40_000, params);
+    clock = lapClock(clock, 80_000, params);
+    expect(clockMs(clock, 110_000, params)).toBe(110_000);
+    // Six minutes away counts as one minute.
+    expect(clockMs(clock, 80_000 + 360_000, params)).toBe(140_000);
+  });
+
+  it('is the capped time alone with no laps', () => {
+    expect(clockMs(startClock(1_000), 96_000, params)).toBe(60_000);
+  });
+
+  it("shows the answer timer the laps' total, red only while the current one is over", () => {
+    const clock = lapClock(startClock(0), 70_000, params);
+    expect(answerTimer(clock, 75_000, undefined, params)).toEqual({ secs: 65, capped: false });
+    expect(answerTimer(clock, 200_000, undefined, params)).toEqual({ secs: 120, capped: true });
   });
 });
 
@@ -253,14 +276,14 @@ describe('the session time limit', () => {
 
 describe('answerTimer', () => {
   it("counts the card's seconds up to the preset's maximum, where it stops", () => {
-    expect(answerTimer(0, 12_400, undefined, { maxAnswerSecs: 60 })).toEqual({ secs: 12, capped: false });
-    expect(answerTimer(0, 75_000, undefined, { maxAnswerSecs: 60 })).toEqual({ secs: 60, capped: true });
-    expect(answerTimer(0, 75_000, undefined, undefined)).toEqual({ secs: 60, capped: true });
+    expect(answerTimer(startClock(0), 12_400, undefined, { maxAnswerSecs: 60 })).toEqual({ secs: 12, capped: false });
+    expect(answerTimer(startClock(0), 75_000, undefined, { maxAnswerSecs: 60 })).toEqual({ secs: 60, capped: true });
+    expect(answerTimer(startClock(0), 75_000, undefined, undefined)).toEqual({ secs: 60, capped: true });
   });
 
   it('stops at Show answer only when the preset says so', () => {
-    expect(answerTimer(0, 20_000, 8_000, { stopTimerOnAnswer: true })).toEqual({ secs: 8, capped: false });
-    expect(answerTimer(0, 20_000, 8_000, { stopTimerOnAnswer: false })).toEqual({ secs: 20, capped: false });
+    expect(answerTimer(startClock(0), 20_000, 8_000, { stopTimerOnAnswer: true })).toEqual({ secs: 8, capped: false });
+    expect(answerTimer(startClock(0), 20_000, 8_000, { stopTimerOnAnswer: false })).toEqual({ secs: 20, capped: false });
   });
 
   it('reads as minutes and seconds', () => {

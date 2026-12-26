@@ -18,6 +18,33 @@ export function answerTimeMs(shownForMs: number, params: Pick<DeckParams, 'maxAn
 }
 
 /**
+ * A card's time while it's up, in laps. A skill drill starts a lap at each step (an answer shown, a
+ * mark, the next question), so the maximum answer seconds caps each lap and not the whole drill:
+ * a long drill worked through counts in full, and walking away costs one lap at most. A card that
+ * isn't a drill is a single lap.
+ */
+export interface AnswerClock {
+  /** When the lap running now started. */
+  from: number;
+  /** What the laps before it counted, each already capped. */
+  ms: number;
+}
+
+export function startClock(now: number): AnswerClock {
+  return { from: now, ms: 0 };
+}
+
+/** What the card has counted at `now`. */
+export function clockMs(clock: AnswerClock, now: number, params: Pick<DeckParams, 'maxAnswerSecs'> | undefined): number {
+  return clock.ms + answerTimeMs(now - clock.from, params);
+}
+
+/** Ends the lap running and starts the next. */
+export function lapClock(clock: AnswerClock, now: number, params: Pick<DeckParams, 'maxAnswerSecs'> | undefined): AnswerClock {
+  return { from: now, ms: clockMs(clock, now, params) };
+}
+
+/**
  * Bookkeeping for one review session, kept out of the screen so it can be tested: today's counts
  * as answers are given and taken back, and which card to show after an undo.
  */
@@ -134,18 +161,18 @@ export function timeboxMessage(cards: number, ms: number): string {
 }
 
 /**
- * The answer timer's reading, as Anki's reviewer shows it: the seconds the card has been up,
- * stopped at the preset's maximum answer seconds (`capped` then, which Anki shows in red), and
- * held at the moment the answer was shown when the preset says to stop it then.
+ * The answer timer's reading, as Anki's reviewer shows it: the seconds the card has counted
+ * (`clockMs`), stopped at the preset's maximum answer seconds (`capped` then, which Anki shows in
+ * red; a drill's next step starts it again), and held at the moment the answer was shown when the
+ * preset says to stop it then.
  */
 export function answerTimer(
-  shownAtMs: number, nowMs: number, revealedAtMs: number | undefined,
+  clock: AnswerClock, nowMs: number, revealedAtMs: number | undefined,
   params: Pick<DeckParams, 'maxAnswerSecs' | 'stopTimerOnAnswer'> | undefined,
 ): { secs: number; capped: boolean } {
   const until = params?.stopTimerOnAnswer && revealedAtMs !== undefined ? Math.min(nowMs, revealedAtMs) : nowMs;
   const max = params?.maxAnswerSecs ?? DEFAULT_MAX_ANSWER_SECS;
-  const secs = Math.max(0, Math.floor((until - shownAtMs) / 1000));
-  return secs >= max ? { secs: max, capped: true } : { secs, capped: false };
+  return { secs: Math.floor(clockMs(clock, until, params) / 1000), capped: until - clock.from >= max * 1000 };
 }
 
 /** "0:07", "1:00": minutes and seconds. */
