@@ -64,11 +64,11 @@ export function MicButton({ active, onPress, label, activeLabel, hint, size = 'l
   );
 }
 
-/** The microphone as the main control on a card: a large gold circle with two faint rings around it, red while it listens. */
+/** The microphone as the main control on a card: a large violet circle with two faint rings around it, red while it listens. */
 function HeroSpeak({ spoken, label }: { spoken: Spoken; label: string }) {
   const c = useTheme();
   // The red is the Again button's, which white reads on in both modes; `danger` is a color for words, too light for it in dark.
-  const ring = spoken.listening ? c.again : c.accent;
+  const ring = spoken.listening ? c.again : c.speak;
   return (
     <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center' }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: -9, right: -9, bottom: -9, left: -9, borderRadius: radius.pill, borderWidth: 1, borderColor: ring, opacity: 0.35 }} />
@@ -81,7 +81,7 @@ function HeroSpeak({ spoken, label }: { spoken: Spoken; label: string }) {
         scaleTo={0.95}
         style={{ width: 84, height: 84, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: ring }}
       >
-        <Icon name={spoken.listening ? 'stop.fill' : 'mic.fill'} size={34} color={spoken.listening ? c.onRating : c.onAccent} />
+        <Icon name={spoken.listening ? 'stop.fill' : 'mic.fill'} size={34} color={spoken.listening ? c.onRating : c.onSpeak} />
       </Tappable>
     </View>
   );
@@ -124,9 +124,9 @@ export function HoldToTalk({ spoken, disabled, onRelease }: { spoken: Spoken; di
         ...buttonShape(c), paddingHorizontal: space.l,
       }}
     >
-      <Backing round={buttonShape(c).borderRadius} color={spoken.listening ? c.again : c.button} edges={ledge(spoken.listening ? c.cards?.againEdge : c.cards?.buttonEdge)} />
-      <Icon name="mic.fill" size={20} color={spoken.listening ? c.onRating : c.onButton} />
-      <Text style={{ ...type.headline, color: spoken.listening ? c.onRating : c.onButton }}>{spoken.listening ? 'Let go to send' : 'Hold to talk'}</Text>
+      <Backing round={buttonShape(c).borderRadius} color={spoken.listening ? c.again : c.speak} edges={ledge(spoken.listening ? c.cards?.againEdge : c.cards && c.speakEdge)} />
+      <Icon name="mic.fill" size={20} color={spoken.listening ? c.onRating : c.onSpeak} />
+      <Text style={{ ...type.headline, color: spoken.listening ? c.onRating : c.onSpeak }}>{spoken.listening ? 'Let go to send' : 'Hold to talk'}</Text>
     </Tappable>
   );
 }

@@ -60,7 +60,7 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
       <Status tone={right ? 'good' : 'bad'}>{marked ? 'Marked correct.' : right ? 'Right.' : 'Not quite.'}</Status>
       <Text selectable maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{question.n}</Text>
       {right || !skill.typed ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`You typed ${skill.typed.given}.`}</Text>}
-      {skill.typed && skill.typed.verdict !== 'right' ? <MarkCorrect saysMarked={false} marked={marked} onMark={skill.markCorrect} /> : null}
+      {skill.typed && skill.typed.verdict !== 'right' ? <MarkCorrect marked={marked} onMark={skill.markCorrect} /> : null}
       <PlayButton label="Play the number again" size={44} onPress={play} />
     </View>
   );

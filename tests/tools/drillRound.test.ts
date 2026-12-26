@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
-import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
+import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, resumeOf, roundOf, singleHadRight, withMarks, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
 import { EAR_STEPS } from '../../src/tools/earTraining/cards';
 import { LISTENING, REPLYING } from '../support/talks';
@@ -46,6 +46,24 @@ describe("a card's questions for the study day", () => {
     const rounds = withRight(withRound({}, '7', DAY, step.id, r), '7', r.map(questionKey));
     expect(questionsToAsk(rounds['7'])).toEqual([]);
     expect(parseRounds(JSON.parse(JSON.stringify(rounds)))).toEqual(rounds);
+  });
+
+  it('come back with the marks not yet rated, misses included, and only the rest to ask', () => {
+    const [a, b, c] = [6, 7, 8].map((hour): DrillQuestion => ({ kind: 'time', time: { hour, minute: 0 } }));
+    const mark = (question: DrillQuestion, right: boolean) => ({ question, right, verdict: right ? 'right' as const : 'wrong' as const, ms: 900, spoken: false });
+    let rounds = withRight(withRound({}, '7', DAY, step.id, [a, b, c]), '7', [questionKey(a)]);
+    rounds = withMarks(rounds, '7', [mark(a, true), mark(b, false)], []);
+    expect(resumeOf(rounds['7'])).toEqual({ marks: [mark(a, true), mark(b, false)], unasked: [c], before: [] });
+    expect(parseRounds(JSON.parse(JSON.stringify(rounds)))).toEqual(rounds);
+    // A skipped one isn't asked again while the round is unrated.
+    expect(resumeOf(withMarks(rounds, '7', [mark(a, true), mark(b, false)], [questionKey(c)])['7']).unasked).toEqual([]);
+    // Rated: the miss is asked again, and what was had right isn't.
+    const rated = withMarks(rounds, '7', [], []);
+    expect(resumeOf(rated['7'])).toEqual({ marks: [], unasked: [b, c], before: [questionKey(a)] });
+    // Marks that aren't whole are all dropped.
+    const broken = JSON.parse(JSON.stringify(rounds));
+    delete broken['7'].marks[1].question;
+    expect(parseRounds(broken)['7'].marks).toBeUndefined();
   });
 
   it('decide a showing with no marks by its typed answer, else its rating', () => {

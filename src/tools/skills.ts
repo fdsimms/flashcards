@@ -1444,7 +1444,7 @@ export interface SkillCardInfo {
   percent?: number;
   /** The words its step still waits for in the deck. */
   missing?: readonly string[];
-  /** The grammar points its own is built on that aren't known well yet, by id (`neededPoints`); only for a card not started. */
+  /** The grammar points its own is built on that aren't known well yet, by id (`neededPoints`); only for a card not settled. */
   needs?: readonly string[];
   /** Its note, for Stop practicing and Start again. */
   noteId?: string;
@@ -1501,6 +1501,8 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   if (card.suspended && step.group === 'declension' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as CaseStep | undefined)?.tense ?? 'case before it'} well`, locked: true };
   if (card.suspended && step.group === 'grammar') return { title: step.title, detail: 'Starts once you have reviewed the grammar before it', locked: true };
   if (card.suspended) return { title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true };
+  // Started before what it's built on was known well: held out of reviews until then (`heldForGrammar`).
+  if (waits.length && card.needs?.length) return { title: step.title, detail: `Waits until you ${waits.join(' and ')}`, locked: true };
   if (!card.started) return { title: step.title, detail: 'Not started yet', locked: false };
   if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } };
   return { title: step.title, detail: dueText(card.dueInDays), meter: card.percent, locked: false };

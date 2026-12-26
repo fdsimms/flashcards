@@ -182,7 +182,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
             ) : null}
             {fixed && !marked ? <Help>{FIXED_NOTE}</Help> : null}
             {step === 'done' && verdict && verdict !== 'right' ? (
-              <MarkCorrect saysMarked={false} marked={marked} onMark={(correct) => { marks.markCorrect([`form:${g!.case}`], correct); setMarked(correct); }} />
+              <MarkCorrect marked={marked} onMark={(correct) => { marks.markCorrect([`form:${g!.case}`], correct); setMarked(correct); }} />
             ) : null}
           </View>
         ) : null}

@@ -334,7 +334,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
                   ? <Status tone="warn">{`Right on the second try: ${prompt.answer}`}</Status>
                   : <Status tone="bad">{`${current.almost ? 'Almost' : 'Not quite'}. It's ${prompt.answer}.`}</Status>}
             </View>
-            {current.picked || (current.right && !current.marked) ? null : <MarkCorrect saysMarked={false} marked={!!current.marked} onMark={markCorrect} />}
+            {current.picked || (current.right && !current.marked) ? null : <MarkCorrect marked={!!current.marked} onMark={markCorrect} />}
             {current.almost && !current.marked ? <Help>Only an accent or a mark differs, but here that changes the form, so it's marked wrong.</Help> : null}
             {point ? (
               <View style={{ borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.s, marginTop: space.xs }}>

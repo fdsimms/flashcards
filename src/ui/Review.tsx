@@ -101,6 +101,8 @@ import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import type { Language } from '../reader/api';
 import { useConjugationGate } from './useConjugationGate';
+import { useTableState } from './useTableState';
+import { heldForLessons } from '../tools/tableHolds';
 import { useSkillTalk } from './useSkillTalk';
 import { useTalksAhead, useTalkSet } from './useUnitTalks';
 import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
@@ -467,6 +469,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // Running crams: a review of one of their words isn't put off past the cram's day (src/core/cram.ts).
   const { crams } = useCrams(repo as NoteStore);
   const deckOf = useMemo(() => new Map([...notes.values()].map((n) => [n.id, n.deck])), [notes]);
+  // Conjugation tables practiced, and whether today's new one is used: the cards waiting on another are held.
+  const { tables, putOff: putOffTable } = useTableState(repo);
   // The session's queue (src/core/sessionQueue.ts): built from every card (`treeQueue`) when the deck opens,
   // reloads, or anything but an answer changes the cards (undo, the menu, an edit), and after an answer only
   // changed by it (`afterAnswer`), as Anki keeps its queue. Building it held up the next card and Show answer
@@ -479,7 +483,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     if (!cards || settle) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
-    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, deckOf];
+    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, noteTypes, deckOf, tables];
     const prev = built.current;
     // The answers since the last build: back from `cards`, one step at a time, to the cards it was built for.
     const steps: AnswerStep[] = [];
@@ -509,7 +513,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const quietIds = quietHeldIds(cards, notes, noteTypes, quiet.active);
     const holdsTook = performance.now() - holdsFrom;
     // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
-    const held = quietIds.size ? new Set([...lookalikes, ...quietIds]) : lookalikes;
+    const lessonIds = heldForLessons(cards, notes, tables, now, H);
+    const held = quietIds.size || lessonIds.size ? new Set([...lookalikes, ...quietIds, ...lessonIds]) : lookalikes;
     // A card the rebuilt queue leaves out only because an answer used up a limit stays in the session (`keepSessionOrder`): still new, or still a due review, and not held, buried or suspended.
     const liveById = new Map(cards.map((cd) => [cd.id, cd]));
     const stillQueued = (old: Card) => {
@@ -532,7 +537,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     timing.opened('holds', holdsTook);
     timing.opened('queue', performance.now() - started - holdsTook);
     return built.current;
-  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, maintained, quiet.active, noteTypes, deckOf, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, maintained, quiet.active, noteTypes, deckOf, tables, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
   const finishing = !!rebuilt?.finishing;
   useEffect(() => (finishing ? afterPaint(() => setFinishedFor(cards)) : undefined), [finishing, cards]);
   const queue = settle ? settle.queue : rebuilt?.queue ?? null;
@@ -672,14 +677,14 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto, talks]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gated = useConjugationGate(repo, drill, note?.deck, notes, cards, onPracticeForms);
+  const gated = useConjugationGate(tables, drill, note?.deck, notes, cards, onPracticeForms, () => putOffTable(now, H));
   const skill = useSkillDrill(showing, gated, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // This sentence is odd (the "…" menu): the word is left out of the sentence on screen, and another is asked, its answer hidden again.
   const odd = useOddSentence(skill, current?.id, notes, () => setRevealedAt(undefined));
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
-  // So does one with nothing left to ask today: it goes straight to its rating buttons.
-  useEffect(() => { if ((skill.allDone || (skill.single && skill.shown)) && !revealed) revealSkill.current(); }, [skill.allDone, skill.single, skill.shown, revealed]);
+  // So do one left after its last mark and before its rating, and one with nothing left to ask today: they go straight to their rating buttons.
+  useEffect(() => { if ((skill.allDone || skill.done) && !revealed) revealSkill.current(); }, [skill.allDone, skill.done, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
   useSkillRelease(repo, cards, notes, deckSettings, allParams, H, useCallback((saved: Card[], savedNotes: Note[]) => {
     if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
