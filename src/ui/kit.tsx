@@ -1212,7 +1212,7 @@ export function toneLook(c: Colors, tone: 'good' | 'near' | 'bad') {
  * On paper, and on the table over the buttons, the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
  * (the note editor): the label sits over what's typed, with a line above each, and it colors while it's typed in.
  */
-export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, warn, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; /** The answer earned a second try. */ warn?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
   const look = useLook();
   const onPaper = look === 'paper';
@@ -1229,7 +1229,7 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
     ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: space.s, minHeight: MIN_TAP - space.m }
     : {
       backgroundColor: tone ? toneLook(c, tone).backgroundColor : light ? c.surface : c.fill, ...smooth,
-      borderColor: error ? c.danger : focused && !tone ? c.accent : light && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
+      borderColor: error ? c.danger : warn ? c.warning : focused && !tone ? c.accent : light && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
       paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing || onTable ? MIN_TAP + space.s : MIN_TAP,
       ...(trailing ? { paddingRight: MIN_TAP + space.s + space.xs } : null),
     };

@@ -26790,7 +26790,7 @@
       {
        "fields": {
         "Entry": "krone",
-        "Meaning": "Norwegian krone",
+        "Meaning": "currency of Norway",
         "Language": "norwegian",
         "PartOfSpeech": "noun",
         "GenerateReverse": "y",
@@ -30574,7 +30574,7 @@
       {
        "fields": {
         "Entry": "złoty",
-        "Meaning": "1. zloty (Polish currency)<br>2. golden",
+        "Meaning": "1. currency of Poland<br>2. golden",
         "Language": "polish",
         "PartOfSpeech": "noun",
         "GenerateReverse": "y",

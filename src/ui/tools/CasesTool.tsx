@@ -4,6 +4,8 @@ import { failureText } from '../../core/failure';
 import type { Note } from '../../core/types';
 import { LANGUAGES } from '../../reader/languages';
 import { studiedNoteIds } from '../../core/progress';
+import { FIXED_NOTE, nudgeFor, settle } from '../../core/secondTry';
+import { RetryNote, useSecondTry } from '../useSecondTry';
 import { CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, checkCaseForm, drawGovernor, governorId, governorNote, inDeck, languageDeck, nounFor, type CaseNoun, type GovernedCase, type Governor } from '../../tools/cases';
 import { useApp } from '../AppContext';
 import { AnswerChoice, useChoiceGap } from '../AnswerChoice';
@@ -63,6 +65,8 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   const [typed, setTyped] = useState('');
   const [verdict, setVerdict] = useState<ReturnType<typeof checkCaseForm> | undefined>();
   const [marked, setMarked] = useState(false);
+  const [fixed, setFixed] = useState(false);
+  const retry = useSecondTry();
   const previous = useRef<string | undefined>(undefined);
 
   const ask = () => {
@@ -76,6 +80,8 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
     setTyped('');
     setVerdict(undefined);
     setMarked(false);
+    setFixed(false);
+    retry.clear();
   };
   // A new question once the deck is read, and whenever the language changes.
   useEffect(() => { if (deck) ask(); }, [deck, language]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,10 +95,15 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
     setStep(question.noun ? 'form' : 'done');
     if (!question.noun) answer.speak({ text: question.governor.word });
   };
-  const check = () => {
+  const check = (sent = typed, show = false) => {
     const noun = question?.noun;
-    if (!question || !noun || step !== 'form' || !typed.trim()) return;
-    const v = checkCaseForm(typed, question.governor, noun);
+    if (!question || !noun || step !== 'form' || !sent.trim()) return;
+    const found = checkCaseForm(sent, question.governor, noun);
+    const answers = noun.forms[question.governor.case] ?? [];
+    const others = Object.values(noun.forms).flatMap((forms) => forms ?? []).filter((f) => !answers.includes(f));
+    if (!show && retry.hold(sent, nudgeFor(sent, found, answers, others, language))) return;
+    const { verdict: v, fixed: second } = settle(retry.tried, sent, found);
+    setFixed(!!second);
     if (v === 'right') haptic.right(); else haptic.wrong();
     marks.mark([`form:${question.governor.case}`], v === 'right', true);
     setVerdict(v);
@@ -154,8 +165,9 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
               autoFocus
               returnKeyType="done"
               keyboardLanguage={LANGUAGES[language].speech}
-              onSubmitEditing={check}
-              tone={step !== 'done' || verdict === undefined ? undefined : marked || verdict === 'right' ? 'good' : 'bad'}
+              onSubmitEditing={() => check()}
+              tone={step !== 'done' || verdict === undefined ? undefined : marked || verdict === 'right' ? 'good' : fixed ? 'near' : 'bad'}
+              warn={step === 'form' && !!retry.tried}
             />
             {step === 'done' && verdict ? (
               <View style={{ alignItems: 'center' }}>
@@ -163,9 +175,12 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
                   ? <Status tone="good">{`Marked correct: ${form}`}</Status>
                   : verdict === 'right'
                     ? <Status tone="good">Right.</Status>
+                    : fixed
+                    ? <Status tone="warn">{`Right on the second try: ${form}`}</Status>
                     : <Status tone="bad">{`${verdict === 'almost' ? 'Almost' : 'Not quite'}. It's ${form}.`}</Status>}
               </View>
             ) : null}
+            {fixed && !marked ? <Help>{FIXED_NOTE}</Help> : null}
             {step === 'done' && verdict && verdict !== 'right' ? (
               <MarkCorrect marked={marked} onMark={(correct) => { marks.markCorrect([`form:${g!.case}`], correct); setMarked(correct); }} />
             ) : null}
@@ -196,9 +211,15 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
         <CaseChoices cases={cases.cases} onChoose={pickCase} />
       </PickFooter>
     ) : step === 'form' ? (
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <FootButton variant="secondary" label="Skip" style={{ flex: 1 }} onPress={skip} />
-        <FootButton label="Check" style={{ flex: 1 }} onPress={check} disabled={!typed.trim()} />
+      <View style={{ gap: space.s }}>
+        {retry.tried ? <RetryNote tried={retry.tried} language={language} /> : null}
+        <View style={{ flexDirection: 'row', gap: space.s }}>
+          {/* Skip marks nothing, so on a second try it gives way to Show answer, which counts the first. */}
+          {retry.tried
+            ? <FootButton variant="secondary" label="Show answer" style={{ flex: 1 }} onPress={() => check(retry.tried!.given, true)} />
+            : <FootButton variant="secondary" label="Skip" style={{ flex: 1 }} onPress={skip} />}
+          <FootButton label="Check" style={{ flex: 1 }} onPress={() => check()} disabled={!typed.trim() || typed.trim() === retry.tried?.given} />
+        </View>
       </View>
     ) : <FootButton label="Next" onPress={ask} />;
   } else if (!error && cases) {
