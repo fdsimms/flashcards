@@ -31,6 +31,11 @@ Each point has:
   (`grammarPointForForms`). A group links to one point at most in a language. Groups the MCP's
   Forms fill writes are checked against it (`server/mcp/tests/test_forms.py`); a hand-written group
   in another language just needs the same spelling.
+- **`cue`** (optional): what the point's card calls it until the answer is shown, so the learner knows which of several
+  ways to say the sentence is wanted without being given it. Most points need none: `grammarCue` (`src/core/grammar.ts`)
+  takes the English in parentheses from a `word_named` point ("กำลัง (in the middle of)") and drops the parentheses from
+  any other. Write one where that leaves nothing, a word of the language, or an example that isn't the sentence asked
+  ("it's cold" over "It's sunny today"). `tests/core/grammarCue.test.ts` checks every point with a card.
 - **`needs`** (optional): the points it is built on, by id. A point needs another when its sentences
   use a form that the other's lesson teaches, or one made from it: Greek's θα γράψω has the stem of
   έγραψα, and Spanish's hablaría is the future's stem with the imperfect's endings.
