@@ -38,6 +38,13 @@ describe('repo', () => {
     expect([await repo.answerFirst(), await repo.listenByItself()]).toEqual([false, true]);
   });
 
+  it('asks every language for the word first until one is turned off', async () => {
+    const repo = new MemoryRepo();
+    expect(await repo.answerFirstOff()).toEqual([]);
+    await repo.saveAnswerFirstOff(['th']);
+    expect(await repo.answerFirstOff()).toEqual(['th']);
+  });
+
   it('shows the number of meanings on a card\'s front until the setting is turned off', async () => {
     const repo = new MemoryRepo();
     expect(await repo.showSenseCount()).toBe(true);

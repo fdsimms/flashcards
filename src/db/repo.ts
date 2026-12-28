@@ -1,4 +1,5 @@
 import { isInDeck } from '../core/deckTree';
+import type { Language } from '../reader/api';
 import { renamedDeck } from '../core/deckNames';
 import { parseAnswerButtons, type AnswerButtons } from '../core/answerButtons';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
@@ -96,6 +97,9 @@ export interface Repo {
   /** Whether a card that shows the English asks for the word to be said or typed before its answer (src/ui/ReviewAsk.tsx). On unless turned off; this phone's own. */
   answerFirst(): Promise<boolean>;
   saveAnswerFirst(on: boolean): Promise<void>;
+  /** The languages Answer before you see it leaves out (src/core/answerFirst.ts). None until turned off; this phone's own. */
+  answerFirstOff(): Promise<Language[]>;
+  saveAnswerFirstOff(languages: readonly Language[]): Promise<void>;
   /** Whether such a card starts listening by itself, with Answer by speaking on. Off until turned on; this phone's own. */
   listenByItself(): Promise<boolean>;
   saveListenByItself(on: boolean): Promise<void>;
@@ -171,6 +175,7 @@ export class MemoryRepo implements Repo {
   showAnswerReadingSetting = true;
   askOwnHookSetting = true;
   answerFirstSetting = true;
+  answerFirstOffSetting: Language[] = [];
   listenByItselfSetting = false;
   showSenseCountSetting = true;
   showGenderCueSetting = false;
@@ -332,6 +337,8 @@ export class MemoryRepo implements Repo {
   async saveAskOwnHook(on: boolean) { this.askOwnHookSetting = on; }
   async answerFirst() { return this.answerFirstSetting; }
   async saveAnswerFirst(on: boolean) { this.answerFirstSetting = on; }
+  async answerFirstOff() { return [...this.answerFirstOffSetting]; }
+  async saveAnswerFirstOff(languages: readonly Language[]) { this.answerFirstOffSetting = [...languages]; }
   async listenByItself() { return this.listenByItselfSetting; }
   async saveListenByItself(on: boolean) { this.listenByItselfSetting = on; }
   async showSenseCount() { return this.showSenseCountSetting; }
