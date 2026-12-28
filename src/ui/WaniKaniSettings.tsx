@@ -8,6 +8,7 @@ import { Button, CheckRow, ErrorNote, Field, Group, Help, NavRow, Screen, Sectio
 import { SheetScroll } from './SheetScroll';
 import { NumberRow, PickerRow } from './SettingRows';
 import type { WaniKaniState } from './useWaniKani';
+import { useWaniKaniAnswers } from './waniKaniAnswers';
 import { space, type, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -23,6 +24,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
 }) {
   const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
+  const unsent = useWaniKaniAnswers('unsent');
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
   };
 
   const turnOff = () => {
-    const n = wanikani.unsent;
+    const n = unsent;
     const unsentLine = n
       ? ` The ${n === 1 ? "answer that hasn't" : `${n} answers that haven't`} reached WaniKani yet ${n === 1 ? 'stays' : 'stay'} on this iPhone and ${n === 1 ? 'is' : 'are'} sent when you turn WaniKani back on.`
       : '';
@@ -81,8 +83,8 @@ export function WaniKaniSettings({ wanikani, decks }: {
             <Text style={{ ...type.headline, color: c.text }}>WaniKani is on</Text>
             {wanikani.user ? <Help>{`Signed in as ${wanikani.user.username}, level ${wanikani.user.level}.`}</Help> : null}
             {wanikani.problem ? <ErrorNote message={problemText(wanikani.problem)} onRetry={() => wanikani.refresh(true)} /> : null}
-            {wanikani.unsent ? (
-              <Help>{`${wanikani.unsent} ${wanikani.unsent === 1 ? "answer hasn't" : "answers haven't"} reached WaniKani yet. Franki sends them once WaniKani answers.`}</Help>
+            {unsent ? (
+              <Help>{`${unsent} ${unsent === 1 ? "answer hasn't" : "answers haven't"} reached WaniKani yet. Franki sends them once WaniKani answers.`}</Help>
             ) : null}
             <Button label="Turn off" variant="destructive" onPress={turnOff} />
           </View>
