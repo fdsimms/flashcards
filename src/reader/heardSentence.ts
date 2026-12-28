@@ -7,6 +7,7 @@ import { inheritedSetting } from '../core/deckTree';
 import { examplesOf, fieldLines } from '../core/examples';
 import { fieldSegments, type Segment } from '../core/highlight';
 import { htmlToText } from '../core/html';
+import { sentenceVoice } from '../core/recording';
 import type { Card, DeckSettings, Note, RenderedCard } from '../core/types';
 import type { Word } from './api';
 
@@ -110,7 +111,7 @@ export function heardSentences(note: Note, wordsOf: (text: string) => Word[] | u
  * in turn, one a review, so one sentence isn't learned by heart in place of the word.
  */
 export function sentenceFor(card: Card, note: Note, settings: Map<string, DeckSettings>, wordsOf: (text: string) => Word[] | undefined): HeardSentence | null {
-  if (!readyForSentence(card) || !sentencesOn(note.deck, settings)) return null;
+  if (!readyForSentence(card) || !sentenceVoice(note) || !sentencesOn(note.deck, settings)) return null;
   const all = heardSentences(note, wordsOf);
   return all.length ? all[card.sched.reps % all.length] : null;
 }
