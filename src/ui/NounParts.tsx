@@ -7,8 +7,8 @@ import { radius, space, type, useTheme } from './theme';
 
 /**
  * Under Type it's comparison on a noun's answer: the article and each extra (plural, genitive,
- * classifier) checked on its own (`checkNounTyped`), one row each. A word typed right is the first
- * row; one with a slip is the comparison above (`AnswerCheck`). Display only: the outline and the tap decide nothing here.
+ * classifier) checked on its own (`checkNounTyped`), one row each. The word itself is the
+ * comparison above, headed "Word". Display only: the outline and the tap decide nothing here.
  */
 export function NounParts({ parts, lang }: { parts: PartCheck[]; lang?: string }) {
   const c = useTheme();

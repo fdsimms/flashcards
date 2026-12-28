@@ -5,7 +5,7 @@ import { cardDeck, isInDeck, queueInput, treeQueue } from '../../src/core/deckTr
 import { answerCounts, isBuried, isDue, siblingsToBury, studiable, type Queue, type StudiedToday } from '../../src/core/queue';
 import { review, type RatingValue } from '../../src/core/scheduler';
 import { bumpStudied, currentCard, keepSessionOrder } from '../../src/core/session';
-import { afterAnswer, comesBackToday, presentSession, sessionOf, type SessionQueue } from '../../src/core/sessionQueue';
+import { afterAnswer, answerTrail, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../../src/core/sessionQueue';
 import type { Card, DeckParams, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -154,5 +154,35 @@ describe('comesBackToday', () => {
     expect(comesBackToday({ ...step, suspended: true }, at)).toBe(false);
     expect(comesBackToday(step, { ...at, root: '🧠 Trivia' })).toBe(false);
     expect(comesBackToday({ ...step, sched: { ...step.sched, due: new Date(NOW.getTime() + 2 * 86400000).toISOString() } }, at)).toBe(false);
+  });
+});
+
+describe('answerTrail', () => {
+  const step = (): AnswerStep => ({ changed: [], leaves: () => false, returns: () => false });
+  const list = (): Card[] => [];
+
+  it('gives the answers between two card lists, oldest first', () => {
+    const [a, b, c] = [list(), list(), list()];
+    const [first, second] = [step(), step()];
+    const trail = answerTrail();
+    trail.add(a, b, first);
+    trail.add(b, c, second);
+    expect(trail.since(a, c)).toEqual([first, second]);
+    expect(trail.since(a, c)?.[0]).toBe(first);
+    expect(trail.since(c, c)).toEqual([]);
+  });
+
+  it('gives nothing when something other than an answer made a list', () => {
+    expect(answerTrail().since(list(), list())).toBeUndefined();
+  });
+
+  it('lets go of the lists before one the queue has read', () => {
+    const [a, b, c] = [list(), list(), list()];
+    const trail = answerTrail();
+    trail.add(a, b, step());
+    trail.readTo(b);
+    trail.add(b, c, step());
+    expect(trail.since(b, c)).toHaveLength(1);
+    expect(trail.since(a, c)).toBeUndefined();
   });
 });

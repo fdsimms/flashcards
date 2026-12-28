@@ -37,7 +37,7 @@ import { askReplay, NO_REPLAY, replayFor, replayPage } from '../core/replay';
 import { dueDateLabel, type DueDateSpec } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import { bumpStudied, clockMs, currentCard, keepSessionOrder, nextUndo, sessionProgress, startClock, upNext, type AnswerRecord, type CardAction } from '../core/session';
-import { afterAnswer, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
+import { afterAnswer, answerTrail, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
 import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
@@ -55,6 +55,7 @@ import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
+import { useShowingState } from './useShowingState';
 import { LANGUAGES } from '../reader/languages';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
@@ -480,10 +481,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // reloads, or anything but an answer changes the cards (undo, the menu, an edit), and after an answer only
   // changed by it (`afterAnswer`), as Anki keeps its queue. Building it held up the next card and Show answer
   // on a big collection. `inputs` are what a build reads that an answer doesn't change: one of them changing
-  // builds it again. Each answer's change to `cards` is kept by the array it made (`answerSteps`), so a
-  // build can tell an answer's cards from anything else's.
+  // builds it again. Each answer's change to `cards` is kept by the array it made (`answerSteps`, `answerTrail`),
+  // so a build can tell an answer's cards from anything else's.
   const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string>; /** The groups cards teach today (`heldForLessons`). */ picks: ReadonlySet<string>; /** The last answer emptied the session and the full build is waiting for a frame. */ finishing?: boolean } | undefined>(undefined);
-  const answerSteps = useRef(new WeakMap<Card[], { from: Card[]; step: AnswerStep }>());
+  const answerSteps = useRef(answerTrail());
   const rebuilt = useMemo(() => {
     // The verb groups practiced say what a card may ask, so nothing comes up before they're read.
     if (!cards || settle || tables === undefined) return null;
@@ -491,22 +492,16 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const key = `${deck}:${studyDayKey(now, H)}`;
     const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, noteTypes, deckOf, tables];
     const prev = built.current;
-    // The answers since the last build: back from `cards`, one step at a time, to the cards it was built for.
-    const steps: AnswerStep[] = [];
-    let from: Card[] = cards;
-    while (prev && from !== prev.cards) {
-      const answered = answerSteps.current.get(from);
-      if (!answered) break;
-      steps.unshift(answered.step);
-      from = answered.from;
-    }
-    if (prev && from === prev.cards && prev.key === key && inputs.every((v, i) => v === prev.inputs[i])) {
+    // The answers since the last build; undefined when the cards were changed by anything else.
+    const steps = prev && answerSteps.current.since(prev.cards, cards);
+    if (prev && steps && prev.key === key && inputs.every((v, i) => v === prev.inputs[i])) {
       const session = steps.reduce(afterAnswer, prev.session);
       const queue = presentSession(session, now, collection.learnAheadMinutes);
       // Built again once its mixed stretch runs out, or there's nothing to show (the done screen and its counts):
       // a card a hold has since let in, or room a progress gate has freed, comes then, as on opening the deck.
       if ((session.main.length || !prev.session.main.length) && queue.order.length) {
         built.current = { ...prev, cards, session, queue };
+        answerSteps.current.readTo(cards);
         timing.queueTook(performance.now() - started);
         return built.current;
       }
@@ -539,6 +534,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       // Every card's home deck, for the language marked on each card: an answer moves no card to another deck.
       subdecks: studiedSubdecks(cards.map((cd) => untiered(cardHomeDeck(cd, deckOf.get(cd.noteId) ?? ''))), deck),
     };
+    answerSteps.current.readTo(cards);
     timing.queueTook(performance.now() - started);
     timing.opened('holds', holdsTook);
     timing.opened('queue', performance.now() - started - holdsTook);
@@ -739,7 +735,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const cardParams = note && current ? cardAnswerParams(current, note, allParams) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
-  const [typed, setTyped] = useState('');
+  const [typed, setTyped] = useShowingState(showing, '');
   // The learner marked the typed answer correct: the suggested rating becomes Good. Starts off with each showing.
   const [markedRight, setMarkedRight] = useState(false);
   // A typing box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
@@ -953,10 +949,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     keptTyped.current = undefined;
   }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useShowingState(showing, false);
   // Whether the box was last filled by speaking (Answer by speaking, src/core/speaking.ts), for "You said".
-  const [spokenIn, setSpokenIn] = useState(false);
-  useEffect(() => { setTyping(false); setSpokenIn(false); }, [showing]);
+  const [spokenIn, setSpokenIn] = useShowingState(showing, false);
   // An Omnilanguage card knows its language; an Anki type-in answer on another note type is read from its script.
   const typeInExpected = page?.typeAnswer?.expected;
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
@@ -1153,7 +1148,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       setCards((prev) => {
         if (!prev) return prev;
         const next = prev.map((c) => changed.get(c.id) ?? c);
-        answerSteps.current.set(next, { from: prev, step });
+        answerSteps.current.add(prev, next, step);
         return next;
       });
       const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, notes.get(cd.noteId), noteTypes, quiet.active)) : undefined;
@@ -2348,12 +2343,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           {[
             ...(page && !drill ? (page.typeAnswer
               // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
-              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
+              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
               // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
               // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
               : [
-                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
-                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
+                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onScrolled={cardJump.jump.pageScrolled} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
+                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
               ]) : []),
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
           ]}
