@@ -28,9 +28,6 @@ import { RoundProgress } from '../RoundProgress';
 /** An answer: the word picked (its index in the set), the tone picked (Thai's name, Norwegian's 1 or 2), or null for I don't know. */
 type Picked = { choice: number | string | null };
 
-/** What the line under the play button is drawn as until the word has played. */
-const USUAL_LINE = voiceLine({ kind: 'voice', index: 0, of: 4 });
-
 /**
  * Hearing sounds (src/tools/hearing.ts), as Review's card (PracticeCard.tsx): a word is played and
  * the footer lists the words it could have been, or for a Thai tone question the five tones. Each
@@ -183,7 +180,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   } else if (question && set && target) {
     const isTone = question.kind === 'tone';
     const front = (
-      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} awaiting={heard ? undefined : USUAL_LINE} loading={!answered && byItself.loading} onPlay={() => play(target)} />
+      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} loading={!answered && byItself.loading} onPlay={() => play(target)} />
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
@@ -259,7 +256,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     const likely = def.sets[targetsFor(def, focus)[0]?.[0] ?? 0];
     body = (
       <CardSkeleton total={ROUND_LENGTH}>
-        <ListenPrompt wave label="Play the word again" question="Which did you hear?" awaiting={USUAL_LINE} onPlay={nothing} />
+        <ListenPrompt wave label="Play the word again" question="Which did you hear?" onPlay={nothing} />
       </CardSkeleton>
     );
     footer = <PickSkeleton giveUp="I don't know">{likely.words.map((w, i) => <WordChoice key={i} word={w} state="open" onPress={nothing} />)}</PickSkeleton>;

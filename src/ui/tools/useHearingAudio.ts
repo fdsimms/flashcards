@@ -17,7 +17,7 @@ const folder = () => new Directory(Paths.document, 'hearing');
 
 /** Which voice a word was played in: one of the Azure voices, or the phone's own, and why. */
 export type HeardIn =
-  | { kind: 'voice'; index: number; of: number }
+  | { kind: 'voice' }
   | { kind: 'phone'; why: 'off' | 'unreachable' | 'no-voices' }
   /** Not played: a word only a recording can say (`needsRecording`) had none, and the server couldn't make one. */
   | { kind: 'none' };
@@ -144,16 +144,16 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
     const own = word.file ? mediaFileUri(word.file) : undefined;
     if (own) {
       await wake();
-      if (mine !== latest.current) return { kind: 'voice', index: 0, of: 1 };
+      if (mine !== latest.current) return { kind: 'voice' };
       await startIdleSession();
-      if (mine !== latest.current) return { kind: 'voice', index: 0, of: 1 };
+      if (mine !== latest.current) return { kind: 'voice' };
       if (!player.current) {
         player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
         untrack.current = trackPlayer(player.current);
       }
       player.current.replace({ uri: own });
       playTracked(player.current);
-      return { kind: 'voice', index: 0, of: 1 };
+      return { kind: 'voice' };
     }
     if (word.file) return { kind: 'none' };
     if (list?.length) {
@@ -172,20 +172,20 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
           file = new File(folder(), clipName(word, list[kept]));
         }
       }
-      if (mine !== latest.current) return { kind: 'voice', index, of: list.length };
+      if (mine !== latest.current) return { kind: 'voice' };
       if (file) {
         // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word.
         await wake();
-        if (mine !== latest.current) return { kind: 'voice', index, of: list.length };
+        if (mine !== latest.current) return { kind: 'voice' };
         await startIdleSession();
-        if (mine !== latest.current) return { kind: 'voice', index, of: list.length };
+        if (mine !== latest.current) return { kind: 'voice' };
         if (!player.current) {
           player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
           untrack.current = trackPlayer(player.current);
         }
         player.current.replace({ uri: file.uri });
         playTracked(player.current);
-        return { kind: 'voice', index, of: list.length };
+        return { kind: 'voice' };
       }
     }
     // The phone's voice would say the spelling, which for this word could be either of the pair.

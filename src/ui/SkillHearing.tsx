@@ -91,8 +91,8 @@ export function useSkillHearing({ skill, showing, repo, sound }: { skill: SkillD
     compare: (word: HearingWord) => start(word, { compare: true }),
     /** The question's word is on its way. */
     loading: loading || voicesWait,
-    /** The line under the play button: the voice it was in, or that it's waiting to be played. Blank while it's on its way, so the card doesn't move when it comes. */
-    line: how ? voiceLine(how) : how === undefined && !sound.playsAlone ? 'Tap the play button to hear the word.' : ' ',
+    /** The line under the play button: that it's waiting to be played, or that it was in the phone's voice. Where it waits for a tap, the line's room is kept once it's heard, so the card doesn't move. */
+    line: how === undefined && !sound.playsAlone ? 'Tap the play button to hear the word.' : voiceLine(how ?? null) ?? (sound.playsAlone ? undefined : ' '),
     /** The word couldn't be played: it needs its recording, and there is none. */
     unplayed: how?.kind === 'none',
   };
