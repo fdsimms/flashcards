@@ -33,11 +33,20 @@ describe('which listening cards play a sentence', () => {
     expect(readyForSentence({ ...audio(n), kind: 'forward' })).toBe(false);
   });
 
+  it('one whose word sounds like another, however new, unless the deck turned it off', () => {
+    const n = note();
+    const fresh = audio(n, 0, { state: 0 });
+    expect(sentenceFor(fresh, n, none, split(words), true)?.text).toBe('ฉันเข้าใจคุณ');
+    expect(sentenceFor(fresh, n, none, split(words), false)).toBeNull();
+    expect(sentenceFor({ ...fresh, kind: 'forward' }, n, none, split(words), true)).toBeNull();
+    expect(sentenceFor(fresh, n, new Map([[TH, { sentenceListening: false }]]), split(words), true)).toBeNull();
+  });
+
   it('unless the deck, or a deck above it, turned it off', () => {
     const n = note();
     expect(sentencesOn(TH, none)).toBe(true);
-    expect(sentenceFor(audio(n), n, none, split(words))?.text).toBe('ฉันเข้าใจคุณ');
-    expect(sentenceFor(audio(n), n, new Map([['Languages', { sentenceListening: false }]]), split(words))).toBeNull();
+    expect(sentenceFor(audio(n), n, none, split(words), false)?.text).toBe('ฉันเข้าใจคุณ');
+    expect(sentenceFor(audio(n), n, new Map([['Languages', { sentenceListening: false }]]), split(words), false)).toBeNull();
     expect(sentencesOn(TH, new Map([['Languages', { sentenceListening: false }], [TH, { sentenceListening: true }]]))).toBe(true);
   });
 });
@@ -45,7 +54,7 @@ describe('which listening cards play a sentence', () => {
 describe('a language read in a nearby language\'s voice', () => {
   it('plays its word, never a sentence', () => {
     const n = note({ Language: 'Toki Pona' });
-    expect(sentenceFor(audio(n), n, none, split(words))).toBeNull();
+    expect(sentenceFor(audio(n), n, none, split(words), false)).toBeNull();
   });
 });
 
@@ -94,7 +103,7 @@ describe('the sentences a card can play', () => {
       ['Ella', ' ', 'es', ' ', 'alta', '.'].map((t) => word(t)),
       ['La', ' ', 'casa', ' ', 'es', ' ', 'alta', '.'].map((t) => word(t)),
     );
-    const at = (reps: number) => sentenceFor(audio(n, 30, { reps }), n, none, of)?.text;
+    const at = (reps: number) => sentenceFor(audio(n, 30, { reps }), n, none, of, false)?.text;
     expect([at(4), at(5), at(6)]).toEqual(['Ella es alta.', 'La casa es alta.', 'Ella es alta.']);
   });
 });
@@ -102,7 +111,7 @@ describe('the sentences a card can play', () => {
 describe('the card that plays a sentence', () => {
   const n = note({ Sense: 'grasp what is said', PartOfSpeech: 'verb' });
   const plain = renderCard(n, 'audio');
-  const heard = sentenceFor(audio(n), n, none, split(words))!;
+  const heard = sentenceFor(audio(n), n, none, split(words), false)!;
   const card = withHeardSentence(plain, heard, 'เข้าใจ');
 
   it('asks what the sentence means and never shows it', () => {

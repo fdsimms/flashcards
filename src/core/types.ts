@@ -222,9 +222,9 @@ export interface RenderedSide {
      * (`wantedLine` in synonyms.ts), `counting` is a Thai noun counted with its counting word (`rows`: label the counting word, value the counted phrase), a `gloss` is a meaning shown under the word it translates,
      * smaller and quieter than that word (the audio card's back), and `reading` is a Japanese word's kana, which the
      * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts), `takes` is what the word takes (a case, a preposition: KeyForms' takes line), a pill under the word on an answer, `asks` is a reverse card's noun prompt as stacked blanks, one per form to give (`rows`: label the form's name, value its blank; nounAnswer.ts), `aspect` heads a Russian or Polish verb's reverse front (the aspect's name, what it means in `detail`), and `falseFriend` the badge on a word that looks like an English one but means something else (falseFriend.ts). an `answerPill` is a skill card's answer as a headline pill (`color` tints it). A block with no role is plain labeled text.
-     * On a listening card that played a sentence (reader/heardSentence.ts), `heard` is that sentence with its word marked, `heardMeaning` and `heardRomanized` go with it, `ask` is the question on its front, and `rate` says what the rating is about.
+     * On a listening card that played a sentence (reader/heardSentence.ts), `heard` is that sentence with its word marked, `heardMeaning` and `heardRomanized` go with it, `ask` is the question on its front, and `rate` says what the rating is about. `soundAlikes` names the words a listening card's word sounds the same as (`rows`: label the word, value its meaning; soundAlikes.ts).
      */
-    role?: 'answerPill' | 'heard' | 'heardMeaning' | 'heardRomanized' | 'ask' | 'rate' | 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend' | 'asks' | 'aspect';
+    role?: 'answerPill' | 'heard' | 'heardMeaning' | 'heardRomanized' | 'ask' | 'rate' | 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend' | 'asks' | 'aspect' | 'soundAlikes';
     /** A `picture` block's emoji or drawing (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
@@ -246,7 +246,7 @@ export interface RenderedSide {
     senses?: string[];
     /** With `senses`: the reading each sense takes (index 0 is sense 1), for a word read differently by meaning; the screen heads each run of senses with its reading (readings.ts). */
     senseReadings?: string[];
-    /** A `counting` block's lines, an `asks` block's forms, or a `contrast` block's pairs. */
+    /** A `counting` block's lines, an `asks` block's forms, a `soundAlikes` block's words, or a `contrast` block's pairs. */
     rows?: { label: string; value: string; /** A `counting` row's note on what its counting word counts: "hàeng" and "places and institutions". */ counts?: { roman: string; what: string }; /** A `counting` row whose counting word is the word itself (`COUNTS_ITSELF`). */ itself?: boolean }[];
     /** Shown dimmed before an emphasized word: этот / эта / это before a Russian noun, as Anki's template does. */
     prefix?: string;
@@ -427,7 +427,7 @@ export interface DeckSettings {
   reverseWaitDays?: number;
   /** The same for a word's new listening card (default 3, `waitSettings`). */
   audioWaitDays?: number;
-  /** Listening cards 21 days or more out play their example sentence instead of the word (default on; `sentencesOn`). */
+  /** Listening cards 21 days or more out, and those of a word that sounds like another, play their example sentence instead of the word (default on; `sentencesOn`). */
   sentenceListening?: boolean;
   /** How many of the deck's drill cards can start in a day (default 1, or 2 in a deck studied 20 minutes a day, `drillsPerDay`). */
   drillsPerDay?: number;

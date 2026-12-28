@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { speechLangFor } from '../core/cards';
 import type { Card, DeckSettings, Note } from '../core/types';
-import { readyForSentence, sentenceFor, type HeardSentence } from '../reader/heardSentence';
+import { mayPlaySentence, sentenceFor, type HeardSentence } from '../reader/heardSentence';
 import type { SentenceGloss } from './useCardGlosses';
 
 /** How many of the cards coming up have their sentence recorded ahead, so none waits for its voice. */
@@ -13,7 +13,7 @@ const PREPARE = 3;
  * arrive while the card is up, and a card that has played its word must not turn into another question.
  * The sentences of the next cards are recorded ahead (`prepare`).
  */
-export function useHeardSentence({ showing, card, note, upcoming, notes, settings, glossFor, prepare }: {
+export function useHeardSentence({ showing, card, note, upcoming, notes, settings, glossFor, soundsLikeAnother, prepare }: {
   /** Review's key for this showing of the card. */
   showing: string | undefined;
   card: Card | undefined;
@@ -23,12 +23,14 @@ export function useHeardSentence({ showing, card, note, upcoming, notes, setting
   notes: Map<string, Note>;
   settings: Map<string, DeckSettings>;
   glossFor: (card: Card, note: Note) => SentenceGloss[];
+  soundsLikeAnother: (note: Note) => boolean;
   prepare: (text: string, speech: string) => void;
 }): HeardSentence | null {
   const decide = (cd: Card, n: Note): HeardSentence | null => {
-    if (!readyForSentence(cd) || !speechLangFor(n)) return null;
+    const alike = soundsLikeAnother(n);
+    if (!mayPlaySentence(cd, alike) || !speechLangFor(n)) return null;
     const glosses = glossFor(cd, n);
-    return sentenceFor(cd, n, settings, (text) => glosses.find((g) => !g.parts && g.words.map((w) => w.text).join('') === text)?.words);
+    return sentenceFor(cd, n, settings, (text) => glosses.find((g) => !g.parts && g.words.map((w) => w.text).join('') === text)?.words, alike);
   };
   const settled = useRef<{ showing: string | undefined; heard: HeardSentence | null }>({ showing: undefined, heard: null });
   if (settled.current.showing !== showing) settled.current = { showing, heard: card && note ? decide(card, note) : null };
@@ -38,7 +40,7 @@ export function useHeardSentence({ showing, card, note, upcoming, notes, setting
     let made = 0;
     for (const cd of upcoming) {
       if (made >= PREPARE) return;
-      const n = readyForSentence(cd) ? notes.get(cd.noteId) : undefined;
+      const n = cd.kind === 'audio' ? notes.get(cd.noteId) : undefined;
       const heard = n && decide(cd, n);
       if (!n || !heard) continue;
       prepare(heard.text, speechLangFor(n)!);

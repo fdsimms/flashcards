@@ -1,6 +1,7 @@
 // A listening card that plays a sentence: once its word is well known by ear, the card plays one of the
 // note's own example sentences instead of the word alone, since a word is easier to catch by itself than
-// inside what somebody says. Which card does, which sentence, and how the card then looks are decided
+// inside what somebody says. A card whose word sounds like another (core/soundAlikes.ts) plays a sentence
+// from the start, since the word alone can't say which is meant. Which card does, which sentence, and how the card then looks are decided
 // here; ui/useHeardSentence.ts asks for each card and records the sentences. Pure, so it's tested.
 // It only chooses what is played: the learner rates the word, and only their tap reaches the scheduler.
 import { inheritedSetting } from '../core/deckTree';
@@ -26,6 +27,11 @@ export function sentencesOn(deck: string, all: Map<string, DeckSettings>): boole
  */
 export function readyForSentence(card: Pick<Card, 'kind' | 'sched'>): boolean {
   return card.kind === 'audio' && card.sched.state === 2 && card.sched.scheduledDays >= SENTENCE_FROM_DAYS;
+}
+
+/** Whether the card may play a sentence: known well enough by ear, or a word that can't be told from another by itself. */
+export function mayPlaySentence(card: Pick<Card, 'kind' | 'sched'>, soundsLikeAnother: boolean): boolean {
+  return readyForSentence(card) || (soundsLikeAnother && card.kind === 'audio');
 }
 
 /** A sentence a listening card can play, as plain text. */
@@ -110,8 +116,8 @@ export function heardSentences(note: Note, wordsOf: (text: string) => Word[] | u
  * The sentence `card` plays now, or null to play its word as before. A note with several takes them
  * in turn, one a review, so one sentence isn't learned by heart in place of the word.
  */
-export function sentenceFor(card: Card, note: Note, settings: Map<string, DeckSettings>, wordsOf: (text: string) => Word[] | undefined): HeardSentence | null {
-  if (!readyForSentence(card) || !sentenceVoice(note) || !sentencesOn(note.deck, settings)) return null;
+export function sentenceFor(card: Card, note: Note, settings: Map<string, DeckSettings>, wordsOf: (text: string) => Word[] | undefined, soundsLikeAnother: boolean): HeardSentence | null {
+  if (!mayPlaySentence(card, soundsLikeAnother) || !sentenceVoice(note) || !sentencesOn(note.deck, settings)) return null;
   const all = heardSentences(note, wordsOf);
   return all.length ? all[card.sched.reps % all.length] : null;
 }
