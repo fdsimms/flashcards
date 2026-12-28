@@ -37,6 +37,9 @@ export interface FilteredDeckConfig {
   previewGoodSecs: number;
 }
 
+/** Whether answers in this filtered deck leave the card's schedule as it was. False for a card in no filtered deck. */
+export const previewsOnly = <T extends Pick<FilteredDeckConfig, 'reschedule'>>(filtered: T | undefined): filtered is T => filtered?.reschedule === false;
+
 /** A new filtered deck's settings, as Anki's `new_filtered`: 100 random cards, rescheduling on, previews at 1 and 10 minutes. */
 export function newFilteredDeck(search = ''): FilteredDeckConfig {
   return { name: '', terms: [{ search, limit: 100, order: 1 }], reschedule: true, previewAgainSecs: 60, previewHardSecs: 600, previewGoodSecs: 0 };
