@@ -74,6 +74,7 @@ import { warmupText } from '../core/faceWarmup';
 import { Side, useCardEdge } from './CardSide';
 import { CardBack } from './CardBack';
 import { AnswerCheck } from './AnswerCheck';
+import { NounBoxes } from './NounBoxes';
 import { AskedAgain } from './AskedAgain';
 import { PinnedWord } from './PinnedWord';
 import { JumpPills, useCardJump } from './useCardJump';
@@ -175,7 +176,7 @@ import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
 import { asksOwnHook, nounAnswerOf, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
 import { asksFirst } from '../core/answerFirst';
-import { checkNounTyped, nounRating, typedWordOf } from '../core/nounAnswer';
+import { checkNounTyped, nounBoxes, nounRating, typedWordOf } from '../core/nounAnswer';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
@@ -1807,7 +1808,11 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
   // A noun's answer has parts (nounAnswer.ts): the word is compared letter by letter as any word is, and its article
   // and extras each on their own. Typed only: a spoken answer is compared whole, as before.
-  const nounAsk = typing && typeItWord && !spokenIn ? nounAnswerOf(note, current) : undefined;
+  const nounTyping = typing && typeItWord ? nounAnswerOf(note, current) : undefined;
+  const nounAsk = spokenIn ? undefined : nounTyping;
+  // A noun with forms to type has a box for each (NounBoxes.tsx), which stand in for the front's line of blanks.
+  const boxes = nounTyping ? nounBoxes(nounTyping) : [];
+  const front = rendered && boxes.length ? { ...rendered.front, blocks: rendered.front.blocks.filter((b) => b.role !== 'asks') } : rendered?.front;
   const typedWord = nounAsk ? typedWordOf(nounAsk, typed) : typed;
   const nounCheck = nounAsk && typed.trim() ? checkNounTyped(nounAsk, typed, typeItAnswers(note, current)) : undefined;
   // The footer's one microphone: Answer by speaking where the card asks for a typed word and iOS can hear the language
@@ -1820,7 +1825,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A word typed wrong (Type it, or a template card's type-in box) is a miss, whatever it felt like (`typedMiss`); a
   // spoken one only when it was nothing like the word (`spokenMiss`), since the recognizer mishears.
   const typedMissed = revealed && !!typed.trim() && (
-    typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
+    typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang))
       : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
   const typedWrong = typedMissed && !markedRight;
   // The word typed right (a noun's article and extras too), or heard right: Good is outlined.
@@ -1887,6 +1892,15 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // The front of a card that asks for the word first, before anything is typed (ReviewAsk.tsx).
   const askingFirst = asks && !revealed && !typing;
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
+  // What the footer's typing box takes, or each of a noun's boxes.
+  const typedInput = {
+    keyboardLanguage: typedTag, autoCapitalize: 'none', autoCorrect: false, spellCheck: false,
+    placeholderTextColor: c.textTertiary, selectionColor: c.accent, keyboardAppearance: dark ? 'dark' : 'light',
+    style: {
+      ...type.body, color: c.text, backgroundColor: c.surface, ...smooth, borderRadius: radius.m,
+      borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
+    },
+  } as const;
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
     <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
@@ -1924,27 +1938,19 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   ) : (
     <>
       {/* Goes away once answered, unlike a drill's box: a word card needs a rating after every answer (the owner's choice, 23 December 2026). */}
-      {page?.typeAnswer || (typing && typeItWord) ? (
+      {boxes.length ? (
+        <NounBoxes key={current.id} labels={boxes} typed={typed} onChange={(t) => { setTyped(t); setSpokenIn(false); }} onDone={reveal} autoFocus={!spokenIn} input={typedInput} />
+      ) : page?.typeAnswer || (typing && typeItWord) ? (
         <TextInput
           key={current.id}
-          keyboardLanguage={typedTag}
+          {...typedInput}
           value={typed}
           onChangeText={(t) => { setTyped(t); setSpokenIn(false); }}
           onSubmitEditing={reveal}
           autoFocus={!spokenIn}
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
           returnKeyType="done"
           placeholder={page?.typeAnswer ? 'Type the answer' : 'Type the word'}
           accessibilityLabel={page?.typeAnswer ? 'Type the answer' : 'Type the word'}
-          placeholderTextColor={c.textTertiary}
-          selectionColor={c.accent}
-          keyboardAppearance={dark ? 'dark' : 'light'}
-          style={{
-            ...type.body, color: c.text, backgroundColor: c.surface, ...smooth, borderRadius: radius.m,
-            borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
-          }}
         />
       ) : null}
       {page?.typeAnswer || (typing && typeItWord) ? <MissingKeyboardNote speechTag={typedTag} /> : null}
@@ -2374,7 +2380,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={rendered.front} which="front" markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? cardJump.jump : undefined} revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
+              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={front!} which="front" markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? cardJump.jump : undefined} revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
               {asked ? null : <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />}
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}

@@ -180,7 +180,7 @@ export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: 
       <TextButton label="I don't know, show an example" onPress={() => { haptic.select(); talk.showExample(); }} style={{ alignSelf: 'center' }} />
       <View style={{ flexDirection: 'row', gap: space.s }}>
         {canSay ? <FootButton label="Say it" variant="speak" icon="mic.fill" onPress={() => void spoken.start()} style={{ flex: 1 }} /> : null}
-        <FootButton label="Type your reply" variant={canSay ? 'secondary' : 'primary'} onPress={() => { haptic.select(); talk.openTyping(); }} style={{ flex: 1 }} />
+        <FootButton label="Type your reply" variant={canSay ? 'secondary' : 'write'} onPress={() => { haptic.select(); talk.openTyping(); }} style={{ flex: 1 }} />
       </View>
     </View>
   );

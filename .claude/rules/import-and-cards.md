@@ -87,7 +87,8 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   `src/core/nounAnswer.ts`): German the article and plural, Polish the genitive and genitive plural, Russian the
   genitive, French always un or une, Spanish, Greek and Norwegian the article, Thai the classifier counted with two (โต๊ะสองตัว, the number and classifier in the accent shade, as an article is dimmed; a noun that is its own classifier takes the number before it, สองคน, never คนสองคน). The rule is fixed
   per language and the front says it (`cue`), so the learner never needs the answer to know what's asked. Only
-  Franki draws it: Anki's own template is unchanged, so AnkiMobile shows the word as before. Type it checks each part
+  Franki draws it: Anki's own template is unchanged, so AnkiMobile shows the word as before. Type it gives each form a box
+  of its own under its name (`nounBoxes`; the article goes in the word's box) and checks each part
   on its own (`checkNounTyped`): a right word with a missed part outlines Hard (`nounRating`), a missed word Again.
   Thai's classifier skill cards are retired for it (`RETIRED_GROUPS`, set aside by `useSkillRelease`).
 - **A listening card 21 days or more out plays one of its note's example sentences instead of the word** (`readyForSentence`,

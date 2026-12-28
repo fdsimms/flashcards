@@ -45,7 +45,7 @@ function verdictColors(c: Colors, verdict: AnswerVerdict): { fill?: string; edge
  * deck's color, where the theme's `border` doesn't show (the owner's choice of a solid strip, 28 December 2026,
  * over filling the whole box or a large check mark).
  */
-function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; lang?: string; mark?: Mark; note?: string }) {
+function Compared({ comparison, spoken, heading, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; /** What it's headed in place of "Yours": a noun's word, over its forms' rows. */ heading?: string; lang?: string; mark?: Mark; note?: string }) {
   const c = useTheme();
   const style = useComparisonStyle(comparison, 'title', lang);
   const [open, setOpen] = useState(false);
@@ -56,7 +56,7 @@ function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedC
     <View style={{ borderWidth: 2, borderColor: edge, borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: c.bg }}>
       {given ? (
         <View style={{ paddingHorizontal: space.m, paddingVertical: space.s }}>
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>{spoken ? 'You said' : 'Yours'}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{spoken ? 'You said' : heading ?? 'Yours'}</Text>
           <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />
         </View>
       ) : null}
@@ -123,7 +123,7 @@ export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partne
   return (
     <View style={{ gap: space.s }}>
       {slow ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slow}</Text> : null}
-      {comparison ? <Compared comparison={comparison} spoken={spoken} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <ResultRow mark={mark} line={mark.marked ? <Status tone="good">Marked correct</Status> : null} /> : null}
+      {comparison ? <Compared comparison={comparison} spoken={spoken} heading={parts ? 'Word' : undefined} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <ResultRow mark={mark} line={mark.marked ? <Status tone="good">Marked correct</Status> : null} /> : null}
       {partner}
       {parts ? <NounParts parts={parts} lang={lang} /> : null}
     </View>
