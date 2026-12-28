@@ -87,32 +87,38 @@ export function useAccentBar(tag: string | undefined | null, { value, onChangeTe
   };
 }
 
-/** The letters fill the width, and scroll where there are too many for it (French). */
+/**
+ * The letters fill a rounded panel floating just over the keyboard, and scroll where there are too many for it
+ * (French). The owner's choice, 28 December 2026, over a square strip the width of the screen, which left
+ * notches at the keyboard's rounded corners, and over keys with no panel behind them. `FormatBar` matches.
+ */
 function Bar({ letters, language, onTap }: { letters: string[]; language?: string; onTap: (letter: string) => void }) {
   const c = useTheme();
   return (
     // A tap between two letters stops here: the page's ScrollView would take it for one outside the field, and put the keyboard away.
-    <View onStartShouldSetResponder={() => true} style={{ backgroundColor: c.raised, borderTopWidth: hairline, borderColor: c.raisedEdge }}>
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="always"
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.s - 2, padding: space.xs, paddingHorizontal: space.s - 2 }}
-      >
-        {letters.map((letter) => (
-          <Tappable
-            key={letter}
-            accessibilityRole="keyboardkey"
-            onPress={() => onTap(letter)}
-            style={{
-              flexGrow: 1, flexShrink: 0, flexBasis: 32, maxWidth: 72, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: c.surface, borderWidth: hairline, borderColor: c.raisedEdge, borderRadius: radius.s, ...smooth,
-            }}
-          >
-            <Text accessibilityLanguage={language} maxFontSizeMultiplier={1.3} style={{ ...type.title, fontWeight: '600', color: c.text }}>{letter}</Text>
-          </Tappable>
-        ))}
-      </ScrollView>
+    <View onStartShouldSetResponder={() => true} style={{ paddingHorizontal: space.s, paddingBottom: space.s }}>
+      <View style={{ backgroundColor: c.raised, borderWidth: hairline, borderColor: c.raisedEdge, borderRadius: radius.pill, overflow: 'hidden', ...smooth }}>
+        <ScrollView
+          horizontal
+          keyboardShouldPersistTaps="always"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.s - 2, padding: space.xs, paddingHorizontal: space.s - 2 }}
+        >
+          {letters.map((letter) => (
+            <Tappable
+              key={letter}
+              accessibilityRole="keyboardkey"
+              onPress={() => onTap(letter)}
+              style={{
+                flexGrow: 1, flexShrink: 0, flexBasis: 32, maxWidth: 72, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: c.surface, borderWidth: hairline, borderColor: c.raisedEdge, borderRadius: radius.pill, ...smooth,
+              }}
+            >
+              <Text accessibilityLanguage={language} maxFontSizeMultiplier={1.3} style={{ ...type.title, fontWeight: '600', color: c.text }}>{letter}</Text>
+            </Tappable>
+          ))}
+        </ScrollView>
+      </View>
     </View>
   );
 }

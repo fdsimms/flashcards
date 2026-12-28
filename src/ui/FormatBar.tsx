@@ -1,17 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, LayoutAnimation, Platform, StyleSheet, View, type KeyboardEvent, type ViewInstance } from 'react-native';
+import { Keyboard, LayoutAnimation, Platform, ScrollView, StyleSheet, View, type KeyboardEvent, type ViewInstance } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
-import { hairline, MIN_TAP, radius, space, type, useTheme } from './theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 
-/** How tall the bar is, for the space a form leaves under its last field and the scroll that reveals a field. */
-export const FORMAT_BAR_HEIGHT = MIN_TAP + space.s;
+const PANEL_HEIGHT = MIN_TAP + space.s;
+
+/** How much the bar covers, its gap over the keyboard included, for the space a form leaves under its last field and the scroll that reveals a field. */
+export const FORMAT_BAR_HEIGHT = PANEL_HEIGHT + space.s;
 
 /**
  * The note editor's formatting bar, pinned above the keyboard while a field is being typed in, as
  * Notes and Mail have one: bold, italic, underline, plain text, a cloze for a cloze note, Keep for
- * next note while adding several, and hiding the keyboard. It replaces a row of chips under the
+ * next note while adding several, and hiding the keyboard. It floats in a rounded panel as the letters
+ * bar does (`AccentBar`, the owner's choice). It replaces a row of chips under the
  * focused field, which pushed every field below it down and back up as the focus moved.
  *
  * React Native's own `InputAccessoryView` is deprecated (0.88), so this is drawn over the bottom of
@@ -57,22 +60,30 @@ export function FormatBar({ onMark, onPlain, cloze, onCloze, keep, onDone }: {
     <View ref={lift.ref} onLayout={lift.measure} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <View
         style={{
-          position: 'absolute', left: 0, right: 0, bottom: lift.bottom, height: FORMAT_BAR_HEIGHT,
+          position: 'absolute', left: space.s, right: space.s, bottom: lift.bottom + space.s, height: PANEL_HEIGHT,
           flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s,
-          backgroundColor: c.raised, borderTopWidth: hairline, borderColor: c.border,
+          backgroundColor: c.raised, borderWidth: hairline, borderColor: c.raisedEdge, borderRadius: radius.pill, ...smooth,
         }}
       >
-        {icon('bold', 'Bold', () => onMark('b'))}
-        {icon('italic', 'Italic', () => onMark('i'))}
-        {icon('underline', 'Underline', () => onMark('u'))}
-        {icon('eraser', 'Plain text', onPlain)}
-        {cloze ? (
-          <View style={{ flexDirection: 'row', gap: space.s, marginLeft: space.s }}>
-            {clozeButton(cloze.next, `Cloze ${cloze.next}`)}
-            {cloze.same ? clozeButton(cloze.same, `Cloze ${cloze.same} again`) : null}
-          </View>
-        ) : null}
-        <View style={{ flex: 1 }} />
+        {/* Scrolls where a cloze note's two numbers don't fit, so Keep and Hide the keyboard stay on the panel. */}
+        <ScrollView
+          horizontal
+          keyboardShouldPersistTaps="always"
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ alignItems: 'center' }}
+        >
+          {icon('bold', 'Bold', () => onMark('b'))}
+          {icon('italic', 'Italic', () => onMark('i'))}
+          {icon('underline', 'Underline', () => onMark('u'))}
+          {icon('eraser', 'Plain text', onPlain)}
+          {cloze ? (
+            <View style={{ flexDirection: 'row', gap: space.s, marginLeft: space.s }}>
+              {clozeButton(cloze.next, `Cloze ${cloze.next}`)}
+              {cloze.same ? clozeButton(cloze.same, `Cloze ${cloze.same} again`) : null}
+            </View>
+          ) : null}
+        </ScrollView>
         {keep ? icon(keep.on ? 'pin.fill' : 'pin', 'Keep for next note', keep.toggle, keep.on) : null}
         {icon('keyboard.chevron.compact.down', 'Hide the keyboard', onDone)}
       </View>
