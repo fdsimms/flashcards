@@ -240,6 +240,38 @@ const TYPED_ARTICLES = /^(der|die|das|den|dem|des|ein|eine|el|la|lo|los|las|le|l
 const withoutCount = (word: string): string => (word.length > THAI_COUNT_NUMBER.length && word.endsWith(THAI_COUNT_NUMBER) ? word.slice(0, -THAI_COUNT_NUMBER.length) : word);
 
 /**
+ * The labels of the boxes Type it gives a noun with forms to type, the word's first and then one for each form
+ * ("Genitive (of ___)"). Empty for a noun with none: one box, as any word has. A box each, since one box didn't say a
+ * second word was wanted (the owner's choice from a mock, 28 December 2026, over asking them one at a time).
+ */
+export function nounBoxes(a: NounAnswer): string[] {
+  if (!a.extras.length) return [];
+  return [a.article ? 'Word, with its article' : 'Word', ...a.extras.map((e) => {
+    const name = e.label.charAt(0).toUpperCase() + e.label.slice(1);
+    const blank = a.asks.find((ask) => ask.label === name)?.blank;
+    return blank ? `${name} (${blank})` : name;
+  })];
+}
+
+/** Between one box and the next in what was typed: a line break, which no box can hold. */
+const BOX_BREAK = '\n';
+
+/** What the boxes hold, as the one string Review keeps of what was typed. Empty when every box is. */
+export const joinBoxes = (values: readonly string[]): string => (values.some((v) => v) ? values.join(BOX_BREAK) : '');
+
+/** What each of `count` boxes holds. What was spoken has no breaks, so it is all in the first. */
+export function boxValues(typed: string, count: number): string[] {
+  const values = typed.split(BOX_BREAK);
+  return Array.from({ length: count }, (_, i) => values[i] ?? '');
+}
+
+/** The word and its extras as typed: a box each, or one line split apart (`typedParts`). */
+function splitTyped(typed: string, a: NounAnswer): string[] {
+  // An empty box keeps its place, so the line is never trimmed or split at its spaces.
+  return typed.includes(BOX_BREAK) ? typed.split(BOX_BREAK).map((p) => p.trim()) : typedParts(uncounted(typed.trim(), a), a);
+}
+
+/**
  * Splits what was typed into the word and its extras: at commas, and with none, at spaces ("dom domu domów",
  * "der Tisch die Tische": an extra's own space is kept by matching the extras from the end). Thai has no spaces,
  * so there a classifier can be written straight after the word (หมาตัว).
@@ -272,7 +304,7 @@ function typedParts(typed: string, a: NounAnswer): string[] {
 
 /** The word as typed, without what follows it: what Type it's letter-by-letter comparison is drawn for. */
 export function typedWordOf(a: NounAnswer, typed: string): string {
-  return typedParts(uncounted(typed.trim(), a), a)[0] ?? '';
+  return splitTyped(typed, a)[0] ?? '';
 }
 
 /** A self-counted Thai noun typed as its count (สองคน, or คนสองคน): just the word, which is also its classifier. */
@@ -293,7 +325,7 @@ function verdict(expected: string[], given: string): PartVerdict {
  * itself (its romanization, a kana reading), as Type it already takes them. Display and the outline only.
  */
 export function checkNounTyped(a: NounAnswer, typed: string, wordAnswers: readonly string[] = []): NounCheck {
-  const [first = '', ...rest] = typedParts(uncounted(typed.trim(), a), a);
+  const [first = '', ...rest] = splitTyped(typed, a);
   const m = TYPED_ARTICLES.exec(first);
   const typedArticle = m ? m[0].trim().replace(/['’]$/, '') : '';
   const typedWord = m ? first.slice(m[0].length).trim() : first;

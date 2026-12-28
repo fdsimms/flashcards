@@ -33,7 +33,7 @@ function ResultRow({ comparison, mark, children }: { comparison?: TypedCompariso
 }
 
 /** What was typed or said with its wrong letters struck out, and under it how close it was and Mark correct when it was a miss. */
-function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; lang?: string; mark?: Mark; note?: string }) {
+function Compared({ comparison, spoken, heading, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; /** What it's headed in place of "Yours": a noun's word, beside its forms' rows. */ heading?: string; lang?: string; mark?: Mark; note?: string }) {
   const c = useTheme();
   const style = useComparisonStyle(comparison, 'title', lang);
   const [open, setOpen] = useState(false);
@@ -43,7 +43,7 @@ function Compared({ comparison, spoken, lang, mark, note }: { comparison: TypedC
       {given ? (
         <>
           <View>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{spoken ? 'You said' : 'Yours'}</Text>
+            <Text style={{ ...type.footnote, color: c.textSecondary }}>{spoken ? 'You said' : heading ?? 'Yours'}</Text>
             <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />
           </View>
           <View style={{ height: 1, marginHorizontal: -space.m, backgroundColor: c.border }} />
@@ -89,13 +89,17 @@ export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partne
   parts?: PartCheck[];
 }) {
   const c = useTheme();
+  // A noun's word typed right is a row beside its forms' rows: "Exactly right." over a missed form read as contradicting it.
+  const wordRow: PartCheck | undefined = parts && !spoken && !mark && comparison?.sameWords
+    ? { label: 'word', expected: comparison.typed.map((p) => p.text).join(''), given: '', verdict: 'right' }
+    : undefined;
   if (!comparison && !mark && !slow) return null;
   return (
     <View style={{ gap: space.s }}>
       {slow ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slow}</Text> : null}
-      {comparison ? <Compared comparison={comparison} spoken={spoken} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <ResultRow mark={mark} /> : null}
+      {wordRow ? null : comparison ? <Compared comparison={comparison} spoken={spoken} heading={parts ? 'Word' : undefined} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <ResultRow mark={mark} /> : null}
       {partner}
-      {parts ? <NounParts parts={parts} lang={lang} /> : null}
+      {parts ? <NounParts parts={wordRow ? [wordRow, ...parts] : parts} lang={lang} /> : null}
     </View>
   );
 }

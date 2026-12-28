@@ -7,8 +7,8 @@ import { radius, space, type, useTheme } from './theme';
 
 /**
  * Under Type it's comparison on a noun's answer: the article and each extra (plural, genitive,
- * classifier) checked on its own (`checkNounTyped`), one row each. The word itself is the
- * comparison above. Display only: the outline and the tap decide nothing here.
+ * classifier) checked on its own (`checkNounTyped`), one row each. A word typed right is the first
+ * row; one with a slip is the comparison above (`AnswerCheck`). Display only: the outline and the tap decide nothing here.
  */
 export function NounParts({ parts, lang }: { parts: PartCheck[]; lang?: string }) {
   const c = useTheme();
@@ -18,7 +18,8 @@ export function NounParts({ parts, lang }: { parts: PartCheck[]; lang?: string }
     <View style={{ gap: space.xs }}>
       {parts.map((p) => {
         const value = p.verdict === 'right' ? p.expected
-          : p.verdict === 'missing' ? `Not typed: ${p.expected}`
+          // A form has a box of its own, left empty; the article is typed with the word.
+          : p.verdict === 'missing' ? p.label === 'article' ? `Left out: ${p.expected}` : `Left blank\n${p.expected}`
             : `${p.given} → ${p.expected}`;
         return (
           <View key={p.label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.s, backgroundColor: fill[p.verdict], borderRadius: radius.s, paddingVertical: space.xs, paddingHorizontal: space.m }}>
