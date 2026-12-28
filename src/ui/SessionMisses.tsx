@@ -6,6 +6,7 @@ import { htmlToText } from '../core/html';
 import { missReasonsFor } from '../core/misses';
 import type { AnswerRecord } from '../core/session';
 import { missedCardText, type MissedCardText } from '../core/missedCard';
+import { withoutTts } from '../core/tts';
 import type { Card, Note, NoteType } from '../core/types';
 import type { Language } from '../reader/api';
 import { hearingFromMisses, hearingPracticeLabel } from '../tools/hearing';
@@ -18,10 +19,18 @@ import { space, type, useTheme } from './theme';
 import { HoverPressable } from './hover';
 import { MISSED_ROW, MissedDivider, MissedList } from './MissedList';
 
+/**
+ * A field's text for a row: its [anki:tts] tags taken out, which are a play button on the card
+ * and would otherwise print the sound's file name in the row.
+ */
+function rowText(html: string): string {
+  return htmlToText(withoutTts(html)).replace(/\s+/g, ' ').trim();
+}
+
 /** The first field with text in it, for a note whose first field is only a picture. */
 function firstText(note: Note): string {
   for (const value of Object.values(note.fields)) {
-    const text = htmlToText(value).replace(/\s+/g, ' ').trim();
+    const text = rowText(value);
     if (text) return text;
   }
   return '';
@@ -33,7 +42,7 @@ function firstText(note: Note): string {
  * "after" and "Which case does it take?", and not every block run together on one line.
  */
 function skillCardRow(note: Note): { word: string; meaning: string } {
-  const parts = (note.fields.Front ?? '').split('</div>').map((h) => htmlToText(h).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const parts = (note.fields.Front ?? '').split('</div>').map(rowText).filter(Boolean);
   return { word: parts[0] ?? firstText(note), meaning: parts.slice(1).join('\n') };
 }
 
@@ -74,7 +83,7 @@ export function useSessionMisses(history: AnswerRecord[], notes: Map<string, Not
       if (!note) return [];
       const reason = m.miss ? missReasonsFor(note).find((r) => r.key === m.miss)?.label : undefined;
       const drill = drillOfTags(note.tags);
-      const { word, meaning } = drill ? { word: drillCardName(drill), meaning: drill.step.selfCheck } : isSkillNote(note) ? skillCardRow(note) : { word: headword(note) || firstText(note), meaning: htmlToText(note.fields.Meaning ?? '').replace(/\s+/g, ' ').trim() };
+      const { word, meaning } = drill ? { word: drillCardName(drill), meaning: drill.step.selfCheck } : isSkillNote(note) ? skillCardRow(note) : { word: headword(note) || firstText(note), meaning: rowText(note.fields.Meaning ?? '') };
       return [{ key, noteId: m.noteId, word, meaning, card: m.card, reason }];
     });
   }, [missed, notes, noteTypes]);
