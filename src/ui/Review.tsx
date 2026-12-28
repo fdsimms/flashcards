@@ -44,7 +44,6 @@ import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietH
 import { vacationPlan } from '../core/vacation';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
-import { useAnswerScroll } from './useAnswerScroll';
 import { useAutoAdvance } from './useAutoAdvance';
 import { AutoAdvanceChip } from './AutoAdvanceChip';
 import { Whiteboard } from './Whiteboard';
@@ -740,9 +739,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // Editing a card's Notes or Mnemonic in place is the other way the keyboard comes up: the footer stays put under
   // it (padding the screen would lift the buttons and squeeze the card to a sliver), and the card scrolls the box clear.
   const cardScroll = useKeyboardScroll();
-  // Clear of the language pill at the card's top edge.
-  const answerScroll = useAnswerScroll(cardScroll.scrollProps.ref, showing, revealed, space.xxl + space.xl);
-  const cardJump = useCardJump(`${showing}:${revealed}`, cardScroll, answerScroll);
+  // Show answer leaves the card where it is: scrolling down to the answer took the word off the screen (the owner's choice, 28 December 2026).
+  const cardJump = useCardJump(showing, revealed, cardScroll);
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
@@ -2392,7 +2390,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. The small question (AskedAgain) needs no line under it. */}
-                <View {...answerScroll.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <View style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 <CardBack key={current.id} markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? undefined : cardJump.jump} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
