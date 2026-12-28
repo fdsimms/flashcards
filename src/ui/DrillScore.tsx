@@ -1,6 +1,5 @@
 import React from 'react';
 import { View } from 'react-native';
-import { READABLE_WIDTH } from '../core/wide';
 import { Text } from './kit';
 import { RoundProgress } from './RoundProgress';
 import { RoundScore } from './RoundScore';
@@ -32,20 +31,6 @@ export function MissedRow({ answer, speech, under, play }: { answer: string; /**
         {under ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{under}</Text> : null}
       </View>
       {play}
-    </View>
-  );
-}
-
-/**
- * The card's face when it comes up again with nothing left to ask that day.
- * No rating is outlined: nothing was asked, so nothing suggests one (the owner's choice, 23 December 2026).
- */
-export function NothingLeftToAsk({ chip }: { chip: React.ReactNode }) {
-  const c = useTheme();
-  return (
-    <View style={{ flex: 1, padding: space.xl, gap: space.xl, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>{chip}</View>
-      <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>You already got today's exercises right.</Text>
     </View>
   );
 }

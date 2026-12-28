@@ -162,6 +162,24 @@ describe("Anki's learning steps", () => {
   });
 });
 
+describe('a card with nothing left to ask', () => {
+  const at = new Date(2026, 10, 11, 12);
+
+  it('leaves its learning steps on Good, and only on Good', () => {
+    const fresh = newSchedState(at);
+    expect(review(fresh, 3, at, undefined, { goodGraduates: true }).sched.state).toBe(2);
+    for (const rating of [1, 2] as const) expect(review(fresh, rating, at, undefined, { goodGraduates: true }).sched.state).toBe(1);
+  });
+
+  it('leaves its relearning steps on Good too', () => {
+    const known = review(newSchedState(at), 4, at).sched;
+    const later = new Date(2026, 11, 11, 12);
+    const forgotten = review(known, 1, later).sched;
+    expect(forgotten.state).toBe(3);
+    expect(review(forgotten, 3, later, { weights: [], desiredRetention: 0.9, maxInterval: 36500, relearnSteps: [1, 10] }, { goodGraduates: true }).sched.state).toBe(2);
+  });
+});
+
 describe('leeches', () => {
   const at = new Date(2026, 10, 11, 12, 0);
   const reviewWith = (lapses: number) => ({ ...newSchedState(at), state: 2, lapses, stability: 5, difficulty: 5, scheduledDays: 20, lastReview: new Date(2026, 9, 1).toISOString() });
