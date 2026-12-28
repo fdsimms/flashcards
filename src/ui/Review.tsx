@@ -42,6 +42,7 @@ import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
 import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
+import { soundAlikeIndex, soundAlikesOf, withSoundAlikes } from '../core/soundAlikes';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
 import { useAutoAdvance } from './useAutoAdvance';
@@ -831,12 +832,15 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const accentDictionary = useAccentDictionary();
   // The Norwegian tone dictionary, shipped in the app: a Norwegian card's back shows its word's tone as a chip.
   const norwegianTones = useNorwegianTones(!!note && isNorwegian(speechLangFor(note)));
-  // A well-known word's listening card plays its example sentence instead of the word (reader/heardSentence.ts).
-  const heard = useHeardSentence({ showing, card: current, note, upcoming: queue?.order, notes, settings: deckSettings, glossFor, prepare: (text, speech) => { void drillClip(repo, glossing?.api ?? null, text, speech); } });
+  // Words that sound identical (soundAlikes.ts): their listening cards play a sentence and name each other.
+  const soundAlikes = useMemo(() => soundAlikeIndex(notes.values()), [notes]);
+  // A well-known word's listening card, and one of a word that sounds like another, plays its example sentence instead of the word (reader/heardSentence.ts).
+  const heard = useHeardSentence({ showing, card: current, note, upcoming: queue?.order, notes, settings: deckSettings, glossFor, soundsLikeAnother: (n) => soundAlikesOf(soundAlikes, n, accentDictionary).length > 0, prepare: (text, speech) => { void drillClip(repo, glossing?.api ?? null, text, speech); } });
   const rendered = useMemo(() => {
     const plain = current && note && !page ? (skillCardOf(note) ?? renderCard(note, current.kind, wanted.get(note.id))) : undefined;
     if (!plain) return undefined;
-    const drawn = heard ? withHeardSentence(plain, heard, htmlToText(note!.fields.Entry ?? '')) : plain;
+    const marked = note ? withSoundAlikes(plain, current!.kind, soundAlikesOf(soundAlikes, note, accentDictionary)) : plain;
+    const drawn = heard ? withHeardSentence(marked, heard, htmlToText(note!.fields.Entry ?? '')) : marked;
     const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? cardReading(note!.fields.KanaReading) : '';
     const accents = kana ? accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana) : [];
     const entry = htmlToText(note!.fields.Entry ?? '');
@@ -844,7 +848,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     // The tone as a chip on the answer, and written after the word itself (shown on the front once the answer is).
     const back = withToneMark(withToneChip(withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), kana, accents), toneChip(tones)), entry, toneMark(tones));
     return { ...drawn, front: { ...drawn.front, blocks: withToneMark(drawn.front.blocks, entry, toneMark(tones)) }, back: { ...drawn.back, blocks: back } };
-  }, [current, note, page, wanted, heard, readingLineFor, accentDictionary, norwegianTones]);
+  }, [current, note, page, wanted, soundAlikes, heard, readingLineFor, accentDictionary, norwegianTones]);
   // The answer in parts (the word, Notes, Examples...), and the small question a card that asks for the word leaves above it.
   const backParts = useMemo(() => (rendered && note ? cardParts(rendered.back.blocks, isOmnilanguage(note)) : []), [rendered, note]);
   const asked = useMemo(() => (revealed && rendered && note && current ? askedLine(note, current.kind, rendered.front) : undefined), [revealed, rendered, note, current]);
