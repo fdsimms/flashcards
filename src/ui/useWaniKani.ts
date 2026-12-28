@@ -21,6 +21,7 @@ import type { Api as ReaderApi } from '../reader/api';
 import type { AppRepo } from './AppContext';
 import { guardedFetch, useBackOnline } from './connection';
 import { FORCED_AGAIN_MS, useWaniKaniStats } from './useWaniKaniStats';
+import { noteWaniKaniAnswers } from './waniKaniAnswers';
 
 /** The deck list asks again at most this often; opening WaniKani or tapping sync asks right away. */
 const COUNTS_EVERY_MS = 60_000;
@@ -29,6 +30,7 @@ const COPY_EVERY_MS = 10 * 60_000;
 /** Words at Guru are looked for, to hand off, at most this often. */
 const PRODUCTION_EVERY_MS = 10 * 60_000;
 
+/** WaniKani as every screen sees it, in `useApp()`'s value. What changes with each answer is `useWaniKaniAnswers` instead. */
 export interface WaniKaniState {
   /** Null until the Keychain has been read; false while there's no token. */
   on: boolean | null;
@@ -61,12 +63,8 @@ export interface WaniKaniState {
   changeSynonym: (change: SynonymChange) => void;
   /** A word's synonyms with the changes not yet sent applied. */
   synonymsWithPending: (subjectId: number, synonyms: readonly string[]) => string[];
-  /** Answers given here that haven't reached WaniKani yet. */
-  unsent: number;
-  /** The assignments those answers are for, which WaniKani still lists as up until they reach it. */
+  /** The assignments of the answers that haven't reached WaniKani yet, which it still lists as up until they do. */
   unsentAssignments: () => Set<number>;
-  /** Answers given here over the last year, for Stats (log.ts). */
-  log: LogEntry[];
   /** The deck handed-off words go in: the one chosen, or the Japanese deck. */
   productionDeck?: string;
   /** The hand-off at Guru: how many words still wait to be sent to the note queue, and why none could be. */
@@ -77,8 +75,6 @@ export interface WaniKaniState {
   offlineData: () => OfflineData | null;
   /** When the offline copy was made, or null when there's none. */
   offlineSavedAt: Date | null;
-  /** Answers WaniKani refused that the learner hasn't been shown yet (prefs.ts, `droppedText`). */
-  dropped: number;
   /** Marks that many refused answers as shown, once a screen has said so. */
   seenDropped: (n: number) => void;
   /** Lessons done since the study day began, here or on WaniKani. */
@@ -117,16 +113,13 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
   const [startedToday, setStartedToday] = useState(0);
   const [problem, setProblem] = useState<WaniKaniProblem | null>(null);
   const [srs, setSrs] = useState<Map<number, SrsSystem>>(DEFAULT_SRS);
-  const [unsent, setUnsent] = useState(0);
   const [production, setProduction] = useState<{ waiting: number; refused?: string }>({ waiting: 0 });
   // The words handed off to Franki (handoff.ts), read from the collection at each refresh.
   const [handedOff, setHandedOff] = useState<ReadonlySet<number>>(new Set());
   const handedOffRef = useRef<ReadonlySet<number>>(handedOff);
   const [decks, setDecks] = useState<string[]>([]);
-  const [log, setLog] = useState<LogEntry[]>([]);
   const [offline, setOffline] = useState(false);
   const [offlineSavedAt, setOfflineSavedAt] = useState<Date | null>(null);
-  const [dropped, setDropped] = useState(0);
   const [skipped, setSkipped] = useState<SkippedWord[]>([]);
   // What's kept in the state file, read once; written back on every change.
   const stored = useRef<{ outbox: Outcome[]; sent: Outcome[]; made: Set<number>; log: LogEntry[]; dropped: number; skipped: SkippedWord[]; synonymChanges: SynonymChange[] } | null>(null);
@@ -147,10 +140,8 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
       stored.current = { outbox: s.outbox, sent: s.sent, made: new Set(s.made), log: s.log, dropped: s.dropped, skipped: s.skipped, synonymChanges: s.synonymChanges };
       snapshot.current = copy;
       setOfflineSavedAt(copy ? new Date(copy.savedAt) : null);
-      setUnsent(s.outbox.length);
-      setDropped(s.dropped);
+      noteWaniKaniAnswers({ log: s.log, unsent: s.outbox.length, dropped: s.dropped });
       setSkipped(s.skipped);
-      setLog(s.log);
       setPrefsState(p);
       setToken(t ?? null);
     }, () => setToken(null));
@@ -200,8 +191,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
         // Kept until a screen has said so, rather than lost without a word.
         s.dropped += result.dropped.length;
         persist();
-        setUnsent(s.outbox.length);
-        setDropped(s.dropped);
+        noteWaniKaniAnswers({ unsent: s.outbox.length, dropped: s.dropped });
         if (result.problem) {
           setProblem(result.problem);
           break;
@@ -216,9 +206,8 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     stored.current.outbox.push(...outcomes);
     // Logged once final (handed over to send), so an answer taken back with Undo never counts.
     stored.current.log = logOutcomes(stored.current.log, outcomes, new Date());
-    setLog(stored.current.log);
     persist();
-    setUnsent(stored.current.outbox.length);
+    noteWaniKaniAnswers({ log: stored.current.log, unsent: stored.current.outbox.length });
     flush();
   }, [flush]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -286,7 +275,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     if (!s || n <= 0) return;
     s.dropped = Math.max(0, s.dropped - n);
     persist();
-    setDropped(s.dropped);
+    noteWaniKaniAnswers({ dropped: s.dropped });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const skip = useCallback((subject: Subject, assignmentId: number, lesson: boolean) => {
@@ -469,9 +458,9 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     lessonsAvailable: counts?.available ?? 0,
     apprentice: counts ? counts.apprentice : null,
     stats, refreshStats,
-    problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsent, unsentAssignments, log, productionDeck, production, startedToday, dayStartsAtHour,
-    offline, offlineData: copyData, offlineSavedAt, dropped, seenDropped, skipped, skip, skipQueued, unskip, shown, credit,
-  }), [token, api, user, counts, stats, refreshStats, problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsent, unsentAssignments, log, productionDeck, production, startedToday, dayStartsAtHour, offline, copyData, offlineSavedAt, dropped, seenDropped, skipped, skip, skipQueued, unskip, shown, credit]);
+    problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsentAssignments, productionDeck, production, startedToday, dayStartsAtHour,
+    offline, offlineData: copyData, offlineSavedAt, seenDropped, skipped, skip, skipQueued, unskip, shown, credit,
+  }), [token, api, user, counts, stats, refreshStats, problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsentAssignments, productionDeck, production, startedToday, dayStartsAtHour, offline, copyData, offlineSavedAt, seenDropped, skipped, skip, skipQueued, unskip, shown, credit]);
 }
 
 /** The words handed off to Franki (handoff.ts), from the collection's notes and cards. Once a review's write has landed, so an answer just given counts. */

@@ -34,6 +34,7 @@ import { CountCard, CountsRow } from './ReviewCounts';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { cardMargins, useAnswerFlash } from './SwipeCard';
 import type { WaniKaniState } from './useWaniKani';
+import { useWaniKaniAnswers } from './waniKaniAnswers';
 import { WaniKaniUpcoming } from './WaniKaniUpcoming';
 import { buttonShape, hairline, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
@@ -155,6 +156,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const cramKind = useRef(new Map<string, QuestionKind>());
   // When the offline copy this session was built from was made; null when it came from WaniKani.
   const [copySavedAt, setCopySavedAt] = useState<Date | null>(null);
+  const dropped = useWaniKaniAnswers('dropped');
   // How many refused answers this screen has said were dropped: marked seen as it closes.
   const shownDropped = useRef(0);
   // The stage popups for the latest answers: a new one stacks over the ones still showing, each on its own timer.
@@ -651,9 +653,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
 
   // Refused answers are said with the session and at its end; those said are marked seen as the screen closes.
   const droppedNote = () => {
-    if (!wanikani.dropped) return null;
-    shownDropped.current = wanikani.dropped;
-    return <Text style={{ ...type.subhead, color: c.warning, textAlign: 'center', marginTop: space.s, marginHorizontal: space.l }}>{droppedText(wanikani.dropped)}</Text>;
+    if (!dropped) return null;
+    shownDropped.current = dropped;
+    return <Text style={{ ...type.subhead, color: c.warning, textAlign: 'center', marginTop: space.s, marginHorizontal: space.l }}>{droppedText(dropped)}</Text>;
   };
 
   if (!api) {

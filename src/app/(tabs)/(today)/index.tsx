@@ -16,6 +16,7 @@ import { useCoursesIn } from '../../../ui/useCourses';
 import { useCollection, useCrams } from '../../../ui/useCrams';
 import { useTodayReady } from '../../../ui/useTodayReady';
 import { useTodaySummary } from '../../../ui/useTodaySummary';
+import { useWaniKaniAnswers } from '../../../ui/waniKaniAnswers';
 import { WaniKaniDeck } from '../../../ui/WaniKaniDeck';
 import { useReadWhileShown } from '../../../ui/useReadWhileShown';
 import { useTodayPlan } from '../../../ui/useTodayPlan';
@@ -34,7 +35,8 @@ export default function TodayRoute() {
   // Read again when the app comes back too, or the count stays as it was when it went away.
   // `refresh` keeps to its own limit (COUNTS_EVERY_MS in useWaniKani.ts).
   useReadWhileShown(useCallback(() => { wanikani.refresh(); }, [wanikani.refresh]));
-  const wanikaniAnswers = useMemo(() => answersFromLog(wanikani.log), [wanikani.log]);
+  const log = useWaniKaniAnswers('log');
+  const wanikaniAnswers = useMemo(() => answersFromLog(log), [log]);
   const { studied, settled: studiedSettled } = useTodaySummary(repo, decks, wanikaniAnswers);
   const openOptions = useCallback((deck: string) => router.push({ pathname: '/deck-options', params: { deck } }), [router]);
   const deckActions = useDeckActions(openOptions);

@@ -173,8 +173,10 @@ export function computeStats(input: { cards: Card[]; answers: Answer[]; now: Dat
   const newToday = new Set<string>();
   const sorted = [...input.answers].sort((a, b) => a.at.getTime() - b.at.getTime());
   for (const a of sorted) {
+    // Checked before the study day is worked out, which is slow over thousands of answers: Today reads a month of them to show one day.
+    if (a.at < past[0].start) { answeredBefore.add(a.cardId); continue; }
     const idx = pastIndex.get(dayOf(a.at));
-    if (idx === undefined) { if (a.at < past[0].start) answeredBefore.add(a.cardId); continue; }
+    if (idx === undefined) continue;
     const day = past[idx];
     day[a.kind]++;
     day.takenMs += a.takenMs;

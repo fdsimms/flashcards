@@ -9,6 +9,7 @@ import { HalfRound } from './shapes';
 import { SheetScroll } from './SheetScroll';
 import { StatFigures, StatSection } from './StatsPieces';
 import type { WaniKaniState } from './useWaniKani';
+import { useWaniKaniAnswers } from './waniKaniAnswers';
 import { stageColors } from './WaniKaniStageBar';
 import { hairline, space, type, usePaper } from './theme';
 
@@ -40,7 +41,8 @@ export function WaniKaniStats({ wanikani, onStats }: { wanikani: WaniKaniState; 
   const stats = read ?? SAMPLE_STATS;
   const bar = read ? undefined : c.ghost;
   useEffect(() => { refreshStats(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const answers = useMemo(() => answerSummary(wanikani.log, new Date(), wanikani.dayStartsAtHour), [wanikani.log, wanikani.dayStartsAtHour]);
+  const log = useWaniKaniAnswers('log');
+  const answers = useMemo(() => answerSummary(log, new Date(), wanikani.dayStartsAtHour), [log, wanikani.dayStartsAtHour]);
 
   if (!read && wanikani.problem) {
     return (

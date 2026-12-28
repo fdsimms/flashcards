@@ -10,6 +10,7 @@ import { SwipeAction, SwipeToReveal } from './kit';
 import { StageBar } from './WaniKaniStageBar';
 import { useOpenOnce } from './useOpenOnce';
 import type { WaniKaniState } from './useWaniKani';
+import { useWaniKaniAnswers } from './waniKaniAnswers';
 
 /** The line under the name when the last read failed: short, since Options says the rest. */
 const PROBLEM_LINE: Record<WaniKaniProblem, string> = {
@@ -29,18 +30,20 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
   const openOnce = useOpenOnce(onOpen);
   const due = wanikani.counts?.reviews ?? 0;
   const fresh = wanikani.counts?.lessons ?? 0;
-  const unsent = wanikani.unsent ? `, ${wanikani.unsent} ${wanikani.unsent === 1 ? "answer isn't" : "answers aren't"} sent yet` : '';
+  const unsent = useWaniKaniAnswers('unsent');
+  const dropped = useWaniKaniAnswers('dropped');
+  const unsentText = unsent ? `, ${unsent} ${unsent === 1 ? "answer isn't" : "answers aren't"} sent yet` : '';
   const saved = wanikani.offlineSavedAt;
   const detail = wanikani.offline
-    ? { text: wanikani.unsent ? `Offline. ${wanikani.unsent} ${wanikani.unsent === 1 ? 'answer' : 'answers'} will be sent when you're back online` : saved ? offlineText(saved, new Date(), wanikani.dayStartsAtHour) : 'Offline. Studying from the last copy' }
+    ? { text: unsent ? `Offline. ${unsent} ${unsent === 1 ? 'answer' : 'answers'} will be sent when you're back online` : saved ? offlineText(saved, new Date(), wanikani.dayStartsAtHour) : 'Offline. Studying from the last copy' }
     : wanikani.problem
-    ? { text: PROBLEM_LINE[wanikani.problem] + unsent, warning: true }
+    ? { text: PROBLEM_LINE[wanikani.problem] + unsentText, warning: true }
     // Shown until the review screen has said it in full (it marks them seen there).
-    : wanikani.dropped
-    ? { text: droppedLine(wanikani.dropped), warning: true }
-    : { text: (wanikani.user ? `${levelLine(wanikani.user.level, wanikani.stats?.progress ?? null)}${wanikani.user.onVacation ? ', on vacation' : ''}` : 'Loading') + unsent };
+    : dropped
+    ? { text: droppedLine(dropped), warning: true }
+    : { text: (wanikani.user ? `${levelLine(wanikani.user.level, wanikani.stats?.progress ?? null)}${wanikani.user.onVacation ? ', on vacation' : ''}` : 'Loading') + unsentText };
   // The first read: nothing about the account is known yet, and nothing has gone wrong.
-  const firstRead = !wanikani.user && !wanikani.offline && !wanikani.problem && !wanikani.dropped;
+  const firstRead = !wanikani.user && !wanikani.offline && !wanikani.problem && !dropped;
   const menu = () => {
     const options = ['Stats', 'Options', 'Open wanikani.com', 'Cancel'];
     showActionSheet({ title: 'WaniKani', options, cancelButtonIndex: 3 }, (i) => {
