@@ -120,6 +120,7 @@ import type { PracticeRecord } from '../core/forms';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
 import { useVerbCards } from './useVerbCards';
 import { takesCardOf, takesSentences, takesWord } from '../tools/takesCards';
+import { spellingCardOf, spellingWord } from '../tools/spellingCards';
 import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from '../tools/verbCards';
 import { hasSentenceWords } from '../tools/oddSentence';
 import { useOddSentence } from './useOddSentence';
@@ -634,6 +635,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck), verbCard.kind), verbCard.kind);
       return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice, onMark: markPractice } : undefined;
     }
+    // A spelling card asks its word, copied while the card is new; with the word gone or no longer one word, it shows as a plain card.
+    const spellCard = note ? spellingCardOf(note.tags) : undefined;
+    if (spellCard) {
+      const word = spellingWord(notes.get(spellCard.wordNoteId));
+      return word ? { step: { id: `spell-${spellCard.wordNoteId}`, group: 'spelling', title: word.meaning, selfCheck: '' }, language: spellCard.language, spell: { word, copy: !!current && current.sched.state === 0 } } : undefined;
+    }
     // A takes card asks one of its own sentences (takesCards.ts); with none, or its word's takes line gone, it shows as a plain card.
     const takesCard = note ? takesCardOf(note.tags) : undefined;
     if (takesCard) {
@@ -954,7 +961,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
   // A box that takes focus by itself (a typed card, Type it, a tense drill) has the keyboard's room from its first frame.
-  const tenseBox = !!drill && skill.question?.kind === 'tense' && !skill.lesson && !skill.shown && !skill.done;
+  const tenseBox = !!drill && (skill.question?.kind === 'tense' || skill.question?.kind === 'spell') && !skill.lesson && !skill.shown && !skill.done;
   const boxComing = !revealed && !spokenIn && (drill ? tenseBox || talk.typing : !!page?.typeAnswer || typing);
   const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill?.language ? LANGUAGES[drill.language].speech : typedTag);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).

@@ -1,7 +1,7 @@
 import { isOmnilanguage, speechLangFor } from './cards';
 import { deckLineage, inheritedSetting, isInDeck } from './deckTree';
 import { parseTags } from './noteEditing';
-import { isDrillNote } from './skillTag';
+import { isDrillNote, isSpellingNote } from './skillTag';
 import type { Card, DeckSettings, Note } from './types';
 
 /**
@@ -272,4 +272,11 @@ export function newDrillCards(cards: readonly Card[], notes: Iterable<Note>, sta
   const drills = new Set<string>();
   for (const n of notes) if (isDrillNote(n)) drills.add(n.id);
   return new Set(cards.filter((c) => (c.sched.state === 0 || startedToday.has(c.id)) && drills.has(c.noteId)).map((c) => c.id));
+}
+
+/** The spelling cards never answered (`isSpellingNote`). */
+export function newSpellingCards(cards: readonly Card[], notes: Iterable<Note>): Set<string> {
+  const spelling = new Set<string>();
+  for (const n of notes) if (isSpellingNote(n)) spelling.add(n.id);
+  return new Set(cards.filter((c) => c.sched.state === 0 && spelling.has(c.noteId)).map((c) => c.id));
 }

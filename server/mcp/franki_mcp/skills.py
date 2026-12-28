@@ -555,7 +555,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         are said in, such as months, weekdays and Norwegian's day ordinals: the server adds them to the deck too, tagged skill::words, and Franki
         brings some up each day; a drill starts once its words are known, each card's next review a week or more out). Sentence frames count
         the learner's own frames (list_frames) with the app's, a theme each: their cards are added here and by the hourly job as Franki's Add
-        now adds them, suspended until the deck has five known words of the slot's kind. With no deck, every language deck. To remove skill
+        now adds them, suspended until the deck has five known words of the slot's kind. `spelling` (Thai: type a known word) lists no
+        cards here: Franki's Review adds them a few a day while `auto` is on. With no deck, every language deck. To remove skill
         cards for good, find_notes "deck:<name> tag:skill -tag:skill::words" and delete_notes (the words stay: they are the deck's own); set auto to false first, or the
         server adds them again."""
 
