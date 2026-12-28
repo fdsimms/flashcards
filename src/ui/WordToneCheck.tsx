@@ -10,7 +10,9 @@ import { radius, space, type, useTheme } from './theme';
  * in the tone dictionary (src/core/norwegianTones.ts), in the card's native speaker recording and in the take, tone 1 or
  * tone 2, and whether the take's matches. A guide, never a score or a rating.
  */
-export function WordToneCheck({ check, withRecording }: { check: Check; /** False where the take isn't compared with a recording, which leaves its row out. */ withRecording: boolean }) {
+export const WORD_TONE_GUIDE = "The word tone check is a guide, not a score: these are East Norwegian's tones.";
+
+export function WordToneCheck({ check, withRecording, bare }: { check: Check; /** False where the take isn't compared with a recording, which leaves its row out. */ withRecording: boolean; /** Without the line under it, where the screen says it elsewhere (`WORD_TONE_GUIDE`). */ bare?: boolean }) {
   const c = useTheme();
   const different = check.verdict === 'different';
   return (
@@ -24,9 +26,11 @@ export function WordToneCheck({ check, withRecording }: { check: Check; /** Fals
       {withRecording ? <Row label="Recording" tone={check.recording} /> : null}
       <Row label="You" tone={check.yours} />
       <Text style={{ ...type.footnote, fontWeight: '600', color: check.verdict === 'unclear' ? c.textSecondary : different ? c.danger : c.goodInk }}>{wordToneLabel(check)}</Text>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>
-        A guide, not a score: these are East Norwegian's tones. It never changes how a card is rated.
-      </Text>
+      {bare ? null : (
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>
+          A guide, not a score: these are East Norwegian's tones. It never changes how a card is rated.
+        </Text>
+      )}
     </View>
   );
 }

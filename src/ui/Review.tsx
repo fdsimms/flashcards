@@ -76,7 +76,7 @@ import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side, useCardEdge } from './CardSide';
 import { CardBack } from './CardBack';
-import { AnswerCheck } from './AnswerCheck';
+import { ReviewCheck } from './ReviewCheck';
 import { NounBoxes } from './NounBoxes';
 import { AskedAgain } from './AskedAgain';
 import { PinnedWord } from './PinnedWord';
@@ -167,7 +167,7 @@ import { isSenseMiss, senseCountLabel } from '../core/senseMarks';
 import { cardReading, readingCountLabel } from '../core/readings';
 import type { AddWord } from './useAddMinedWord';
 import { ListeningNote, SpeakButton } from './SpeakButton';
-import { answerSpeech, spokenAnswerNote } from '../core/speaking';
+import { answerSpeech } from '../core/speaking';
 import { answerKeyboard } from '../core/keyboardLanguage';
 import { stripExpected } from '../core/typeAnswer';
 import { useSpokenAnswer } from './useSpokenAnswer';
@@ -1836,14 +1836,16 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // The word typed right (a noun's article and extras too), or heard right: Good is outlined.
   const typedRight = revealed && typing && !!typeItWord && producedRight(compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang))
     && (!nounCheck || nounRating(nounCheck) === undefined);
-  // Right under the word: what was typed or said against it.
+  // Right under the word: what was typed or said against it. A take's pitch and buttons move from the front
+  // into the same box, so everything about how it was said is in one place.
+  const voiceInCheck = revealed && !page && !drill && typing && !!typeItWord && !idleRecording(self);
   const check = revealed ? (
-    <AnswerCheck
+    <ReviewCheck
+      voice={voiceInCheck ? { rec: self, recordingUri, speechLang, note, buttons: !!rendered && canRecordYourself(rendered) && !quiet.active } : undefined}
       comparison={typing && typeItWord ? compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang) : undefined}
       spoken={spokenIn}
       lang={rendered?.speechLang}
       mark={typedMissed ? { marked: markedRight, onMark: setMarkedRight } : undefined}
-      note={spokenAnswerNote(rendered?.speechLang)}
       slow={slow && slowRule && slowMs !== undefined ? slowAnswerLine(slowRule, slowMs) : undefined}
       partner={typing && typeItWord ? <AspectPartnerTyped note={note} card={current} answers={typeItAnswers(note, current)} typed={typedWord} /> : null}
       parts={nounCheck?.parts}
@@ -2401,14 +2403,14 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
                 </View>
               ) : null}
               {senseMarks.reminder && !revealed ? <SenseReminder key={current.id} {...senseMarks.reminder} /> : null}
-              {canRecordYourself(rendered) && !quiet.active && !idleRecording(self) ? (
+              {canRecordYourself(rendered) && !quiet.active && !idleRecording(self) && !voiceInCheck ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>
                   <RecordYourself rec={self} label="Record" size="card" />
                 </View>
               ) : null}
               {heard ? <JustTheWordChip onPlay={() => speak(wordPlayback(rendered, revealed))} /> : null}
               {isListeningCard(current) && !quiet.active && !revealed ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null}
-              <ReviewPitchLine rec={self} recordingUri={recordingUri} speechLang={speechLang} note={note} />
+              {voiceInCheck ? null : <ReviewPitchLine rec={self} recordingUri={recordingUri} speechLang={speechLang} note={note} />}
             </Reveal>
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
