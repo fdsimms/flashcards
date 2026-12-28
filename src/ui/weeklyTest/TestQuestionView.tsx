@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { answeredRight, type TestQuestion } from '../../tools/weeklyTest';
+import { answeredRight, translationShows, type TestQuestion } from '../../tools/weeklyTest';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { AspectChip } from '../AspectChip';
 import { ghostWords, nothing } from '../../core/ghost';
@@ -170,9 +170,7 @@ function Question({ q, language, typed, given, onType, onAnswer, onPlay, onOpenP
   const answered = given !== undefined;
   const right = answered && answeredRight(q, given);
   const gap = q.before !== undefined || q.after !== undefined;
-  // Under the sentence from the start, since it says which word is asked for (a Thai sentence often reads right with
-  // more than one). A sentence to type as heard shows it only once answered.
-  const translation = q.english && (answered || !q.speak) ? <Text selectable style={{ ...type.body, color: c.textSecondary }}>{q.english}</Text> : null;
+  const translation = translationShows(q, answered) ? <Text selectable style={{ ...type.body, color: c.textSecondary }}>{q.english}</Text> : null;
   const point = q.topic.key.startsWith('grammar:') ? q.topic.key.slice('grammar:'.length) : undefined;
 
   return (

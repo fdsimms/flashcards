@@ -548,6 +548,19 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
           );
         }
         if (b.role === 'picture' && b.picture) return <NoteIcon key={i} picture={b.picture} label={b.text} />;
+        if (b.role === 'soundAlikes') {
+          return (
+            <View key={i} style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.s, alignItems: 'center' }}>
+              <Text style={{ ...type.overline, color: c.accent }}>Sounds the same as</Text>
+              {(b.rows ?? []).map((r) => (
+                <View key={r.label} style={{ alignItems: 'center' }}>
+                  <Text style={{ ...(hasThai(r.label) ? thai : type.title), ...ja(r.label), color: c.text, textAlign: 'center' }}>{r.label}</Text>
+                  <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{r.value}</Text>
+                </View>
+              ))}
+            </View>
+          );
+        }
         if (b.role === 'contrast') {
           return <SenseContrastBox key={i} pairs={b.rows ?? []} actions={contrast} thaiSize={thaiSize} />;
         }

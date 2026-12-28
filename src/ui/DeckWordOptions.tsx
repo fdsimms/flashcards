@@ -102,7 +102,7 @@ export function DeckWordRows({ deck, formsApply, compoundsApply, waitApplies, se
           <>
             <PickerRow first={!formsApply && !aspectApplies && !compoundsApply} label="Meaning to word cards wait" hint="Until the word's first card is this far out." options={waitOptions} value={wait.reverse} onChange={(d) => onChange({ reverseWaitDays: d })} />
             <PickerRow label="Listening cards wait" hint="The same wait, for cards that play the word." options={waitOptions} value={wait.audio} onChange={(d) => onChange({ audioWaitDays: d })} />
-            {sentencesApply ? <SwitchRow label="Play a sentence once you know the word" hint={`For listening cards ${SENTENCE_FROM_DAYS / 7} weeks or more out.`} value={sentencesOn(deck, all)} onValueChange={(v) => onChange({ sentenceListening: v })} /> : null}
+            {sentencesApply ? <SwitchRow label="Play a sentence on listening cards" hint={`Once the card is ${SENTENCE_FROM_DAYS / 7} weeks or more out, or right away for a word that sounds like another.`} value={sentencesOn(deck, all)} onValueChange={(v) => onChange({ sentenceListening: v })} /> : null}
           </>
         ) : null}
         <NavRow first={!formsApply && !aspectApplies && !compoundsApply && !waitApplies} label={DECK_OPTION_PAGES.lookalikes} value={onOff(lookalikeSettings(deck, all).keepApart)} onPress={() => onPage('lookalikes')} />
