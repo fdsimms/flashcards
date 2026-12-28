@@ -23,6 +23,8 @@ import { slotWordsWanted } from '../tools/slotWords';
 import { courseWordsIn } from '../tools/courses';
 import { cardAnswerParams } from '../core/cardParams';
 import { isSkillNote } from '../core/skillTag';
+import { previewsOnly } from '../core/filteredDeck';
+import { tableKind } from '../core/tableKind';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
 import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
 import { answerCounts, countKind, countsAfterAnswer, introducedTodayCards, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
@@ -69,6 +71,7 @@ import { CardFontScope, useFontSettings } from './AppFont';
 import { useTextFont, useTextSize } from './textMenu';
 import { textScale } from '../reader/fonts';
 import { CardWebView } from './CardWebView';
+import { ReviewTable } from './ReviewTable';
 import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side, useCardEdge } from './CardSide';
@@ -1078,7 +1081,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       // A filtered deck that doesn't reschedule only previews: the card's schedule stays as it
       // was, and it goes home to its own deck (Anki would show it again after a short delay first).
       const filtered = cur.filteredDeck ? paramsForDeck(cur.filteredDeck, allParams)?.filtered : undefined;
-      const preview = filtered?.reschedule === false;
+      const preview = previewsOnly(filtered);
       // Again, Hard and Good show a previewed card again after the deck's delay; Easy, or a delay of 0, finishes it.
       const delay = preview ? [0, filtered.previewSecs?.again ?? 0, filtered.previewSecs?.hard ?? 0, filtered.previewSecs?.good ?? 0, 0][rating] : 0;
       const previewAgainAt = delay > 0 ? new Date(when.getTime() + delay * 1000) : undefined;
@@ -2237,6 +2240,11 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <OnPaper>{sheetHost}</OnPaper>
     <QuietPlayProvider active={quiet.active} onChoose={chooseQuiet}>
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    <ReviewTable kind={tableKind({
+      preview: previewsOnly(current.filteredDeck ? paramsForDeck(current.filteredDeck, allParams)?.filtered : undefined),
+      skill: isSkillNote(note),
+      fresh: current.sched.state === 0,
+    })} />
     <Screen
       title={title}
       largeTitle={false}
