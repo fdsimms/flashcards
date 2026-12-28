@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounForms, nounPrefixText, nounRating, splitForm, typedWordOf } from '../../src/core/nounAnswer';
+import { boxValues, checkNounTyped, joinBoxes, nounAnswer, nounBoxes, nounAnswerText, nounExtrasText, nounForms, nounPrefixText, nounRating, splitForm, typedWordOf } from '../../src/core/nounAnswer';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', model: 'Omnilanguage', fields: { PartOfSpeech: 'noun', ...fields }, tags: [] });
@@ -118,6 +118,26 @@ describe('checking what was typed', () => {
     expect(checkNounTyped(tisch, 'der Tisch')).toMatchObject({ wordRight: true });
     expect(verdicts('der Tisch')).toEqual(['right', 'missing']);
     expect(nounAnswerText(tisch)).toBe('der Tisch, die Tische');
+  });
+
+  it('gives each form a box under its name, and checks them by box', () => {
+    const ru = nounAnswer(note({ Entry: 'январь', Gender: 'm', KeyForms: 'genitive: января' }), 'ru')!;
+    expect(nounBoxes(ru)).toEqual(['Word', 'Genitive (of ___)']);
+    expect(nounBoxes(tisch)).toEqual(['Word, with its article', 'Plural (___s)']);
+    expect(nounBoxes(nounAnswer(note({ Entry: 'mesa', Gender: 'f' }), 'es')!)).toEqual([]);
+    expect(nounBoxes(nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!)).toEqual(['Word', 'Classifier']);
+
+    const check = (word: string, form: string) => checkNounTyped(ru, joinBoxes([word, form]));
+    expect(check('январь', 'января')).toMatchObject({ wordRight: true, parts: [{ verdict: 'right' }] });
+    expect(check('январь', '')).toMatchObject({ wordRight: true, parts: [{ verdict: 'missing' }] });
+    expect(check('', 'января')).toMatchObject({ wordRight: false, parts: [{ verdict: 'right' }] });
+    expect(joinBoxes(['', ''])).toBe('');
+    expect(boxValues(joinBoxes(['', 'января']), 2)).toEqual(['', 'января']);
+    // What was spoken has no boxes to it: all of it is in the first.
+    expect(boxValues('январь января', 2)).toEqual(['январь января', '']);
+    // An empty box keeps its place: a word of two words isn't split to fill it.
+    const road = nounAnswer(note({ Entry: 'железная дорога', Gender: 'f', KeyForms: 'genitive: железной дороги' }), 'ru')!;
+    expect(typedWordOf(road, joinBoxes(['железная дорога', '']))).toBe('железная дорога');
   });
 
   it('splits a Thai classifier typed straight after the word', () => {
