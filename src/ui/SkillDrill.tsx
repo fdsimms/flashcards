@@ -1316,6 +1316,8 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
   const next = () => {
     haptic.select();
     setText('');
+    // Here too, or the last question's second-try note shows for a frame over the next one.
+    retry.clear();
     // Marked correct counts in the score too, not only in the rating outlined.
     if (skill.mark(skill.checked ?? true)) onFinished();
   };
