@@ -10,8 +10,11 @@ import type { ScrollViewInstance, ViewInstance } from 'react-native';
  * divider is `clearance` from the top; iOS stops at the end of the content, so a short answer only
  * scrolls as far as it needs. A touch on the card ends it, so editing the answer doesn't jump; `stop` ends it for a
  * scroll the screen starts itself (a jump pill). A new `face`, or the front again, starts at the top.
+ *
+ * `place` says where to scroll for a divider at `y`, on a card with more than `clearance` to keep clear (Review's pinned word).
+ * `again` redoes the scroll when that room changes.
  */
-export function useAnswerScroll(scroll: RefObject<ScrollViewInstance | null>, face: string | undefined, answered: boolean, clearance: number) {
+export function useAnswerScroll(scroll: RefObject<ScrollViewInstance | null>, face: string | undefined, answered: boolean, clearance: number, place?: (y: number, to: (top: number) => void) => void) {
   const divider = useRef<ViewInstance>(null);
   const touched = useRef(false);
   useLayoutEffect(() => {
@@ -21,9 +24,11 @@ export function useAnswerScroll(scroll: RefObject<ScrollViewInstance | null>, fa
   const show = useCallback(() => {
     const content = scroll.current?.getInnerViewRef();
     if (touched.current || !content) return;
-    divider.current?.measureLayout(content, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - clearance), animated: true }));
-  }, [scroll, clearance]);
+    const to = (top: number) => scroll.current?.scrollTo({ y: Math.max(0, top), animated: true });
+    divider.current?.measureLayout(content, (_x, y) => (place ? place(y, to) : to(y - clearance)));
+  }, [scroll, clearance, place]);
   return {
+    again: show,
     mark: { ref: divider, onLayout: show },
     // The room changes as the footer's buttons and the counts swap on Show answer.
     scrollProps: { onLayout: show, onTouchStart: () => { touched.current = true; } },

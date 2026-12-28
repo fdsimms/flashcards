@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
-import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, resumeOf, roundOf, singleHadRight, withMarks, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
+import { drillCleared, withRestored, isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, resumeOf, roundOf, singleHadRight, withMarks, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
 import { EAR_STEPS } from '../../src/tools/earTraining/cards';
 import { LISTENING, REPLYING } from '../support/talks';
@@ -28,6 +28,25 @@ describe("a card's questions for the study day", () => {
     expect(questionsToAsk(rounds['7'])).toEqual(r.filter((q) => questionKey(q) !== questionKey(r[1])));
     rounds = withRight(rounds, '7', marked(rounds['7'].right, questionKey(r[1]), false));
     expect(questionsToAsk(rounds['7'])).toEqual(r);
+  });
+
+  it('are cleared once all are had right, the one on screen counting', () => {
+    const r = round();
+    const keys = r.map(questionKey);
+    const rounds = withRound({}, '7', DAY, step.id, r);
+    expect(drillCleared(rounds['7'])).toBe(false);
+    expect(drillCleared(withRight(rounds, '7', keys.slice(1))['7'])).toBe(false);
+    expect(drillCleared(withRight(rounds, '7', keys.slice(1))['7'], keys[0])).toBe(true);
+    expect(drillCleared(withRight(rounds, '7', keys)['7'])).toBe(true);
+    expect(drillCleared(undefined)).toBe(false);
+  });
+
+  it('are put back over a new round that replaced them', () => {
+    const r = round();
+    const next = round();
+    const rounds = withRestored(withRound({}, '7', DAY, step.id, next), '7', r, [questionKey(r[0])]);
+    expect(rounds['7']).toEqual({ day: DAY, stepId: step.id, round: r, right: [questionKey(r[0])] });
+    expect(withRestored({}, '7', r, [])).toEqual({});
   });
 
   it('ask an ear training question again in another key, in its place in the round', () => {

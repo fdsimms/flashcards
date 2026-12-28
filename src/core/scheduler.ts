@@ -181,6 +181,11 @@ export interface AnswerContext {
    * least 1.
    */
   capDays?: number;
+  /**
+   * Good leaves the learning or relearning steps at once, as on the last one: a skill card whose questions for the day
+   * have all been had right (`drillCleared`), which would otherwise come back the same day with nothing to ask.
+   */
+  goodGraduates?: boolean;
 }
 
 /**
@@ -245,7 +250,7 @@ export function review(sched: SchedState, rating: RatingValue, now: Date = new D
     : sched.state === 3 ? { steps: relearn, index: sched.learningSteps, state: 3 }
     : rating === 1 ? { steps: relearn, index: 0, state: 3 }
     : undefined;
-  const outcome = ladder ? stepOutcome(ladder.steps, ladder.index, rating) : 'graduate';
+  const outcome = ladder && !(rating === 3 && ctx.goodGraduates) ? stepOutcome(ladder.steps, ladder.index, rating) : 'graduate';
   /**
    * The interval a card keeps while it relearns, as Anki keeps one (rslib states/review.rs and
    * relearning.rs, the relearning state's `review.scheduled_days`): FSRS's interval for Again,

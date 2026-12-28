@@ -620,13 +620,12 @@ window.replay = function (first) {
   from(0);
 };
 var autoplayed = false;
-// A back that repeats a tall front (an image) opens at the line above the answer, as Anki's reviewer does, but stops short of the language pill (a bare scrollIntoView put the answer's first line under it). A text front opens as far down
-// as the answer needs and no further, so the card's own first lines (a letter, a word) aren't scrolled off the top for nothing.
+// The answer opens at its line, as Anki's reviewer does, but stops short of the language pill (a bare scrollIntoView put the answer's first line under it). The page
+// can't scroll past its end, so a short answer only goes as far as it needs; a long one doesn't run past its own start.
 function showAnswer() {
   var a = document.getElementById('answer');
   if (!a) return;
-  if (document.querySelector('#qa img, #qa video, #qa canvas, #qa object')) { window.scrollTo(0, Math.max(0, a.getBoundingClientRect().top + window.pageYOffset - ${opts.pinned ? PINNED_HEIGHT : opts.underPill ? PILL_CLEARANCE_PX : 0})); }
-  else window.scrollTo(0, document.documentElement.scrollHeight);
+  window.scrollTo(0, Math.max(0, a.getBoundingClientRect().top + window.pageYOffset - ${opts.pinned ? PINNED_HEIGHT : opts.underPill ? PILL_CLEARANCE_PX : 0}));
 }
 showAnswer();
 window.addEventListener('load', showAnswer);

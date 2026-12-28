@@ -66,6 +66,11 @@ introduced, down the whole path, so a skills subdeck can't offer a language deck
 deck's limit. Every
 one of those reads `TreeQueueInput.skillCards` (`skillCardIds`), which is required so a new caller has to decide.
 
+**A card with nothing left to ask never comes up blank** (the owner's choice, 28 December 2026, over keeping the learning
+steps and asking a new round every time). A round's questions had right aren't asked again that day, so once all of them
+have, Good leaves the learning or relearning steps (`drillCleared`, `AnswerContext.goodGraduates`), and a card that comes
+back anyway (Again, Hard) draws a new round.
+
 **A drill card's longest interval is a week** (`answerParams`, `DRILL_MAX_INTERVAL_DAYS` in `src/core/skillTag.ts`),
 whatever its preset says: a drill asks a few questions drawn from many, and the words it draws from grow (a month
 learned after the dates card went months out waited that long). It's applied through the card's params,

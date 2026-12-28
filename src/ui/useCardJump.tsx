@@ -1,12 +1,12 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { cardScrolls, clampScroll, heldAfter, litPart, WORD_PART, type CardPart, type HeldPart } from '../core/cardParts';
 import { Chip } from './kit';
-import { PINNED_HEIGHT, belowPinned, wordGone } from '../core/pinnedWord';
+import { PINNED_HEIGHT, answerTop, belowPinned, wordGone } from '../core/pinnedWord';
 import { Reveal, useReduceMotion } from './motion';
 import { MIN_TAP, radius, space, useTheme } from './theme';
-import type { useAnswerScroll } from './useAnswerScroll';
+import { useAnswerScroll } from './useAnswerScroll';
 import { useFlash } from './useFlash';
 import type { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -35,6 +35,8 @@ export class CardJump {
   private pageGone = false;
   /** How tall the pinned bar was last drawn. */
   barHeight = PINNED_HEIGHT;
+  /** Run when the bar turns out another height, which the scroll to the answer made room by. */
+  onBar: () => void = () => {};
   private listeners = new Set<() => void>();
 
   constructor(private scroll: RefObject<ScrollViewInstance | null>) {}
@@ -84,6 +86,20 @@ export class CardJump {
     return () => { if (this.word === word) { this.word = undefined; this.update(); } };
   }
 
+  barSized = (height: number) => {
+    if (height === this.barHeight) return;
+    this.barHeight = height;
+    this.onBar();
+  };
+
+  /** Where Show answer scrolls for a divider at `y`. The word is measured afresh: it moves as the answer comes in under it. */
+  answerTop = (y: number, clearance: number, to: (top: number) => void) => {
+    const content = this.scroll.current?.getInnerViewRef();
+    const word = this.word;
+    if (!content || !word) { to(y - clearance); return; }
+    word.view.measureLayout(content, (_x, wordY, _w, height) => to(answerTop(y, clearance, wordY + height, this.barHeight, space.s)));
+  };
+
   paged = (gone: boolean) => { this.pageGone = gone; this.update(); };
 
   /** A new card, or the question again: at the top, with nothing chosen. */
@@ -108,15 +124,19 @@ export class CardJump {
 
 /**
  * Review's pills that scroll the card to a part of its answer (`cardParts`). `scrollProps` go on the card's ScrollView in place of
- * `useKeyboardScroll`'s and `useAnswerScroll`'s, which it runs too; `jump` goes to `CardBack` and `JumpPills`.
- * `face` is the card and side showing, so another starts at its top.
+ * `useKeyboardScroll`'s, which it runs too, with `useAnswerScroll`'s (`mark` goes on the divider above the answer); `jump` goes to
+ * `CardBack` and `JumpPills`. `showing` is the card on screen, so another starts at its top. `clearance` clears the language pill.
  */
-export function useCardJump(face: string, keyboard: ReturnType<typeof useKeyboardScroll>, answer: ReturnType<typeof useAnswerScroll>) {
+export function useCardJump(showing: string | undefined, revealed: boolean, keyboard: ReturnType<typeof useKeyboardScroll>, clearance: number) {
   const ref = keyboard.scrollProps.ref;
   const jump = useMemo(() => new CardJump(ref), [ref]);
-  useLayoutEffect(() => { jump.reset(); }, [jump, face]);
+  const place = useCallback((y: number, to: (top: number) => void) => jump.answerTop(y, clearance, to), [jump, clearance]);
+  const answer = useAnswerScroll(ref, showing, revealed, clearance, place);
+  useLayoutEffect(() => { jump.onBar = answer.again; }, [jump, answer.again]);
+  useLayoutEffect(() => { jump.reset(); }, [jump, showing, revealed]);
   return {
     jump,
+    mark: answer.mark,
     /** Ends the scroll to the answer, which would otherwise pull the card back there when its layout next changes. */
     go: (key: string, animated: boolean) => { answer.stop(); jump.go(key, animated); },
     scrollProps: {

@@ -44,7 +44,6 @@ import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietH
 import { vacationPlan } from '../core/vacation';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
-import { useAnswerScroll } from './useAnswerScroll';
 import { useAutoAdvance } from './useAutoAdvance';
 import { AutoAdvanceChip } from './AutoAdvanceChip';
 import { Whiteboard } from './Whiteboard';
@@ -688,8 +687,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const odd = useOddSentence(skill, current?.id, notes, () => setRevealedAt(undefined));
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
-  // So do one left after its last mark and before its rating, and one with nothing left to ask today: they go straight to their rating buttons.
-  useEffect(() => { if ((skill.allDone || skill.done) && !revealed) revealSkill.current(); }, [skill.allDone, skill.done, revealed]);
+  // So does one left after its last mark and before its rating: it goes straight to its rating buttons.
+  useEffect(() => { if (skill.done && !revealed) revealSkill.current(); }, [skill.done, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
   useSkillRelease(repo, cards, notes, deckSettings, allParams, H, useCallback((saved: Card[], savedNotes: Note[]) => {
     if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
@@ -742,8 +741,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // it (padding the screen would lift the buttons and squeeze the card to a sliver), and the card scrolls the box clear.
   const cardScroll = useKeyboardScroll();
   // Clear of the language pill at the card's top edge.
-  const answerScroll = useAnswerScroll(cardScroll.scrollProps.ref, showing, revealed, space.xxl + space.xl);
-  const cardJump = useCardJump(`${showing}:${revealed}`, cardScroll, answerScroll);
+  const cardJump = useCardJump(showing, revealed, cardScroll, space.xxl + space.xl);
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
@@ -862,12 +860,13 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       preset: params?.presetId, seed, easyDays: params?.easyDays, buryReviews: !!params?.bury?.reviews,
       nextDayAt: nextStudyDayStart(when, H),
     });
-    return { seed, dayStartsAtHour: H, balance, capDays: capDays(crams, notes.get(card.noteId), when, H) };
+    return { seed, dayStartsAtHour: H, balance, capDays: capDays(crams, notes.get(card.noteId), when, H), goodGraduates: skill.clears(String(card.id)) };
   };
   // The current card's context, worked out once per showing rather than on every render: the load balancer walks every
   // card due in the next 99 days, and the answer side asks for it several times a render (the buttons, the sooner offer).
   // A change to the snapshot (an answer, an undo, a reload) always comes with a new `current`.
-  const currentBase = useMemo(() => (current ? baseContext(current, now) : undefined), [current, now, cardParams, collection.loadBalancer, crams, notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clears = !!current && skill.clears(String(current.id));
+  const currentBase = useMemo(() => (current ? baseContext(current, now) : undefined), [current, now, cardParams, collection.loadBalancer, crams, notes, clears]); // eslint-disable-line react-hooks/exhaustive-deps
   // What Good would bring the current card back in, counted from `from` (a lookalike) or its last review. Each `from` is worked out once.
   const goodFrom = useMemo(() => {
     const known = new Map<number | undefined, string>();
@@ -2316,7 +2315,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       {drill && skill.lesson ? (
         <CardFontScope {...fontScope}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
-      {drill && (skill.allDone || skill.unasked || (skill.question && !skill.lesson)) ? (
+      {drill && (skill.unasked || (skill.question && !skill.lesson)) ? (
         <SwipeCard waiting={cardsUnder} band={drillBand(skill, revealed)} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} quietChip={!revealed && !quiet.active && needsEars(current, note, noteTypes) ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null} /></CardFontScope>
           {boardLayer}
@@ -2392,7 +2391,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. The small question (AskedAgain) needs no line under it. */}
-                <View {...answerScroll.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <View {...cardJump.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 <CardBack key={current.id} markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? undefined : cardJump.jump} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
