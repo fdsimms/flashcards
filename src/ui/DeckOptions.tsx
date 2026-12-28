@@ -23,6 +23,7 @@ import { deckScripts } from '../core/fontScripts';
 import { hasEarCards } from '../tools/earTraining/cards';
 import { languageOfDeck } from '../tools/skills';
 import type { Script } from '../core/fonts';
+import { sentenceVoice } from '../core/recording';
 import { useApp } from './AppContext';
 import { DeckDailyGoal } from './DeckDailyGoal';
 import type { BudgetShare } from './DeckBudgetShare';
@@ -84,7 +85,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const [compoundsApply, setCompoundsApply] = useState(false);
   // Whether the deck has reverse or listening cards, which the wait settings are for.
   const [waitApplies, setWaitApplies] = useState(!!languageOfDeck(deck));
-  // Whether the deck has listening cards, which can play a sentence once their word is known well.
+  // Whether the deck has listening cards that can play a sentence (`sentenceVoice`) once their word is known well.
   const [listeningApplies, setListeningApplies] = useState(!!languageOfDeck(deck));
   // Whether any word in the deck could get a native recording (`nativeCandidates`), which Native recordings needs.
   const [nativeApplies, setNativeApplies] = useState(false);
@@ -111,7 +112,8 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
       setFormsApply(deckHasForms(deck, notes));
       setCompoundsApply(hasCompounds(deck, notes));
       setWaitApplies(cards.some((c) => c.kind === 'reverse' || c.kind === 'audio'));
-      setListeningApplies(cards.some(isListeningCard));
+      const byId = new Map(notes.map((n) => [n.id, n]));
+      setListeningApplies(cards.some((c) => isListeningCard(c) && byId.has(c.noteId) && sentenceVoice(byId.get(c.noteId)!)));
       setParams(params);
       setBudget(await repo.ankiTimeBudget().catch(() => undefined));
       const nativeConfig = await repo.ankiNativeRecordings().catch(() => null);

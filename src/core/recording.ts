@@ -91,6 +91,16 @@ export function isStandIn(key: string): boolean {
   return Object.values(STAND_IN_LANGUAGES).includes(key);
 }
 
+/**
+ * Whether the note's sentences are fit to hear. A language read in a nearby language's voice (Toki Pona,
+ * in Finnish) isn't: the voice passes for a single word but not for a whole sentence to be understood by
+ * ear, so its listening cards always play the word (the owner's choice, 28 December 2026).
+ */
+export function sentenceVoice(note: Note): boolean {
+  const key = recordingKey(note);
+  return !key || !isStandIn(key);
+}
+
 /** Python's str() of a float, which the MCP's file names are made with: 1.0, 0.9. */
 function pyFloat(n: number): string {
   return Number.isInteger(n) ? n.toFixed(1) : String(n);
