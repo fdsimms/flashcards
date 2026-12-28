@@ -16,10 +16,9 @@ import type { HeardIn } from './useHearingAudio';
 /** Why a word made no sound: one only a recording can say (`needsRecording`), with none kept. */
 export const NOT_PLAYED = "Couldn't play this word. It needs its recording, and your server is off or couldn't be reached.";
 
-/** What the line under the play button says about the voice. */
+/** What the line under the play button says when a word wasn't played in one of the server's voices. */
 export function voiceLine(heard: HeardIn | null): string | undefined {
-  if (!heard) return undefined;
-  if (heard.kind === 'voice') return heard.of > 1 ? `Voice ${heard.index + 1} of ${heard.of}. Play it again for another voice.` : undefined;
+  if (!heard || heard.kind === 'voice') return undefined;
   if (heard.kind === 'none') return NOT_PLAYED;
   if (heard.why === 'off') return "Only the phone's voice. Turn on your server to hear each word in 3 or 4 voices.";
   if (heard.why === 'unreachable') return "Only the phone's voice: your server couldn't be reached. Words recorded before still play in their voices.";
