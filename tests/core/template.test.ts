@@ -236,10 +236,10 @@ describe('cardDocument', () => {
     expect(cardDocument(html, { css: '', ord: 0, dark: false, autoplay: false, underPill: true })).toContain('.top + window.pageYOffset - 52)');
     expect(cardDocument(html, { css: '', ord: 0, dark: false, autoplay: false })).toContain('.top + window.pageYOffset - 0)');
   });
-  it('opens a text front as far down as its answer needs, and a front with media at the answer line', () => {
+  it('opens a text front at the answer line too, so a long answer is not scrolled past', () => {
     const doc = cardDocument('<div>ภ</div><hr id=answer>Low class', { css: '', ord: 0, dark: false, autoplay: false });
-    expect(doc).toContain("document.querySelector('#qa img, #qa video, #qa canvas, #qa object')");
-    expect(doc).toContain('window.scrollTo(0, document.documentElement.scrollHeight)');
+    expect(doc).toContain('a.getBoundingClientRect().top');
+    expect(doc).not.toContain('window.scrollTo(0, document.documentElement.scrollHeight)');
   });
   it('hides a skill card\'s question line on its answer side only', () => {
     expect(cardDocument('x', { css: '', ord: 0, dark: false, autoplay: false })).toContain('#qa:has(#answer) .skill-ask { display: none !important; }');

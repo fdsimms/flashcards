@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { belowPinned, pageWordGone, pageWordScript, pinnedLines, wordGone } from '../../src/core/pinnedWord';
+import { answerTop, belowPinned, pageWordGone, pageWordScript, pinnedLines, wordGone } from '../../src/core/pinnedWord';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>, tags: string[] = []) => ({ fields, tags }) as unknown as Note;
@@ -38,5 +38,17 @@ describe('a template page', () => {
   });
   it('writes a script that parses, whatever is in the word', () => {
     expect(() => new Function(pageWordScript('it\'s "`${x}`" </script>'))).not.toThrow();
+  });
+});
+
+describe('answerTop', () => {
+  it('leaves the pill its room while the word stays on screen', () => {
+    expect(answerTop(200, 56, 190, 104, 8)).toBe(144);
+  });
+  it('leaves the whole bar its room once the scroll takes the word off', () => {
+    expect(answerTop(300, 56, 120, 104, 8)).toBe(188);
+  });
+  it('never leaves less than the pill takes', () => {
+    expect(answerTop(300, 56, 120, 20, 8)).toBe(244);
   });
 });

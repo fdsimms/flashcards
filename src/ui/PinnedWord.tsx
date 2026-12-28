@@ -26,7 +26,7 @@ export function PinnedWord({ jump, on, lines, language, onTop }: {
   const { gone } = useSyncExternalStore(jump.subscribe, jump.current);
   if (!on || !gone || !lines) return null;
   return (
-    <View onLayout={(e) => { jump.barHeight = e.nativeEvent.layout.height; }} style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: c.surface }}>
+    <View onLayout={(e) => jump.barSized(e.nativeEvent.layout.height)} style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: c.surface }}>
       <Reveal rise={0}>
         <Tappable
           accessibilityRole="button"

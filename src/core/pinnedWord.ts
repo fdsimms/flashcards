@@ -30,6 +30,13 @@ export const wordGone = (bottom: number | undefined, y: number): boolean => bott
 export const belowPinned = (target: number, bottom: number | undefined, barHeight: number): number => (wordGone(bottom, target) ? target - barHeight : target);
 
 /**
+ * Where Show answer scrolls so the answer starts in view: `clearance` above its divider (the room the language pill takes),
+ * or the whole bar and a gap where that scroll takes the word off and the bar comes in, which is taller than the pill.
+ */
+export const answerTop = (divider: number, clearance: number, bottom: number | undefined, barHeight: number, gap: number): number =>
+  divider - (wordGone(bottom, divider - clearance) ? Math.max(clearance, barHeight + gap) : clearance);
+
+/**
  * Run in a template card's page: posts `{"wordGone": boolean}` whenever the word scrolls out of view or back.
  * The word is the first place the page draws it; a page that doesn't draw it posts nothing, so no bar shows.
  */
