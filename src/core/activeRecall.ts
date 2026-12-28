@@ -99,3 +99,16 @@ export function spokenMiss(comparison: TypedComparison): boolean {
   const all = letters(comparison.expected);
   return all > 0 && letters(comparison.expected.filter((p) => p.kind === 'same')) < all * SPOKEN_MISS_SHARE;
 }
+
+/**
+ * How a checked answer's strip is colored (`AnswerCheck`): right, a miss (what Review outlines Again for), or
+ * in between (a wrong accent or tone mark, or a spoken answer that's only partly off), which is the learner's
+ * to judge. `none` when nothing was typed.
+ */
+export type AnswerVerdict = 'right' | 'near' | 'miss' | 'none';
+
+export function answerVerdict(comparison: TypedComparison, spoken: boolean): AnswerVerdict {
+  if (!comparison.typed.length) return 'none';
+  if (producedRight(comparison)) return 'right';
+  return (spoken ? spokenMiss : typedMiss)(comparison) ? 'miss' : 'near';
+}

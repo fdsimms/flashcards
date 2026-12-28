@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksOwnHook, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../../src/core/activeRecall';
+import { answerVerdict, asksOwnHook, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../../src/core/activeRecall';
 import { compareTyped, compareTypedAnswer, comparisonLine } from '../../src/core/typedCompare';
 import { newSchedState } from '../../src/core/scheduler';
 import type { Card, Note } from '../../src/core/types';
@@ -109,5 +109,26 @@ describe('typedMiss', () => {
     expect(typedMiss(compareTyped('canción', 'cancion'))).toBe(false);
     expect(typedMiss(compareTyped('ラーメン', 'らーめん'))).toBe(false);
     expect(typedMiss(compareTyped('esperar', ''))).toBe(false);
+  });
+});
+
+describe('answerVerdict', () => {
+  it('is right for the word, spacing and the other kana aside', () => {
+    expect(answerVerdict(compareTyped('みっつ', 'みっつ'), false)).toBe('right');
+    expect(answerVerdict(compareTyped('ラーメン', 'らーめん'), false)).toBe('right');
+  });
+  it('is in between for a wrong accent', () => {
+    expect(answerVerdict(compareTyped('está', 'esta'), false)).toBe('near');
+  });
+  it('is a miss for wrong letters typed, and in between when the same was heard', () => {
+    const off = compareTyped('esperar', 'esperas');
+    expect(answerVerdict(off, false)).toBe('miss');
+    expect(answerVerdict(off, true)).toBe('near');
+  });
+  it('is a miss when what was heard is nothing like the word', () => {
+    expect(answerVerdict(compareTyped('esperar', 'mundo'), true)).toBe('miss');
+  });
+  it('is none when nothing was typed', () => {
+    expect(answerVerdict(compareTyped('esperar', ''), false)).toBe('none');
   });
 });
