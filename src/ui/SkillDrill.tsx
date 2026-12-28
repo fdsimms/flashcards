@@ -26,8 +26,8 @@ import { adjectiveMiss, groupMiss } from '../tools/groupMiss';
 import { wholeEndings } from '../tools/verbTables';
 import { grammarCue, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillMissedSentences, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth, noteDrillSentence } from '../tools/drillSeenStorage';
-import { resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
-import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
+import { drillCleared, resumeOf, singleHadRight, type DrillMark } from '../tools/drillRound';
+import { drillRightOf, drillRoundFor, keepDrillMarks, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight, restoreDrillRound } from '../tools/drillRoundStorage';
 import { insteadOf } from '../tools/oddSentence';
 import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
@@ -50,7 +50,7 @@ import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/
 import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundProgress } from './RoundProgress';
-import { DrillScore, NothingLeftToAsk } from './DrillScore';
+import { DrillScore } from './DrillScore';
 import { GrammarExplanation } from './reader/GrammarExplanation';
 import { useLessonGlossing } from './useLessonGlossing';
 import { atThaiSize } from '../core/script';
@@ -136,9 +136,10 @@ const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 
  * What each card had right before each of its latest answers' showings, newest last, so an undo puts
  * it back, and the question an answer swapped for another. In memory only: undo reaches back through this session's answers and no further.
  */
-const rightBefore = new Map<string, { right: string[]; swap?: Swap }[]>();
+const rightBefore = new Map<string, Before[]>();
 
 interface Swap { from: DrillQuestion; to: DrillQuestion }
+interface Before { right: string[]; swap?: Swap; /** The round as it was, which a new one may have replaced since. */ round?: DrillQuestion[] }
 
 /** The question each card's latest answer decided by its rating alone, so changing that rating changes it too. */
 const ratedSingle = new Map<string, DrillQuestion>();
@@ -241,8 +242,10 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     void loadParticle().then((p) => { particle = p; });
     const day = studyDayKey(new Date(), dayStartsAtHour);
     const kept = cardId ? drillRoundFor(cardId, day, step.id) : undefined;
-    if (kept) {
-      const { marks, unasked, before } = resumeOf(kept);
+    // With nothing left of it to ask or show, the card came back all the same: a new round is drawn.
+    const resumed = kept && resumeOf(kept);
+    if (kept && resumed && (resumed.marks.length || resumed.unasked.length)) {
+      const { marks, unasked, before } = resumed;
       return { marks, skipped: kept.skipped ?? [], questions: unasked, at: Date.now(), before };
     }
     if (!drill) {
@@ -291,9 +294,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     return asked.filter((a, i) => asked.findIndex((b) => b.noteId === a.noteId && b.tense === a.tense) === i).flatMap(({ noteId, tense }) => lessons.own(noteId, tense) ?? []);
   }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames';
-  // Everything in the day's round was had right and rated: nothing is asked, and the card is only rated.
-  const nothingLeft = !!first && !first.questions.length && !first.marks.length;
-  const reading = !drill || !showing || nothingLeft ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length ? 'intro' : 'off';
+  const reading = !drill || !showing ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length ? 'intro' : 'off';
   const lesson = reading === 'off' && own.length && ownRead !== showing && state?.key !== showing ? 'own' : reading;
   // A card that waited for its lesson stays on it once it's practiced, until its button starts the questions and their timing.
   const groupLesson = drill?.lessons?.lesson;
@@ -314,7 +315,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     const odd = new Set(drill?.fillers?.flatMap((f) => (f.odd ?? []).map((frame) => frameQuestionKey({ frame, filler: f }))));
     return chosen.filter((q) => !odd.has(frameQuestionKey(q)));
   }, [chosen, drill?.fillers]);
-  const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? startState(showing, first) : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && showing ? startState(showing, first) : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill. A word to hear is
   // picked, so it's right or wrong however few are left, and its choices stay up until Next to be compared. So is a chord or a note.
   const single = !!live && live.total === 1 && live.question.kind !== 'sound' && live.question.kind !== 'ear';
@@ -366,10 +367,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     steps: [state, lessonState] as const,
     /** An ear training card's step; `drill` is a language's. */
     ear: asking && !asking.language ? asking.step : undefined,
-    /** The day's exercises are all had right: the card shows that, and its rating buttons. */
-    allDone: nothingLeft && !live,
     /** A Listening or Replying card with nothing on this phone to ask yet: its face says why. */
-    unasked: !!drill && !!showing && isTalkStep(drill.step) && !live && !nothingLeft,
+    unasked: !!drill && !!showing && isTalkStep(drill.step) && !live,
     /** A months or weekdays card: the names shown so far, and the places of the ones tapped as missed. */
     named: live?.named ?? 0,
     slipped: live?.slipped ?? [],
@@ -564,10 +563,15 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     },
     /** Undo of `replaceOdd`: the first sentence back, if its replacement is still on screen. */
     putBack: (replacement: FrameQuestion, odd: FrameQuestion): boolean => swap(replacement, { kind: 'frame', ...odd }),
+    /** Whether everything the card `id` was to ask today is had right, or will be with a Good on the question showing. */
+    clears: (id: string): boolean => {
+      const record = step ? drillRoundFor(id, studyDayKey(new Date(), dayStartsAtHour), step.id) : undefined;
+      return drillCleared(record, id === cardId && live && single ? questionKey(live.question) : undefined);
+    },
     /** The card was answered. Marked questions are already kept; a showing with no marks is decided here. */
     rated: (rating: number) => {
       if (!cardId || !step || !first) return;
-      const before: { right: string[]; swap?: Swap } = { right: first.before };
+      const before: Before = { right: first.before, round: drillRoundFor(cardId, studyDayKey(new Date(), dayStartsAtHour), step.id)?.round };
       rightBefore.set(cardId, [...(rightBefore.get(cardId) ?? []), before]);
       ratedSingle.delete(cardId);
       // Rated: the next showing asks only what wasn't had right.
@@ -582,7 +586,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     /** A card's answer was changed to `rating` in place (Review's Change to Good or Again): a question its rating decided follows it. */
     redone: (redoneId: string, rating: number) => {
       const stack = rightBefore.get(redoneId) ?? [];
-      const before: { right: string[]; swap?: Swap } = { right: drillRightOf(redoneId) };
+      const before: Before = { right: drillRightOf(redoneId) };
       const question = ratedSingle.get(redoneId);
       const swapped = stack[stack.length - 1]?.swap;
       rightBefore.set(redoneId, [...stack, before]);
@@ -603,7 +607,9 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (!stack?.length) rightBefore.delete(undoneId);
       if (!before) return;
       if (before.swap) swapIn(undoneId, { from: before.swap.to, to: before.swap.from });
-      keepDrillRight(undoneId, before.right);
+      // A new round drawn since (everything had been had right) goes, so the undone answer's questions are back.
+      if (before.round) restoreDrillRound(undoneId, before.round, before.right);
+      else keepDrillRight(undoneId, before.right);
     },
   };
 }
@@ -694,7 +700,7 @@ export function SkillDrillCard({ sound, quietChip, ...props }: Parameters<typeof
 /** The band across the card for the tense or case being typed, none once the drill is done. */
 export function drillBand(skill: SkillDrillState, revealed: boolean): React.ReactNode {
   const { drill, question } = skill;
-  if (!drill || question?.kind !== 'tense' || skill.lesson || skill.allDone || skill.unasked || (revealed && skill.done && !skill.single)) return undefined;
+  if (!drill || question?.kind !== 'tense' || skill.lesson || skill.unasked || (revealed && skill.done && !skill.single)) return undefined;
   const band = questionBand(drill.language, question);
   return band ? <FormBand band={band} /> : undefined;
 }
@@ -718,7 +724,6 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
   useGlossAhead(drill?.language,
     frame ? `${frame.before}${frame.slot}${frame.after}` : tense?.sentence ? `${tense.sentence.before}${tense.answers[0]}${tense.sentence.after}` : '',
     frame?.english ?? tense?.sentence?.translation ?? '');
-  if (drill && skill.allDone) return <NothingLeftToAsk chip={<DrillChip drill={drill} />} />;
   if (drill && skill.unasked) {
     return (
       <View style={{ flex: 1, padding: space.xl, gap: space.xl, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>

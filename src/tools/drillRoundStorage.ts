@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
-import { marked, mergeRounds, parseRounds, roundOf, withMarks, withRight, withRound, withSwapped, type CardRound, type CardRounds, type DrillMark } from './drillRound';
+import { marked, mergeRounds, parseRounds, roundOf, withMarks, withRestored, withRight, withRound, withSwapped, type CardRound, type CardRounds, type DrillMark } from './drillRound';
 import type { DrillQuestion } from './skills';
 
 /**
@@ -42,6 +42,14 @@ export function keepDrillRound(cardId: string, day: string, stepId: string, roun
 export function keepDrillRight(cardId: string, right: string[]): void {
   const next = withRight(rounds, cardId, right);
   if (next === rounds) return; // not a skill card with a round today: nothing to keep
+  rounds = next;
+  save();
+}
+
+/** The card's round and right answers put back as they were before an answer. */
+export function restoreDrillRound(cardId: string, round: DrillQuestion[], right: string[]): void {
+  const next = withRestored(rounds, cardId, round, right);
+  if (next === rounds) return;
   rounds = next;
   save();
 }

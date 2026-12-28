@@ -10,8 +10,9 @@ import type { PracticeRecord, Verdict } from '../core/forms';
  * A skill card's questions for one study day, kept so they don't change under the learner: the same
  * card shown again (after an undo, or later that day) has the same ones, and tomorrow's are new.
  * `round` is the day's full set, drawn the first time the card comes up. `right` is what has been had
- * right since: it isn't asked again that day, whatever the card was rated, and a card with nothing
- * left to ask is only rated. `marks` are the ones marked since the card was last rated, so a card left
+ * right since: it isn't asked again that day, whatever the card was rated. Once everything has been,
+ * Good takes the card off its steps (`drillCleared`), and one that comes back all the same (rated Again or
+ * Hard) gets a new round. `marks` are the ones marked since the card was last rated, so a card left
  * before its rating comes back with the same round and results. Per card, one record: a record from an earlier day, or for another step,
  * counts as none. Practice only; nothing here reaches a rating (tests/tools/noGrading.test.ts).
  */
@@ -54,6 +55,19 @@ const askedAgain = (q: DrillQuestion): DrillQuestion => (q.kind === 'sound' ? { 
 
 /** What the card still asks: the day's round without what was had right. */
 export const questionsToAsk = (record: CardRound): DrillQuestion[] => record.round.filter((q) => !record.right.includes(questionKey(q))).map(askedAgain);
+
+/**
+ * Whether nothing of the card's round is left to ask. `asking` is the one question of a card with no marks, on screen and
+ * not yet rated: Good is what counts it as had (`singleHadRight`), so it's left out. A card with no round hasn't any.
+ */
+export const drillCleared = (record: CardRound | undefined, asking?: string): boolean =>
+  !!record && record.round.every((q) => { const key = questionKey(q); return key === asking || record.right.includes(key); });
+
+/** `rounds` with the card's questions and right answers put back as they were (an undo, after a new round replaced them). */
+export function withRestored(rounds: CardRounds, cardId: string, round: DrillQuestion[], right: string[]): CardRounds {
+  const record = rounds[cardId];
+  return record ? { ...rounds, [cardId]: { day: record.day, stepId: record.stepId, round, right } } : rounds;
+}
 
 /**
  * Where a showing of the card starts: what was marked and not yet rated, what is still to ask, and what had been had right

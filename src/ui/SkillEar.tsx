@@ -4,7 +4,7 @@ import { sounding } from '../core/sounding';
 import { READABLE_WIDTH } from '../core/wide';
 import { answerInKey, answerText, askedText, compareSound, earRight, firstWrong, keyText, mixUpText, questionSound, stepOf, stepSound, type EarTrainingQuestion } from '../tools/earTraining/questions';
 import { stairName, stairsFor } from '../tools/earTraining/stairs';
-import { DrillScore, MissedRow, NothingLeftToAsk } from './DrillScore';
+import { DrillScore, MissedRow } from './DrillScore';
 import { EarStairs, NumberBox, type EarMark } from './EarStairs';
 import { haptic } from './haptics';
 import { Text, TextButton } from './kit';
@@ -51,7 +51,6 @@ export function EarCard({ skill, revealed, sound, chip }: Drilled & { revealed: 
     return () => { drop(); dropHeld(); };
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   const tapped = (make: () => Parameters<typeof play>[0]) => { dropHeld(); return play(make()); };
-  if (skill.allDone) return <NothingLeftToAsk chip={chip} />;
   if (!question) return null;
   if (revealed && skill.done) return <EarScore skill={skill} chip={chip} onPlay={(q) => tapped(() => questionSound(q))} />;
   return (
