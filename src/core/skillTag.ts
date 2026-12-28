@@ -39,6 +39,18 @@ export const SKILL_UNCHECKED_TAG = `${SKILL_TAG}::unchecked`;
 /** A drill card: a skill card whose drill asks fresh questions each time (src/tools/skills.ts), not one fixed fact like a consonant's class. */
 export const isDrillNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(SKILL_DRILL_TAG));
 
+/**
+ * The subdeck spelling cards are written to, under the language deck: apart from `Skills`, so typing can be studied, or left,
+ * on its own.
+ */
+export const SPELLING_SUBDECK = 'Spelling';
+
+/** A spelling card's tag (`skill::spell::<note id>`, src/tools/spellingCards.ts). */
+export const SPELL_CARD_TAG = `${SKILL_TAG}::spell::`;
+
+/** A spelling card never answered: gathered ahead of the drill cards, which would otherwise keep it waiting behind them. */
+export const isSpellingNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(SPELL_CARD_TAG));
+
 /** What a Hearing sounds step id starts with (`hearing-pl-sz-si`, src/tools/hearingCards.ts). */
 export const HEARING_STEP_PREFIX = 'hearing-';
 /** What a Listening card's step id starts with, and a Replying card's, before their unit's id (`listening-th-family`, src/tools/unitTalk.ts). */

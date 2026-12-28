@@ -249,7 +249,8 @@ in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards f
 half of the day's new cards, whatever the gather order or the tier a word sits in. Otherwise it waits
 behind every new word in the earlier tiers. Those past the cap come after every other new card.
 Reviews are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of them are
-grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks. Tagged cards, the skills' words and the course's words are each a group with its own share
+grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks, and ahead
+of those the spelling cards never answered, outside that share since only a few are added a day (`spellingFirst`). Tagged cards, the skills' words and the course's words are each a group with its own share
 (`Boosts`): merged, the numbers took the course's room. The skills' words get 25% of the new *words* (`newWordsPart`), no more while another word waits. **A share is exact over the days** (`shareOfDay`) and
 counts what was started today (`startedToday`, required): rounded up from the room left, small goals and short sittings got only drills. Suggested words is offered by words left to start too
 (`DeckRow.unstarted`), since a backlog of second cards hides that the words ran out.

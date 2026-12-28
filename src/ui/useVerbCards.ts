@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
+import { ensureDeck } from '../anki/deckService';
+import { saveNote, setCardStates } from '../anki/noteService';
+import { refreshFromKeptCollection } from '../anki/transfer';
 import { skillSettingsIn } from '../anki/skillSettings';
 import { maintainedDecks } from '../core/maintaining';
 import { SKILL_LEARNED_TAG } from '../core/skillTag';
@@ -11,6 +13,7 @@ import { useSessionNow } from './useSessionNow';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { languageOfDeck, SKILL_NOTE_TYPE, verbsIn } from '../tools/skills';
+import { spellingCardOf, spellingCardSteps } from '../tools/spellingCards';
 import { learnedCandidates, verbCardDraft, verbCardSteps, WORD_CARDS, type WordCardKind } from '../tools/verbCards';
 
 /**
@@ -19,11 +22,12 @@ import { learnedCandidates, verbCardDraft, verbCardSteps, WORD_CARDS, type WordC
  * first-tier verb with irregular forms), releases the waiting ones a couple a day, and sets aside the ones done with
  * (`skill::learned`, suspended). Notes go through `saveNote` and suspension through `setCardStates`, so Anki and sync
  * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in.
+ * Spelling cards (src/tools/spellingCards.ts) are added in the same pass.
  * A language being maintained gets none. Returns whether a language deck adds verb (noun) cards on their own (skill cards on, automatic, Tenses or Cases on), so a
  * tense or case card's miss can say its word gets a card.
  */
 export function useVerbCards(
-  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings' | 'ankiMaintaining'> & Pick<Repo, 'listPractice' | 'listReviews'>,
+  repo: Repo & AnkiLink,
   cards: Card[] | null, notes: Map<string, Note>, dayStartsAtHour: number,
   onSaved: (cards: Card[], notes: Note[]) => void,
 ) {
@@ -64,7 +68,9 @@ export function useVerbCards(
         languageOf: (deck) => languageOfDeck(deck)?.language,
       }), { wanted: session.open, onSlice: () => startPass('verb cards') });
       if (!plan) return;
-      if (!plan.add.length && !plan.release.length && !plan.learned.length && !plan.refresh.length) return;
+      const spelling = await inSlices(spellingCardSteps({ notes, cards, settingsOf, languageOf: languageOfDeck, now, dayStartsAtHour }), { wanted: session.open, onSlice: () => startPass('spelling cards') });
+      if (!spelling) return;
+      if (!spelling.length && !plan.add.length && !plan.release.length && !plan.learned.length && !plan.refresh.length) return;
       reviewWrites.add(async () => {
         const written = new Map<string, Card>();
         const savedNotes: Note[] = [];
@@ -84,8 +90,22 @@ export function useVerbCards(
               }
             }
           }
+          if (basic) {
+            for (const d of spelling) {
+              const fields = { ...Object.fromEntries(basic.fields.map((f) => [f, ''])), ...d.fields };
+              try {
+                const deck = await ensureDeck(repo, d.deck, () => refreshFromKeptCollection(repo), now);
+                savedNotes.push(await saveNote(repo, { deck, model: SKILL_NOTE_TYPE, fields, tags: d.tags }, now));
+              } catch {
+                // Refused (another phone added the same card first): the next pass sees it.
+              }
+            }
+          }
           const all = added.size ? await repo.listCards() : cards;
           const fresh = all.filter((c) => added.has(c.noteId));
+          // A spelling card goes in ready to study: only a day's worth is ever added, so there's nothing to release later.
+          const spelled = new Set(savedNotes.filter((n) => spellingCardOf(n.tags)).map((n) => n.id));
+          if (spelled.size) for (const c of (await repo.listCards()).filter((x) => spelled.has(x.noteId))) written.set(c.id, c);
           if (fresh.length) for (const c of (await setCardStates(repo, fresh, (s) => ({ ...s, suspended: true }), now, dayStartsAtHour)).cards) written.set(c.id, c);
           for (const r of plan.refresh) {
             const n = session.note(r.noteId);

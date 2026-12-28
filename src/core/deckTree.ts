@@ -4,7 +4,7 @@ import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder,
 import { aspectPartners, groupPartners } from './aspectPairs';
 import type { CramNewCards } from './cram';
 import { heldDrillCards, type DrillRules } from './drillLimit';
-import { DRILLS_FIRST_PERCENT, newDrillCards, newWordsPart, RELEASED_FIRST_PERCENT, releasedReverseCards, SHARE_PHASE, shareOfDay, SKILL_WORDS_TAG, type Boosts } from './priority';
+import { DRILLS_FIRST_PERCENT, newDrillCards, newSpellingCards, newWordsPart, RELEASED_FIRST_PERCENT, releasedReverseCards, SHARE_PHASE, shareOfDay, SKILL_WORDS_TAG, type Boosts } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
@@ -185,6 +185,8 @@ export interface TreeQueueInput {
    * cram's, up to `DRILLS_FIRST_PERCENT` of the day's new cards. Without it, they wait in line with the rest.
    */
   drillsFirst?: Set<string>;
+  /** New spelling cards: gathered with the drill cards but outside their share, since only a few are ever added a day. */
+  spellingFirst?: Set<string>;
   /**
    * The cards first answered today (`introducedTodayCards`), which each group's share counts: the queue is built again
    * each time Review opens, and a share worked out from the room then left let short sittings start nothing but drills.
@@ -444,7 +446,10 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => isSecond(c) && !boostedIds.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
   const releasedShare = shareLeft(RELEASED_FIRST_PERCENT, SHARE_PHASE.released, isSecond);
   const releasedNew = released.length ? gatherFresh(released, releasedShare) : [];
-  const firstNew = [...cramNew, ...drillNew, ...boostedNew, ...releasedNew];
+  const spelling = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.spellingFirst?.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
+  const spellingNew = spelling.length ? gatherFresh(spelling) : [];
+  for (const c of spellingNew) drillIds.add(c.id);
+  const firstNew = [...cramNew, ...spellingNew, ...drillNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
   // The released cards past their share come after every other new card, or in gather order (a word's cards sit side by
   // side) a backlog of them took the rest of the day too, and no new word came for weeks. So do the skills' own words past
@@ -603,6 +608,7 @@ export function queueInput(a: {
     partnerOf: aspectPartners(notes),
     releasedFirst: releasedReverseCards(a.cards, notes, a.startedToday),
     drillsFirst: newDrillCards(a.cards, notes, a.startedToday),
+    spellingFirst: newSpellingCards(a.cards, notes),
     startedToday: a.startedToday,
     skillWords: new Set(notes.filter((n) => n.tags.includes(SKILL_WORDS_TAG)).map((n) => n.id)),
     cramNew: a.cramNew,

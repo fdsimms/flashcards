@@ -148,6 +148,7 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
       && (v.prompt === undefined || typeof v.prompt === 'string') && (v.takes === undefined || typeof v.takes === 'string');
     // A sentence of a takes card, kept whole in the round.
     case 'takes': return ['entry', 'takes', 'english', 'html'].every((k) => typeof v[k] === 'string');
+    case 'spell': return ['entry', 'meaning', 'roman'].every((k) => typeof v[k] === 'string');
     // A pair this version still has, with the word that was played.
     case 'sound': return ['language', 'sound', 'pair', 'word'].every((k) => typeof v[k] === 'string') && (v.nth === undefined || isNumber(v.nth)) && !!heardOf(v as unknown as SoundQuestion);
     // A conversation or a line to answer, kept whole in the round.

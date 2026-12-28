@@ -6,6 +6,7 @@ paths:
   - "src/tools/lessonFirst.ts"
   - "src/tools/drillRound.ts"
   - "src/tools/drillOrder.ts"
+  - "src/tools/spellingCards.ts"
   - "src/tools/tenseCards.ts"
   - "src/tools/caseCards.ts"
   - "src/tools/conjugationTables.ts"
@@ -87,6 +88,14 @@ starts drills a day, one just corrected in a conversation first, each once the p
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 **A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), as a grammar card does: its pattern, `lesson` text and examples from the deck's words, ended by Got it, which starts the card. It reopens from Review's menu, or from the card's pill once the answer is shown, and never rates.
 **A deck starts `drillsPerDay` new drill cards a day** (Deck options; else 1, or 2 in a deck past `BIG_DECK`; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
+
+**Spelling cards type a whole word** (`src/tools/spellingCards.ts`, Thai; `skill::spell::<note id>`, not a drill step; the
+owner's choice from a mock, 28 December 2026, over typing only the hard letters: they want to get faster on the keyboard).
+A card per settled word, shortest first, `SPELL_CARDS_A_DAY` new ones, added by `useVerbCards` while the deck's skill cards
+are automatic, in `<deck>::Spelling`, with their own FSRS memory: a miss never moves the word's card. A new one is copied
+with the word on screen, which never counts as had right (`SkillDrill`'s `spell.copy`); later ones are asked from meaning
+and sound, with Next letter. Wrong, or Next letter used, outlines Again; right outlines Good. No weekly cap. Their new cards
+are gathered ahead of the drill cards (`spellingFirst`), which would otherwise keep them waiting.
 
 **Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
 tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms
