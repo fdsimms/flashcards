@@ -31,6 +31,36 @@ export interface AnswerStep {
 }
 
 /**
+ * The answers since the queue was last built, each kept by the card list it made, so a build can tell
+ * an answer's cards from anything else's. `readTo` once the queue has read a list: a link kept past that
+ * holds the list before it, which holds the one before, so every answer of a session stayed in memory,
+ * a whole collection's cards each, until iOS ended the app.
+ */
+export function answerTrail() {
+  const links = new WeakMap<readonly Card[], { from: readonly Card[]; step: AnswerStep }>();
+  return {
+    add(from: readonly Card[], to: readonly Card[], step: AnswerStep): void {
+      links.set(to, { from, step });
+    },
+    /** The answers that lead from `base` to `cards`, oldest first. Undefined when something but an answer changed the cards between them. */
+    since(base: readonly Card[], cards: readonly Card[]): AnswerStep[] | undefined {
+      const steps: AnswerStep[] = [];
+      for (let at = cards; at !== base;) {
+        const link = links.get(at);
+        if (!link) return undefined;
+        steps.unshift(link.step);
+        at = link.from;
+      }
+      return steps;
+    },
+    /** The queue has read `cards`: drops the link back, so the lists before it can be freed. */
+    readTo(cards: readonly Card[]): void {
+      links.delete(cards);
+    },
+  };
+}
+
+/**
  * Whether an answered card comes back in this session as one of today's learning steps, as `treeQueue`
  * gathers them: still studied in `root`, not suspended (a leech) or buried, and a step due today.
  */

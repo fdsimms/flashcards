@@ -42,6 +42,13 @@ describe('which listening cards play a sentence', () => {
   });
 });
 
+describe('a language read in a nearby language\'s voice', () => {
+  it('plays its word, never a sentence', () => {
+    const n = note({ Language: 'Toki Pona' });
+    expect(sentenceFor(audio(n), n, none, split(words))).toBeNull();
+  });
+});
+
 describe('the sentences a card can play', () => {
   it("needs every word but the card's own to be known", () => {
     const n = note();
