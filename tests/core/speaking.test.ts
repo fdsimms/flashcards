@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { answerSpeech, bestHeard, canListen, joinSegments, hearingText, recognitionLocale, saidText, spokenAnswerNote, speakingErrorText } from '../../src/core/speaking';
+import { answerNote, answerSpeech, bestHeard, canListen, joinSegments, hearingText, recognitionLocale, saidText, spokenAnswerNote, speakingErrorText } from '../../src/core/speaking';
+
+describe('answerNote', () => {
+  const guide = 'The tone check is a guide.';
+  it('with no check it is the spoken note, and nothing for a typed answer', () => {
+    expect(answerNote('th-TH', true, [])).toBe(spokenAnswerNote('th-TH'));
+    expect(answerNote('th-TH', false, [])).toBeUndefined();
+  });
+  it('a check adds its line, with the rating line once at the end', () => {
+    const note = answerNote('th-TH', true, [guide])!;
+    expect(note.split('Rate it as you would any answer.')).toHaveLength(2);
+    expect(note.endsWith(`${guide}\n\nRate it as you would any answer.`)).toBe(true);
+    expect(note).toContain('tones from context');
+    expect(answerNote('th-TH', false, [guide])).toBe(`${guide}\n\nRate it as you would any answer.`);
+  });
+});
 
 describe('spokenAnswerNote', () => {
   it('mentions tones only for Thai', () => {

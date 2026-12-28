@@ -11,7 +11,9 @@ import { radius, space, type, useTheme } from './theme';
  * drops, then whether they drop in the same place. With the accent dictionary downloaded, the word's
  * accent from it (`dictionary`, Kanjium's numbers) is a row above them. A guide, never a score or a rating.
  */
-export function AccentCheck({ check, dictionary = [] }: { check: Check; dictionary?: readonly number[] }) {
+export const ACCENT_GUIDE = "The pitch accent check is a guide, not a score. A word that doesn't drop inside it sounds the same whether it's flat or drops on the particle after it.";
+
+export function AccentCheck({ check, dictionary = [], bare }: { check: Check; dictionary?: readonly number[]; /** Without the line under it, where the screen says it elsewhere (`ACCENT_GUIDE`). */ bare?: boolean }) {
   const c = useTheme();
   const different = check.verdict === 'different';
   return (
@@ -28,9 +30,11 @@ export function AccentCheck({ check, dictionary = [] }: { check: Check; dictiona
       <Row label="Recording" split={check.morae} drop={check.recording} />
       <Row label="You" split={check.morae} drop={check.yours} />
       <Text style={{ ...type.footnote, fontWeight: '600', color: check.verdict === 'unclear' ? c.textSecondary : different ? c.danger : c.goodInk }}>{accentCheckLabel(check)}</Text>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>
-        A guide, not a score. A word that doesn't drop inside it sounds the same whether it's flat or drops on the particle after it. It never changes how a card is rated.
-      </Text>
+      {bare ? null : (
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>
+          A guide, not a score. A word that doesn't drop inside it sounds the same whether it's flat or drops on the particle after it. It never changes how a card is rated.
+        </Text>
+      )}
     </View>
   );
 }
