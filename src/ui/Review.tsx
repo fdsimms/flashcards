@@ -69,6 +69,7 @@ import { CardFontScope, useFontSettings } from './AppFont';
 import { useTextFont, useTextSize } from './textMenu';
 import { textScale } from '../reader/fonts';
 import { CardWebView } from './CardWebView';
+import { PracticeTable } from './PracticeTable';
 import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side, useCardEdge } from './CardSide';
@@ -2235,6 +2236,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <OnPaper>{sheetHost}</OnPaper>
     <QuietPlayProvider active={quiet.active} onChoose={chooseQuiet}>
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    {isSkillNote(note) ? <PracticeTable /> : null}
     <Screen
       title={title}
       largeTitle={false}

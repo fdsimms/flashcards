@@ -59,6 +59,10 @@ notes through `saveNote` after a preview the learner approves (`src/anki/skillCa
 deck whose automatic switch the learner turned on (`skillSettings.ts`), and a drill card in Review is rated by the learner's tap, its
 suggested rating only outlined.
 
+**A skill card lies on an indigo table** (`PracticeTable`; the owner's choice from a mock, 28 December 2026, over an
+indigo card, a "Practice" band or squared paper). The card keeps its own color, which in a mixed deck says its language,
+so nothing new marks practice by coloring the card.
+
 **Skill cards' reviews sit outside the limits; their new cards share the new limit** (`isSkillNote`, `src/core/skillTag.ts`):
 a note tagged `skill` uses no review room, is offered whatever review room is left, adds no review to today's
 studied counts (`studiedToday`, `answerCounts`), isn't counted by a progress gate (`inProgressCount`) and isn't

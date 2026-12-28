@@ -76,6 +76,8 @@ const formInksDark: typeof formBands = {
 const light = {
   bg: '#f6f4ef',
   surface: '#ffffff',
+  /** The card table behind a skill card in Review (PracticeTable.tsx). The table's inks read on it. */
+  practiceTable: '#aab2ee',
   /** A quieter fill inside a surface: chips and inputs. */
   fill: '#efebe2',
   /** What stands in for words and pictures while they load (`Ghost`): a shade past `fill`, since it goes faint as it pulses. */
@@ -286,6 +288,7 @@ export interface CardColors {
 const dark: typeof light = {
   controlWash: undefined,
   bg: '#0f1115',
+  practiceTable: '#262b63',
   surface: '#1a1d24',
   fill: '#242833',
   ghost: '#2d323f',
