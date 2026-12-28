@@ -9,7 +9,7 @@ import { MarkCorrect } from './MarkCorrect';
 import { Reveal } from './motion';
 import { NounParts } from './NounParts';
 import { Status } from './tools/ToolScreen';
-import { LookContext, MIN_TAP, radius, smooth, space, type, useTheme, type Colors, useLook } from './theme';
+import { hairline, LookContext, MIN_TAP, radius, smooth, space, type, useTheme, type Colors, useLook } from './theme';
 import { Parts, useComparisonStyle } from './TypedDiff';
 
 /** The least width the result's words get before the button moves under them: "Marked correct" on one line. */
@@ -45,7 +45,7 @@ function verdictColors(c: Colors, verdict: AnswerVerdict): { fill?: string; edge
  * deck's color, where the theme's `border` doesn't show (the owner's choice of a solid strip, 28 December 2026,
  * over filling the whole box or a large check mark).
  */
-function Compared({ comparison, spoken, heading, lang, mark, note }: { comparison: TypedComparison; spoken: boolean; /** What it's headed in place of "Yours": a noun's word, over its forms' rows. */ heading?: string; lang?: string; mark?: Mark; note?: string }) {
+function Compared({ comparison, spoken, heading, lang, mark, note, voice }: { comparison: TypedComparison; spoken: boolean; /** What it's headed in place of "Yours": a noun's word, over its forms' rows. */ heading?: string; lang?: string; mark?: Mark; note?: string; voice?: React.ReactNode }) {
   const c = useTheme();
   const style = useComparisonStyle(comparison, 'title', lang);
   const [open, setOpen] = useState(false);
@@ -76,7 +76,7 @@ function Compared({ comparison, spoken, heading, lang, mark, note }: { compariso
               <Tappable
                 onPress={() => { haptic.select(); setOpen(!open); }}
                 accessibilityRole="button"
-                accessibilityLabel="About spoken answers"
+                accessibilityLabel={spoken ? 'About spoken answers' : 'About this check'}
                 accessibilityState={{ expanded: open }}
                 style={{ width: MIN_TAP, height: MIN_TAP, marginRight: -space.s, alignItems: 'center', justifyContent: 'center' }}
               >
@@ -87,6 +87,7 @@ function Compared({ comparison, spoken, heading, lang, mark, note }: { compariso
         </MarkedLook>
         {note && open ? <Reveal rise={0}><Text style={{ ...type.footnote, color: ink }}>{note}</Text></Reveal> : null}
       </View>
+      {voice ? <View style={{ borderTopWidth: hairline, borderColor: c.border, padding: space.m, gap: space.s }}>{voice}</View> : null}
     </View>
   );
 }
@@ -101,7 +102,7 @@ function MarkedLook({ on, children }: { on: boolean; children: React.ReactNode }
  * What the learner gave as the answer, checked: it goes right under the card's word (`CardBack`), so it's
  * read beside what it's compared with and never at the end of a long card. Display only: the rating is the learner's tap.
  */
-export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partner, parts }: {
+export function AnswerCheck({ comparison, spoken, lang, mark, note, voice, slow, partner, parts }: {
   /** What was typed or said against the word; none when nothing was asked for. */
   comparison?: TypedComparison;
   /** It was said, so it's headed "You said". */
@@ -109,8 +110,10 @@ export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partne
   lang?: string;
   /** Mark correct, offered on a miss. */
   mark?: Mark;
-  /** What the check can't hear, behind the ⓘ of a spoken answer (`spokenAnswerNote`). */
+  /** What the check can't hear, behind the ⓘ (`answerNote`). */
   note?: string;
+  /** How it sounded, at the foot of the comparison's box: the pitch line, its checks and the take's buttons (ReviewCheck.tsx). */
+  voice?: React.ReactNode;
   /** The line saying the answer took long (`slowAnswerLine`). */
   slow?: string;
   /** The line saying it was the verb in its other aspect (`AspectPartnerTyped`). */
@@ -123,7 +126,7 @@ export function AnswerCheck({ comparison, spoken, lang, mark, note, slow, partne
   return (
     <View style={{ gap: space.s }}>
       {slow ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slow}</Text> : null}
-      {comparison ? <Compared comparison={comparison} spoken={spoken} heading={parts ? 'Word' : undefined} lang={lang} mark={mark} note={spoken ? note : undefined} /> : mark ? <ResultRow mark={mark} line={mark.marked ? <Status tone="good">Marked correct</Status> : null} /> : null}
+      {comparison ? <Compared comparison={comparison} spoken={spoken} heading={parts ? 'Word' : undefined} lang={lang} mark={mark} note={note} voice={voice} /> : mark ? <ResultRow mark={mark} line={mark.marked ? <Status tone="good">Marked correct</Status> : null} /> : null}
       {partner}
       {parts ? <NounParts parts={parts} lang={lang} /> : null}
     </View>

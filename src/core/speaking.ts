@@ -94,6 +94,8 @@ function joinWords(a: string, b: string): string {
   return spaceless.test(a.slice(-1)) && spaceless.test(b[0]) ? a + b : `${a} ${b}`;
 }
 
+const RATE_AS_USUAL = 'Rate it as you would any answer.';
+
 /**
  * The note under a spoken answer. Thai gets a line on tones: the recognizer guesses them from the
  * words around, so a wrong tone can still come back as the right word. Japanese gets one on pitch
@@ -104,7 +106,17 @@ export function spokenAnswerNote(speechTag: string | undefined): string {
   const tag = speechTag?.toLowerCase() ?? '';
   const tones = tag.startsWith('th') ? ' It also guesses tones from context, so it can miss a wrong one.'
     : tag.startsWith('ja') ? " It doesn't check pitch accent, so it can miss a wrong one." : '';
-  return `${base}${tones} Rate it as you would any answer.`;
+  return `${base}${tones} ${RATE_AS_USUAL}`;
+}
+
+/**
+ * What's behind the ⓘ of a card's checked answer: the note on a spoken one, and the guide line of each
+ * pitch or tone check in the same box, a paragraph each. Nothing for a typed answer with no check.
+ */
+export function answerNote(speechTag: string | undefined, spoken: boolean, guides: readonly string[]): string | undefined {
+  if (!guides.length) return spoken ? spokenAnswerNote(speechTag) : undefined;
+  const said = spoken ? [spokenAnswerNote(speechTag).replace(` ${RATE_AS_USUAL}`, '')] : [];
+  return [...said, ...guides, RATE_AS_USUAL].join('\n\n');
 }
 
 /** What a recognizer error means for the learner, and what to do. Undefined for one that isn't worth saying (stopped on purpose). */

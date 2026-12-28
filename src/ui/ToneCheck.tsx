@@ -9,7 +9,9 @@ import { hairline, radius, space, type, useTheme } from './theme';
  * word, its tone, and whether the take runs close to the card's recording there, or that the pitch
  * wasn't clear enough to say. A guide, never a score or a rating.
  */
-export function ToneCheck({ checks }: { checks: readonly SyllableCheck[] }) {
+export const TONE_GUIDE = 'The tone check is a guide, not a score: a creaky or quiet take can throw it.';
+
+export function ToneCheck({ checks, bare }: { checks: readonly SyllableCheck[]; /** Without the line under it, where the screen says it elsewhere (`TONE_GUIDE`). */ bare?: boolean }) {
   const c = useTheme();
   if (!checks.length) return null;
   return (
@@ -32,7 +34,7 @@ export function ToneCheck({ checks }: { checks: readonly SyllableCheck[] }) {
           );
         })}
       </View>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>A guide, not a score: a creaky or quiet take can throw it. It never changes how a card is rated.</Text>
+      {bare ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>A guide, not a score: a creaky or quiet take can throw it. It never changes how a card is rated.</Text>}
     </View>
   );
 }
