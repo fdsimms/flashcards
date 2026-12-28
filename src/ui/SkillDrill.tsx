@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { scrolledUnderPill } from '../core/underPill';
+import { useCardScrolled } from './LanguagePill';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QUIET_ICON, QUIET_PLAY_LABEL, useQuietPlay } from './quietPlay';
 import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
@@ -729,6 +731,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
   const c = useTheme();
   const { drill, question } = skill;
   const scroll = useRef<ScrollViewInstance>(null);
+  const cardScrolled = useCardScrolled();
   const answerScroll = useAnswerScroll(scroll, question ? `${questionKey(question)} ${skill.results.length}` : undefined, skill.shown, space.xxl + space.l);
   // The answer Show answer will say, asked for as the question comes up. A step with its own sentences says something else.
   const upcoming = drill && question && question.kind !== 'contrast' && question.kind !== 'order' && question.kind !== 'tense' ? drillAnswer(question, drill.language, endingOf(drill.language))?.everyday.text : undefined;
@@ -761,7 +764,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'spell' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
-    <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+    <ScrollView ref={scroll} {...answerScroll.scrollProps} onScroll={(e) => cardScrolled(scrolledUnderPill(e.nativeEvent.contentOffset.y))} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       {banded ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
         {/* A frame's lesson only once its sentence is shown: before that, the pattern would give the answer away. */}
         <DrillChip drill={drill} label={question.kind === 'spell' && drill.spell?.copy ? 'Spelling: copy it' : cue?.label} asking={!skill.shown && !skill.done} onLesson={(revealed && skill.done && !skill.single) || (answer && question.kind === 'frame') ? skill.openLesson : undefined} />

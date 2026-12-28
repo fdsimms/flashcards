@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { cardScrolls, clampScroll, heldAfter, litPart, WORD_PART, type CardPart, type HeldPart } from '../core/cardParts';
 import { Chip } from './kit';
 import { PINNED_HEIGHT, answerTop, belowPinned, wordGone } from '../core/pinnedWord';
+import { scrolledUnderPill } from '../core/underPill';
 import { Reveal, useReduceMotion } from './motion';
 import { MIN_TAP, radius, space, useTheme } from './theme';
 import { useAnswerScroll } from './useAnswerScroll';
@@ -17,7 +18,7 @@ const HOLD = 350;
 /** How wide the fade at the end of the pills is. */
 const FADE = space.l;
 
-type Shown = { lit: string | undefined; scrolls: boolean; /** The card's word is out of view (PinnedWord.tsx). */ gone: boolean };
+type Shown = { lit: string | undefined; scrolls: boolean; /** The card's word is out of view (PinnedWord.tsx). */ gone: boolean; /** The card has left its top (the language pill hides). */ scrolled: boolean };
 
 /**
  * Where a card's parts are and which one is on screen. It's kept out of React state on purpose: the lit pill follows the
@@ -28,11 +29,12 @@ export class CardJump {
   private tops = new Map<string, number>();
   private place = { y: 0, view: 0, content: 0 };
   private held: HeldPart | undefined;
-  private shown: Shown = { lit: undefined, scrolls: false, gone: false };
+  private shown: Shown = { lit: undefined, scrolls: false, gone: false, scrolled: false };
   /** A native card's word and how far down the card's content it ends. */
   private word: { view: ViewInstance; bottom?: number } | undefined;
   /** What a template card's page says of its own word. */
   private pageGone = false;
+  private pageAway = false;
   /** How tall the pinned bar was last drawn. */
   barHeight = PINNED_HEIGHT;
   /** Run when the bar turns out another height, which the scroll to the answer made room by. */
@@ -45,13 +47,13 @@ export class CardJump {
   current = () => this.shown;
 
   private show(next: Shown) {
-    if (next.lit === this.shown.lit && next.scrolls === this.shown.scrolls && next.gone === this.shown.gone) return;
+    if (next.lit === this.shown.lit && next.scrolls === this.shown.scrolls && next.gone === this.shown.gone && next.scrolled === this.shown.scrolled) return;
     this.shown = next;
     this.listeners.forEach((l) => l());
   }
 
   private update() {
-    this.show({ lit: this.held?.key ?? litPart([...this.tops].map(([key, top]) => ({ key, top })), this.place), scrolls: cardScrolls(this.place), gone: this.pageGone || wordGone(this.word?.bottom, this.place.y) });
+    this.show({ lit: this.held?.key ?? litPart([...this.tops].map(([key, top]) => ({ key, top })), this.place), scrolls: cardScrolls(this.place), gone: this.pageGone || wordGone(this.word?.bottom, this.place.y), scrolled: this.pageAway || scrolledUnderPill(this.place.y) });
   }
 
   /**
@@ -101,9 +103,10 @@ export class CardJump {
   };
 
   paged = (gone: boolean) => { this.pageGone = gone; this.update(); };
+  pageScrolled = (scrolled: boolean) => { this.pageAway = scrolled; this.update(); };
 
   /** A new card, or the question again: at the top, with nothing chosen. */
-  reset() { this.held = undefined; this.place.y = 0; this.pageGone = false; this.update(); }
+  reset() { this.held = undefined; this.place.y = 0; this.pageGone = false; this.pageAway = false; this.update(); }
   /** A drag takes over from a scroll still on its way. */
   dragged = () => { this.held = undefined; };
   scrolled = (y: number) => { this.place.y = y; this.held = heldAfter(this.held, y); this.update(); };
