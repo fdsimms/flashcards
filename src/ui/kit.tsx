@@ -845,8 +845,9 @@ export function Button(props: {
    * `key` is a quieter button in a row of raised ones (Show answer between Type it and Say it): the same
    * thick edge, in the neutral color.
    * `speak` is a main action that's said aloud (Say it): the primary button in violet.
+   * `stop` is that button while it listens: the same edge, in red.
    */
-  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted' | 'key' | 'speak';
+  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted' | 'key' | 'speak' | 'stop';
   disabled?: boolean;
   /** Shows a spinner in place of the label, and can't be pressed. */
   busy?: boolean;
@@ -871,9 +872,9 @@ export function Button(props: {
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'speak' ? (c.cards ? c.speakEdge : undefined) : variant === 'key' ? c.cards?.edge : undefined;
-  const face = variant === 'primary' ? c.button : variant === 'speak' ? c.speak : variant === 'key' ? c.surface : controlFill(c);
-  const fg = variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
+  const edge = small ? undefined : variant === 'primary' ? c.cards?.buttonEdge : variant === 'speak' ? (c.cards ? c.speakEdge : undefined) : variant === 'key' ? c.cards?.edge : variant === 'stop' ? c.cards?.againEdge : undefined;
+  const face = variant === 'primary' ? c.button : variant === 'speak' ? c.speak : variant === 'key' ? c.surface : variant === 'stop' ? c.again : controlFill(c);
+  const fg = variant === 'primary' ? c.onButton : variant === 'speak' ? c.onSpeak : variant === 'stop' ? c.onRating : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
       onPress={() => { haptic.tap(); props.onPress(); }}
@@ -892,7 +893,7 @@ export function Button(props: {
           backgroundColor: edge ? undefined : variant === 'tinted' && !onPaper ? c.accentFill : face,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
           // On paper it is a flat fill with no edge, see-through so it shows inside a box too (`controlFill`).
-          ...(variant === 'primary' || variant === 'speak' || variant === 'tinted' || variant === 'key' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
+          ...(variant === 'primary' || variant === 'speak' || variant === 'tinted' || variant === 'key' || variant === 'stop' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
       ]}
