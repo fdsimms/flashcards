@@ -378,16 +378,17 @@ function CardContent({ subject, labels, parts, showMeaning, showReading, synonym
       contentContainerStyle={{ flexGrow: 1, paddingBottom: t.padBottom + reserve }}
     >
       <Corners labels={labels} layout={t} />
-      <View style={{ flexGrow: 1, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+      {/* The characters and their answer are centered as one group, so spare height never opens up between them. */}
+      <View style={{ flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
         {details ? (
           <>
             <View style={{ marginTop: frontGap(subject.characters ?? '', tier, width, window.fontScale), paddingHorizontal: FRONT_PAD_X }}>{front}</View>
             {t.divider ? <View style={{ height: hairline, marginTop: DIVIDER_GAP, marginHorizontal: t.padX, backgroundColor: c.wkLine }} /> : null}
-            <View style={{ flexGrow: 1, justifyContent: 'center', paddingTop: t.gap, paddingHorizontal: lesson ? space.l : t.padX }}>
+            <View style={{ paddingTop: t.gap, paddingHorizontal: lesson ? space.l : t.padX }}>
               <SubjectDetails subject={subject} parts={parts} showMeaning={showMeaning} showReading={showReading} synonyms={synonyms} lesson={lesson} tier={tier} width={width} />
             </View>
           </>
-        ) : <View style={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: FRONT_PAD_X }}>{front}</View>}
+        ) : <View style={{ paddingHorizontal: FRONT_PAD_X }}>{front}</View>}
       </View>
     </ScrollView>
   );
