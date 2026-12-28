@@ -122,3 +122,21 @@ export function sortDue(at: { newCard: boolean; results: readonly boolean[]; tot
   if (at.newCard) return at.results.length ? undefined : 'before';
   return at.results.length >= at.total && at.results.includes(false) ? 'after' : undefined;
 }
+
+/** The narrowest a pile can be before a phrase on it breaks into too many lines, at the ordinary text size. */
+const PILE_MIN = 88;
+
+/**
+ * How many piles go side by side in `width` with `gap` between them, with text drawn `grown` times its size: all of them where
+ * they fit, else two and two for four, else each a row of its own (three would leave one alone under the other two).
+ */
+export function pilesPerRow(piles: number, width: number, gap: number, grown: number): number {
+  const fit = Math.floor((width + gap) / (PILE_MIN * grown + gap));
+  return fit >= piles ? piles : piles === 4 && fit >= 2 ? 2 : 1;
+}
+
+/** Practice: the set to sort next, drawn from the half not sorted for longest. `recent` is every set sorted so far, newest last. */
+export function nextSortSet(setIds: readonly string[], recent: readonly string[], random: () => number = Math.random): string | undefined {
+  const waited = shuffle(setIds, random).sort((a, b) => recent.lastIndexOf(a) - recent.lastIndexOf(b));
+  return waited[Math.floor(random() * Math.ceil(waited.length / 2))];
+}

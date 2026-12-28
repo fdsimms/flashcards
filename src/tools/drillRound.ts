@@ -26,6 +26,8 @@ export interface CardRound {
   /** The questions marked since the card was last rated, oldest first, and the `questionKey`s of the ones skipped in that time. */
   marks?: DrillMark[];
   skipped?: string[];
+  /** A Which word fits card's meanings were sorted since it was last rated (contrastSort.ts), so they aren't dealt again when it comes back. */
+  sorted?: true;
 }
 
 /** One marked question, with what the card's results show of it and what the suggested rating is worked out from. */
@@ -63,10 +65,18 @@ export const questionsToAsk = (record: CardRound): DrillQuestion[] => record.rou
 export const drillCleared = (record: CardRound | undefined, asking?: string): boolean =>
   !!record && record.round.every((q) => { const key = questionKey(q); return key === asking || record.right.includes(key); });
 
-/** `rounds` with the card's questions and right answers put back as they were (an undo, after a new round replaced them). */
-export function withRestored(rounds: CardRounds, cardId: string, round: DrillQuestion[], right: string[]): CardRounds {
+/** `rounds` with the card's questions and right answers put back as they were, and whether its meanings had been sorted (an undo, after a new round replaced them). */
+export function withRestored(rounds: CardRounds, cardId: string, round: DrillQuestion[], right: string[], sorted: boolean): CardRounds {
   const record = rounds[cardId];
-  return record ? { ...rounds, [cardId]: { day: record.day, stepId: record.stepId, round, right } } : rounds;
+  return record ? { ...rounds, [cardId]: { day: record.day, stepId: record.stepId, round, right, ...(sorted ? { sorted } : {}) } } : rounds;
+}
+
+/** `rounds` with whether the card's meanings have been sorted since it was last rated. Unchanged when the card has no record. */
+export function withSorted(rounds: CardRounds, cardId: string, sorted: boolean): CardRounds {
+  const record = rounds[cardId];
+  if (!record || !!record.sorted === sorted) return rounds;
+  const { sorted: _sorted, ...rest } = record;
+  return { ...rounds, [cardId]: sorted ? { ...rest, sorted } : rest };
 }
 
 /**
@@ -173,6 +183,7 @@ export function parseRounds(raw: unknown): CardRounds {
     // Marks that aren't whole are dropped together: results with a question missing would read as a better round.
     if (Array.isArray(r.marks) && r.marks.every(isMark)) out[cardId].marks = r.marks;
     if (Array.isArray(r.skipped)) out[cardId].skipped = r.skipped.filter((k): k is string => typeof k === 'string');
+    if (r.sorted === true) out[cardId].sorted = true;
   }
   return out;
 }

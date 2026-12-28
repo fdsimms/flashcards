@@ -16,6 +16,7 @@ import { RomanizationButton, useRomanShown } from '../Romanization';
 /**
  * Which word fits' pieces (src/tools/contrasts.ts), shared by its skill card in Review (SkillDrill.tsx)
  * and Similar words' In a sentence on the Practice tab (SentenceMode.tsx): the sentence with its gap, and the set's words to pick from.
+ * Sorting its meanings is SortBoard.tsx.
  */
 
 /** The verdict after a pick: Right, or which word it was. A pick from a few words is right or it isn't, so never "Not quite". */
@@ -68,11 +69,19 @@ export function ContrastSentenceView({ shown, answered, verdict, language, misse
           <Text style={{ ...type.subhead, fontWeight: '500', color: c.textSecondary }}>Show English</Text>
         </Tappable>
       )}
-      {answered ? (
-        <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m }}>
-          <RuleLine rule={namedRule(shown.answer, c.goodInk, speech)} then={missed ? namedRule(missed, c.danger, speech) : undefined} />
-        </View>
-      ) : null}
+      {answered ? <ContrastRules answer={shown.answer} missed={missed} language={language} /> : null}
+    </View>
+  );
+}
+
+/** The rule for the word that fits, and after a miss for the word picked, each under its word. */
+export function ContrastRules({ answer, missed, language, children }: { answer: ContrastWord; missed?: ContrastWord; language: Language; /** Over them, in the same box. */ children?: React.ReactNode }) {
+  const c = useTheme();
+  const { speech } = LANGUAGES[language];
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.s, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m }}>
+      {children}
+      <RuleLine rule={namedRule(answer, c.goodInk, speech)} then={missed ? namedRule(missed, c.danger, speech) : undefined} />
     </View>
   );
 }

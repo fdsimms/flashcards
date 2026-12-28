@@ -132,3 +132,12 @@ card's word (`TenseVerb.adjective`).
 the learner's own examples** (`src/tools/aspectExamples.ts`, `ASPECT_OWN_STEPS`, Russian and Polish) is a Which word fits card
 whose sentences are the Context lines of their verbs with an AspectPartner, labeled imperfective or perfective, the bold verb
 taken out; each question carries its own pair (`ContrastQuestion.set`), and the card waits for `ASPECT_MIN_SENTENCES` of them; Practice's In a sentence offers the same sentences under one chip (`inScope`).
+**A Which word fits card has its meanings sorted** (`src/tools/contrastSort.ts`, `sortDue`; `useSkillSort.ts`, `SortBoard.tsx`; the
+owner's choices from a mock, 28 December 2026: one meaning at a time, over all of them on a board at once, and a step of the card there
+already, over a card type of its own): six short English meanings, each dragged onto the word it goes with, or the word tapped. A
+new card opens with its words' rules (`SkillContrastLesson.tsx`), then the sort, then its sentences; a review has the sort after its
+last sentence only when one was missed. It leaves no marks and never moves the outlined rating. A finished one is kept
+(`CardRound.sorted`) so the card doesn't deal it again before it's rated. A card like this always has Next and its results, one sentence
+or three (never `single`), or a lone miss would end the card before the sort. A new set needs its meanings in
+`<language>/contrastSorts.ts` (`tests/tools/contrastSort.test.ts` fails without them); the learner's own aspect examples have none.
+Practice's Sort meanings (`SortMode.tsx`) is the same board whenever it's wanted.

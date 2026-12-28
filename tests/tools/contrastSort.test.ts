@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
-import { CONTRAST_SORTS, drawSort, pileOf, putOn, shownMeaning, SORT_SIZE, sortDone, sortDue, sortedFirst, sortReadOn, sortSet, type SortMeanings, type SortRun } from '../../src/tools/contrastSort';
+import { CONTRAST_SORTS, drawSort, nextSortSet, pileOf, pilesPerRow, putOn, shownMeaning, SORT_SIZE, sortDone, sortDue, sortedFirst, sortReadOn, sortSet, type SortMeanings, type SortRun } from '../../src/tools/contrastSort';
 import { CONTRAST_SETS, isGap, showSentence, type ContrastSet } from '../../src/tools/contrasts';
 import { unromanized } from '../../src/tools/thai/contrasts';
 
@@ -135,5 +135,34 @@ describe('sortDue', () => {
     expect(sortDue({ ...card, results: [false, true, true] })).toBe('after');
     expect(sortDue({ ...card, results: [false, true, true], sorted: true })).toBeUndefined();
     expect(sortDue({ ...card, results: [true, true, true] })).toBeUndefined();
+  });
+});
+
+describe('pilesPerRow', () => {
+  it('puts the piles side by side where they fit', () => {
+    expect(pilesPerRow(2, 264, 8, 1)).toBe(2);
+    expect(pilesPerRow(3, 326, 8, 1)).toBe(3);
+    expect(pilesPerRow(4, 640, 8, 1)).toBe(4);
+  });
+  it('makes a square of four, and rows of two or three, on a narrow card or with large text', () => {
+    expect(pilesPerRow(4, 326, 8, 1)).toBe(2);
+    expect(pilesPerRow(3, 264, 8, 1)).toBe(1);
+    expect(pilesPerRow(2, 264, 8, 1.6)).toBe(1);
+    expect(pilesPerRow(4, 264, 8, 2)).toBe(1);
+  });
+});
+
+describe('nextSortSet', () => {
+  it('comes to every set before one a second time soon, and copes with one or none', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const recent: string[] = [];
+    for (let i = 0; i < 200; i++) {
+      const id = nextSortSet(ids, recent)!;
+      expect(recent.slice(-2)).not.toContain(id);
+      recent.push(id);
+    }
+    expect(new Set(recent).size).toBe(4);
+    expect(nextSortSet(['a'], ['a'])).toBe('a');
+    expect(nextSortSet([], [])).toBeUndefined();
   });
 });

@@ -26,6 +26,8 @@ const POP_MS = 100;
 /** A wrong pick's shake: each step's offset in points, 64 ms apart. */
 const SHAKE = [-6, 6, -4, 3, 0];
 const SHAKE_MS = 64;
+/** The shake, for the shared value of a sideways offset. Also a pile's that a meaning was put on wrongly (tools/SortBoard.tsx). */
+export const shaken = () => withSequence(...SHAKE.map((x) => withTiming(x, { duration: SHAKE_MS, easing: Easing.inOut(Easing.quad) })));
 
 /**
  * One answer to pick in a practice quiz, the same in every drill so moving between them doesn't
@@ -91,7 +93,7 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
         withTiming(1, { duration: POP_MS, easing: Easing.inOut(Easing.quad) }),
       );
     } else if (state === 'wrong') {
-      shift.value = withSequence(...SHAKE.map((x) => withTiming(x, { duration: SHAKE_MS, easing: Easing.inOut(Easing.quad) })));
+      shift.value = shaken();
     }
   }, [state, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   const moving = useAnimatedStyle(() => ({ transform: [{ translateX: shift.value }, { scale: scale.value }] }));

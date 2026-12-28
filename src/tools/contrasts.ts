@@ -16,7 +16,8 @@ import { knownAmong } from './knownWords';
  * are the choices, and the answer shows the sentence filled in with the rule for the word that fits.
  * Asked in two places: a skill card per set in Review (src/tools/skills.ts, the `contrast` drill
  * group), which waits until the deck knows the set's words, and the Practice tab's Similar words, in
- * its In a sentence mode (src/ui/tools/SentenceMode.tsx), which offers a set once its words are studied. Like every tool it
+ * its In a sentence mode (src/ui/tools/SentenceMode.tsx), which offers a set once its words are studied. Both also have the set's
+ * meanings to sort (contrastSort.ts). Like every tool it
  * never grades a card: in Review the learner's tap on a rating does. Pure.
  *
  * The sets are written by hand per language (thai/contrasts.ts), so a sentence can be checked by a
@@ -95,7 +96,7 @@ export interface ContrastSet {
 /** How a set's skill step id starts (`contrast-th-jon`), in src/tools/skills.ts. */
 export const CONTRAST_STEP_PREFIX = 'contrast-';
 
-/** Each language's sets. A language with none has no Which word fits cards, and Similar words' In a sentence is off in it. */
+/** Each language's sets. A language with none has no Which word fits cards, and Similar words' In a sentence and Sort meanings are off in it. */
 export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = {
   th: THAI_CONTRASTS, de: GERMAN_CONTRASTS, fr: FRENCH_CONTRASTS, el: GREEK_CONTRASTS, pl: POLISH_CONTRASTS, ru: RUSSIAN_CONTRASTS, es: SPANISH_CONTRASTS, ja: JAPANESE_CONTRASTS,
 };

@@ -682,6 +682,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     }
     // A Listening or Replying card asks one of what its unit has on this phone (useUnitTalks.ts).
     if (found && isTalkStep(found.step)) return { ...found, talks };
+    // Which word fits opens with its words' rules while the card is new, then its meanings to sort.
+    if (found?.step.group === 'contrast') return { ...found, lesson: !!current && current.sched.state === 0 };
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
@@ -1610,7 +1612,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     settings: cardParams?.autoAdvance,
     sideKey: showing ? `${showing}:${revealed ? 'answer' : 'question'}` : undefined,
     revealed,
-    paused: !!sheet || !!missCover.shown || !!skill.lesson || talk.replying,
+    paused: !!sheet || !!missCover.shown || !!skill.lesson || !!skill.sort || talk.replying,
     // A recording, the phone's voice, or a template card's sound; a short gap between one sound and the next counts as playing.
     audioPlaying: async () => !!player.current?.playing || talk.sounding || pageSound.current.playing || Date.now() - pageSound.current.endedAt < 400 || Speech.isSpeakingAsync(),
     onShowAnswer: () => autoActs.current.showAnswer(),
@@ -2236,8 +2238,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <Screen
       title={title}
       largeTitle={false}
-      // The stack's swipe-back would take a rightward drag before the card's own swipe sees it.
-      lockGesture={(swipeOn && revealed && (!!page || !!rendered || !!drill)) || board.on}
+      // The stack's swipe-back would take a rightward drag before the card's own swipe, or a meaning being dragged to its pile, sees it.
+      lockGesture={(swipeOn && revealed && (!!page || !!rendered || !!drill)) || board.on || !!skill.sort}
       toolbar={steadyBuild(cardToolbar.current, {
         flag: current.flag ? { color: c.flags[current.flag], label: `Flagged ${flagName(current.flag, collection.flagLabels)}. Change the flag`, onPress: chooseFlag } : undefined,
         quiet: quietProps,

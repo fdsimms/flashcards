@@ -26,6 +26,7 @@ import { practicedByHearing } from './hearing';
  *   asked like By meaning, whatever the words look or sound like.
  * - **In a sentence**: Which word fits' sentences with a gap (contrasts.ts), from hand-written sets
  *   rather than the decks; its logic is all in contrasts.ts, and only the menu and mode are here.
+ * - **Sort meanings**: the same sets the other way round, short meanings each put on the word they go with (contrastSort.ts).
  * Only words already being studied are asked or offered as choices: telling apart a word not yet
  * learned tests nothing. Like every tool, it never grades a card (tools.ts).
  */
@@ -33,13 +34,13 @@ import { practicedByHearing } from './hearing';
 export const MIXUP_MODES = ['meaning', 'ear', 'pairs'] as const;
 export type MixupMode = (typeof MIXUP_MODES)[number];
 
-/** Every mode in Similar words' menu: the three asked from the decks, then In a sentence (contrasts.ts). */
-export const SIMILAR_MODES = [...MIXUP_MODES, 'sentence'] as const;
+/** Every mode in Similar words' menu: the three asked from the decks, then In a sentence (contrasts.ts) and Sort meanings (contrastSort.ts). */
+export const SIMILAR_MODES = [...MIXUP_MODES, 'sentence', 'sort'] as const;
 export type SimilarMode = (typeof SIMILAR_MODES)[number];
 
-/** Whether `mode` can be practiced in `language`: In a sentence only in a language with sets (`contrastSetsFor`). */
+/** Whether `mode` can be practiced in `language`: In a sentence and Sort meanings only in a language with sets (`contrastSetsFor`). */
 export function similarModeIn(mode: SimilarMode, language: Language): boolean {
-  return mode !== 'sentence' || contrastSetsFor(language).length > 0;
+  return (mode !== 'sentence' && mode !== 'sort') || contrastSetsFor(language).length > 0;
 }
 
 export interface MixupWord {

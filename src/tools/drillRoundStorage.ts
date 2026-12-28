@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
-import { marked, mergeRounds, parseRounds, roundOf, withMarks, withRestored, withRight, withRound, withSwapped, type CardRound, type CardRounds, type DrillMark } from './drillRound';
+import { marked, mergeRounds, parseRounds, roundOf, withMarks, withRestored, withRight, withRound, withSorted, withSwapped, type CardRound, type CardRounds, type DrillMark } from './drillRound';
 import type { DrillQuestion } from './skills';
 
 /**
@@ -46,9 +46,9 @@ export function keepDrillRight(cardId: string, right: string[]): void {
   save();
 }
 
-/** The card's round and right answers put back as they were before an answer. */
-export function restoreDrillRound(cardId: string, round: DrillQuestion[], right: string[]): void {
-  const next = withRestored(rounds, cardId, round, right);
+/** The card's round and right answers put back as they were before an answer, and whether its meanings had been sorted. */
+export function restoreDrillRound(cardId: string, round: DrillQuestion[], right: string[], sorted: boolean): void {
+  const next = withRestored(rounds, cardId, round, right, sorted);
   if (next === rounds) return;
   rounds = next;
   save();
@@ -57,6 +57,14 @@ export function restoreDrillRound(cardId: string, round: DrillQuestion[], right:
 /** The card's unrated marks and skips were set (none once it's rated): kept, and saved. */
 export function keepDrillMarks(cardId: string, marks: DrillMark[], skipped: string[] = []): void {
   const next = withMarks(rounds, cardId, marks, skipped);
+  if (next === rounds) return;
+  rounds = next;
+  save();
+}
+
+/** The card's meanings were sorted (contrastSort.ts), or it was rated since: kept, and saved. */
+export function keepDrillSorted(cardId: string, sorted: boolean): void {
+  const next = withSorted(rounds, cardId, sorted);
   if (next === rounds) return;
   rounds = next;
   save();

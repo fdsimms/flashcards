@@ -245,13 +245,13 @@ describe('searchWords', () => {
 });
 
 describe("Similar words' modes", () => {
-  it('ends with In a sentence, after the three asked from the decks', () => {
-    expect(SIMILAR_MODES).toEqual(['meaning', 'ear', 'pairs', 'sentence']);
+  it('ends with In a sentence and Sort meanings, after the three asked from the decks', () => {
+    expect(SIMILAR_MODES).toEqual(['meaning', 'ear', 'pairs', 'sentence', 'sort']);
   });
 
-  it('offers In a sentence only in a language with Which word fits sets', () => {
-    for (const l of ['th', 'de', 'fr', 'el', 'pl', 'ru', 'es', 'ja'] as const) expect(similarModeIn('sentence', l)).toBe(true);
-    for (const l of ['nb'] as const) expect(similarModeIn('sentence', l)).toBe(false);
+  it.each(['sentence', 'sort'] as const)('offers %s only in a language with Which word fits sets', (mode) => {
+    for (const l of ['th', 'de', 'fr', 'el', 'pl', 'ru', 'es', 'ja'] as const) expect(similarModeIn(mode, l)).toBe(true);
+    for (const l of ['nb'] as const) expect(similarModeIn(mode, l)).toBe(false);
     // The modes asked from the decks come in every language.
     for (const m of ['meaning', 'ear', 'pairs'] as const) expect(similarModeIn(m, 'es')).toBe(true);
   });

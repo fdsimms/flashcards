@@ -13,6 +13,7 @@ describe("the Practice tools' saved settings", () => {
 
   it("reads In a sentence as a saved mode of Similar words", () => {
     expect(parseToolPrefs('{"mixupMode":"sentence"}').mixupMode).toBe('sentence');
+    expect(parseToolPrefs('{"mixupMode":"sort"}').mixupMode).toBe('sort');
   });
 
   it('reads Explore as a saved mode of telling the time and saying dates', () => {

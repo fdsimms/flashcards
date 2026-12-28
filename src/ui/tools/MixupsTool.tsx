@@ -21,11 +21,12 @@ import { CardSkeleton, PickSkeleton } from './CardSkeleton';
 import { ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
 import { PlayButton, Status, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
 import { SentenceMode } from './SentenceMode';
+import { SortMode } from './SortMode';
 import { useRetries } from './useRetries';
 import { RomanizationButton, RomanOnly, useRomanShown } from '../Romanization';
 
 /** The four ways, in the header's menu. */
-const MODES: { value: SimilarMode; label: string }[] = [{ value: 'meaning', label: 'By meaning' }, { value: 'ear', label: 'By ear' }, { value: 'pairs', label: 'Your pairs' }, { value: 'sentence', label: 'In a sentence' }];
+const MODES: { value: SimilarMode; label: string }[] = [{ value: 'meaning', label: 'By meaning' }, { value: 'ear', label: 'By ear' }, { value: 'pairs', label: 'Your pairs' }, { value: 'sentence', label: 'In a sentence' }, { value: 'sort', label: 'Sort meanings' }];
 
 /** A word's romanization (or reading) and meaning as one string, for the spoken label; shown on separate lines. */
 const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(', ');
@@ -35,8 +36,8 @@ const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(', ')
  * the choices are footer buttons, and Tell them apart is in the header's menu. A meaning and the word for it among its look-alikes or the
  * words linked to it as ones you mix up, or a word played and which of its sound-alikes it was.
  * Opened from Review's session end with the words just missed (`notes`, a JSON list of note ids, and `mode`), it asks those first. A miss
- * comes back a few questions later. In a sentence, the fourth mode, is Which word fits' sentences (SentenceMode.tsx), off in the
- * menu for a language with no sets; a link to the old `contrast` tool opens it (tools.ts, `toolLink`). Nothing here grades a card.
+ * comes back a few questions later. The last two modes are on Which word fits' sets, and off in the menu for a language with none: In a
+ * sentence (SentenceMode.tsx) and Sort meanings (SortMode.tsx); a link to the old `contrast` tool opens it (tools.ts, `toolLink`). Nothing here grades a card.
  */
 export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const [savedLanguage, setLanguage] = useToolLanguage(tool);
@@ -79,8 +80,8 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const scope = `${language}|${mode}`;
 
   const ask = (s: MixupSet, current: string | undefined) => {
-    // In a sentence asks its own questions (SentenceMode).
-    if (mode === 'sentence') return;
+    // In a sentence and Sort meanings ask their own questions (SentenceMode, SortMode).
+    if (mode === 'sentence' || mode === 'sort') return;
     const draw = () => nextMixup(s, mode, language, focus, asked.current, Math.random);
     const id = retries.next(scope, current, draw) ?? draw();
     const q = id ? mixupQuestion(s, mode, id, Math.random) : undefined;
@@ -163,14 +164,15 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const menu = [
     <Stack.Toolbar.Menu key="1" inline title="Tell them apart">
       {MODES.map((m) => {
-        // In a sentence is off in a language with no sets, saying why, as a menu's unavailable action is.
+        // In a sentence and Sort meanings are off in a language with no sets, saying why, as a menu's unavailable action is.
         const off = !similarModeIn(m.value, language);
-        return <Stack.Toolbar.MenuAction key={m.value} isOn={m.value === mode} disabled={off} subtitle={off ? `No ${LANGUAGES[language].name} sentences yet` : undefined} onPress={() => { if (m.value !== mode) { setMode(m.value); setOverride((o) => ({ ...o, mode: undefined })); } }}>{m.label}</Stack.Toolbar.MenuAction>;
+        return <Stack.Toolbar.MenuAction key={m.value} isOn={m.value === mode} disabled={off} subtitle={off ? `No ${LANGUAGES[language].name} ${m.value === 'sort' ? 'meanings' : 'sentences'} yet` : undefined} onPress={() => { if (m.value !== mode) { setMode(m.value); setOverride((o) => ({ ...o, mode: undefined })); } }}>{m.label}</Stack.Toolbar.MenuAction>;
       })}
     </Stack.Toolbar.Menu>,
   ];
 
   if (mode === 'sentence') return <SentenceMode tool={tool} repo={repo} language={language} onLanguage={onLanguage} menu={menu} />;
+  if (mode === 'sort') return <SortMode tool={tool} repo={repo} language={language} onLanguage={onLanguage} menu={menu} />;
 
   return (
     <ToolScreen

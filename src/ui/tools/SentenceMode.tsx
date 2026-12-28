@@ -1,23 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { failureText } from '../../core/failure';
-import { headword } from '../../core/forms';
+import { View } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
-import { studiedNoteIds } from '../../core/progress';
-import { aspectOwnId, aspectSentences } from '../../tools/aspectExamples';
+import { aspectOwnId } from '../../tools/aspectExamples';
 import { speakerForms } from '../../tools/frames';
-import { tenseVerbOf } from '../../tools/tenseCards';
-import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
+import { contrastKey, contrastSetsFor, inScope, nextContrast, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
 import { nothing } from '../../core/ghost';
-import { Ghost, Real } from '../Ghost';
 import { haptic } from '../haptics';
-import { Chip, EmptyState, ErrorNote, Text } from '../kit';
+import { EmptyState, ErrorNote, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './ContrastParts';
+import { ALL_SETS, NoSetsReady, setChip, SetChips, SetChipsSkeleton, useKnownSets } from './ContrastSets';
 import { CardSkeleton, PickSkeleton } from './CardSkeleton';
 import { PickFooter, PracticeCard } from './PracticeCard';
 import { ToolScreen, useAnswer, useAnswerReady } from './ToolScreen';
@@ -57,24 +53,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   menu: React.ReactNode[];
 }) {
   const c = usePaper();
-  const [sets, setSets] = useState<ContrastSet[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loads, setLoads] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setError(null);
-    setSets(null);
-    (async () => {
-      const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
-      // Studied: a card of the note that isn't suspended has been answered (`studiedNoteIds`).
-      const studied = studiedNoteIds(cards);
-      const known = notes.filter((n) => studied.has(n.id));
-      // Then the learner's own aspect examples (Russian, Polish), a set of one sentence each, under one chip.
-      const own = aspectSentences(language, known.flatMap((n) => tenseVerbOf(n) ?? []));
-      if (live) setSets([...setsKnown(contrastSetsFor(language), known.map(headword)), ...own]);
-    })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't read your decks.", next: 'Try again.' })); });
-    return () => { live = false; };
-  }, [repo, language, loads]);
+  const { sets, error, retry } = useKnownSets(repo, language);
 
   // Picked up from where it was left, in the same language (`left`).
   const [back] = useState(() => (left?.language === language ? left : undefined));
@@ -134,8 +113,8 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   const chips = useMemo(() => {
     const ownId = aspectOwnId(language);
     const written = (sets ?? []).filter((s) => !inScope(s.id, ownId));
-    const own = written.length < (sets ?? []).length ? [{ id: ownId as string | undefined, label: 'Your examples' }] : [];
-    return [{ id: undefined as string | undefined, label: 'All sets' }, ...written.map((s) => ({ id: s.id as string | undefined, label: contrastTitle(s) })), ...own];
+    const own = written.length < (sets ?? []).length ? [{ id: ownId, label: 'Your examples' }] : [];
+    return [ALL_SETS, ...written.map(setChip), ...own];
   }, [sets, language]);
 
   // Until the sets studied are known, the language's own first one stands in for them.
@@ -167,23 +146,18 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
         <View style={{ padding: space.l }}>
           <EmptyState icon="text.bubble" title={`No ${LANGUAGES[language].name} sentences yet`} body="Choose By meaning, By ear or Your pairs in the menu." />
         </View>
-      ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? (
+      ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={retry} /></View> : !sets ? (
         <View style={{ flex: 1 }}>
-          <Ghost quiet style={{ flexDirection: 'row', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s }}>
-            <Real><Chip label="All sets" selected onPress={nothing} /></Real>
-            {contrastSetsFor(language).slice(0, 3).map((s) => <Chip key={s.id} label={contrastTitle(s)} selected={false} onPress={nothing} />)}
-          </Ghost>
+          <SetChipsSkeleton language={language} />
           <CardSkeleton>{sample ? <ContrastSentenceView shown={sample} language={language} answered={false} /> : null}</CardSkeleton>
         </View>
       ) : !sets.length ? (
         <View style={{ padding: space.l }}>
-          <EmptyState icon="text.bubble" title="No sets ready yet" body={`A set comes up here once you've studied all of its words: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`} />
+          <NoSetsReady language={language} />
         </View>
       ) : (
         <View style={{ flex: 1 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s }}>
-            {chips.map((ch) => <Chip key={ch.id ?? 'all'} label={ch.label} selected={ch.id === only} onPress={() => { if (ch.id !== only) { haptic.select(); setOnly(ch.id); } }} />)}
-          </ScrollView>
+          <SetChips chips={chips} only={only} onOnly={setOnly} />
           {shown && question ? (
             <PracticeCard
               questionKey={`${contrastKey(question)}|${scope}`}
