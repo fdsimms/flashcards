@@ -256,6 +256,8 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
                   <View key={key} style={{ flex: 1, gap: space.xs }}>
                     <TextInput
                       ref={(field) => { fields.current[key] = field; }}
+                      // Each table opens the keyboard on its first box, as the mixed questions after it do.
+                      autoFocus={!loading && key === keys[0]}
                       accessibilityLabel={`${row.head}${lead ? ` ${lead}` : ''}${page.columns.length ? `, ${page.columns[column].toLowerCase()}` : ''}`}
                       value={cell.text}
                       editable={!cell.verdict && !loading}
