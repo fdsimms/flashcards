@@ -1,5 +1,12 @@
 import type { Speaker } from '../core/speaker';
-import type { ContrastSet, ContrastWord } from './contrasts';
+import type { ContrastSentence, ContrastSet, ContrastWord } from './contrasts';
+
+/** A sentence as a set writes it: its text, the index of the word that fits, its English, the gap's form, and who says it (`plainSet`). */
+type Written = [text: string, answer: number, english: string, form?: string, speaker?: Speaker];
+
+/** Sentences of a language written with spaces between words, from how a set or its meanings to sort (contrastSort.ts) writes them. */
+export const plainSentences = (sentences: readonly Written[]): ContrastSentence[] =>
+  sentences.map(([text, answer, english, form, speaker]) => ({ tokens: text.split(' ').filter(Boolean), answer, english, ...(form ? { form } : {}), ...(speaker ? { speaker } : {}) }));
 
 /**
  * A Which word fits set for a language written with spaces between words (contrasts.ts): its words,
@@ -11,13 +18,13 @@ import type { ContrastSet, ContrastWord } from './contrasts';
  * grammar point that explains the choice (`ContrastSet.lesson`).
  * Its own file, with only types imported, so a language's sets can use it without an import cycle.
  */
-export function plainSet(id: string, words: ContrastWord[], sentences: [text: string, answer: number, english: string, form?: string, speaker?: Speaker][], needs?: readonly string[], lesson?: string): ContrastSet {
+export function plainSet(id: string, words: ContrastWord[], sentences: Written[], needs?: readonly string[], lesson?: string): ContrastSet {
   return {
     id,
     words,
     ...(needs ? { needs } : {}),
     ...(lesson ? { lesson } : {}),
-    sentences: sentences.map(([text, answer, english, form, speaker]) => ({ tokens: text.split(' ').filter(Boolean), answer, english, ...(form ? { form } : {}), ...(speaker ? { speaker } : {}) })),
+    sentences: plainSentences(sentences),
   };
 }
 

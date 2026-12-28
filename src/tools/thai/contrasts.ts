@@ -49,6 +49,18 @@ const ROMAN: Record<string, string> = {
   'หิว': 'hǐu', 'ร้อน': 'ráawn', 'ใหม่': 'mài', 'สนุก': 'sà-nùk', 'อร่อย': 'à-ràwi', 'เผ็ด': 'phèt', 'มืด': 'mûuet',
   'ดัง': 'dang', 'ช้า': 'cháa', 'เร็ว': 'reo', 'เก่ง': 'gèng', 'หนัก': 'nàk', 'สะอาด': 'sà-àat', 'เงียบ': 'ngîap',
   'แพง': 'phaaeng', 'ฉลาด': 'chà-làat', 'ใจดี': 'jai-dii', 'อเมริกัน': 'à-mee-rí-gan', 'ยินดี': 'yin-dii',
+  // Words only the meanings to sort use (contrastSorts.ts).
+  'เดิน': 'dəən', 'ปวด': 'bpùat', 'ขา': 'khǎa', 'เต้น': 'dtên', 'อ่าน': 'àan', 'จบ': 'jòp', 'ไฟ': 'fai', 'เขียว': 'khǐao',
+  'นอน': 'naawn', 'พัก': 'phák', 'หาย': 'hǎai', 'วันนี้': 'wan-níi', 'เมื่อไหร่': 'mûea-rài', 'ถนน': 'thà-nǒn',
+  'นักร้อง': 'nák-ráawng', 'อากาศ': 'aa-gàat', 'ซุป': 'súp', 'ผ้า': 'phâa', 'น้องสาว': 'náawng-sǎao', 'พยาบาล': 'phá-yaa-baan',
+  'ไข้': 'khâi', 'รัก': 'rák', 'บน': 'bon', 'โต๊ะ': 'dtó', 'พ่อ': 'phâaw', 'อาบน้ำ': 'àap-náam', 'ไหน': 'nǎi', 'ใช่': 'châi',
+  'สวัสดี': 'sà-wàt-dii', 'ทะเล': 'thá-lee', 'ผัก': 'phàk', 'จ่าย': 'jàai', 'ก่อน': 'gàawn', 'รีบ': 'rîip',
+  'คนไข้': 'khon-khâi', 'เลือด': 'lûeat', 'ใบเสร็จ': 'bai-sèt', 'ถูก': 'thùuk', 'ซื้อ': 'súue', 'สวย': 'sǔai', 'ติด': 'dtìt',
+  'สาย': 'sǎai', 'รถไฟ': 'rót-fai', 'ออก': 'àawk', 'นก': 'nók', 'รูป': 'rûup', 'คอนเสิร์ต': 'khaawn-sə̀ət', 'นาฬิกา': 'naa-lí-gaa',
+  'งู': 'nguu', 'ใน': 'nai', 'สวน': 'sǔan', 'แว่น': 'wâaen', 'ชัด': 'chát', 'นิทาน': 'ní-thaan', 'ตั้งใจ': 'dtâng-jai',
+  'นักเรียน': 'nák-rian', 'ปู่': 'bpùu', 'หู': 'hǔu', 'ลูก': 'lûuk', 'เริ่ม': 'rə̂əm', 'ภาษา': 'phaa-sǎa', 'ให้': 'hâi',
+  'เล่น': 'lên', 'แต่งงาน': 'dtàaeng-ngaan', 'เล็ก': 'lék', 'คัน': 'khan', 'เก่า': 'gào', 'สูง': 'sǔung',
+  'แข็งแรง': 'khǎaeng-raaeng', 'เข้านอน': 'khâo-naawn',
   // Little words.
   'ไม่': 'mâi', 'กัน': 'gan', 'ว่า': 'wâa', 'ที่ไหน': 'thîi-nǎi', 'นั้น': 'nán', 'ไหม': 'mǎi', 'นี้': 'níi',
   'นี่': 'nîi', 'ที่นี่': 'thîi-nîi', 'อะไร': 'à-rai', 'ที่': 'thîi', 'ครับ': 'khráp', 'กี่': 'gìi', 'โมง': 'moong',
@@ -267,3 +279,9 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
     ['ฉัน เห็น ด้วย _ คุณ', 0, 'I agree with you.', 'feminine'],
   ]),
 ];
+
+/** Meanings to sort by a set's words (contrastSorts.ts), written and romanized as its sentences are. */
+export function thaiMeanings(setId: string, meanings: readonly [text: string, answer: number, english: string][]): ContrastSentence[] {
+  const words = THAI_CONTRASTS.find((x) => x.id === setId)?.words ?? [];
+  return meanings.map(([text, answer, english]) => s(words, text, answer, english));
+}
