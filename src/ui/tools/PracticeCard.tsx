@@ -5,7 +5,7 @@ import type { Repo } from '../../db/repo';
 import type { Phrase } from '../../tools/phrase';
 import { AnswerButton } from '../AnswerButton';
 import { useChoiceGap } from '../AnswerChoice';
-import { Ghost, Real, useGhost, WAITING } from '../Ghost';
+import { Real, useGhost, WAITING } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Text, TextButton } from '../kit';
 import { Reveal } from '../motion';
@@ -161,13 +161,11 @@ export function SayFooter({ shown, missed, onShow, onNext, onMark }: { shown: bo
  * field under them. Once it's `answered` the button is a small one beside the wave, to leave the card's room to
  * what was right.
  */
-export function ListenPrompt({ label, question, hint, awaiting, onPlay, loading, wave, beside, answered, children }: {
+export function ListenPrompt({ label, question, hint, onPlay, loading, wave, beside, answered, children }: {
   /** What the button plays, for VoiceOver ("Play the word again"). */
   label: string;
   question?: string;
   hint?: string;
-  /** A hint of about this length is still to come: its room is kept, so the question doesn't move up when it arrives. */
-  awaiting?: string;
   onPlay: PlaySound;
   /** The question's sound, which plays by itself, hasn't arrived (`useSoundWait`). A tap's wait shows without this. */
   loading?: boolean;
@@ -187,10 +185,10 @@ export function ListenPrompt({ label, question, hint, awaiting, onPlay, loading,
         {wave ? <SoundWave /> : null}
         <PlayCircle size={small ? 'bar' : 'large'} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
       </View>
-      {answered || !(question || hint || awaiting) ? null : (
+      {answered || !(question || hint) ? null : (
         <View style={{ alignItems: 'center', gap: space.xs }}>
           {question ? <Real><Text style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{question}</Text></Real> : null}
-          {hint ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{hint}</Text> : awaiting ? <Ghost quiet><Text style={{ ...type.subhead, textAlign: 'center' }}>{awaiting}</Text></Ghost> : null}
+          {hint ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{hint}</Text> : null}
         </View>
       )}
       {children}
