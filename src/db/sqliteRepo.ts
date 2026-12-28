@@ -2,6 +2,7 @@ import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import { registerUnicase } from '../../modules/anki-unicase';
 import { parseAnswerButtons } from '../core/answerButtons';
+import { parseAnswerFirstOff } from '../core/answerFirst';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { parseCram, type Cram } from '../core/cram';
 import { mergeCrams } from '../anki/crams';
@@ -587,6 +588,13 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     },
     async saveAnswerFirst(on) {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('answer_first', ?)", on ? '1' : '0');
+    },
+    async answerFirstOff() {
+      const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'answer_first_off'");
+      return parseAnswerFirstOff(r?.value);
+    },
+    async saveAnswerFirstOff(languages) {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('answer_first_off', ?)", JSON.stringify(languages));
     },
     async listenByItself() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'listen_by_itself'");

@@ -15,6 +15,7 @@ import type { PlanPrefs } from '../tools/plan';
 import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { testSettingValue } from '../tools/weeklyTest';
 import { useWeeklyTests } from '../tools/weeklyTestStorage';
+import { AnswerLanguagesRow } from './AnswerLanguages';
 import { useMaintaining } from './maintainingPref';
 import { useToolPref } from './tools/ToolScreen';
 import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
@@ -170,7 +171,8 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
               onValueChange={(on) => save(() => repo.saveAnswerFirst(on), () => setAnswerFirst(on))}
             />
           </SettingAnchor>
-          {/* It only changes those cards, so it goes with the switch above. */}
+          {/* These only change those cards, so they go with the switch above. */}
+          {answerFirst !== false ? <AnswerLanguagesRow onOpen={onOpen} /> : null}
           {answerFirst !== false ? (
             <SettingAnchor id="listenByItself" row>
               <SwitchRow

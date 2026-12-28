@@ -171,6 +171,7 @@ import { reviewMenu } from './ReviewMenu';
 import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
 import { asksOwnHook, nounAnswerOf, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { asksFirst } from '../core/answerFirst';
 import { checkNounTyped, nounRating, typedWordOf } from '../core/nounAnswer';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
@@ -326,7 +327,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const [showHints, setShowHints] = useState(false);
   const [answerReadingOn, setAnswerReadingOn] = useState(true);
   // Answer before you see it, and whether it listens by itself (ReviewAsk.tsx).
-  const [askFirst, setAskFirst] = useState({ on: true, listen: false });
+  const [askFirst, setAskFirst] = useState<{ on: boolean; off: Language[]; listen: boolean }>({ on: true, off: [], listen: false });
   const [senseCountOn, setSenseCountOn] = useState(true);
   // Whether a noun's English prompt is underlined in its gender's color (Settings, Decks and cards).
   const [genderCueOn, setGenderCueOn] = useState(false);
@@ -411,10 +412,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       const now = new Date();
       const cs = await repo.collectionSettings();
       const dayStart = studyDayStart(now, cs.dayStartsAtHour);
-      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn, answerReading, askOn, askListen] = await Promise.all([
+      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn, answerReading, askOn, askListen, askOff] = await Promise.all([
         // Every card, not only this deck's: a gate on a deck above this one counts its whole subtree.
         repo.listCards(), repo.listNotes(), repo.listReviews(dayStart), repo.ankiReviewLog(dayStart),
-        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(), repo.showAnswerReading(), repo.answerFirst(), repo.listenByItself(),
+        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(), repo.showAnswerReading(), repo.answerFirst(), repo.listenByItself(), repo.answerFirstOff(),
       ]);
       if (stale) return;
       if (writes.current !== seen) { setReloads((k) => k + 1); return; }
@@ -434,7 +435,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       setGestures(gesturesFrom(gestureJson));
       setShowHints(hints);
       setAnswerReadingOn(answerReading);
-      setAskFirst({ on: askOn, listen: askListen });
+      setAskFirst({ on: askOn, off: askOff, listen: askListen });
       setSenseCountOn(senseCount);
       setGenderCueOn(cueOn);
       setThaiSize(thai);
@@ -959,7 +960,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
-  const asks = askFirst.on && !!rendered && !!note && !!current && !!typeItAnswer(note, current);
+  const asks = !!rendered && !!note && !!current && asksFirst(askFirst.on, askFirst.off, note.deck) && !!typeItAnswer(note, current);
   const saidAnswer = useRef<(text: string) => void>(() => undefined);
   const spoken = useSpokenAnswer(answerSpeech(rendered?.speechLang), {
     expected: rendered && note && current ? typeItAnswers(note, current) : undefined,
