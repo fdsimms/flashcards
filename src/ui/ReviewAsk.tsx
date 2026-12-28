@@ -6,7 +6,7 @@ import { Button } from './kit';
 import { TypeItButton } from './ReviewActive';
 import { FOOTER_BUTTON_HEIGHT, LINE_HEIGHT } from './ReviewFooter';
 import { ListeningNote } from './SpeakButton';
-import { space, useTheme } from './theme';
+import { space } from './theme';
 import type { useSpokenAnswer } from './useSpokenAnswer';
 
 type Spoken = ReturnType<typeof useSpokenAnswer>;
@@ -24,7 +24,6 @@ type Spoken = ReturnType<typeof useSpokenAnswer>;
  * a language this iPhone can't hear), Type it is the main one, with the record-only microphone first on a card that has one.
  */
 export function AskButtons({ spoken, canSay, recordMic, onType, onShow }: { spoken: Spoken; canSay: boolean; recordMic: React.ReactNode; onType: () => void; onShow: () => void }) {
-  const c = useTheme();
   // As wide as its words, and the main button takes the rest. Both give way on a narrow phone or with larger text, where the words wrap.
   const quiet = { flexShrink: 1, minHeight: FOOTER_BUTTON_HEIGHT, paddingHorizontal: space.m, paddingVertical: space.xs };
   const main = { ...quiet, flexGrow: 1 };
@@ -33,7 +32,7 @@ export function AskButtons({ spoken, canSay, recordMic, onType, onShow }: { spok
       {canSay ? <TypeItButton small onPress={onType} /> : recordMic}
       <Button label="Show answer" variant="key" onPress={onShow} style={quiet} />
       {!canSay ? <Button label="Type it" variant="write" icon="keyboard" onPress={onType} style={main} />
-        : spoken.listening ? <Button label="Stop" icon="stop.fill" variant="destructive" accessibilityLabel="Stop listening" onPress={spoken.stop} style={{ ...main, backgroundColor: c.dangerFill, borderColor: 'transparent' }} />
+        : spoken.listening ? <Button label="Stop" icon="stop.fill" variant="stop" accessibilityLabel="Stop listening" onPress={spoken.stop} style={main} />
           : <Button label="Say it" variant="speak" icon="mic.fill" onPress={() => void spoken.start()} style={main} />}
     </View>
   );
