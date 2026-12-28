@@ -31,7 +31,7 @@ export function AskButtons({ spoken, canSay, recordMic, onType, onShow }: { spok
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       {canSay ? <TypeItButton small onPress={onType} /> : recordMic}
       <Button label="Show answer" variant="key" onPress={onShow} style={quiet} />
-      {!canSay ? <Button label="Type it" icon="keyboard" onPress={onType} style={main} />
+      {!canSay ? <Button label="Type it" variant="write" icon="keyboard" onPress={onType} style={main} />
         : spoken.listening ? <Button label="Stop" icon="stop.fill" variant="stop" accessibilityLabel="Stop listening" onPress={spoken.stop} style={main} />
           : <Button label="Say it" variant="speak" icon="mic.fill" onPress={() => void spoken.start()} style={main} />}
     </View>
