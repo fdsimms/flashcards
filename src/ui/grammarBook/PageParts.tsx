@@ -47,20 +47,20 @@ export function TenseOnYours({ language, tense, notes, studied }: { language: La
   );
 }
 
-/** The words of a Which word fits set, each with its rule and a few of its sentences. */
-export function ContrastWords({ language, set, onPlay }: { language: Language; set: string; onPlay: OnPlay }) {
+/** The words of a Which word fits set, each with its rule and a few of its sentences. Its card's lesson too (SkillContrastLesson.tsx), which leaves out the sentences `asked` next, and has each one's romanization behind a tap. */
+export function ContrastWords({ language, set, asked, romanized, onPlay }: { language: Language; set: string; asked?: readonly number[]; romanized?: boolean; onPlay: OnPlay }) {
   const c = useTheme();
   const speaker = speakerPref.use();
   return (
     <>
-      {contrastWords(set, speaker ?? null).map(({ word, sentences }) => (
+      {contrastWords(set, speaker ?? null, asked).map(({ word, sentences }) => (
         <View key={word.word} style={{ gap: space.s }}>
           <Text accessibilityRole="header" accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.title, color: c.accentInk }}>{shownStress(language, word.word)}</Text>
           <Text style={{ ...type.body, color: c.text }}>{shownStress(language, word.rule)}</Text>
           <Group>
             {sentences.map((s, i) => (
               <BookRow key={s.filled} first={i === 0} right={<PlayPill label={`Play "${s.filled}"`} onPlay={() => onPlay(s.filled, language)} />}>
-                <BookSentence language={language} before={s.before} marked={s.fill} after={s.after} english={s.english} />
+                <BookSentence language={language} before={s.before} marked={s.fill} after={s.after} english={s.english} roman={romanized ? s.roman : undefined} />
               </BookRow>
             ))}
           </Group>

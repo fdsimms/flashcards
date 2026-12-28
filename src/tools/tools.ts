@@ -192,8 +192,9 @@ const withSayer = (sayers: Partial<Record<Language, unknown>>) => TOOL_LANGUAGES
 export const TOOLS: ToolInfo[] = [
   {
     // Lookalikes, sound-alikes and linked pairs from the learner's own decks (mixups.ts), and hand-written
-    // sentences that only one word of a set fits (In a sentence, contrasts.ts; also skill cards in Review).
-    // Every language: a deck with none says so, and In a sentence is off in a language with no sets.
+    // sentences that only one word of a set fits, or short meanings to sort by word (In a sentence, contrasts.ts,
+    // and Sort meanings, contrastSort.ts; also skill cards in Review).
+    // Every language: a deck with none says so, and those two are off in a language with no sets.
     id: 'mixups',
     title: 'Similar words',
     summary: 'Pick the right word out of ones that are easy to mix up.',

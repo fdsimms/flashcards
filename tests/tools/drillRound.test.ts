@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
-import { drillCleared, withRestored, isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, resumeOf, roundOf, singleHadRight, withMarks, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
+import { drillCleared, withRestored, isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, resumeOf, roundOf, singleHadRight, withMarks, withRight, withRound, withSorted, withSwapped, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
 import { EAR_STEPS } from '../../src/tools/earTraining/cards';
 import { LISTENING, REPLYING } from '../support/talks';
@@ -44,9 +44,29 @@ describe("a card's questions for the study day", () => {
   it('are put back over a new round that replaced them', () => {
     const r = round();
     const next = round();
-    const rounds = withRestored(withRound({}, '7', DAY, step.id, next), '7', r, [questionKey(r[0])]);
+    const rounds = withRestored(withRound({}, '7', DAY, step.id, next), '7', r, [questionKey(r[0])], false);
     expect(rounds['7']).toEqual({ day: DAY, stepId: step.id, round: r, right: [questionKey(r[0])] });
-    expect(withRestored({}, '7', r, [])).toEqual({});
+    expect(withRestored({}, '7', r, [], false)).toEqual({});
+  });
+
+  it('know the meanings were sorted until the card is rated, and again after an undo', () => {
+    const r = drawRound(drillStep('contrast-th-cold')!, Math.random, 'th');
+    const start = withRound({}, '7', DAY, 'contrast-th-cold', r);
+    const sorted = withSorted(start, '7', true);
+    expect(sorted['7'].sorted).toBe(true);
+    expect(withSorted(sorted, '7', true)).toBe(sorted);
+    // A mark made after the sort, and that mark taken back, leave it sorted.
+    const mark = { question: r[0], right: true, verdict: 'right' as const, ms: 900, spoken: false };
+    const marked1 = withMarks(sorted, '7', [mark], []);
+    expect(marked1['7'].sorted).toBe(true);
+    expect(withMarks(marked1, '7', [], [])['7'].sorted).toBe(true);
+    // Rated.
+    expect(withSorted(sorted, '7', false)).toEqual(start);
+    // Undone, then a round drawn anew.
+    expect(withRestored(start, '7', r, [], true)['7'].sorted).toBe(true);
+    expect(withRound(sorted, '7', DAY, 'contrast-th-cold', r)['7'].sorted).toBeUndefined();
+    expect(withSorted({}, '7', true)).toEqual({});
+    expect(parseRounds(JSON.parse(JSON.stringify(sorted)))).toEqual(sorted);
   });
 
   it('ask an ear training question again in another key, in its place in the round', () => {
