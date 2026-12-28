@@ -6,7 +6,6 @@ import { Chip } from './kit';
 import { PINNED_HEIGHT, belowPinned, wordGone } from '../core/pinnedWord';
 import { Reveal, useReduceMotion } from './motion';
 import { MIN_TAP, radius, space, useTheme } from './theme';
-import type { useAnswerScroll } from './useAnswerScroll';
 import { useFlash } from './useFlash';
 import type { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -108,23 +107,25 @@ export class CardJump {
 
 /**
  * Review's pills that scroll the card to a part of its answer (`cardParts`). `scrollProps` go on the card's ScrollView in place of
- * `useKeyboardScroll`'s and `useAnswerScroll`'s, which it runs too; `jump` goes to `CardBack` and `JumpPills`.
- * `face` is the card and side showing, so another starts at its top.
+ * `useKeyboardScroll`'s, which it runs too; `jump` goes to `CardBack` and `JumpPills`.
+ * `showing` is the card on screen: another, or the question again, starts at the top. Showing the answer doesn't scroll.
  */
-export function useCardJump(face: string, keyboard: ReturnType<typeof useKeyboardScroll>, answer: ReturnType<typeof useAnswerScroll>) {
+export function useCardJump(showing: string | undefined, revealed: boolean, keyboard: ReturnType<typeof useKeyboardScroll>) {
   const ref = keyboard.scrollProps.ref;
   const jump = useMemo(() => new CardJump(ref), [ref]);
-  useLayoutEffect(() => { jump.reset(); }, [jump, face]);
+  useLayoutEffect(() => {
+    if (revealed) return;
+    ref.current?.scrollTo({ y: 0, animated: false });
+    jump.reset();
+  }, [jump, ref, showing, revealed]);
   return {
     jump,
-    /** Ends the scroll to the answer, which would otherwise pull the card back there when its layout next changes. */
-    go: (key: string, animated: boolean) => { answer.stop(); jump.go(key, animated); },
+    go: (key: string, animated: boolean) => jump.go(key, animated),
     scrollProps: {
       ...keyboard.scrollProps,
-      ...answer.scrollProps,
       onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => { keyboard.scrollProps.onScroll(e); jump.scrolled(e.nativeEvent.contentOffset.y); },
       onScrollBeginDrag: jump.dragged,
-      onLayout: (e: LayoutChangeEvent) => { answer.scrollProps.onLayout(); jump.sized(e.nativeEvent.layout.height); },
+      onLayout: (e: LayoutChangeEvent) => jump.sized(e.nativeEvent.layout.height),
       onContentSizeChange: (_width: number, height: number) => jump.filled(height),
     },
   };
