@@ -249,6 +249,16 @@ export function tenseTopic(language: Language, tense: string): TestTopic {
   return point ? { key: `grammar:${point.id}`, label: point.name } : { key: `tense:${tense}`, label: tenseTitle(language, tense) };
 }
 
+/**
+ * Whether a question's English is on the card. Before the answer it says which word is asked for (a Thai sentence often
+ * reads right with more than one), except where it would hand the answer over: a sentence to type as heard, and Which
+ * word fits, whose sentences are written to be answered from the gap alone (contrasts.ts) and whose words English often
+ * tells apart (ฟัง listen, ได้ยิน hear).
+ */
+export function translationShows(q: TestQuestion, answered: boolean): boolean {
+  return !!q.english && (answered || (!q.speak && q.kind !== 'fits'));
+}
+
 /** Which word fits, from a sentence of a word set. */
 export function fitsQuestion(set: ContrastSet, index: number, language: Language, random: Random): TestQuestion | undefined {
   const shown = showSentence(set, index, language);

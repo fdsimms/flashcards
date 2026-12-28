@@ -11,7 +11,7 @@ import {
   isTestOpen,
   answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs, questionsFor,
   parseTestResults, passageQuestions, pointCard, previousResult, resultFor, resultOf, sayQuestion, stepPoints, studiedSteps, testMinutes,
-  levelDoneSince, parseLevelDates, testSettingValue, testStatus, topicsByMissed, weekLabel, whichQuestion, withLevels, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
+  levelDoneSince, parseLevelDates, testSettingValue, testStatus, translationShows, topicsByMissed, weekLabel, whichQuestion, withLevels, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
   type TestSources, type WrittenTest,
 } from '../../src/tools/weeklyTest';
 
@@ -235,6 +235,22 @@ describe('questions', () => {
     }, seeded());
     expect([...sources.forms, ...sources.say, ...sources.heard, ...sources.mistakes]).toEqual([]);
     expect(sources.fits.length + sources.gaps.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the English on a question', () => {
+  const q: TestQuestion = { key: 'k', kind: 'gap', topic: { key: 't', label: 'T' }, ask: 'Fill the gap', answer: 'a', english: 'I heard a dog.' };
+
+  it('waits for the answer on Which word fits, where it can name the word', () => {
+    const fits: TestQuestion = { ...q, kind: 'fits' };
+    expect(translationShows(fits, false)).toBe(false);
+    expect(translationShows(fits, true)).toBe(true);
+  });
+
+  it('shows from the start where it says which word is asked for, unless the sentence is heard', () => {
+    expect(translationShows(q, false)).toBe(true);
+    expect(translationShows({ ...q, speak: 'a' }, false)).toBe(false);
+    expect(translationShows({ ...q, speak: 'a' }, true)).toBe(true);
   });
 });
 
