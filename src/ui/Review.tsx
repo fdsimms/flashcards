@@ -55,6 +55,7 @@ import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
+import { useShowingState } from './useShowingState';
 import { LANGUAGES } from '../reader/languages';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
@@ -738,7 +739,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const cardParams = note && current ? cardAnswerParams(current, note, allParams) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
-  const [typed, setTyped] = useState('');
+  const [typed, setTyped] = useShowingState(showing, '');
   // The learner marked the typed answer correct: the suggested rating becomes Good. Starts off with each showing.
   const [markedRight, setMarkedRight] = useState(false);
   // A typing box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
@@ -952,10 +953,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     keptTyped.current = undefined;
   }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useShowingState(showing, false);
   // Whether the box was last filled by speaking (Answer by speaking, src/core/speaking.ts), for "You said".
-  const [spokenIn, setSpokenIn] = useState(false);
-  useEffect(() => { setTyping(false); setSpokenIn(false); }, [showing]);
+  const [spokenIn, setSpokenIn] = useShowingState(showing, false);
   // An Omnilanguage card knows its language; an Anki type-in answer on another note type is read from its script.
   const typeInExpected = page?.typeAnswer?.expected;
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
@@ -2342,12 +2342,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           {[
             ...(page && !drill ? (page.typeAnswer
               // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
-              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
+              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
               // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
               // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
               : [
-                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
-                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
+                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onScrolled={cardJump.jump.pageScrolled} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
+                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
               ]) : []),
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
           ]}

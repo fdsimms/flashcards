@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -8,7 +8,7 @@ import type { RatingValue } from '../core/scheduler';
 import { pileLayers } from '../core/cardPile';
 import { haptic } from './haptics';
 import { useReduceMotion } from './motion';
-import { LanguagePill, type CardLanguage } from './LanguagePill';
+import { CardScrolled, LanguagePill, type CardLanguage } from './LanguagePill';
 import { OnPaper } from './look';
 import { backed, Backing, pileEdges } from './shapes';
 import { hairline, lift, radius, smooth, space, type, useTheme, type Colors } from './theme';
@@ -42,6 +42,7 @@ export function CardSurface({ children, color, language, edge, top, header, band
   band?: React.ReactNode;
 }) {
   const c = useTheme();
+  const [scrolled, setScrolled] = useState(false);
   const at = cardMargins(c, top);
   const corners = { borderRadius: c.cards ? radius.card : radius.xl, ...smooth };
   return (
@@ -57,9 +58,11 @@ export function CardSurface({ children, color, language, edge, top, header, band
         {band}
         {/* Its own box, so the language's pill and the card's overlays sit under the band. Always there, so a band coming or going doesn't mount the card again. */}
         <View style={{ flex: 1 }}>
-          {c.cards ? <OnPaper>{children}</OnPaper> : children}
-          {language ? <LanguagePill language={language} /> : null}
-          {header ? (c.cards ? <OnPaper>{header}</OnPaper> : header) : null}
+          <CardScrolled value={setScrolled}>
+            {c.cards ? <OnPaper>{children}</OnPaper> : children}
+            {language ? <LanguagePill language={language} hidden={scrolled} /> : null}
+            {header ? (c.cards ? <OnPaper>{header}</OnPaper> : header) : null}
+          </CardScrolled>
         </View>
         {edge ? <View pointerEvents="none" style={[FILL, { borderWidth: EDGE, borderColor: edge, ...corners }]} /> : null}
       </View>
