@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { WORD_PART } from '../core/cardParts';
 import type { PinnedLines } from '../core/pinnedWord';
 import { Tappable, Text } from './kit';
-import type { CardLanguage } from './LanguagePill';
+import { useCardScrolled, type CardLanguage } from './LanguagePill';
 import { Reveal, useReduceMotion } from './motion';
 import { hairline, space, type, useTheme } from './theme';
 import type { CardJump } from './useCardJump';
@@ -11,6 +11,7 @@ import type { CardJump } from './useCardJump';
 /**
  * A bar across the top of Review's card with the card's word, once the word has scrolled out of view. In a deck
  * that mixes languages it takes the language pill's place, with the deck's name. A tap goes back to the top.
+ * It's also what tells the card it's scrolled, so the pill hides before the word is gone.
  */
 export function PinnedWord({ jump, on, lines, language, onTop }: {
   jump: CardJump;
@@ -23,7 +24,8 @@ export function PinnedWord({ jump, on, lines, language, onTop }: {
 }) {
   const c = useTheme();
   const reduce = useReduceMotion();
-  const { gone } = useSyncExternalStore(jump.subscribe, jump.current);
+  const { gone, scrolled } = useSyncExternalStore(jump.subscribe, jump.current);
+  useCardScrolled(scrolled);
   if (!on || !gone || !lines) return null;
   return (
     <View onLayout={(e) => jump.barSized(e.nativeEvent.layout.height)} style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: c.surface }}>

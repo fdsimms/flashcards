@@ -440,7 +440,9 @@ what they count toward is in docs/grammar.md, "A course for each language". This
 
 - **A Listening card** plays two people talking for four lines on the unit's topic, with the words hidden behind bars as long as the lines, and asks one
   question in English with three answers and I don't know. The answer shows every line with its English and a play button, the one with the answer
-  highlighted. **A Replying card** has someone say a line to the learner, who answers by Say it or Type it, or asks for an example answer. The
+  highlighted. **A Replying card** has someone say a line to the learner, who answers by Say it or Type your reply, or asks for an example answer. Its
+  line is drawn as their message, under "Reply to (name) in (language)", with an empty "Your reply" bubble to tap (the owner's choice, 28 December 2026,
+  from a mock). The
   reply comes back corrected, with the change in green, what it means and a short note, and the person says something back.
 - **The server writes a unit's set once** (`POST /api/unit-cards`, `unit_cards.py`): six conversations or six lines, with the
   learner's known words, the unit's and its grammar. Code then drops one with more than two words outside those, or any in the line that holds the answer, or

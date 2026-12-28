@@ -5,13 +5,12 @@ import { LANGUAGES } from '../reader/languages';
 import { AnswerButton } from './AnswerButton';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { haptic } from './haptics';
-import { Text, TextButton } from './kit';
+import { Tappable, Text, TextButton } from './kit';
 import { Reveal } from './motion';
-import { PlayCircle } from './PlayCircle';
 import type { SkillDrillState } from './SkillDrill';
 import { ListeningNote } from './SpeakButton';
 import { SaidLine, TalkPlay } from './TalkParts';
-import { theirBubble } from './tools/bubble';
+import { emptyBubble, theirBubble } from './tools/bubble';
 import { FootButton } from './tools/PracticeCard';
 import type { useAnswerScroll } from './useAnswerScroll';
 import type { SkillTalk } from './useSkillTalk';
@@ -33,28 +32,47 @@ export function ReplyingFace({ skill, talk, mark }: { skill: SkillDrillState; ta
   if (!skill.drill || talk.asked?.kind !== 'replying') return null;
   const { language } = skill.drill;
   const { who, place, text, english: meaning } = talk.asked.opener;
-  const play = talk.button('text');
+  if (!skill.shown) {
+    const meant = english ? <Text style={{ ...type.callout, color: c.textSecondary }}>{meaning}</Text> : null;
+    // Their line as a message, with an empty one of the learner's under it: what to do is on the card (the owner's
+    // choice, 28 December 2026, over only rewording the labels, and over a text field always under the card).
+    return (
+      <View style={{ alignSelf: 'stretch', gap: space.l }}>
+        <View style={{ alignItems: 'center', gap: space.xs }}>
+          <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{`Reply to ${who} in ${LANGUAGES[language].name}`}</Text>
+          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{place}</Text>
+        </View>
+        <View style={{ ...theirBubble(c), backgroundColor: c.speakerB }}>
+          <Text style={{ ...type.headline, fontWeight: '700', color: c.onSpeakerB }}>{who}</Text>
+          <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.reading, fontWeight: '600', color: c.text }}>{text}</Text>
+          {meant}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
+            <TalkPlay talk={talk} sound="text" label={`Play ${who}'s line`} />
+            {english ? null : <TextButton label="Show the English" onPress={() => setEnglish(true)} />}
+          </View>
+        </View>
+        <Tappable
+          onPress={() => { haptic.select(); talk.openTyping(); }}
+          disabled={talk.replying}
+          accessibilityRole="button"
+          accessibilityLabel="Type your reply"
+          style={emptyBubble(c)}
+        >
+          <Text style={{ ...type.headline, color: c.accentInk }}>Your reply</Text>
+        </Tappable>
+      </View>
+    );
+  }
   return (
     <View style={{ alignSelf: 'stretch', gap: space.l }}>
       <View style={{ alignItems: 'center', gap: 2 }}>
         <Text style={{ ...type.headline, fontWeight: '700', color: c.onSpeakerB, textAlign: 'center' }}>{who}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{place}</Text>
       </View>
-      {skill.shown
-        ? <SaidLine center text={text} english={meaning} language={language} style={{ fontWeight: '600' }} />
-        : <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{text}</Text>}
-      {skill.shown ? null : (
-        <View style={{ alignItems: 'center' }}><PlayCircle size="bar" {...play} accessibilityLabel={play.playing ? 'Pause' : `Play ${who}'s line`} /></View>
-      )}
-      {skill.shown || english
-        ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{meaning}</Text>
-        : <TextButton label="Show the English" onPress={() => setEnglish(true)} style={{ alignSelf: 'center' }} />}
-      {skill.shown ? (
-        <>
-          <View {...mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-          <Reveal rise={6} style={{ gap: space.l }}><ReplyBack skill={skill} talk={talk} /></Reveal>
-        </>
-      ) : null}
+      <SaidLine center text={text} english={meaning} language={language} style={{ fontWeight: '600' }} />
+      <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{meaning}</Text>
+      <View {...mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+      <Reveal rise={6} style={{ gap: space.l }}><ReplyBack skill={skill} talk={talk} /></Reveal>
     </View>
   );
 }
@@ -127,7 +145,7 @@ function CorrectedText({ corrected, said, speech }: { corrected: string; said: s
   );
 }
 
-/** Under the card: Say it and Type it, over a way to see an example instead. Listening, checking and the typing box each take their place. */
+/** Under the card: Say it and Type your reply, over a way to see an example instead. Listening, checking and the typing box each take their place. */
 export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk }) {
   const [text, setText] = useState('');
   const input = useRef<TextInputInstance>(null);
@@ -159,10 +177,10 @@ export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: 
   return (
     <View style={{ gap: space.s }}>
       <ListeningNote spoken={spoken} language={LANGUAGES[language].name} />
-      <TextButton label="Show an example answer" onPress={() => { haptic.select(); talk.showExample(); }} style={{ alignSelf: 'center' }} />
+      <TextButton label="I don't know, show an example" onPress={() => { haptic.select(); talk.showExample(); }} style={{ alignSelf: 'center' }} />
       <View style={{ flexDirection: 'row', gap: space.s }}>
         {canSay ? <FootButton label="Say it" variant="speak" icon="mic.fill" onPress={() => void spoken.start()} style={{ flex: 1 }} /> : null}
-        <FootButton label="Type it" variant={canSay ? 'secondary' : 'primary'} onPress={() => { haptic.select(); talk.openTyping(); }} style={{ flex: 1 }} />
+        <FootButton label="Type your reply" variant={canSay ? 'secondary' : 'primary'} onPress={() => { haptic.select(); talk.openTyping(); }} style={{ flex: 1 }} />
       </View>
     </View>
   );
