@@ -55,6 +55,7 @@ import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
+import { useShowingState } from './useShowingState';
 import { LANGUAGES } from '../reader/languages';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
@@ -738,7 +739,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const cardParams = note && current ? cardAnswerParams(current, note, allParams) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
-  const [typed, setTyped] = useState('');
+  const [typed, setTyped] = useShowingState(showing, '');
   // The learner marked the typed answer correct: the suggested rating becomes Good. Starts off with each showing.
   const [markedRight, setMarkedRight] = useState(false);
   // A typing box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
@@ -952,10 +953,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     keptTyped.current = undefined;
   }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useShowingState(showing, false);
   // Whether the box was last filled by speaking (Answer by speaking, src/core/speaking.ts), for "You said".
-  const [spokenIn, setSpokenIn] = useState(false);
-  useEffect(() => { setTyping(false); setSpokenIn(false); }, [showing]);
+  const [spokenIn, setSpokenIn] = useShowingState(showing, false);
   // An Omnilanguage card knows its language; an Anki type-in answer on another note type is read from its script.
   const typeInExpected = page?.typeAnswer?.expected;
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
