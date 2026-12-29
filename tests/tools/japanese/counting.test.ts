@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { JAPANESE_COUNTING as ja } from '../../../src/tools/japanese/counting';
+import { shown } from '../../support/phrases';
 
 const find = (meaning: string) => ja.nouns.findIndex((n) => n.meaning === meaning);
 const reading = (meaning: string, n: number) => ja.say(find(meaning), n).everyday.roman;
 
 describe('counting things in Japanese', () => {
   it('says the noun, が, and the number with its counter, its sound changed where it changes', () => {
-    expect(ja.say(find('pencil'), 3).everyday).toEqual({ text: '鉛筆が三本', roman: 'えんぴつがさんぼん' });
+    expect(shown(ja.say(find('pencil'), 3).everyday)).toEqual({ text: '鉛筆が三本', roman: 'えんぴつがさんぼん' });
     expect([1, 3, 6, 8, 10, 4].map((n) => reading('pencil', n))).toEqual(['えんぴつがいっぽん', 'えんぴつがさんぼん', 'えんぴつがろっぽん', 'えんぴつがはっぽん', 'えんぴつがじゅっぽん', 'えんぴつがよんほん']);
     expect([1, 3].map((n) => reading('cat', n))).toEqual(['ねこがいっぴき', 'ねこがさんびき']);
     expect([1, 3, 8].map((n) => reading('book', n))).toEqual(['ほんがいっさつ', 'ほんがさんさつ', 'ほんがはっさつ']);
-    expect(ja.say(find('pencil'), 3).also[0]).toEqual({ text: '三本の鉛筆', roman: 'さんぼんのえんぴつ' });
+    expect(shown(ja.say(find('pencil'), 3).also[0])).toEqual({ text: '三本の鉛筆', roman: 'さんぼんのえんぴつ' });
   });
 
   it('doubles the sound of 百 before a p: ひゃっぽん, ひゃっぴき, ひゃっぱい, ひゃっこ', () => {

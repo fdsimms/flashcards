@@ -1,5 +1,5 @@
 import { CURRENCIES, type MoneySaying } from '../money';
-import { phrase } from '../phrase';
+import { phrase, sayReading } from '../phrase';
 import { enWord } from './numbers';
 
 /*
@@ -11,5 +11,6 @@ export function sayJapaneseMoney(amount: number): MoneySaying {
   const { minorPerMajor } = CURRENCIES.JPY;
   if (!Number.isInteger(amount) || amount <= 0 || amount % minorPerMajor) throw new RangeError(`Not an amount of whole yen: ${amount}`);
   const yen = amount / minorPerMajor;
-  return { everyday: phrase([enWord(yen)], ''), also: [], written: { text: `${yen.toLocaleString('en-US')}円` } };
+  const everyday = sayReading(phrase([enWord(yen)], ''));
+  return { everyday, also: [], written: { text: `${yen.toLocaleString('en-US')}円`, say: everyday.say } };
 }
