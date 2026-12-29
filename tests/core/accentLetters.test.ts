@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barLetters, caretAfter, markChoices, markTiles, nextMark, placeLetter } from '../../src/core/accentLetters';
+import { barLetters, caretAfter, followTiles, markChoices, markTiles, nextMark, placeLetter } from '../../src/core/accentLetters';
 import { checkAnswer } from '../../src/core/forms';
 import { LANGUAGES, LANGUAGE_ORDER } from '../../src/reader/languages';
 
@@ -122,6 +122,15 @@ describe('changing the marks of an answer', () => {
     expect(nextMark('zyc', 0, 'pl')).toBe('źyc');
     expect(nextMark('źyc', 0, 'pl')).toBe('życ');
     expect(nextMark('atajo', 1, 'es-MX')).toBe('atajo');
+  });
+
+  it('draws a held answer as its letters until it is typed in', () => {
+    const shown = followTiles(undefined, 'zyc');
+    expect(shown).toBe('zyc');
+    expect(followTiles(shown, 'zyc')).toBe('zyc');
+    expect(followTiles(shown, 'zy')).toBe(null);
+    expect(followTiles(null, 'zyc')).toBe(null);
+    expect(followTiles(null, undefined)).toBe(undefined);
   });
 
   it('can fix every answer the check calls almost right for a mark', () => {

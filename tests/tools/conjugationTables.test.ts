@@ -159,6 +159,13 @@ describe('a lesson on nouns', () => {
     expect([use(sg('genitive'), 'thing'), use(pl('genitive'), 'none')]).toEqual([undefined, undefined]);
   });
 
+  it('shows the accusative card its opening examples, then the other uses under the rule', () => {
+    const use = tenseUse(lessonOf('pl', sg('accusative'), 'a', polish), 'pl')!;
+    expect(use.text.split('\n\n').at(-1)).toContain('> Piję kaw');
+    expect(use.after).toMatch(/^## Also used after[\s\S]*przez/);
+    expect(use.after).not.toContain('## After a negative');
+  });
+
   it("calls the noun's other cases wrong, never almost", () => {
     const { fill } = lessonOf('pl', sg('instrumental'), 'ą', polish);
     const ask = cellAsk('pl', sg('instrumental'), fill[0], sg('instrumental'));

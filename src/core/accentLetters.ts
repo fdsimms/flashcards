@@ -98,6 +98,17 @@ export function markTiles(text: string, tag: string | undefined | null): { lette
   return Array.from(text.normalize('NFC'), (letter) => ({ letter, takesMark: markChoices(letter, tag).length > 0 }));
 }
 
+/**
+ * Whether a held answer's box is still drawn as its letters. `held` is the text the letters were last drawn for,
+ * null once the answer was typed in (the box is a plain one from then on), undefined while there's nothing to hold.
+ * `text` is what the box holds now, undefined while there's nothing to hold.
+ */
+export function followTiles(held: string | null | undefined, text: string | undefined): string | null | undefined {
+  if (text === undefined) return undefined;
+  if (held === undefined) return text;
+  return held === text ? held : null;
+}
+
 /** The text with the letter at `index` (of `markTiles`) given its next mark, going around. */
 export function nextMark(text: string, index: number, tag: string | undefined | null): string {
   const letters = Array.from(text.normalize('NFC'));

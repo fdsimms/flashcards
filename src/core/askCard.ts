@@ -82,7 +82,7 @@ export function grammarForClaude(about: string, page: { language: Language; name
   return {
     language: page.language,
     front: page.name,
-    back: page.explanation.replace(/\*\*/g, '').replace(/\n\s*\n/g, '\n').trim(),
+    back: page.explanation.replace(/\*\*/g, '').replace(/^> /gm, '').replace(/\n\s*\n/g, '\n').trim(),
     details: [about, page.example ? `Examples: ${page.example}` : ''].filter(Boolean).join('\n'),
     grammar: true,
   };

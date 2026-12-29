@@ -4,7 +4,7 @@ import { Animated, Easing, View } from 'react-native';
 import { handsFreeStatus } from '../../reader/handsFree';
 import { barMs } from '../../reader/turnTaking';
 import { haptic } from '../haptics';
-import { Button, Help, Icon, Tappable, Text } from '../kit';
+import { Button, Help, Icon, Tappable, Text, TextButton } from '../kit';
 import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
 import { Backing, ledge } from '../shapes';
 import { controlFill, buttonShape, radius, smooth, space, type, useTheme } from '../theme';
@@ -15,7 +15,7 @@ type HandsFreeRun = ReturnType<typeof useHandsFree>;
 
 /**
  * Hands-free Situations' footer (src/reader/handsFree.ts): what's happening now, with Pause; the line as it's
- * heard, with a bar that runs out before it's sent (a tap opens the line to fix); then Say it in English (held)
+ * heard, with a bar that runs out before it's sent (a tap opens the line to fix) and Clear beside it; then Say it in English (held)
  * and Send, or Resume. While a line is being fixed, `typing` (the conversation's own box) shows above them.
  */
 export function HandsFreeBar({ run, name, lang, look, typing, opening, status, idle }: {
@@ -75,20 +75,23 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
         )}
       </View>
       {state.line ? (
-        // The same box with and without the bar, so nothing moves each time the owner stops to think.
-        <Tappable
-          onPress={() => { haptic.select(); run.fix(); }}
-          disabled={!fixable || idle}
-          accessibilityRole="button"
-          accessibilityLabel={fixable ? `${state.line}. Tap to fix it` : state.line}
-          scaleTo={0.99}
-          style={{ backgroundColor: state.ending ? c.accentFill : 'transparent', borderRadius: radius.l, ...smooth, padding: space.m, gap: space.s }}
-        >
-          <Text accessibilityLanguage={lang} style={{ ...look, color: state.ending || state.step === 'sending' ? c.text : c.textSecondary }}>{state.line}</Text>
-          <View style={{ height: 4, borderRadius: 2, backgroundColor: state.ending ? c.fill : 'transparent', overflow: 'hidden' }}>
-            {state.ending ? <Animated.View style={{ height: 4, backgroundColor: c.accent, width: left.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} /> : null}
-          </View>
-        </Tappable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+          {/* The same box with and without the bar, so nothing moves each time the owner stops to think. */}
+          <Tappable
+            onPress={() => { haptic.select(); run.fix(); }}
+            disabled={!fixable || idle}
+            accessibilityRole="button"
+            accessibilityLabel={fixable ? `${state.line}. Tap to fix it` : state.line}
+            scaleTo={0.99}
+            style={{ flex: 1, backgroundColor: state.ending ? c.accentFill : 'transparent', borderRadius: radius.l, ...smooth, padding: space.m, gap: space.s }}
+          >
+            <Text accessibilityLanguage={lang} style={{ ...look, color: state.ending || state.step === 'sending' ? c.text : c.textSecondary }}>{state.line}</Text>
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: state.ending ? c.fill : 'transparent', overflow: 'hidden' }}>
+              {state.ending ? <Animated.View style={{ height: 4, backgroundColor: c.accent, width: left.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} /> : null}
+            </View>
+          </Tappable>
+          {fixable && !idle ? <TextButton label="Clear" accessibilityLabel="Clear what was heard" onPress={run.clear} /> : null}
+        </View>
       ) : null}
       {paused && state.paused === 'fixing' && !idle ? typing : null}
       {run.problem ? <Text style={{ ...type.footnote, color: c.danger }}>{run.problem}</Text> : null}
