@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exampleParts, explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
+import { exampleParts, explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, markPieces, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
 import type { Language } from '../../src/reader/api';
 import { frameSaying } from '../../src/tools/frames';
 import { framesOfPoint } from '../../src/tools/grammarCards';
@@ -180,6 +180,18 @@ describe('points Claude wrote', () => {
 });
 
 describe('explanationBlocks', () => {
+  it('reads lines starting with > as examples, marking what the lesson is about', () => {
+    expect(explanationBlocks("> Piję kaw**ę**. = I'm drinking coffee.")).toEqual([
+      { kind: 'examples', examples: [{ said: [{ text: 'Piję kaw', marked: false }, { text: 'ę', marked: true }, { text: '.', marked: false }], english: "I'm drinking coffee." }] },
+    ]);
+    expect(explanationParagraphs('> Piję kaw**ę**. = Coffee.')).toEqual([[{ text: 'Piję kawę.', language: true }]]);
+  });
+
+  it("cuts an example's words where the marked part starts", () => {
+    const said = [{ text: 'Piję kaw', marked: false }, { text: 'ę', marked: true }];
+    expect(markPieces(said, ['Piję', ' ', 'kawę'])[2]).toEqual([{ text: 'kaw', marked: false }, { text: 'ę', marked: true }]);
+  });
+
   const text = 'Intro with **mot**.\n\n## How it\'s formed\n\n| | Ending | parler |\n|---|---|---|\n| je | **-ais** | parl**ais** |\n| il | **-ait** | parl**ait** |\n\nAfter.';
 
   it('reads text, a heading and a table in order', () => {

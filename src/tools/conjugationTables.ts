@@ -107,6 +107,23 @@ function casesKnown({ language, isDone }: Teaching, tense: string): string[] {
   return [...known, ...ladder.filter((kase) => number(kase) === tense)];
 }
 
+/** The section of a page that its card shows under the rule. */
+const AFTER_RULE = '## Also used after';
+
+/**
+ * What a card shows of a page: its first paragraph and the examples right under it (`text`, over the rule), and its
+ * "Also used after" section (`after`, under the rule).
+ */
+function lessonParts(explanation: string): { text: string; after?: string } {
+  const [first, ...rest] = explanation.split('\n\n');
+  let examples = 0;
+  while (rest[examples]?.startsWith('> ')) examples++;
+  const start = rest.indexOf(AFTER_RULE);
+  const next = rest.findIndex((block, i) => i > start && block.startsWith('## '));
+  const after = start < 0 ? undefined : rest.slice(start, next < 0 ? undefined : next).join('\n\n');
+  return { text: [first, ...rest.slice(0, examples)].join('\n\n'), ...(after ? { after } : {}) };
+}
+
 /** Tenses whose grammar page opens with how they're made, which the group's own rule says. */
 const SAID_BY_RULE = new Set(['es|future', 'es|imperative', 'fr|imperative', 'ru|past', 'el|perfect', 'el|pluperfect', 'nb|present', 'nb|imperative', 'ja|past']);
 
@@ -119,14 +136,14 @@ const ADJECTIVE_USE: Partial<Record<Language, { text: string; page: string }>> =
 };
 
 /** What a tense or a case is for, said over its first group's rule: how its grammar page opens (grammar_points.json). The page's endings are all the groups' at once. */
-export function tenseUse(lesson: Pick<GroupLesson, 'tense' | 'group'>, language: Language): { text: string; page: string } | undefined {
+export function tenseUse(lesson: Pick<GroupLesson, 'tense' | 'group'>, language: Language): { text: string; after?: string; page: string } | undefined {
   const { tense, group } = lesson;
   const eachCase = language === 'de' && tense === FIRST_RUNG;
   if ((!eachCase && tenseGroups(language, tense)[0] !== group) || SAID_BY_RULE.has(`${language}|${tense}`)) return undefined;
   if (isAdjectives(tense)) return ADJECTIVE_USE[language];
   if ((isPhrases(tense) && !eachCase) || (isCaseForm(tense) && !tense.endsWith('singular'))) return undefined;
   const point = grammarPointForForms(language, eachCase ? group.id : tense.split(' · ')[0]);
-  return point && { text: point.explanation.split('\n\n')[0], page: point.id };
+  return point && { ...lessonParts(point.explanation), page: point.id };
 }
 
 /** The group whose lesson a card opens again: the last one practiced, before those that only change some forms of it. */
