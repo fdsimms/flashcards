@@ -106,6 +106,14 @@ describe('ipaBreakdown', () => {
     expect(b.marks[0].mark).toBe('ʲ');
   });
 
+  it('gives a soft Russian consonant its own row and word, apart from the hard one', () => {
+    const parts = ipaBreakdown('[ˈtrʲetʲɪj]', 'ru').parts;
+    expect(parts.map((p) => p.sound?.ipa)).toEqual(['t', 'rʲ', 'e', 'tʲ', 'ɪ', 'j']);
+    const word = (ipa: string) => parts.find((p) => p.written === ipa)!.sound!.example;
+    expect(word('tʲ')).not.toBe(word('t'));
+    expect(word('rʲ')).toBe('река');
+  });
+
   it("prefers a nasal vowel or a diphthong over its first letter", () => {
     expect(ipaBreakdown('/bɔ̃/', 'fr').parts.map((p) => p.sound?.ipa)).toEqual(['b', 'ɔ̃']);
     expect(ipaBreakdown('[ˈmaɪ̯n]', 'de').parts.map((p) => p.sound?.ipa)).toEqual(['m', 'aɪ̯', 'n']);
