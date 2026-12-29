@@ -13,9 +13,6 @@ import { OnPaper } from './look';
 import { backed, Backing, pileEdges } from './shapes';
 import { hairline, lift, radius, smooth, space, type, useTheme, type Colors } from './theme';
 
-/** The width of a card's colored edge (`CardSurface`'s `edge`). */
-const EDGE = 4;
-
 /** On the table, how far below the card each one under it shows, and the room the most of them (`pileLayers`) take. */
 const PILE_STEP = 5;
 const PILE_ROOM = 4 * PILE_STEP;
@@ -26,7 +23,7 @@ export const cardMargins = (c: Colors, top?: number) => (c.cards
   : { top: top ?? space.xxl, side: space.l, bottom: space.xs });
 
 /** The card itself: a raised sheet that fills the space between the header and the buttons, or on the table the top card of the pile. */
-export function CardSurface({ children, color, language, edge, top, header, band }: {
+export function CardSurface({ children, color, language, top, header, band }: {
   children: React.ReactNode;
   /** The gap above the card (under a progress bar, say). */
   top?: number;
@@ -34,8 +31,6 @@ export function CardSurface({ children, color, language, edge, top, header, band
   color?: string;
   /** The language a card in a mixed deck belongs to: a wash of its deck's tint behind the card's content, and its name at the top. */
   language?: CardLanguage;
-  /** A colored outline around the card (a verb's aspect). Drawn over the content, so nothing moves with it. */
-  edge?: string;
   /** Drawn over the card's top, the language pill included (PinnedWord.tsx). */
   header?: React.ReactNode;
   /** Across the card's top, over everything below it (`FormBand`). */
@@ -64,7 +59,6 @@ export function CardSurface({ children, color, language, edge, top, header, band
             {header ? (c.cards ? <OnPaper>{header}</OnPaper> : header) : null}
           </CardScrolled>
         </View>
-        {edge ? <View pointerEvents="none" style={[FILL, { borderWidth: EDGE, borderColor: edge, ...corners }]} /> : null}
       </View>
     </View>
   );
@@ -133,7 +127,7 @@ const ARRIVE_MS = 160;
  * the finger even while the screen is busy rendering the next card; only the decision to answer
  * and the haptic hop back to JS.
  */
-export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, edge, top, band, offstage = false, header, children }: {
+export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, top, band, offstage = false, header, children }: {
   enabled: boolean;
   /** How many cards come after this one, drawn under it on the table. */
   waiting?: number;
@@ -144,8 +138,7 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
   offstage?: boolean;
   /** What the tint says at each edge: Review's answers by default; Practice's Missed it and Got it. */
   words?: { right: string; left: string };
-  /** `CardSurface`'s colored outline, and the gap above it. */
-  edge?: string;
+  /** `CardSurface`'s gap above the card. */
   top?: number;
   /** `CardSurface`'s, under the swipe's tints and words. */
   header?: React.ReactNode;
@@ -261,7 +254,7 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
       {offstage ? null : <CardsUnder waiting={waiting} top={top} />}
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, cardStyle]}>
-          <CardSurface language={language} edge={edge} top={top} band={band} header={header ? <>{header}{overlays}</> : undefined}>
+          <CardSurface language={language} top={top} band={band} header={header ? <>{header}{overlays}</> : undefined}>
             {children}
             {header ? null : overlays}
           </CardSurface>

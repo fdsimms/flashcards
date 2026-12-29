@@ -1,4 +1,4 @@
-import { distinct, phrase, type Phrase, type Word } from '../phrase';
+import { distinct, phrase, type Phrase, sayReading, type Word } from '../phrase';
 import type { ClockTime, TimeSaying } from '../time';
 import { funWord, jiWord } from './numbers';
 
@@ -22,7 +22,7 @@ export function sayJapaneseTime(t: ClockTime): TimeSaying {
   const h12 = t.hour % 12 || 12;
   const period = t.hour < 12 ? GOZEN : GOGO;
   const minutes = (m: number): Word[] => (m === 0 ? [] : m === 30 ? [HAN] : [funWord(m)]);
-  const twelve = (words: Word[], note?: string): Phrase => phrase(words, '', note);
+  const twelve = (words: Word[], note?: string): Phrase => sayReading(phrase(words, '', note));
 
   const everyday = twelve([jiWord(h12), ...minutes(t.minute)]);
   const also: Phrase[] = [
@@ -37,6 +37,6 @@ export function sayJapaneseTime(t: ClockTime): TimeSaying {
     also.push(twelve([jiWord(next), funWord(60 - t.minute), MAE], 'Minutes before the hour'));
   }
   if (t.hour === 12 && t.minute === 0) also.push(twelve([SHOUGO], 'Noon'));
-  const formal = phrase([jiWord(t.hour), ...(t.minute ? [funWord(t.minute)] : [])], '');
+  const formal = twelve([jiWord(t.hour), ...(t.minute ? [funWord(t.minute)] : [])]);
   return { everyday, also: distinct([everyday, ...also]).slice(1), formal };
 }

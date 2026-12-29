@@ -16,6 +16,7 @@ import { useAccentBar } from './AccentBar';
 import { splitFailure } from '../core/failure';
 import { inputShowsThai, showsThai, sizedForNestedThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
+import { MarkBox } from './MarkBox';
 import { showsHomeButton } from './homeButton';
 import { useHeaderTitles } from './stackOptions';
 import { useHeaderInset } from './useHeaderInset';
@@ -1221,7 +1222,7 @@ export function toneLook(c: Colors, tone: 'good' | 'near' | 'bad') {
  * On paper, and on the table over the buttons, the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
  * (the note editor): the label sits over what's typed, with a line above each, and it colors while it's typed in.
  */
-export function Field({ label, error, warn, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, besideButton, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; /** The answer earned a second try. */ warn?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; /** Shares a row with a `Button`, so takes its corners. */ besideButton?: boolean; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, warn, marking, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, besideButton, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; /** The answer earned a second try. */ warn?: boolean; /** That second try is for a mark: the box is drawn as its letters (MarkBox.tsx). */ marking?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; /** Shares a row with a `Button`, so takes its corners. */ besideButton?: boolean; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
   const look = useLook();
   const onPaper = look === 'paper';
@@ -1243,9 +1244,15 @@ export function Field({ label, error, warn, ref, onFocus, onBlur, keyboardLangua
       paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing || onTable ? MIN_TAP + space.s : MIN_TAP,
       ...(trailing ? { paddingRight: MIN_TAP + space.s + space.xs } : null),
     };
+  // The field's own ref too, so a tap on one of its letters can give it the keyboard.
+  const own = React.useRef<TextInputInstance | null>(null);
+  const both = React.useCallback((field: TextInputInstance | null) => {
+    own.current = field;
+    if (typeof ref === 'function') ref(field); else if (ref) ref.current = field;
+  }, [ref]);
   const typed = (
     <TextInput
-      ref={ref}
+      ref={both}
       accessibilityLabel={label}
       placeholderTextColor={c.textTertiary}
       selectionColor={c.accent}
@@ -1269,7 +1276,9 @@ export function Field({ label, error, warn, ref, onFocus, onBlur, keyboardLangua
       {compact ? null : <LabelIn><Text style={{ ...(onPaper ? { ...type.footnote, fontWeight: '600' as const } : type.subhead), color: labelColor }}>{label}</Text></LabelIn>}
       {/* Always in this view, so a button that turns up later doesn't draw the field anew and drop its keyboard. */}
       <View>
-        <Unread>{typed}</Unread>
+        <MarkBox on={!!marking && !locked} text={input.value ?? ''} language={keyboardLanguage} onChange={(text) => input.onChangeText?.(text)} focus={() => own.current?.focus()} note="Tap a shaded letter to change it.">
+          <Unread>{typed}</Unread>
+        </MarkBox>
         {trailing ? <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, right: space.xs, justifyContent: 'center' }}>{trailing}</View> : null}
       </View>
       {noKeyboard ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{noKeyboard}</Text> : null}

@@ -361,9 +361,11 @@ export const IPA_GUIDES: Partial<Record<Language, IpaGuide>> = {
       v('ʊ', 'рука', 'у', 'Like "oo" in "book". Unstressed у.'),
       v('ʉ', 'люди', 'ю', 'Like "oo" said further forward, after a soft consonant.'),
       k('r', 'рыба', 'р', 'A rolled r: one tap, or a short trill.'),
+      k('rʲ', 'река', 'р', 'A soft rolled r: one tap, with the middle of the tongue raised.'),
       k('ɫ', 'лампа', 'л', 'A dark "l", as in "full", with the back of the tongue raised.'),
-      k('l', 'лес', 'л', 'A clear "l", as in "leaf". With ʲ, soft.'),
+      k('lʲ', 'лес', 'л', 'A soft "l", as in "leaf", with the middle of the tongue raised.'),
       k('x', 'хорошо', 'х', 'A rough "h" from the back of the throat, as in Scottish "loch".'),
+      k('xʲ', 'химия', 'х', 'A soft version of "x", further forward in the mouth, with the middle of the tongue raised.'),
       k('ʂ', 'шапка', 'ш', 'A hard "sh", with the tongue held back.'),
       k('ʐ', 'жить', 'ж', 'A hard "s" in "measure", with the tongue held back.'),
       k('ɕ', 'ещё', 'щ', 'A soft, long "sh", with the middle of the tongue raised.'),
@@ -371,18 +373,30 @@ export const IPA_GUIDES: Partial<Record<Language, IpaGuide>> = {
       k('ts', 'отец', 'ц', 'Like "ts" in "cats".'),
       k('j', 'яблоко', 'я', 'Like "y" in "yes". Also the start of е, ё, ю and я.'),
       k('p', 'папа', 'п', 'Like "p" in "spin": no puff of air.'),
+      k('pʲ', 'пять', 'п', 'A soft p, with the middle of the tongue raised.'),
       k('t', 'тут', 'т', 'Like "t" with the tongue against the teeth, and no puff of air.'),
+      k('tʲ', 'тётя', 'т', 'A soft t, with the middle of the tongue raised. A slight "s" is often heard as you let go.'),
       k('k', 'кот', 'к', 'Like "k" in "skin": no puff of air.'),
+      k('kʲ', 'кино', 'к', 'A soft k, further forward in the mouth, with the middle of the tongue raised.'),
       k('b', 'брат', 'б', 'Like "b". Only at the end of a word is it said as p.'),
+      k('bʲ', 'белый', 'б', 'A soft b, with the middle of the tongue raised.'),
       k('d', 'дом', 'д', 'Like "d" with the tongue against the teeth. Only at the end of a word is it said as t.'),
+      k('dʲ', 'дядя', 'д', 'A soft d, with the middle of the tongue raised. A slight "z" is often heard as you let go.'),
       k('ɡ', 'год', 'г', 'Like "g" in "go". Only at the end of a word is it said as k.'),
+      k('ɡʲ', 'гитара', 'г', 'A soft g, further forward in the mouth, with the middle of the tongue raised.'),
       k('f', 'фото', 'ф', ENGLISH),
+      k('fʲ', 'фильм', 'ф', 'A soft f, with the middle of the tongue raised.'),
       k('v', 'вода', 'в', ENGLISH),
+      k('vʲ', 'весна', 'в', 'A soft v, with the middle of the tongue raised.'),
       k('s', 'сам', 'с', 'Like "s" in "see".'),
-      k('z', 'зима', 'з', ENGLISH),
+      k('sʲ', 'семь', 'с', 'A soft s, with the middle of the tongue raised.'),
+      k('z', 'зуб', 'з', ENGLISH),
+      k('zʲ', 'зима', 'з', 'A soft z, with the middle of the tongue raised.'),
       k('ɣ', 'гей', 'г', 'A soft, breathy "g" from the back of the throat, in a few interjections and loanwords.'),
       k('m', 'мама', 'м', ENGLISH),
+      k('mʲ', 'мир', 'м', 'A soft m, with the middle of the tongue raised.'),
       k('n', 'нос', 'н', ENGLISH),
+      k('nʲ', 'нет', 'н', 'A soft n, with the middle of the tongue raised.'),
     ],
     marks: {
       '⁽⁾': 'A sound in parentheses is often left out.',
@@ -558,6 +572,8 @@ export function ipaBreakdown(ipa: string, language: Language): IpaBreakdown {
       s = s.slice(mod[0].length);
     }
     // A combining mark the key already holds (the ̃ of ɑ̃, the ̯ of aɪ̯) is explained by its row, not as a mark.
+    // A soft consonant has a row of its own, and ʲ is still explained under the rows.
+    if (hit?.key.includes('ʲ')) addMark('ʲ', markHints['ʲ']);
     addPart(written, hit?.sound);
   }
   return { parts, marks };

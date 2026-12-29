@@ -1,5 +1,5 @@
 import { phoneGroups, type NumberQuestion, type NumberSaying } from '../number';
-import type { Phrase, Word } from '../phrase';
+import { type Phrase, sayReading, type Word } from '../phrase';
 import { japaneseNumber, nenWord, saiWord } from './numbers';
 
 /*
@@ -9,7 +9,7 @@ import { japaneseNumber, nenWord, saiWord } from './numbers';
  * Twenty years old is はたち.
  */
 
-const word = ([text, roman]: Word, note?: string): Phrase => ({ text, roman, ...(note ? { note } : {}) });
+const word = ([text, roman]: Word, note?: string): Phrase => sayReading({ text, roman, ...(note ? { note } : {}) });
 
 /** The digits as a phone number is read: ゼロ for 0, よん, なな and きゅう for 4, 7 and 9. */
 const DIGITS = ['ゼロ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
