@@ -119,7 +119,7 @@ test("a grammar point's card is asked about from its lesson, not its Front", () 
   expect(card?.language).toBe('pl');
   expect(card?.front).toBe('Past tense');
   // The explanation as plain text: no ** marks, paragraphs on their own lines.
-  expect(card?.back).toContain('byłam (by a woman)');
+  expect(card?.back).toContain('\nByłam w domu. = I was at home. (a woman speaking)');
   expect(card?.back).not.toContain('**');
   expect(card?.details).toContain('Examples: byłem, poszła, czytaliśmy');
 });

@@ -52,13 +52,14 @@ Each point has:
   with, with examples and their English. Paragraphs are split by a blank line, and `**...**` marks
   words in the language (`explanationParagraphs`). User-facing, so the same copy rules; the test
   checks every point has one, with marked words, closed `**` and no em dashes. Written for the
-  owner to check, each a few short paragraphs; keep a new one in the same style. A point whose forms are a table (a verb's endings by person) writes it as `|` lines with a `## ` heading over it, as `fr.imperfect` does; `explanationBlocks` (`src/core/grammar.ts`) reads them.
+  owner to check. A point whose forms are a table (a verb's endings by person) writes it as `|` lines with a `## ` heading over it, as `fr.imperfect` does; `explanationBlocks` (`src/core/grammar.ts`) reads them.
   **Write it like a textbook lesson, not a summary** (the owner's choice from a mock, 29 December 2026, over comparing
   sentences before any explanation, and over one dense paragraph): say what it is in everyday words, show example
   sentences on lines of their own (`> Piję kaw**ę**. = I'm drinking coffee.`, the `**` marking the part that changes),
   and give each further use its own line and example. A noun case's card shows the first paragraph, the examples under
-  it, its group's rule and the `## Also used after` section. Only `pl.accusative` is written this way so far; the
-  owner checks it on the phone before the others are rewritten.
+  it, its group's rule and the `## Also used after` section. So the first paragraph says what a form is for,
+  never how it's made: the rule under it says that. Every point is written this way, and Your topics and the points Claude
+  writes are asked for the same (`EXPLANATION`, `grammar_topics.py`).
 - **`related`**: points worth comparing it with, by id, in the same language (the test checks).
 - **`level`**: the point's place in its language's order of difficulty, 1 the easiest and each
   number used once per language (the server refuses to start without one, and a test checks the

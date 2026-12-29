@@ -58,10 +58,7 @@ its marker word or words alone, with no parsing: a particle, a fixed word or a f
 - name: as the list names points, {name_example}, at most {max_name} characters
 - note: what it does in a few words, with no example in it, at most {max_note} characters
 - example: one or two short examples with their English, as the list does
-- explanation: 2 to 4 short paragraphs separated by a blank line: when to use it, how it is \
-formed, and what it is easy to confuse with. Put each {language} word or phrase in **double \
-asterisks**, closed, followed by its English in quotes.
-- markers: the word or words that show the point, as they are written in a sentence{case}
+{explanation}- markers: the word or words that show the point, as they are written in a sentence{case}
 - not_these: {not_these}
 - not_before: words that, right after a marker, mean the marker is used in another sense
 - not_after: words that, right before a marker, mean the same
@@ -72,7 +69,7 @@ in the line.
 - lookalikes: 0 to 3 short sentences that use a marker word in another sense, with their \
 `english`; the point must not be found in them.
 
-Plain text only: no `|`, no tildes, no asterisks except in the explanation, and no em dashes. Use \
+No markup outside the explanation, and in it only what is described: no `|`, no tildes, and no em dashes. Use \
 American English for the English."""
 
 _THAI = {
@@ -174,6 +171,9 @@ def request_message(language: Code) -> str:
         points=points,
         max_name=MAX_NAME,
         max_note=MAX_NOTE,
+        explanation=grammar_topics.EXPLANATION.format(
+            language=LANGUAGES[language].name, sample=grammar_topics.SAMPLE
+        ),
         **(_THAI if language == "th" else _SPACED),
     )
 

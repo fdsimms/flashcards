@@ -17,7 +17,7 @@ import { SAID_AS } from '../support/saidAs';
 const MOST_WORDS = 3;
 
 /** Lessons whose names give an example ("Calling someone (mamo, Aniu)", "il est parti"), which any other word shows as well, or the ending of the word in the gap (ます). */
-const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'de.plural', 'de.separable', 'de.reflexive', 'nb.reflexive', 'nb.double_definite', 'ja.masu', 'ja.te_iru', 'ja.tai', 'ja.masenka', 'ja.adjective_negative', 'ja.relative', 'el.reflexive', 'el.vocative'];
+const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'th.repeat', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'de.plural', 'de.separable', 'de.reflexive', 'nb.reflexive', 'nb.double_definite', 'ja.masu', 'ja.te_iru', 'ja.tai', 'ja.masenka', 'ja.adjective_negative', 'ja.relative', 'el.reflexive', 'el.vocative'];
 
 /** What every Thai sentence ends with, added to each as it's asked, so no pattern has it. */
 const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
