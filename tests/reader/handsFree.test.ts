@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  closedByItself, fixing, handsFreeStatus, hearing, interrupted, joinLine, listen, MAX_FAILED, pause, replied, sending, sent, START, withEnding, withEnglish, WORKED_MS,
+  cleared, closedByItself, fixing, handsFreeStatus, hearing, interrupted, joinLine, listen, MAX_FAILED, pause, replied, sending, sent, START, withEnding, withEnglish, WORKED_MS,
 } from '../../src/reader/handsFree';
 
 describe('the hands-free loop', () => {
@@ -51,6 +51,14 @@ describe('the hands-free loop', () => {
     expect(hearing(s, 'นอนดึก').line).toBe('ใช่ครับ อ่า นอนดึก');
     // A line taken away to be fixed doesn't come back.
     expect(listen(fixing(s)).line).toBe('');
+  });
+
+  it('throws out what was heard on Clear, and listens again from empty', () => {
+    const s = cleared(withEnding(closedByItself(hearing(listen(START), 'โย'), 60_000), true));
+    expect([s.step, s.line, s.committed, s.ending]).toEqual(['listening', '', '', false]);
+    expect(hearing(s, 'สวัสดี').line).toBe('สวัสดี');
+    const quiet = cleared(pause(hearing(listen(START), 'โย'), 'silent'));
+    expect([quiet.step, quiet.paused, listen(quiet).line]).toEqual(['paused', 'tapped', '']);
   });
 
   it('keeps what was said when a line is played in the middle of it', () => {
