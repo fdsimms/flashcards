@@ -1377,6 +1377,7 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
       onChangeText={setText}
       verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : typed.fixed || typed.verdict === 'almost' ? 'near' : 'bad'}
       warn={!typed && !!retry.tried}
+      marking={!typed && retry.tried?.nudge === 'mark'}
       keyboardLanguage={speech}
       onSubmit={skill.shown ? next : () => check()}
       button={skill.shown ? { label: 'Next', onPress: next } : keyboardUp ? undefined : { label: 'Check', onPress: () => check(), disabled: !text.trim() || text.trim() === retry.tried?.given }}
@@ -1385,7 +1386,7 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
   return (
     <View style={{ gap: space.s }}>
       {row}
-      {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} text={text} onChangeText={setText} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+      {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
     </View>
   );
 }
