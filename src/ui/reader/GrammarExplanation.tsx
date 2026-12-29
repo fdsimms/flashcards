@@ -106,7 +106,7 @@ export function GrammarExplanation({ language, explanation, page, glossing }: { 
             );
           })}
         </Text>
-      ))))}
+      )))}
       {glossing ? <GlossPopover
         tapped={tapped}
         wordLanguage={language}
