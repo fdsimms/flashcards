@@ -114,6 +114,17 @@ describe('ipaBreakdown', () => {
     expect(word('rʲ')).toBe('река');
   });
 
+  it("gives a sound that a mark turns into another its own row", () => {
+    const rows = (ipa: string, language: Language) => ipaBreakdown(ipa, language).parts.map((p) => p.sound?.example);
+    expect(rows('/sɔw̃/', 'pl')).toEqual(['sam', 'dom', 'są']);
+    expect(rows('/kʲoː/', 'ja')).toEqual(['きょう', 'おと']);
+    expect(rows('[ʑʉ]', 'ru')).toEqual(['жюри', 'люди']);
+  });
+
+  it('explains a Norwegian pitch accent on a vowel', () => {
+    expect(ipaBreakdown('[ˈlân]', 'nb').marks.map((m) => m.hint)).toContain('An accent like â: the pitch falls on this vowel.');
+  });
+
   it("prefers a nasal vowel or a diphthong over its first letter", () => {
     expect(ipaBreakdown('/bɔ̃/', 'fr').parts.map((p) => p.sound?.ipa)).toEqual(['b', 'ɔ̃']);
     expect(ipaBreakdown('[ˈmaɪ̯n]', 'de').parts.map((p) => p.sound?.ipa)).toEqual(['m', 'aɪ̯', 'n']);
