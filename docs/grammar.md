@@ -31,7 +31,7 @@ Each point has:
   (`grammarPointForForms`). A group links to one point at most in a language. Groups the MCP's
   Forms fill writes are checked against it (`server/mcp/tests/test_forms.py`); a hand-written group
   in another language just needs the same spelling.
-- **`cue`** (optional): what the point's card and the weekly test call it until the answer is shown, so the learner knows which of several
+- **`cue`** (optional): what the point's card calls it until the answer is shown, so the learner knows which of several
   ways to say the sentence is wanted without being given it. Most points need none: `grammarCue` (`src/core/grammar.ts`)
   takes the English in parentheses from a `word_named` point ("กำลัง (in the middle of)") and drops the parentheses from
   any other. Write one where that leaves nothing, a word of the language, or an example that isn't the sentence asked
@@ -110,7 +110,7 @@ for one of a group. A new rule's forms go in `tests/fixtures/verb-group-models.t
 somebody who knows the language, since the test only checks the rule against that file.
 
 **No card asks a verb whose group hasn't been practiced** (`src/tools/verbTeaching.ts`, `verbLessons.ts`),
-whether it's a tense card, a grammar point, a frame, a verb card or the weekly test, and cards already in
+whether it's a tense card, a grammar point, a frame or a verb card, and cards already in
 Review are included. A card with nothing left to ask waits, and opens with its group's lesson: the rule, then
 the new verb whole beside one of each group known already, its column tinted (the owner's choice from a mock,
 26 December 2026, over a table of endings alone). A card that can ask something goes on, and teaches the next

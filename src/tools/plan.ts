@@ -4,8 +4,7 @@
 // then a running cram's step in the language; when they'd fill the time, new words wait. Then new words, with room
 // saved before they're counted for one thing to take in (a text, a video or podcast, an easy text to listen to
 // before its words show (byEar.ts), or a Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene, Just
-// talk or a One-minute talk, or a journal entry), rotating day by day so the same kind doesn't come up every time; a weekly test due this
-// week (weeklyTest.ts) takes that place until it's taken. A cram's step is due
+// talk or a One-minute talk, or a journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
 // 2026). In a language with a course, Read is a text on the unit's scene with its words (`PlanOffer.unit`), and a scene's
@@ -22,9 +21,9 @@ import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { languageOfDeck } from './skills';
 
-export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'ear' | 'listen' | 'drill' | 'speak' | 'write' | 'test';
-/** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered, and the weekly test has settings of its own. */
-export type ChoiceKind = Exclude<PlanKind, 'reviews' | 'new' | 'test'>;
+export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'ear' | 'listen' | 'drill' | 'speak' | 'write';
+/** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered. */
+export type ChoiceKind = Exclude<PlanKind, 'reviews' | 'new'>;
 export const CHOICE_KINDS: readonly ChoiceKind[] = ['cram', 'read', 'watch', 'ear', 'listen', 'drill', 'speak', 'write'];
 // In this order, so the two that come from the shelf aren't followed by both kinds of listening.
 export const TAKE_IN = ['read', 'ear', 'watch', 'listen'] as const satisfies readonly ChoiceKind[];
@@ -117,8 +116,6 @@ export interface PlanOffer {
   unit?: { number: number; id: string; scene: string };
   /** The course scene to act out when Speak is a scene (`sceneUnit`): one whose unit's words and grammar are in Review. */
   scene?: { id: string; scene: string };
-  /** The language's weekly test, when it's this week's and not taken yet (src/tools/weeklyTest.ts): it takes the day's drill, Speak or Write's place. */
-  test?: { questions: number; minutes: number };
 }
 
 /** Words of a unit being studied before the plan's Read is a text with them, rather than one from the shelf. */
@@ -133,8 +130,6 @@ export interface SavedPlan {
   focus?: string;
   /** The cram it was made with, so starting one makes the day's plan again. */
   cram?: string;
-  /** The week whose weekly test it was made knowing about, so turning the test on makes the day's plan again. */
-  test?: string;
   items: PlanItem[];
 }
 
@@ -206,7 +201,6 @@ export const talkItem = (talk: { title: string; detail: string }): PlanItem => (
 export const writeItem = (): PlanItem => ({ kind: 'write', title: 'Write: a journal entry', detail: 'A few sentences, checked for you', minutes: MINUTES.write });
 export const drillItem = (drill: NonNullable<PlanOffer['drill']>): PlanItem => ({ kind: 'drill', title: `Practice: ${drill.title}`, detail: drill.missed ? 'You missed some lately' : 'A few questions', minutes: MINUTES.drill, ref: drill.tool });
 export const focusItem = (focus: NonNullable<PlanOffer['focus']>): PlanItem => ({ kind: 'drill', title: `Focus: ${focus.label}`, detail: "This week's focus", minutes: MINUTES.drill, ref: FOCUS_REF });
-export const testItem = (test: NonNullable<PlanOffer['test']>): PlanItem => ({ kind: 'test', title: 'Weekly test', detail: `${test.questions} questions on what you studied`, minutes: test.minutes });
 
 /** The day's thing to take in, or undefined with none on offer. In a language with a course, Read is a text on the scene of the unit under way. */
 function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem | undefined {
@@ -230,8 +224,6 @@ function speakTurn(offer: PlanOffer, turn: number): PlanItem {
 
 /** The day's thing to produce, or undefined with none on offer. */
 function produce(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem | undefined {
-  // The week's test is the day's thing to produce: on the day it's taken, it's enough.
-  if (offer.test) return testItem(offer.test);
   // A topic's second and third talk only help while the last one is fresh, so they go ahead of what can wait.
   if (offer.talk?.waiting && prefs.kinds.speak) return talkItem(offer.talk);
   // The week's focus takes the drill's place: it's what was missed most last week.
@@ -361,7 +353,7 @@ export function outcomeOf(items: readonly PlanItem[]): 'all' | 'part' | null {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const KINDS: readonly PlanKind[] = ['reviews', 'new', ...CHOICE_KINDS, 'test'];
+const KINDS: readonly PlanKind[] = ['reviews', 'new', ...CHOICE_KINDS];
 
 /** One kept item, or none when it can't be read. */
 function parseItem(i: unknown): PlanItem[] {
@@ -416,7 +408,7 @@ export function parsePlanState(raw: string | null): PlanState {
   const items = isRecord(s) && Array.isArray(s.items) ? s.items.flatMap(parseItem) : [];
   const language = isRecord(s) ? LANGUAGE_ORDER.find((l) => l === s.language) : undefined;
   const plan = isRecord(s) && typeof s.day === 'string' && typeof s.minutes === 'number' && language
-    ? { day: s.day, language, minutes: s.minutes, ...(typeof s.focus === 'string' ? { focus: s.focus } : {}), ...(typeof s.cram === 'string' ? { cram: s.cram } : {}), ...(typeof s.test === 'string' ? { test: s.test } : {}), items }
+    ? { day: s.day, language, minutes: s.minutes, ...(typeof s.focus === 'string' ? { focus: s.focus } : {}), ...(typeof s.cram === 'string' ? { cram: s.cram } : {}), items }
     : undefined;
   const e = saved.easy;
   const easyIn = isRecord(e) ? LANGUAGE_ORDER.find((l) => l === e.language) : undefined;

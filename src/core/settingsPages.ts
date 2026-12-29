@@ -81,7 +81,6 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'deckNativeRecordings', page: 'deck', label: 'Native recordings', keywords: ['native speaker', 'lingua libre', 'wiktionary', 'commons', 'pronunciation'], route: DECK_OPTIONS_LIST },
 
   { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week', 'extras', 'drills', 'cram', 'easy text', 'listen first', 'by ear'], route: '/today-plan' },
-  { id: 'weeklyTest', page: 'today', label: 'Weekly test', keywords: ['test', 'exam', 'quiz', 'grammar', 'fortnightly', 'every two weeks', 'listening', 'typing', 'questions'], route: '/weekly-test-settings' },
   { id: 'reminder', page: 'today', label: 'Study reminder', keywords: ['notification', 'daily'], route: '/reminder' },
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
   { id: 'tiltedCards', page: 'today', label: 'Tilted cards', keywords: ['tilt', 'angle', 'straight', 'slanted', 'crooked', 'pile', 'book', 'appearance'] },

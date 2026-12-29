@@ -52,24 +52,9 @@ def week_start(today_start: datetime, weeks_back: int) -> datetime:
     return monday - timedelta(days=WEEK_DAYS * weeks_back)
 
 
-def _choices(kept: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """What's kept for a language: the focus itself, and one chosen for a later week (`next`)."""
-    if not isinstance(kept, dict):
-        return []
-    both = [{k: v for k, v in kept.items() if k != "next"}, kept.get("next")]
-    return [f for f in both if isinstance(f, dict) and isinstance(f.get("week"), str)]
-
-
 def active_focus(kept: dict[str, Any] | None, week: str) -> dict[str, Any] | None:
     """A language's focus for the week starting `week`, if one was chosen for it."""
-    return next((f for f in _choices(kept) if f["week"] == week), None)
-
-
-def with_focus(kept: dict[str, Any] | None, chosen: dict[str, Any] | None, this_week: str) -> dict[str, Any] | None:
-    """What's kept after this week's focus is set, or cleared with None: one the weekly test chose for a later
-    week stays waiting, as the app keeps it (`withFocus` in src/core/week.ts)."""
-    ahead = next((f for f in _choices(kept) if f["week"] > this_week), None)
-    return {**chosen, "next": ahead} if chosen and ahead else chosen or ahead
+    return kept if isinstance(kept, dict) and kept.get("week") == week else None
 
 
 def week_range(start: datetime) -> str:
@@ -296,8 +281,8 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
             this_week = week_start(study_day_start(col), 0).strftime("%Y-%m-%d")
             focus = {"key": key, "label": chosen["label"], "week": this_week} if key is not None else None
             focuses = dict(col.get_config(WEEK_FOCUS_KEY, {}) or {})
-            kept = with_focus(focuses.pop(language, None), focus, this_week)
-            col.set_config(WEEK_FOCUS_KEY, {**focuses, language: kept} if kept else focuses)
+            focuses.pop(language, None)
+            col.set_config(WEEK_FOCUS_KEY, {**focuses, language: focus} if focus else focuses)
             return {"focus": focus}
 
         return await cm.write(save)

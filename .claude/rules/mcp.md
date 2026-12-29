@@ -110,8 +110,8 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **The weekly review comes from the app's own rules too** (`week.py`): how a miss is named and which can
   be a focus are read from `week_catalog.json` (`src/core/weekCatalog.ts`, `npm run catalog:week`), and the
   cards' count is held to the app's by `tests/fixtures/week-vectors.json`, which both test suites run. The
-  focus is a config value shared with the app (`frankiWeekFocus`, `src/anki/weekFocus.ts`): this week's, and in `next`
-  one the weekly test chose for a later week, which setting or clearing this week's leaves alone (`withFocus`, `with_focus`).
+  focus is a config value shared with the app (`frankiWeekFocus`, `src/anki/weekFocus.ts`): one a language, for the week
+  it was chosen in.
 - **A new Omnilanguage note is recorded when `add_notes` adds it**, as the app records one saved on the
   phone, with the Azure voice saved for its language (`frankiAudioVoices`, a collection config value from
   a language code to `{voice, rate}`). The app writes a language's entry when its Azure voice is chosen

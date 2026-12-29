@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanItem } from '../../src/tools/plan';
-import { itemKey, itemName, itemRows, nextToDo, pickOf, planLine, todayCard, type WaitingDeck } from '../../src/tools/todayCard';
+import { itemKey, itemName, itemRows, pickOf, planLine, todayCard, type WaitingDeck } from '../../src/tools/todayCard';
 
 const item = (kind: PlanItem['kind'], over: Partial<PlanItem> = {}): PlanItem => ({ kind, title: kind, detail: '', minutes: 5, ...over });
-const plan = (items: PlanItem[], over: Partial<{ on: boolean; testLocked: boolean }> = {}) => ({ on: true, testLocked: false, items, ...over });
+const plan = (items: PlanItem[], over: Partial<{ on: boolean }> = {}) => ({ on: true, items, ...over });
 const deck = (name: string, due: number, fresh = 0): WaitingDeck => ({ deck: name, name, due, fresh });
 
 describe('the card on top on Today', () => {
@@ -72,13 +72,6 @@ describe('the card on top on Today', () => {
     expect(todayCard(plan([watch]), picked, decks)).toEqual({ kind: 'item', item: watch });
     expect(pickOf(watch, itemKey(watch))).toBeUndefined();
     expect(todayCard(plan([watch]), pickOf(watch, itemKey(watch)), decks)).toEqual({ kind: 'deck', deck: decks[0] });
-  });
-
-  it('passes over a weekly test that is still locked, without calling the plan done', () => {
-    const items = [item('reviews', { done: true }), item('test'), item('read')];
-    expect(nextToDo(items, true)).toBe(items[2]);
-    expect(nextToDo(items, false)).toBe(items[1]);
-    expect(todayCard(plan(items.slice(0, 2), { testLocked: true }), undefined, [deck('Trivia', 75, 6)])).toEqual({ kind: 'counts' });
   });
 });
 

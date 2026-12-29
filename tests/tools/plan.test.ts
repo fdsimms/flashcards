@@ -68,8 +68,7 @@ describe("Today's plan", () => {
     // Its second and third day come up whatever the day's turn is, before a missed drill and the week's focus.
     const second = { talk: { ...talk, waiting: true }, drill: { ...drill, missed: true }, focus: { label: 'Endings' } };
     expect([0, 1, 2].map((day) => last(day, second)?.ref)).toEqual([TALK_REF, TALK_REF, TALK_REF]);
-    // A test this week still comes first, and Speak turned off leaves it out.
-    expect(last(0, { ...second, test: { questions: 10, minutes: 5 } })?.kind).toBe('test');
+    // Speak turned off leaves it out.
     expect(last(0, second, prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, speak: false } }))?.title).toBe('Focus: Endings');
   });
 

@@ -242,15 +242,10 @@ export function focusDrill(key: string, language: string, deck: string | undefin
   return null;
 }
 
-type FocusChoice = { key: string; label: string; week: string };
+/** A focus chosen on the review: a theme, for the week it was chosen in (it lapses when that week ends). */
+export type WeekFocus = { key: string; label: string; week: string };
 
-/**
- * A focus chosen on the review: a theme, for the week it was chosen in (it lapses when that week ends).
- * `next` is one chosen ahead for a later week (the weekly test's results), kept beside the one in use.
- */
-export type WeekFocus = FocusChoice & { next?: FocusChoice };
-
-const choiceOf = (f: Partial<FocusChoice> | undefined | null): FocusChoice | null =>
+const focusOf = (f: Partial<WeekFocus> | undefined | null): WeekFocus | null =>
   (typeof f?.key === 'string' && typeof f.label === 'string' && typeof f.week === 'string' ? { key: f.key, label: f.label, week: f.week } : null);
 
 /** The kept focuses, by language, with any that don't read left out. */
@@ -260,9 +255,8 @@ export function parseWeekFocus(raw: string | null): Record<string, WeekFocus> {
     if (!parsed || typeof parsed !== 'object') return {};
     const out: Record<string, WeekFocus> = {};
     for (const [language, f] of Object.entries(parsed as Record<string, Partial<WeekFocus>>)) {
-      const focus = choiceOf(f);
-      const next = choiceOf(f?.next);
-      if (focus) out[language] = next ? { ...focus, next } : focus;
+      const focus = focusOf(f);
+      if (focus) out[language] = focus;
     }
     return out;
   } catch {
@@ -270,21 +264,8 @@ export function parseWeekFocus(raw: string | null): Record<string, WeekFocus> {
   }
 }
 
-const choices = (f: WeekFocus | undefined): FocusChoice[] => [choiceOf(f), choiceOf(f?.next)].filter((x) => x !== null);
-
 /** A language's focus for the week starting at `week`, if one was chosen for it. */
-export function activeFocus(focuses: Readonly<Record<string, WeekFocus>>, language: string, week: string): FocusChoice | null {
-  return choices(focuses[language]).find((f) => f.week === week) ?? null;
-}
-
-/**
- * What's kept for a language after `chosen` is set in the week starting at `thisWeek` (null clears this
- * week's): one chosen for a later week leaves this week's in use, and one for this week leaves the later
- * one waiting. The MCP does the same (`with_focus` in server/mcp/franki_mcp/week.py).
- */
-export function withFocus(kept: WeekFocus | undefined, chosen: FocusChoice | null, thisWeek: string): WeekFocus | null {
-  const ahead = chosen !== null && chosen.week > thisWeek;
-  const now = ahead ? choices(kept).find((f) => f.week === thisWeek) ?? null : chosen;
-  const next = ahead ? chosen : choices(kept).find((f) => f.week > thisWeek) ?? null;
-  return now && next ? { ...now, next } : now ?? next;
+export function activeFocus(focuses: Readonly<Record<string, WeekFocus>>, language: string, week: string): WeekFocus | null {
+  const focus = focuses[language];
+  return focus?.week === week ? focus : null;
 }

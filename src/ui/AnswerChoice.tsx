@@ -47,7 +47,7 @@ export const shaken = () => withSequence(...SHAKE.map((x) => withTiming(x, { dur
  * green or red with everything on it in white, so what's in it takes its colors from its own `useTheme`
  * (`ChoiceLine` for a line of text), never from the screen's.
  */
-export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle, lang, accessibilityLabel, lead, children, trail, solid, style }: {
+export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle, lang, accessibilityLabel, lead, children, trail, style }: {
   state: AnswerState;
   onPress: () => void;
   layout?: 'row' | 'grid';
@@ -62,8 +62,6 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   lead?: React.ReactNode;
   children?: React.ReactNode;
   trail?: React.ReactNode;
-  /** Marked in solid green or red on paper too, as on the table: choices that lie on the question's own card (a weekly test). */
-  solid?: boolean;
   /** The outer box's place in its row (`flex: 1`, a `flexBasis`). */
   style?: StyleProp<ViewStyle>;
 }) {
@@ -101,11 +99,11 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   const said = accessibilityLabel ?? label ?? '';
   const marked = state === 'right' || state === 'wrong';
   const fill = state === 'right' ? c.good : c.again;
-  const box = !onTable ? { ...answerLook(c, state), ...(solid && marked ? { backgroundColor: fill, borderColor: fill } : null) }
+  const box = !onTable ? { ...answerLook(c, state) }
     : buttonShape(c);
   const edge = state === 'right' ? c.cards?.goodEdge : state === 'wrong' ? c.cards?.againEdge : c.cards?.edge;
   // What's in it is on paper until it's marked. One provider whatever the state, so marking a choice doesn't mount its contents again.
-  const inside: Look = marked && (onTable || solid) ? 'marked' : onTable ? 'paper' : look;
+  const inside: Look = marked && onTable ? 'marked' : onTable ? 'paper' : look;
   return (
     <Reanimated.View style={[style, moving]}>
       <Tappable
