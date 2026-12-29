@@ -1,5 +1,5 @@
 import { type CalendarDate, type DateParts, type DateSaying, isValidDate, type Spelling, weekdayOf } from '../date';
-import { distinct, phrase, type Phrase, type Word } from '../phrase';
+import { distinct, phrase, type Phrase, sayReading, type Word } from '../phrase';
 import { gatsuWord, nenWord, nichiWord } from './numbers';
 
 /**
@@ -48,7 +48,7 @@ const eraYear = (y: number): Word => (y === 1 ? ['元年', 'がんねん'] : nen
 
 /** Words set apart by spaces in the reading, as the parts of a date are said. */
 function said(words: Word[], note?: string): Phrase {
-  return phrase(words, '', note);
+  return sayReading(phrase(words, '', note));
 }
 
 export function sayJapaneseDate(d: CalendarDate, parts: DateParts): DateSaying {
@@ -64,6 +64,7 @@ export function sayJapaneseDate(d: CalendarDate, parts: DateParts): DateSaying {
   if (parts.year) {
     also.push(said([era.name, eraYear(era.year), ...dayAndMonth, ...(parts.weekday ? [weekday] : [])], `The year of the era (${era.name[0]})`));
   }
-  const written = { text: `${parts.year ? `${d.year}年` : ''}${d.month}月${d.day}日${parts.weekday ? `（${weekdayKanji}）` : ''}` };
+  // Written with digits, so only the voice gets a reading: the everyday one.
+  const written = { text: `${parts.year ? `${d.year}年` : ''}${d.month}月${d.day}日${parts.weekday ? `（${weekdayKanji}）` : ''}`, say: everyday.say };
   return { everyday, also: distinct([everyday, ...also]).slice(1), written, spellings: OTHER_READINGS };
 }
