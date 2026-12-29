@@ -122,7 +122,7 @@ const PLURAL: readonly NounGroup[] = [
 
 export const POLISH_NOUN_GROUPS = nounGroups(POLISH_NOUNS, {
   [sg('accusative')]: [
-    { id: 'a', name: '-a nouns', one: 'an -a noun', ending: '-ę', make: (noun) => either(withEnding(feminine(noun), 'ę')), rule: 'Take off -a and add -ę.', models: ['kobieta', 'herbata', 'córka'] },
+    { id: 'a', name: '-a nouns', one: 'an -a noun', ending: '-ę', make: (noun) => either(withEnding(feminine(noun), 'ę')), rule: 'For a noun ending in -a, change the -a to -ę.', models: ['kobieta', 'herbata', 'córka'] },
     {
       id: 'alive', name: 'people and animals', one: 'a noun for a person or an animal', used: 'the ending for people and animals', make: (noun, at) => (bare(noun) ? either(on(noun, 'a'), ...at(sg('genitive')).filter((g) => g.endsWith('a'))) : []),
       rule: 'Masculine nouns for people and animals add -a. Some lose the e before their last consonant: pies, psa.',

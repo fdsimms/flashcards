@@ -164,11 +164,18 @@ export interface ExplanationRun { text: string; language: boolean }
 /** A table in an explanation: a header row, then body rows, every cell as runs (`parl**ais**` marks the ending). */
 export interface ExplanationTable { head: ExplanationRun[][]; rows: ExplanationRun[][][] }
 
-/** One block of an explanation, in order: text, a section heading (`## How it's formed`) or a table (lines starting with `|`). */
+/** A piece of an example sentence; `marked` is the part the lesson is about (`kaw**ę**`). */
+export interface ExamplePiece { text: string; marked: boolean }
+
+/** A sentence on a line of its own, with its English under it (`> Piję kaw**ę**. = I'm drinking coffee.`). */
+export interface ExplanationExample { said: ExamplePiece[]; english: string }
+
+/** One block of an explanation, in order: text, a section heading (`## How it's formed`), a table (lines starting with `|`) or examples (lines starting with `> `). */
 export type ExplanationBlock =
   | { kind: 'text'; runs: ExplanationRun[] }
   | { kind: 'heading'; text: string }
-  | { kind: 'table'; table: ExplanationTable };
+  | { kind: 'table'; table: ExplanationTable }
+  | { kind: 'examples'; examples: ExplanationExample[] };
 
 function explanationRuns(text: string): ExplanationRun[] {
   return text.split('**').map((t, i) => ({ text: t, language: i % 2 === 1 })).filter((run) => run.text);
@@ -180,10 +187,32 @@ function tableCells(line: string): ExplanationRun[][] | null {
   return cells.every((cell) => /^:?-{2,}:?$/.test(cell)) ? null : cells.map(explanationRuns);
 }
 
+function explanationExample(line: string): ExplanationExample {
+  const [said, ...english] = line.slice(2).split(' = ');
+  return { said: said.split('**').map((t, i) => ({ text: t, marked: i % 2 === 1 })).filter((p) => p.text), english: english.join(' = ') };
+}
+
+export const exampleText = (example: ExplanationExample): string => example.said.map((p) => p.text).join('');
+
+/** An example's words as drawn (`pieces`, which join back to it), each cut where the marked part starts and ends. */
+export function markPieces(said: readonly ExamplePiece[], pieces: readonly string[]): ExamplePiece[][] {
+  const marked = said.flatMap((p) => Array.from({ length: p.text.length }, () => p.marked));
+  let at = 0;
+  return pieces.map((piece) => {
+    const out: ExamplePiece[] = [];
+    for (let i = 0; i < piece.length; i++, at++) {
+      const last = out[out.length - 1];
+      if (last && last.marked === !!marked[at]) last.text += piece[i];
+      else out.push({ text: piece[i], marked: !!marked[at] });
+    }
+    return out;
+  });
+}
+
 /**
  * An explanation in order, as the page shows it: blank lines split blocks, `**...**` marks the language's words, a
  * block of lines that all start with `|` is a table (the first line is its header), and a line starting with `## `
- * is a section heading. A table or heading is only for the points the catalog writes: Read & Listen's server
+ * is a section heading. A block of lines that all start with `> ` is examples. A table, heading or examples are only for the points the catalog writes: Read & Listen's server
  * writes plain paragraphs.
  */
 export function explanationBlocks(explanation: string): ExplanationBlock[] {
@@ -193,12 +222,16 @@ export function explanationBlocks(explanation: string): ExplanationBlock[] {
       const [head = [], ...rows] = lines.map(tableCells).filter((cells): cells is ExplanationRun[][] => cells !== null);
       return { kind: 'table', table: { head, rows } };
     }
+    if (lines.every((line) => line.startsWith('> '))) return { kind: 'examples', examples: lines.map(explanationExample) };
     if (block.startsWith('## ')) return { kind: 'heading', text: block.slice(3).trim() };
     return { kind: 'text', runs: explanationRuns(block) };
   });
 }
 
-/** An explanation's text as paragraphs of runs, leaving out its headings and tables (what Read & Listen's glosses read). */
+/** An explanation's text as paragraphs of runs, leaving out its headings and tables, each example a run of the language (what Read & Listen's glosses read). */
 export function explanationParagraphs(explanation: string): ExplanationRun[][] {
-  return explanationBlocks(explanation).flatMap((block) => (block.kind === 'text' ? [block.runs] : []));
+  return explanationBlocks(explanation).flatMap((block) => {
+    if (block.kind === 'examples') return block.examples.map((e) => [{ text: exampleText(e), language: true }]);
+    return block.kind === 'text' ? [block.runs] : [];
+  });
 }

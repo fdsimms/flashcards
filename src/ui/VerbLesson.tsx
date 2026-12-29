@@ -44,6 +44,7 @@ export function VerbGroupLesson({ language, lesson, glossing }: { language: Lang
       <SectionTitle>How it works</SectionTitle>
       {use ? <GrammarExplanation language={language} explanation={use.text} page={use.page} glossing={glossing} /> : null}
       <Text selectable style={{ ...type.body, color: c.text }}>{wholeEndings(lesson.group.rule)}</Text>
+      {use?.after ? <GrammarExplanation language={language} explanation={use.after} page={use.page} glossing={glossing} /> : null}
       <SectionTitle>The forms</SectionTitle>
       <GroupTable language={language} lesson={lesson} />
     </View>

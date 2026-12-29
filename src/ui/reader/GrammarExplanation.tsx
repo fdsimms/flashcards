@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { SectionTitle, Text } from '../kit';
 import { ExplanationTable } from '../ExplanationTable';
 import { LANGUAGES } from '../../reader/languages';
-import { explanationBlocks, explanationParagraphs } from '../../core/grammar';
+import { exampleText, explanationBlocks, explanationParagraphs, markPieces, type ExplanationExample } from '../../core/grammar';
 import type { Api, Language, Word } from '../../reader/api';
 import type { Pronunciation } from '../../reader/mining';
 import { saidAs } from '../../reader/wordAudio';
@@ -10,7 +11,7 @@ import { explanationGlosses, explanationRequest } from '../../reader/grammarGlos
 import { cutStressed, shownStress, unstressed } from '../../tools/russian/stress';
 import { haptic } from '../haptics';
 import { GlossPopover, type Tapped } from './GlossPopover';
-import { type, useTheme } from '../theme';
+import { space, type, useTheme } from '../theme';
 import { thaiLineHeight, thaiSized } from '../ThaiSized';
 import { useThaiTextSize } from '../useThaiTextSize';
 
@@ -54,37 +55,58 @@ export function GrammarExplanation({ language, explanation, page, glossing }: { 
     return () => { current = false; };
   }, [api, request]);
 
+  // A phrase of the language, its words tappable once they're glossed. `said` marks the part of an example the lesson is about.
+  const phrase = (shown: string, place: string, said?: ExplanationExample['said']) => {
+    const words = glosses.get(unstressed(shown));
+    const drawn = words ? cutStressed(shown, words.map((w) => w.text)) : [shown];
+    const cut = said && markPieces(said, drawn);
+    const draw = (k: number) => (cut
+      ? cut[k].map((p, n) => <Text key={n} style={p.marked ? { fontWeight: '700', color: c.accent } : undefined}>{thaiSized(p.text, thaiSize)}</Text>)
+      : thaiSized(drawn[k], thaiSize));
+    if (!words) return draw(0);
+    return words.map((w, k) => {
+      if (w.status === null) return <React.Fragment key={k}>{draw(k)}</React.Fragment>;
+      const at = `${place}.${k}`;
+      return (
+        <Text
+          key={k}
+          accessibilityRole="button"
+          accessibilityHint="Shows what this word means"
+          onPress={(e) => { haptic.tap(); setTapped({ word: w, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, at }); }}
+          // The fill a tapped word has in the reader, without its ring: iOS draws no border on words inside a paragraph.
+          style={tapped?.at === at ? { color: c.accentInk, backgroundColor: c.accentFill } : undefined}
+        >
+          {draw(k)}
+        </Text>
+      );
+    });
+  };
+
   return (
     <>
-      {blocks.map((block, i) => (block.kind === 'table' ? <ExplanationTable key={i} table={block.table} speech={LANGUAGES[language].speech} /> : block.kind === 'heading' ? <SectionTitle key={i}>{block.text}</SectionTitle> : (
+      {blocks.map((block, i) => (block.kind === 'table' ? <ExplanationTable key={i} table={block.table} speech={LANGUAGES[language].speech} /> : block.kind === 'heading' ? <SectionTitle key={i}>{block.text}</SectionTitle> : block.kind === 'examples' ? (
+        <View key={i} style={{ gap: space.m }}>
+          {block.examples.map((example, j) => (
+            <View key={j} style={{ borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: space.m }}>
+              <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text, lineHeight: thaiLineHeight(exampleText(example), thaiSize, 24) }}>
+                {phrase(exampleText(example), `${i}.${j}`, example.said)}
+              </Text>
+              <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{example.english}</Text>
+            </View>
+          ))}
+        </View>
+      ) : (
         <Text key={i} selectable style={{ ...type.body, color: c.text, lineHeight: thaiLineHeight(block.runs.map((run) => run.text).join(''), thaiSize, 24) }}>
           {block.runs.map((run, j) => {
             if (!run.language) return <React.Fragment key={j}>{thaiSized(run.text, thaiSize)}</React.Fragment>;
-            const words = glosses.get(unstressed(run.text));
-            const drawn = words && cutStressed(run.text, words.map((w) => w.text));
             return (
               <Text key={j} accessibilityLanguage={LANGUAGES[language].speech} style={{ fontWeight: '600', color: c.accent }}>
-                {words && drawn ? words.map((w, k) => {
-                  if (w.status === null) return <React.Fragment key={k}>{thaiSized(drawn[k], thaiSize)}</React.Fragment>;
-                  const at = `${i}.${j}.${k}`;
-                  return (
-                    <Text
-                      key={k}
-                      accessibilityRole="button"
-                      accessibilityHint="Shows what this word means"
-                      onPress={(e) => { haptic.tap(); setTapped({ word: w, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, at }); }}
-                      // The fill a tapped word has in the reader, without its ring: iOS draws no border on words inside a paragraph.
-                      style={tapped?.at === at ? { color: c.accentInk, backgroundColor: c.accentFill } : undefined}
-                    >
-                      {thaiSized(drawn[k], thaiSize)}
-                    </Text>
-                  );
-                }) : thaiSized(run.text, thaiSize)}
+                {phrase(run.text, `${i}.${j}`)}
               </Text>
             );
           })}
         </Text>
-      )))}
+      ))))}
       {glossing ? <GlossPopover
         tapped={tapped}
         wordLanguage={language}
