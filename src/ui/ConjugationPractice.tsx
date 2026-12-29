@@ -5,7 +5,7 @@ import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import { cleanAnswer, type Verdict } from '../core/forms';
 import { studyDayKey } from '../core/day';
-import type { Tried } from '../core/secondTry';
+import { settle, type Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
 import { failureText } from '../core/failure';
 import { ghostWords, nothing } from '../core/ghost';
@@ -18,13 +18,16 @@ import { lessonBand } from '../tools/formBand';
 import { isAdjectives, isPhrases, lessonKind, lineKey } from '../tools/lessonKeys';
 import { phraseBase } from '../tools/phraseGroups';
 import { phraseMiss } from '../tools/phraseLessons';
+import { keepDrillMarks, keepDrillRight, keepDrillRound } from '../tools/drillRoundStorage';
+import { lessonRound, type LessonAnswer } from '../tools/lessonReview';
+import { drillStep } from '../tools/skills';
 import { FormBand } from './FormBand';
 import type { Language } from '../reader/api';
 import { afterMixed, cellAsk, fillPages, groupLesson, mixedPrompts, SHOWN_OF_ONE, type FillPage, type GroupLesson, type MixedPrompt } from '../tools/conjugationTables';
 import { groupMiss } from '../tools/groupMiss';
 import { verbGroup, type VerbGroup } from '../tools/verbGroups';
 import { groupTitle, modelVerb, tableLead, tableShape, tableTitle, wholeEndings, type TableVerb } from '../tools/verbTables';
-import { groupKey, studiedVerbs, teachingIn } from '../tools/verbTeaching';
+import { groupKey, studiedVerbs, teachingIn, type Teaching } from '../tools/verbTeaching';
 import type { ExplanationGlossing } from './reader/GrammarExplanation';
 import { ColumnHeads, usePersonWidth } from './ConjugationTable';
 import { Form, Ghost, Unread } from './Ghost';
@@ -39,6 +42,7 @@ import { Status } from './tools/ToolScreen';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 import { useRevealOverKeyboard } from './useRevealOverKeyboard';
+import type { LessonCard } from './useConjugationGate';
 import { LessonTitle, VerbGroupLesson } from './VerbLesson';
 
 /** Sample rows for a tense of one form while the deck's verbs are read: how many it has isn't known yet. */
@@ -50,13 +54,15 @@ const GHOST_ROWS = 3;
  * back, and a cell missed in the table is among them. A kind of noun's in one case is the same, and a kind of adjective's, and so is a
  * case's articles or adjectives, practiced with phrases of the deck's words.
  */
-export function ConjugationPractice({ repo, language, tense, group: id, deck, lessonFirst, onDone }: {
+export function ConjugationPractice({ repo, language, tense, group: id, deck, card, lessonFirst, onDone }: {
   repo: Repo;
   language: Language;
   tense: string;
   /** The group's id (verbGroups.ts). */
   group: string;
   deck: string;
+  /** The Review card that waited for this practice and counts it as its review (lessonReview.ts): Finish goes back to it. */
+  card?: LessonCard;
   /** Opened by picking the group in Practice forms: its lesson comes before the practice, and it isn't today's one new table (tableHolds.ts), which Review still brings. */
   lessonFirst?: { glossing?: ExplanationGlossing };
   onDone: () => void;
@@ -68,6 +74,9 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
   // The tables come first, then `prompts`, then the end.
   const [step, setStep] = useState(0);
   const missed = useRef(new Set<string>());
+  // The deck's words and the first answer to each mixed prompt, for the card's results.
+  const teaching = useRef<Teaching | null>(null);
+  const answers = useRef<LessonAnswer[]>([]);
   const [reading, setReading] = useState(!!lessonFirst);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
@@ -77,8 +86,11 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
     Promise.all([repo.listNotes(), repo.listCards(deck), repo.formTablesDone()])
       .then(([notes, cards, done]) => {
         if (!live) return;
-        setLesson((group && groupLesson(teachingIn(language, studiedVerbs(notes, cards, deck), done), tense, group)) ?? null);
+        const t = teachingIn(language, studiedVerbs(notes, cards, deck), done);
+        teaching.current = t;
+        setLesson((group && groupLesson(t, tense, group)) ?? null);
         missed.current = new Set();
+        answers.current = [];
       })
       .catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load this deck's words.", next: 'Try again.' })); });
     return () => { live = false; };
@@ -90,11 +102,19 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
     const [done, collection] = await Promise.all([repo.formTablesDone(), repo.collectionSettings()]);
     if (!lessonFirst && !done.includes(key)) await repo.saveFormTableDay(lessonKind(tense), studyDayKey(new Date(), collection.dayStartsAtHour));
     await repo.saveFormTableDone(key);
+    const step = card && drillStep(card.stepId);
+    if (!card || !step) return;
+    const now = new Date();
+    const kept = lessonRound(language, tense, step, answers.current, (noteId) => teaching.current?.verb(noteId), now);
+    for (const record of kept.records) await repo.addPractice(record);
+    keepDrillRound(card.cardId, studyDayKey(now, collection.dayStartsAtHour), card.stepId, kept.round);
+    keepDrillRight(card.cardId, kept.right);
+    keepDrillMarks(card.cardId, kept.marks);
   };
   const finish = () => {
     if (!group) return;
     save(group)
-      .then(() => { setStep((n) => n + 1); })
+      .then(() => { if (card) onDone(); else setStep((n) => n + 1); })
       .catch((e) => setError(failureText(e, { what: "Couldn't save that you practiced this.", next: 'Try again.' })));
   };
 
@@ -148,7 +168,7 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, le
       setStep(step + 1);
     }} />;
   }
-  if (step === pages.length) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onFinish={finish} />;
+  if (step === pages.length) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onAnswer={(answer) => { answers.current.push(answer); }} onFinish={finish} />;
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
@@ -321,7 +341,7 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
 }
 
 /** Forms of the new group and the known ones, one at a time in no order, until each has been typed right. */
-function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
+function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; /** A prompt's first answer. */ onAnswer: (answer: LessonAnswer) => void; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
   const header = useHeaderInset();
@@ -335,7 +355,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
   useEffect(() => { if (error) setSaving(false); }, [error]);
   // One answer box serves every prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
   const input = useRef<TextInputInstance>(null);
-  useEffect(() => { input.current?.focus(); }, [turn]);
+  const askedAt = useRef(Date.now());
+  useEffect(() => { input.current?.focus(); askedAt.current = Date.now(); }, [turn]);
   // The footer's box and button stay above the keyboard (as in FormsDrill).
   const insets = useSafeAreaInsets();
   const keyboard = useReservedKeyboard(verdict ? '' : String(turn), LANGUAGES[language].speech, false);
@@ -353,6 +374,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
     if (verdict || !sent.trim()) return;
     const next = checkTense(sent, prompt.asked);
     if (!show && retry.hold(sent, tenseNudge(sent, prompt.asked, next, language))) return;
+    // The first time round each prompt comes up once; a missed one returns after them all.
+    if (turn < prompts.length) onAnswer({ prompt, ms: Date.now() - askedAt.current, ...settle(retry.tried, sent.trim(), next) });
     if (next === 'wrong') haptic.wrong(); else haptic.right();
     // Show answer marks the first answer, so the box and the result say that one.
     setText(sent);

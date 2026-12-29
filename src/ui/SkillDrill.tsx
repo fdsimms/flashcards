@@ -313,7 +313,9 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
   // A Which word fits card's set, where it has meanings to sort: its lesson is the words' rules, and the sort comes after them.
   const sortable = drill?.step.group === 'contrast' && sortSet((drill.step as ContrastStep).set) ? (drill.step as ContrastStep).set : undefined;
   const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames' || !!sortable;
-  const reading = !drill || !showing ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length && !first?.sorted ? 'intro' : 'off';
+  // Answered already, by the practice the card waited for (lessonReview.ts): the lesson it waited on is done with.
+  const answered = !!first?.marks.length && !first.questions.length;
+  const reading = !drill || !showing ? 'off' : waiting ? 'intro' : lessonState?.key === showing && !(answered && lessonState.mode === 'intro') ? lessonState.mode : hasLesson && drill.lesson && !first?.marks.length && !first?.sorted ? 'intro' : 'off';
   const lesson = reading === 'off' && own.length && ownRead !== showing && state?.key !== showing ? 'own' : reading;
   // A card that waited for its lesson stays on it once it's practiced, until its button starts the questions and their timing.
   const groupLesson = drill?.lessons?.lesson;
@@ -422,6 +424,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     hasLesson,
     /** The card waits for its verb group's lesson: nothing is asked before it's practiced, or put off. */
     waiting,
+    /** This card, for the lesson it waits for to count as its review. */
+    lessonCard: cardId && step ? { cardId, stepId: step.id } : undefined,
     /** That lesson, while it's what the page shows: until it's practiced, and after, unless the card is new and has a lesson of its own. */
     groupLesson: waiting ? groupLesson : lesson === 'intro' && group?.key === showing && !(hasLesson && drill?.lesson) ? group?.lesson : undefined,
     /** `lesson` is `own`: the verbs of no group to show before the first question. */
@@ -1269,7 +1273,7 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
     const waited = skill.waiting ? skill.groupLesson : undefined;
     if (waited) return (
       <View style={{ gap: space.m }}>
-        <Button label="Practice the forms" onPress={() => { haptic.select(); drill.lessons?.open(waited); }} />
+        <Button label="Practice the forms" onPress={() => { haptic.select(); drill.lessons?.open(waited, skill.lessonCard); }} />
         <Button variant="secondary" label="Not now" onPress={() => { haptic.select(); skill.putOff(); }} />
       </View>
     );

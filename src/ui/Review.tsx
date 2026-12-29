@@ -107,7 +107,7 @@ import { headword } from '../core/forms';
 import { pinnedLines } from '../core/pinnedWord';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import type { Language } from '../reader/api';
-import { useConjugationGate } from './useConjugationGate';
+import { useConjugationGate, type LessonCard } from './useConjugationGate';
 import { useTableState } from './useTableState';
 import { heldForLessons } from '../tools/tableHolds';
 import { useSkillTalk } from './useSkillTalk';
@@ -273,7 +273,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
   recordChange: (change: RecordedChange) => void;
   /** Opens a tense's conjugation practice (ConjugationPractice.tsx), which a card asking it waits for. */
-  onPracticeForms?: (language: Language, tense: string, group: string, deck: string) => void;
+  onPracticeForms?: (language: Language, tense: string, group: string, deck: string, card?: LessonCard) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
   onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */

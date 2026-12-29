@@ -122,6 +122,12 @@ in one of the deck's studied verbs, then asks six forms mixed: half of the new g
 known. An answer made the way another group makes it says so ("You used the -ir ending. barrer is an -er
 verb: -emos, not -imos.", `src/tools/groupMiss.ts`), there and on the cards. It is never a rating.
 
+**A case, tense or adjective card that waited for its lesson is reviewed by that mixed round** (`src/tools/lessonReview.ts`):
+Finish goes back to the card, which shows the first answer to each prompt and waits only for the rating (the owner's choice
+from a mock, 29 December 2026: the fill-in table stays, and the rating is on the card, not inside the lesson; before it the
+card asked three more forms straight after). A grammar point's or a frame's card asks sentences, so still asks them, and a
+verb's or noun's own card still asks its verb.
+
 **A verb of no group is met on its own** (`src/tools/verbOnItsOwn.ts`): once the tense's groups are done, a card
 brings in one new one at a time, and shows its table, the forms the usual endings don't give in gold, before the
 first question about it. A verb whose forms were typed before counts as met.
