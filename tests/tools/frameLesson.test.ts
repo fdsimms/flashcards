@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { explanationBlocks } from '../../src/core/grammar';
 import { FRAME_PATTERNS, frameSaying, type FrameFiller } from '../../src/tools/frames';
 import { frameLessonExamples, frameLessonHead, LESSON_EXAMPLES, wordKind } from '../../src/tools/frameLesson';
 import { MAX_LESSON, patternProblems, parseUserFrames } from '../../src/tools/userFrames';
@@ -32,6 +33,16 @@ describe("a frame's lesson", () => {
     expect(frameLessonHead('fr', 'planning')?.lesson).toMatch(/compter/);
     expect(frameLessonHead('fr', 'going-to')?.lesson).toBeUndefined();
     expect(frameLessonHead('fr', 'no-such-frame')).toBeUndefined();
+  });
+
+  it('opens with what a built-in pattern is for, then shows it in a sentence with its English', () => {
+    const wrong = Object.entries(FRAME_PATTERNS).flatMap(([language, patterns]) => Object.entries(patterns ?? {}).filter(([, p]) => {
+      if (p.lesson === undefined) return false;
+      const blocks = explanationBlocks(p.lesson);
+      const examples = blocks.flatMap((b) => (b.kind === 'examples' ? b.examples : []));
+      return blocks[0].kind !== 'text' || blocks[1]?.kind !== 'examples' || examples.some((e) => !e.english) || /^> /m.test(blocks.map((b) => (b.kind === 'text' ? b.runs.map((r) => r.text).join('') : '')).join('\n'));
+    }).map(([id]) => `${language} ${id}`));
+    expect(wrong).toEqual([]);
   });
 
   it("has a lesson for a built-in pattern that passes the owner's own rules", () => {

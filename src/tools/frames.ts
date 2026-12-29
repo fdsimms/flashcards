@@ -584,8 +584,9 @@ export interface FramePattern {
   form?: string;
   /**
    * What to know about the pattern, shown on its card's first showing (the frame's lesson, `src/tools/frameLesson.ts`) and from the
-   * card's menu: plain sentences in English, with `**...**` around the language's own words, blank lines between paragraphs. Optional:
-   * a frame with none still opens with its pattern and examples.
+   * card's menu, written like a grammar point's page (docs/grammar.md, `explanation`): what it's for in plain English, with `**...**` around
+   * the language's own words, then example sentences on lines of their own (`> **Muszę** iść. = I have to go.`), and the same again for
+   * anything else worth knowing, blank lines between. Optional: a frame with none still opens with its pattern and examples.
    */
   lesson?: string;
   /**
