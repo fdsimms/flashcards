@@ -97,3 +97,6 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   sentence whose every other word is known is used, and a card without one plays its word. **The learner still rates one word**:
   the front asks what the sentence means and says so, and the answer marks the word. The Just the word chip plays the word by itself,
   on either side. Each deck has a switch (Deck options), on by default. Franki alone does this; Anki plays the word.
+  **A word that sounds like another plays the word, then a sentence** (`wordFirst`; the owner's choice, 29 December 2026,
+  over the sentence alone), at any interval: the word says which one is asked about, so any sentence with it will do, known
+  words or not, and the front stays as it is.

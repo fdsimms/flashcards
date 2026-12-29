@@ -91,7 +91,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const pageSeq = useRef(0);
   const stopCarried = useCallback(() => { pageSeq.current++; if (!ownSound.current) sounding.stop(); }, []);
   /** Plays a recording on the session's player, for the request numbered `mine`. */
-  const playClip = useCallback(async (uri: string, mine: number) => {
+  const playClip = useCallback(async (uri: string, mine: number, onFinished?: () => void) => {
     // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word (useOutputWake).
     await wake();
     if (mine !== speakSeq.current) return;
@@ -107,6 +107,14 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       const p = player.current;
       let started = false;
       const sub = p.addListener('playbackStatusUpdate', (st) => { if (st.playing) started = true; });
+      // Not heard from when the clip is paused first: what was to follow it isn't wanted then.
+      if (onFinished) {
+        const end = p.addListener('playbackStatusUpdate', (st) => {
+          if (!st.didJustFinish) return;
+          end.remove();
+          if (mine === speakSeq.current) onFinished();
+        });
+      }
       p.replace({ uri });
       playTracked(p);
       setTimeout(() => {
@@ -134,8 +142,12 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       }
       ownSound.current = true;
       self.stopTake();
-      if (what.sentence && what.text) {
-        await phrase.current(what.text, rendered.speechLang);
+      const text = what.sentence ? what.text : undefined;
+      const sentence = text ? () => phrase.current(text, rendered.speechLang) : undefined;
+      // A sentence that follows its word: the word plays as any word does, and the sentence once it's through.
+      const word = sentence ? what.first : what;
+      if (!word) {
+        await sentence?.();
         return;
       }
       await stopSpeechIfRunning();
@@ -145,13 +157,20 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       if (mine !== speakSeq.current) return;
       phoneSpeech.cancelPending();
       player.current?.pause();
-      const uri = what.file ? mediaFileUri(what.file) : undefined;
+      const uri = word.file ? mediaFileUri(word.file) : undefined;
       if (uri) {
-        await playClip(uri, mine);
+        await playClip(uri, mine, sentence && (() => { void sentence(); }));
         return;
       }
-      if (!what.text) return;
-      phoneSpeech.sayWord(what.text, rendered.speechLang, rendered.normalSpeed);
+      if (!word.text) {
+        await sentence?.();
+        return;
+      }
+      if (!sentence) {
+        phoneSpeech.sayWord(word.text, rendered.speechLang, rendered.normalSpeed);
+        return;
+      }
+      if ((await phoneSpeech.sayWordToEnd(word.text, rendered.speechLang, rendered.normalSpeed)) && mine === speakSeq.current) await sentence();
     },
     [rendered, phoneSpeech, self.stopTake, playClip, quiet.active],
   );

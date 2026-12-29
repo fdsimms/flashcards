@@ -42,6 +42,19 @@ describe('which listening cards play a sentence', () => {
     expect(sentenceFor(fresh, n, new Map([[TH, { sentenceListening: false }]]), split(words), true)).toBeNull();
   });
 
+  it('one whose word sounds like another plays its sentence after the word, however much of it is unknown', () => {
+    const n = note();
+    const heard = sentenceFor(audio(n, 0, { state: 0 }), n, none, () => undefined, true)!;
+    expect(heard).toMatchObject({ text: 'ฉันเข้าใจคุณ', wordFirst: true });
+    const plain = renderCard(n, 'audio');
+    const card = withHeardSentence(plain, heard, 'เข้าใจ');
+    expect(card.front).toBe(plain.front);
+    expect(card.back.blocks.map((b) => b.role)).not.toContain('rate');
+    const both = { text: 'ฉันเข้าใจคุณ', sentence: true, first: wordPlayback(card, false) };
+    expect(autoplayFor(card, false, true)).toEqual(both);
+    expect(playbackFor(card, false)).toEqual(both);
+  });
+
   it('unless the deck, or a deck above it, turned it off', () => {
     const n = note();
     expect(sentencesOn(TH, none)).toBe(true);

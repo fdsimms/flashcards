@@ -323,6 +323,8 @@ export interface RenderedCard {
   audioSide?: 'front' | 'back';
   /** The example sentence a listening card plays in place of its word, once the word is well known (reader/heardSentence.ts). */
   sentence?: string;
+  /** With `sentence`: the card's word plays before it. */
+  wordFirst?: true;
   /**
    * The clip of the line in Source as it was said (the media file named in SourceAudio,
    * src/reader/heardLine.ts): the "From" box's speaker button plays it in place of the phone's voice.

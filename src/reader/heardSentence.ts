@@ -1,7 +1,8 @@
 // A listening card that plays a sentence: once its word is well known by ear, the card plays one of the
 // note's own example sentences instead of the word alone, since a word is easier to catch by itself than
 // inside what somebody says. A card whose word sounds like another (core/soundAlikes.ts) plays a sentence
-// from the start, since the word alone can't say which is meant. Which card does, which sentence, and how the card then looks are decided
+// from the start, since the word alone can't say which is meant: its word plays first, so the learner knows
+// which one is asked about, and the sentence after it says which of the two it is. Which card does, which sentence, and how the card then looks are decided
 // here; ui/useHeardSentence.ts asks for each card and records the sentences. Pure, so it's tested.
 // It only chooses what is played: the learner rates the word, and only their tap reaches the scheduler.
 import { inheritedSetting } from '../core/deckTree';
@@ -42,6 +43,8 @@ export interface HeardSentence {
   translation: string;
   /** The whole of an example, so its box further down the answer would only repeat it. */
   whole: boolean;
+  /** Played after the word, not in its place: the card asks about the word as ever. */
+  wordFirst?: true;
 }
 
 /** `words` cut at its line breaks: a field can hold a sentence per line (one for each of the word's senses). */
@@ -86,27 +89,32 @@ function followable(words: Word[], segments: Segment[]): boolean {
  * The note's sentences a listening card can play, in the note's order. `wordsOf` gives an example's
  * words as Read & Listen's server split them (by the example's plain text), or undefined where it
  * hasn't: without them there is no telling whether the rest of the sentence is known. A sentence with
- * no translation is left out, since the answer has to say what it meant.
+ * no translation is left out, since the answer has to say what it meant. `afterWord` is for a sentence
+ * that follows its word: any sentence with the word in it does, whatever else the learner knows.
  */
-export function heardSentences(note: Note, wordsOf: (text: string) => Word[] | undefined): HeardSentence[] {
+export function heardSentences(note: Note, wordsOf: (text: string) => Word[] | undefined, afterWord = false): HeardSentence[] {
   const entry = htmlToText(note.fields.Entry ?? '');
   return examplesOf(note).flatMap((ex): HeardSentence[] => {
-    const words = wordsOf(htmlToText(ex.context));
+    const words = afterWord ? [] : wordsOf(htmlToText(ex.context));
     if (!words) return [];
     const lines = fieldLines(ex.context).filter((l) => htmlToText(l));
     const split = wordLines(words).filter((l) => joined(l));
     const translations = fieldLines(ex.translation).filter((l) => htmlToText(l));
     // Lines that don't pair up with their translations can't be told apart, so none is played.
-    if (lines.length !== split.length || lines.length !== translations.length) return [];
+    if ((!afterWord && lines.length !== split.length) || lines.length !== translations.length) return [];
     const romanized = fieldLines(ex.romanized).filter((l) => htmlToText(l));
     return lines.flatMap((line, i): HeardSentence[] => {
       const segments = fieldSegments(line, entry);
       const text = segments.map((s) => s.text).join('');
       // The words have to spell the line exactly, or the word marked in it would be another one.
-      if (joined(split[i]) !== text || !followable(split[i], segments)) return [];
+      const usable = afterWord
+        ? segments.some((s) => s.marked) && segments.some((s) => !s.marked && /\p{L}/u.test(s.text))
+        : joined(split[i]) === text && followable(split[i], segments);
+      if (!usable) return [];
       return [{
         text, segments, romanized: romanized.length === lines.length ? htmlToText(romanized[i]) : '',
         translation: htmlToText(translations[i]), whole: lines.length === 1,
+        ...(afterWord ? { wordFirst: true as const } : {}),
       }];
     });
   });
@@ -118,7 +126,7 @@ export function heardSentences(note: Note, wordsOf: (text: string) => Word[] | u
  */
 export function sentenceFor(card: Card, note: Note, settings: Map<string, DeckSettings>, wordsOf: (text: string) => Word[] | undefined, soundsLikeAnother: boolean): HeardSentence | null {
   if (!mayPlaySentence(card, soundsLikeAnother) || !sentenceVoice(note) || !sentencesOn(note.deck, settings)) return null;
-  const all = heardSentences(note, wordsOf);
+  const all = heardSentences(note, wordsOf, soundsLikeAnother);
   return all.length ? all[card.sched.reps % all.length] : null;
 }
 
@@ -136,7 +144,8 @@ export function rateLine(entry: string): string {
  * A listening card drawn to play `heard`. The front asks for the sentence's meaning and never shows
  * its text. The answer opens with the sentence, its word marked, and what it means, then the card's
  * own answer with the line saying what to rate after the word's meaning. The example's own box goes
- * when it would only say the same sentence again.
+ * when it would only say the same sentence again. A sentence that follows its word leaves the front as it
+ * was and needs no line about what to rate.
  */
 export function withHeardSentence(card: RenderedCard, heard: HeardSentence, entry: string): RenderedCard {
   type Blocks = RenderedCard['back']['blocks'];
@@ -153,8 +162,9 @@ export function withHeardSentence(card: RenderedCard, heard: HeardSentence, entr
   return {
     ...card,
     sentence: heard.text,
-    front: { ...card.front, blocks: [...card.front.blocks, { text: SENTENCE_PROMPT, role: 'ask', askOnly: true }, { text: SENTENCE_PROMPT_NOTE, role: 'rate', askOnly: true }] },
-    back: { ...card.back, blocks: [...opening, ...blocks.slice(0, after), { text: rateLine(entry), role: 'rate' }, ...blocks.slice(after)] },
+    ...(heard.wordFirst ? { wordFirst: true as const } : {}),
+    front: heard.wordFirst ? card.front : { ...card.front, blocks: [...card.front.blocks, { text: SENTENCE_PROMPT, role: 'ask', askOnly: true }, { text: SENTENCE_PROMPT_NOTE, role: 'rate', askOnly: true }] },
+    back: { ...card.back, blocks: [...opening, ...blocks.slice(0, after), ...(heard.wordFirst ? [] : [{ text: rateLine(entry), role: 'rate' as const }]), ...blocks.slice(after)] },
   };
 }
 

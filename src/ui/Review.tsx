@@ -2433,7 +2433,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             lift={typing ? 0 : aspectCheck.bandHeight}
             onPlay={() => speak(playbackFor(rendered, revealed))}
             speech={rendered.speechLang}
-            label={heard ? 'Play the sentence' : undefined}
+            label={heard && !heard.wordFirst ? 'Play the sentence' : undefined}
           />
         ) : null}
         </View>

@@ -243,6 +243,8 @@ export interface Playback {
   file?: string;
   /** `text` is a sentence: said in the language's recorded voice where there is one (drillClips.ts), not with the note's recording, which is of the word. */
   sentence?: true;
+  /** With `sentence`: the word, played before it (a word that sounds like another, reader/heardSentence.ts). */
+  first?: Playback;
 }
 
 /**
@@ -254,8 +256,13 @@ export interface Playback {
  */
 export function playbackFor(card: RenderedCard, revealed: boolean): Playback | undefined {
   if (!revealed && card.frontShowsWord) return undefined;
-  if (card.sentence) return { text: card.sentence, sentence: true };
+  if (card.sentence) return sentencePlayback(card, card.sentence, revealed);
   return wordPlayback(card, revealed);
+}
+
+/** A card's sentence, after its word where it plays both. */
+function sentencePlayback(card: RenderedCard, text: string, revealed: boolean): Playback {
+  return { text, sentence: true, ...(card.wordFirst ? { first: wordPlayback(card, revealed) } : {}) };
 }
 
 /** The card's word alone, whatever the card plays: what `playbackFor` gives for any card that doesn't play a sentence. */
@@ -285,7 +292,7 @@ export function autoplayFor(card: RenderedCard, revealed: boolean, presetAutopla
   if (!presetAutoplay) return undefined;
   if (!revealed) {
     if (card.frontShowsWord) return undefined;
-    if (card.sentence) return { text: card.sentence, sentence: true };
+    if (card.sentence) return sentencePlayback(card, card.sentence, false);
     // A card with a recording that belongs to its back stays quiet until the answer, as in Anki.
     if (card.audioFile && card.audioSide !== 'front') return undefined;
     return card.front.speak || card.audioFile ? { text: card.front.speak, file: card.audioFile } : undefined;
