@@ -33,7 +33,7 @@ import { useAnswerScroll } from '../useAnswerScroll';
 /** SwipeCard's two directions: Again (left) and Good (right), read here as Missed it and Got it. */
 const MARKS: RatingValue[] = [1, 3];
 
-export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, edge, band, waiting = Infinity, progress, front, back }: {
+export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, band, waiting = Infinity, progress, front, back }: {
   /** Names the question: each new one fades in. */
   questionKey: string;
   /** The front holds an answer box: it isn't mounted again for each question, which would drop the keyboard. */
@@ -51,8 +51,6 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   onPlay?: PlaySound;
   /** The language's voice, for the gear beside the play button. */
   speech?: string;
-  /** `CardSurface`'s colored outline (a cram's verb with an aspect). */
-  edge?: string;
   /** `CardSurface`'s band. */
   band?: React.ReactNode;
   /** How many questions come after this one, for the pile under it on the table. A drill with no end always has another. */
@@ -71,7 +69,7 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   return (
     <View style={{ flex: 1 }}>
       {progress ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.s }}>{progress}</View> : null}
-      <SwipeCard edge={edge} band={band} waiting={waiting} top={progress ? space.m : undefined} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
+      <SwipeCard band={band} waiting={waiting} top={progress ? space.m : undefined} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
         {/* Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
         <Pressable accessible={false} disabled={!onTap} onPress={() => { haptic.select(); onTap?.(); }} style={{ flex: 1 }}>
           <ScrollView
