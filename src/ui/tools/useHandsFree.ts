@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { sounding } from '../../core/sounding';
 import { speakingErrorText } from '../../core/speaking';
 import {
-  CLOSE_MS, closedByItself, fixing, hearing, interrupted, listen, LISTEN_DELAY_MS, pause, replied, sending, sent, SOUND_START_MS, START,
+  CLOSE_MS, cleared, closedByItself, fixing, hearing, interrupted, listen, LISTEN_DELAY_MS, pause, replied, sending, sent, SOUND_START_MS, START,
   withEnding, withEnglish, type HandsFree, type PauseReason,
 } from '../../reader/handsFree';
 import { hearLevel, hearWords, LEVEL_EVERY_MS, newTurn, turnNow, type SendAfter } from '../../reader/turnTaking';
@@ -232,6 +232,14 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
       stopAll();
       latest.current.onFix(s.line);
       setState(fixing);
+    },
+    /** Clear: the line heard so far is thrown out, and a microphone that's open opens again, since its words would come back. */
+    clear: () => {
+      if (holdingEnglish.current) return;
+      heard.current = '';
+      ear.current = newTurn(Date.now(), ear.current);
+      if (mic.current.listening) closeTarget();
+      setState(cleared);
     },
     englishStart: () => {
       if (!on || !inEnglish.available || stateRef.current.step !== 'listening') return;
