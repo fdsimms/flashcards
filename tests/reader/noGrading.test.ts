@@ -88,10 +88,6 @@ const EXEMPT: Record<string, string[]> = {
   // The Languages page (src/core/maintaining.ts) reads last week's answers to say what each language took, and saves which
   // languages are being maintained, a setting: nothing is written to a card. Both import only the Repo and AnkiLink types.
   'the Languages page, which reads the history and saves one setting': ['src/ui/Languages.tsx', 'src/ui/maintainingPref.ts'],
-  // The weekly test's results (src/tools/weeklyTest.ts) read the deck options' weights (`paramsForDeck`) to say how
-  // likely a missed point's card is to be remembered, and can save next week's focus on the phone. Nothing is written
-  // to a card or the collection, and the test's answers are never a rating.
-  'the weekly test\'s results, which only read a card\'s chance': ['src/ui/weeklyTest/WeeklyTestResults.tsx'],
   // The phone's misses sent to Read & Listen (src/reader/missSync.ts): it reads the review log's reasons given on
   // Again and Forms practice's answers, and sends them. Nothing is written to a card or the collection.
   'the phone\'s misses sent for the weekly review, which only reads the history': ['src/ui/missSync.ts'],

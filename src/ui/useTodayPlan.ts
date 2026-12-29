@@ -42,8 +42,6 @@ import { useStudyDay } from './useStudyDay';
 import { useStudyPace } from './useStudyPace';
 import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
-import { useWeeklyTestsDue } from './useWeeklyTestsDue';
-import { lockedText } from '../tools/weeklyTest';
 import { useTalkToday } from './tools/useTalkToday';
 
 /** What the planner picks from (`PlanOffer`) that isn't the deck's, nor asked for only when a plan is made. */
@@ -163,10 +161,6 @@ export function useTodayPlan() {
     return progress && unit && deck ? { unit: progress.units.indexOf(unit) + 1, words: deck.fromCourse } : undefined;
   }, [progress, deck]);
 
-  // The language's weekly test this week (src/tools/weeklyTest.ts), which takes the day's drill, Speak or Write's place until it's taken.
-  const weekly = useWeeklyTestsDue(courses);
-  const test = weekly?.tests.find((t) => t.language === language);
-
   // What the course gives Read and Speak: a text on the scene of the unit under way, once enough of its words are being
   // studied (`PlanOffer.unit`), and the scene of the last unit finished (`PlanOffer.scene`).
   const fromCourse = useMemo<Pick<PlanOffer, 'unit' | 'scene'>>(() => {
@@ -178,11 +172,10 @@ export function useTodayPlan() {
     };
   }, [progress]);
 
-  // The day's plan is kept once made, and made again for a new day, language or length, or when the focus, the cram or the test changes.
+  // The day's plan is kept once made, and made again for a new day, language or length, or when the focus or the cram changes.
   const focusKey = focus && focusTarget ? focus.key : undefined;
-  const testKey = test?.week;
   const saved = plan?.state.saved;
-  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
+  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id;
   // How long the learner's reviews and new words take in the deck, read only when a plan is to be made.
   const pace = useStudyPace(repo, deck?.deck, collection, { day, dayStartsAtHour: hour, wanted: !keep });
   // The easy text to listen to, asked for only when a plan is to be made, since asking can have one written.
@@ -193,7 +186,7 @@ export function useTodayPlan() {
 
   // What's on offer besides the deck's own reviews and new words. Known with a plan kept too, since what part of it can be swapped for comes from it.
   const others = useMemo<OtherOffer | null>(() => {
-    if (!language || !shelfIn || talk === undefined || words === null || !marksIn || !collection.loaded || !weekly) return null;
+    if (!language || !shelfIn || talk === undefined || words === null || !marksIn || !collection.loaded) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the video or episode waiting longest.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -207,12 +200,11 @@ export function useTodayPlan() {
       write: !!api,
       ...(talk ? { talk } : {}),
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
-      ...(test && test.state !== 'taken' ? { test: { questions: test.questions, minutes: test.minutes } } : {}),
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
       ...(course ? { course } : {}),
       ...(api ? fromCourse : {}),
     };
-  }, [language, shelfIn, shelf, words, talk, marksIn, collection.loaded, weekly, test, drills, api, focus, focusTarget, cram, course, fromCourse]);
+  }, [language, shelfIn, shelf, words, talk, marksIn, collection.loaded, drills, api, focus, focusTarget, cram, course, fromCourse]);
   const offer = useMemo<PlanOffer | null>(() => (!others || !deck || ear === undefined || pace === undefined ? null : {
     ...others,
     due: deck.due,
@@ -226,8 +218,8 @@ export function useTodayPlan() {
   // The day's plan as it's made, before what was swapped or skipped in the one before it today is carried over.
   const made = useMemo<SavedPlan | null>(() => {
     if (!plan?.prefs.on || !language || keep || !offer) return null;
-    return { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), ...(cram ? { cram: cram.id } : {}), ...(testKey ? { test: testKey } : {}), items: planDay(plan.prefs, offer, dayNumberOf(day)) };
-  }, [plan, language, keep, offer, day, focusKey, cram?.id, testKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the cram only by its id
+    return { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), ...(cram ? { cram: cram.id } : {}), items: planDay(plan.prefs, offer, dayNumberOf(day)) };
+  }, [plan, language, keep, offer, day, focusKey, cram?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the cram only by its id
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out).
   const items = useMemo<PlanItem[] | null>(() => {
@@ -256,12 +248,11 @@ export function useTodayPlan() {
         return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language }, since);
       // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
       case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
-      case 'test': return test?.state === 'taken';
       // The talk keeps its own days; a scene doesn't stand in for it.
       case 'speak': return item.ref === TALK_REF ? !!talk?.done : recorded();
       default: return recorded();
     }
-  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, test?.state, talk?.done]);
+  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, talk?.done]);
 
   // A cram's step changes as it's done, so its detail is written as shown.
   const cramDetail = cram && cramStep && language
@@ -276,11 +267,9 @@ export function useTodayPlan() {
       items: marked.items.map((i) => (i.kind === 'cram' && cramDetail ? { ...i, detail: cramDetail }
         // Another topic can have been picked since the plan was made.
         : i.kind === 'speak' && i.ref === TALK_REF && talk ? { ...i, ...talkItem(talk) }
-        // The weekly test waits for the day's reviews in the language.
-        : i.kind === 'test' && !i.done && test?.state === 'locked' ? { ...i, detail: lockedText(LANGUAGES[test.language].name) }
         : i)),
     };
-  }, [items, done, cramDetail, test, talk]);
+  }, [items, done, cramDetail, talk]);
 
   // The easy text of a language being maintained, when its turn comes: beside the plan, or on its own with no language being learned.
   const easy = useMaintainedText(api, plan, day, hour, quiet);
@@ -379,11 +368,6 @@ export function useTodayPlan() {
         saveToolPrefs({ language });
         router.push({ pathname: '/tool', params: { id: item.kind === 'write' ? 'journal' : item.ref === TALK_REF ? 'talk' : 'situations' } });
         return undefined;
-      case 'test':
-        if (!test) return 'The weekly test is off in this language. Turn it on in Settings, Weekly test.';
-        if (test.state === 'locked') return `Finish today's ${LANGUAGES[language].name} reviews first. The test opens once they're done.`;
-        router.push({ pathname: '/weekly-test', params: { language } });
-        return undefined;
       case 'listen':
         if (!api) return 'Turn on your server in Settings to make a lesson.';
         try {
@@ -396,9 +380,9 @@ export function useTodayPlan() {
         router.navigate('/lessons');
         return undefined;
     }
-  }, [language, deck, router, api, reader.setSettings, focusTarget, progress, test]);
+  }, [language, deck, router, api, reader.setSettings, focusTarget, progress]);
 
-  // What a part of the plan can be swapped for, for the swap sheet (planSwapSource.ts). The One-minute talk is given once a day, and the test once a week.
+  // What a part of the plan can be swapped for, for the swap sheet (planSwapSource.ts). The One-minute talk is given once a day.
   const swapFrom = useMemo<SwapSource | null>(() => {
     if (!language || !all) return null;
     const { talk: _talk, ...rest } = others ?? {};
@@ -409,7 +393,6 @@ export function useTodayPlan() {
     };
   }, [day, language, all, others, talk, drills, plan?.prefs.kinds.ear, quiet]);
 
-  const testLocked = test?.state === 'locked';
   const savePrefs = useCallback((next: PlanPrefs) => savePlanPrefs(next), []);
 
   return {
@@ -433,11 +416,7 @@ export function useTodayPlan() {
     swapFrom,
     /** The cram whose step is an item, so Today doesn't show it a card of its own as well. */
     cramId: items?.some((i) => i.kind === 'cram') ? cram?.id : undefined,
-    /** The language whose weekly test is an item, so the Weekly tests card doesn't show it as well. */
-    testLanguage: items?.some((i) => i.kind === 'test') ? language ?? undefined : undefined,
     /** The first item not done yet past reviews and new words, for the end of a review. */
-    next: nextToDo(all?.items.filter((i) => i.kind !== 'reviews' && i.kind !== 'new') ?? [], testLocked),
-    /** Whether the weekly test is still waiting for the day's reviews, so it can't be started. */
-    testLocked,
+    next: nextToDo(all?.items.filter((i) => i.kind !== 'reviews' && i.kind !== 'new') ?? []),
   };
 }

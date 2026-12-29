@@ -2,8 +2,8 @@ import type { Language } from '../reader/api';
 import { isAdjectives, isCaseForm } from './lessonKeys';
 
 /**
- * How a question says which form it wants, wherever a form is typed: Practice the forms, a tense or verb card, Practice
- * forms and the weekly test. A Forms line's own name ("future · εγώ", "polite · past negative") is what the dictionary
+ * How a question says which form it wants, wherever a form is typed: Practice the forms, a tense or verb card and Practice
+ * forms. A Forms line's own name ("future · εγώ", "polite · past negative") is what the dictionary
  * calls the form, not what its lesson called it, and never says whether θα or a pronoun is typed too. A new place that
  * asks for a form takes its words from here, and checks the answer with `checkTense` (tenseCards.ts), which takes it with or
  * without what was printed beside the blank.

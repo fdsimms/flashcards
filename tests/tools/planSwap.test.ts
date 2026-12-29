@@ -3,7 +3,7 @@ import type { ShelfText } from '../../src/reader/api';
 import type { EpisodePlace } from '../../src/reader/episodePlaces';
 import type { VideoPlace } from '../../src/reader/videoPlace';
 import type { QueueItem } from '../../src/reader/watchPlaylist';
-import { EMPTY_PLAN_STATE, drillItem, justTalkItem, readItem, sceneItem, testItem, watchItem, wordsItem, writeItem, type PlanItem, type PlanState, type SavedPlan } from '../../src/tools/plan';
+import { EMPTY_PLAN_STATE, drillItem, justTalkItem, readItem, sceneItem, watchItem, wordsItem, writeItem, type PlanItem, type PlanState, type SavedPlan } from '../../src/tools/plan';
 import {
   canSkip, canSwap, carryOver, nextInPlaylist, produceChoices, sameItem, skipItem, slotOf, swapGroups, swapItem, takeInChoices, titleUnder, watchChoices,
   type TakeInOffer,
@@ -24,7 +24,7 @@ const videoPlace = (over: Partial<VideoPlace>): VideoPlace => ({ id: 'v1', textI
 describe('what can be swapped or skipped', () => {
   it('is the thing to take in and the thing to produce, not the reviews, a cram or new words', () => {
     expect((['read', 'ear', 'watch', 'listen'] as const).map(slotOf)).toEqual(['in', 'in', 'in', 'in']);
-    expect((['drill', 'speak', 'write', 'test'] as const).map(slotOf)).toEqual(['out', 'out', 'out', 'out']);
+    expect((['drill', 'speak', 'write'] as const).map(slotOf)).toEqual(['out', 'out', 'out']);
     expect((['reviews', 'cram', 'new'] as const).map(slotOf)).toEqual([undefined, undefined, undefined]);
     expect([READ, WATCH, COUNTING, REVIEWS].map(canSwap)).toEqual([true, true, true, false]);
   });
@@ -121,14 +121,12 @@ describe("a playlist's next video", () => {
 });
 
 describe('what there is to produce', () => {
-  it('is every drill, the speaking and the writing, with a test or a focus first', () => {
+  it('is every drill, the speaking and the writing, with a focus first', () => {
     const drills = [{ tool: 'counting', title: 'Counting things', missed: true }, { tool: 'script', title: 'Reading the script', missed: false }];
     const titles = (over = {}) => produceChoices({ drills, speak: true, write: true, ...over }).map((c) => c.item.title);
     expect(titles()).toEqual(['Practice: Counting things', 'Practice: Reading the script', 'Speak: Situations', 'Speak: Just talk', 'Write: a journal entry']);
-    expect(titles({ test: { questions: 20, minutes: 6 }, focus: { label: 'Endings' }, talk: { title: 'Your weekend', detail: '', waiting: false } }))
-      .toEqual(['Weekly test', 'Focus: Endings', 'Practice: Counting things', 'Practice: Reading the script', 'Speak: Situations', 'Speak: Just talk', 'Speak: Your weekend', 'Write: a journal entry']);
-    const names = swapGroups(produceChoices({ drills, speak: true, write: true, test: { questions: 20, minutes: 6 } }), testItem({ questions: 20, minutes: 6 }), itemName).map((g) => g.name);
-    expect(names).toEqual(['Test', 'Practice', 'Speak', 'Write']);
+    expect(titles({ focus: { label: 'Endings' }, talk: { title: 'Your weekend', detail: '', waiting: false } }))
+      .toEqual(['Focus: Endings', 'Practice: Counting things', 'Practice: Reading the script', 'Speak: Situations', 'Speak: Just talk', 'Speak: Your weekend', 'Write: a journal entry']);
   });
 
   it('drops the word its heading already says from a title', () => {
@@ -184,13 +182,12 @@ describe('a plan made again during the day', () => {
     expect(carryOver(saved([REVIEWS, chosen]), { ...now, items: [REVIEWS] })).toEqual([REVIEWS]);
   });
 
-  it("starts afresh on another day or in another language, and for a new focus or test in what's produced", () => {
+  it("starts afresh on another day or in another language, and for a new focus in what's produced", () => {
     const now = { day: DAY, language: 'th' as const, items: [WATCH, COUNTING] };
     const was = saved([chosen, write]);
     expect(carryOver(undefined, now)).toEqual(now.items);
     expect(carryOver({ ...was, day: '2026-12-24' }, now)).toEqual(now.items);
     expect(carryOver({ ...was, language: 'pl' }, now)).toEqual(now.items);
     expect(carryOver(was, { ...now, focus: 'endings' })).toEqual([chosen, COUNTING]);
-    expect(carryOver(was, { ...now, test: '2026-12-21' })).toEqual([chosen, COUNTING]);
   });
 });

@@ -637,8 +637,7 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   waiting for one nobody meant to play. The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
   once the next unit is under way.
 - **A One-minute talk under way goes ahead of the drill and the week's focus** (`talkIsWaiting`, 23 December 2026, the owner, from a mock): its second and third
-  day only help while the last one is fresh, so they don't wait for speaking's turn. The weekly test still comes
-  first, and a topic left for over a week goes back to taking turns, so one given up on doesn't fill every day. It's offered only when the phone
+  day only help while the last one is fresh, so they don't wait for speaking's turn. A topic left for over a week goes back to taking turns, so one given up on doesn't fill every day. It's offered only when the phone
   can hear the language (`useTalkToday`) and never in Quiet mode, and it's ticked by its own record, so a scene done that day doesn't tick it.
 - **An easy text to listen to is one of the things to take in** (22 December 2026, the owner, from a mock with
   three choices; the kind `ear`, "An easy text to listen to" in the plan's settings, on by default). An audit found
@@ -678,13 +677,13 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   (one stopped partway says so, with the minutes left), the next video not watched of each playlist followed (YouTube is asked,
   at most every half hour; `followedPlaylists.ts`), the pinned series' next episode, the shelf's texts and the learner's own, the easy
   text to listen to, Your words, and the course unit's text. To produce: every drill, ranked as the plan ranks them, the week's
-  focus, the weekly test, Situations, Just talk, a One-minute talk not yet done that day, and a journal entry. The list
+  focus, Situations, Just talk, a One-minute talk not yet done that day, and a journal entry. The list
   leaves out nothing for the plan's What it can pick switches, since this is the learner's own pick, except the easy text to listen to, because asking for one can
   have it written. Skip for today is under the list: the item stays among the small cards as an outline, its minutes come off the
   day's, and Put back on its card brings it back. A day with everything else done is done; one with everything skipped isn't.
   Reviews, new words and a cram's step have neither, since they're due; a maintained language's easy text can only be skipped.
   - **One swapped in counts only what's done after it was picked** (`PlanItem.chosen`), or a text read that morning would tick it off at once.
-  - **A swap or a skip outlasts the plan being made again that day** (`carryOver`), except what's produced when a week's focus or a weekly test is new.
+  - **A swap or a skip outlasts the plan being made again that day** (`carryOver`), except what's produced when a week's focus is new.
   - Today holds the plan for the sheet in memory (`planSwapSource.ts`), since working it out again reads the whole collection.
   - Not picked: swiping the card away for the next choice, and the choices inline under the card.
 - **Read opens the text it names**, not the Read tab (25 December 2026): the item says which one, so opening the shelf left it to be found.
@@ -704,48 +703,13 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   It's ticked off once opened that day, since forms practice and the grammar tool keep no count the
   plan can read; choosing a focus makes the day's plan again (`SavedPlan.focus`).
 
-## Weekly test
-
-Decided 19 December 2026, the owner choosing from a mock (`src/tools/weeklyTest.ts`, its screens in
-`src/ui/weeklyTest/`, the server's side `weekly_test.py` and `routes/weekly_test.py`). A longer test, once a week
-or every two weeks in each language it's turned on for (Settings, Today, Weekly test; off by default), on the
-grammar and words being studied. It never changes a card: nothing in it is a rating, and its results stay on the
-phone (Keychain, `weeklyTestStorage.ts`).
-
-- **When:** from Monday's study day until the week ends, in Today's plan for the plan's language (it takes the
-  producing slot: the drill, Speak or Write) and on a Weekly tests card under the plan for the others. **It opens
-  once that day's reviews in its language are done** (the owner's choice): until then its row says so and doesn't
-  open. One whose questions are on screen stays open whatever comes due (`isTestOpen`), and counts for the week they were
-  drawn in. A test skipped isn't carried over. Every two weeks is counted from a fixed Monday, so it doesn't drift.
-- **Length:** Short (15 questions, about 10 minutes, the default) or Full (30, about 20). In a course language,
-  the week a level is finished (every unit of it is done) the test is Full; only the units decide that
-  a level is done, never a test.
-- **Questions, with no topic label** so a question doesn't give its grammar away: from the skill cards studied in
-  the language (a word set's sentences as Which word fits, a tense's verbs typed and as "Which sentence is right?",
-  a grammar point's or frame's sentences said from the English, and heard and typed while the language's choice
-  includes listening and Quiet mode is off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
-  passage with gaps and sentences with one mistake to type corrected. The kinds take turns; the passage's gaps
-  stay together in the middle.
-- **Kinds of question, chosen per language:** Pick (nothing typed), Pick, type, or Pick, type, listen (the default).
-  One choice rather than two switches: a listening question is typed, so there is no sound without typing.
-- **The server's part** (`POST /api/weekly-test`) is written in the background, one call a language a week,
-  the first time the test asks, on the points the studied cards are about, then kept for the week: starting the
-  test or taking it again never waits on Claude for long (the phone waits up to 30 seconds, then goes on
-  without them). Generate, then verify in code: a gap is kept by the drills' rules (failing gaps become plain
-  text), a mistake only when the point's finder finds it in the right word and not in the wrong one. A failed
-  week is tried again after an hour, three times at most. Its cost is in `call_costs` as `weekly_test`.
-- **The answer shows after each question.** The first try of a week is the one kept; taking it again or
-  practicing what was missed is practice and isn't kept.
-- **Results:** the score and the last test's, a bar for each kind of question and each grammar point, the point
-  missed most with its card's chance of being remembered now (`retrievability`) and its drill, what was missed,
-  and that point offered as next week's focus (below, "Weekly review").
-
 ## Weekly review
 
 Decided 28 November 2026, the owner choosing from a mock with each recommendation picked
 (`src/core/week.ts`, `src/ui/WeekReview.tsx`, `WeekCard.tsx`; the server's side `week_store.py`,
 `routes/week.py`). A study week runs from Monday's study day (the collection's "next day starts at") to
-the next. It only reads what's kept, and nothing in it changes a card.
+the next. It only reads what's kept, and nothing in it changes a card. A weekly test (a longer quiz on the week's
+grammar and words) was removed on 29 December 2026, the owner's choice: daily reviews already test the same things.
 
 - **Where:** a card on Today from Monday's study day until that week's review is opened (and only when
   cards were studied in it), and Stats' "Your week" row for any week, the earlier ones a tap back each.

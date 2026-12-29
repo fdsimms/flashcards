@@ -28,19 +28,19 @@ export interface PickedItem { key: string; done: boolean; skipped: boolean }
 /** One plan never has two items of a kind in a language, nor two in a slot (planSwap.ts): by the slot, one swapped for another keeps its place on the card and in the row. */
 export const itemKey = (item: PlanItem): string => `${slotOf(item.kind) ?? item.kind}|${item.language ?? ''}`;
 
-/** The first item left to do, past any skipped. A weekly test still waiting for the day's reviews can't be started, so it's passed over. */
-export const nextToDo = (items: readonly PlanItem[], testLocked: boolean): PlanItem | undefined =>
-  items.find((i) => !i.done && !i.skipped && !(i.kind === 'test' && testLocked));
+/** The first item left to do, past any skipped. */
+export const nextToDo = (items: readonly PlanItem[]): PlanItem | undefined =>
+  items.find((i) => !i.done && !i.skipped);
 
 /** What a tap on an item in the row picks. On the one already on the card (`shown`) it's nothing, which brings back what's next. */
 export const pickOf = (item: PlanItem, shown: string | undefined): PickedItem | undefined =>
   (itemKey(item) === shown ? undefined : { key: itemKey(item), done: !!item.done, skipped: !!item.skipped });
 
 /** `decks` are Today's rows, in the order they're listed. */
-export function todayCard(plan: { on: boolean; items: readonly PlanItem[]; testLocked: boolean }, picked: PickedItem | undefined, decks: readonly WaitingDeck[]): TodayCard {
+export function todayCard(plan: { on: boolean; items: readonly PlanItem[] }, picked: PickedItem | undefined, decks: readonly WaitingDeck[]): TodayCard {
   if (!plan.on) return { kind: 'counts' };
   const chosen = picked && plan.items.find((i) => itemKey(i) === picked.key && !!i.done === picked.done && (!i.skipped || picked.skipped));
-  const item = chosen ?? nextToDo(plan.items, plan.testLocked);
+  const item = chosen ?? nextToDo(plan.items);
   if (item) return { kind: 'item', item };
   // What was skipped isn't waiting either, so with that and the rest done the card moves on.
   const over = plan.items.every((i) => i.done || i.skipped);
@@ -58,7 +58,7 @@ export function planLine(plan: { items: readonly PlanItem[]; doneMinutes: number
 }
 
 const NAMES: Record<PlanItem['kind'], string> = {
-  reviews: 'Reviews', cram: 'Cram', new: 'New', read: 'Read', watch: 'Watch', ear: 'Listen', listen: 'Listen', drill: 'Practice', speak: 'Speak', write: 'Write', test: 'Test',
+  reviews: 'Reviews', cram: 'Cram', new: 'New', read: 'Read', watch: 'Watch', ear: 'Listen', listen: 'Listen', drill: 'Practice', speak: 'Speak', write: 'Write',
 };
 
 /** An item in one word, for the row of them. A podcast episode is planned as something to watch and titled "Listen: ...". */

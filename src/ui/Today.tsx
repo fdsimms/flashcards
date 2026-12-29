@@ -60,8 +60,6 @@ export function Today(props: {
   crams?: React.ReactNode;
   /** Today's plan (useTodayPlan), on the table. */
   plan: ReturnType<typeof useTodayPlan>;
-  /** The weekly tests due in other languages than the plan's (WeeklyTestsCard). */
-  tests?: React.ReactNode;
   /** The cards for languages started from zero, then the Courses card. Built from one read of the collection that the route waits for, so they are in the first frame rather than pushing the rest down. */
   fromZero?: React.ReactNode;
   courses?: React.ReactNode;
@@ -214,7 +212,6 @@ export function Today(props: {
                   </View>
                 ) : null}
                 <SheetCards>
-                  {props.tests}
                   {props.crams}
                   {props.fromZero}
                   {props.courses}

@@ -33,7 +33,6 @@ from franki_reader import (
     unit_cards,
     vocab_check,
     wanikani_senses,
-    weekly_test,
     word_lookup,
 )
 from franki_reader.ask_phrase import AskPhrase
@@ -102,7 +101,6 @@ class AppContext:
     write_cram_say: cram_say.WriteSay | None
     write_rare_words: rare_words.WriteRareWords | None
     look_up_words: word_lookup.LookUpWords | None
-    write_weekly_test: weekly_test.WriteTest | None
     write_unit_cards: unit_cards.WriteSet | None
     check_unit_cards: unit_cards.CheckSet | None
     check_unit_reply: unit_cards.CheckReply | None

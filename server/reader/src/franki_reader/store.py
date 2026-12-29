@@ -195,20 +195,9 @@ CREATE TABLE IF NOT EXISTS drill_questions (
     served_at TEXT
 );
 CREATE INDEX IF NOT EXISTS drill_questions_point ON drill_questions(point_id);
--- The weekly test's questions Claude writes (weekly_test.py): a language's for one study week (its
--- Monday's date), NULL until a call kept some. `tries` counts the calls made for it, kept or not, and
--- `tried_at` is the last one's time, so a failed week waits before it's tried again. Costs are in
--- `call_costs` ("weekly_test").
-CREATE TABLE IF NOT EXISTS weekly_tests (
-    language TEXT NOT NULL,
-    week TEXT NOT NULL,
-    questions TEXT,
-    tries INTEGER NOT NULL DEFAULT 0,
-    tried_at TEXT,
-    PRIMARY KEY (language, week)
-);
 -- A course unit's Listening conversations, or the lines its Replying card asks (unit_cards.py): written
--- once and kept, NULL until a try kept enough. `tries` and `tried_at` are as in `weekly_tests`. Costs
+-- once and kept, NULL until a try kept enough. `tries` counts the calls made for it, kept or not, and
+-- `tried_at` is the last one's time, so a failed one waits before it's tried again. Costs
 -- are in `call_costs` ("unit_cards"), a reply's correction too.
 CREATE TABLE IF NOT EXISTS unit_card_sets (
     language TEXT NOT NULL,
@@ -2771,7 +2760,7 @@ CallFeature = Literal[
     "photo",
     "xray_spellings",
     "editing",
-    "weekly_test",
+    "weekly_test",  # the weekly test, since removed: its past costs are still in call_costs
     "talk",
     "unit_cards",
 ]
@@ -3789,55 +3778,6 @@ def drill_spending(conn: sqlite3.Connection, since: datetime) -> dict[Code, tupl
             (since.isoformat(),),
         )
     }
-
-
-# ==== Weekly test ====
-
-
-@dataclass(frozen=True)
-class WeeklyTest:
-    questions: dict[str, Any] | None
-    tries: int
-    tried_at: datetime | None
-
-
-def weekly_test(conn: sqlite3.Connection, language: str, week: str) -> WeeklyTest | None:
-    """A language's weekly test questions for a week (weekly_test.py), or None before any try."""
-    row = conn.execute(
-        "SELECT questions, tries, tried_at FROM weekly_tests WHERE language = ? AND week = ?",
-        (language, week),
-    ).fetchone()
-    if row is None:
-        return None
-    return WeeklyTest(
-        json.loads(row[0]) if row[0] is not None else None,
-        int(row[1]),
-        datetime.fromisoformat(row[2]) if row[2] else None,
-    )
-
-
-def save_weekly_test(
-    conn: sqlite3.Connection,
-    language: str,
-    week: str,
-    questions: dict[str, Any] | None,
-    now: datetime,
-) -> None:
-    """One try at a week's questions: what it kept (None for nothing), counted as a try."""
-    with conn:
-        conn.execute(
-            "INSERT INTO weekly_tests (language, week, questions, tries, tried_at)"
-            " VALUES (?, ?, ?, 1, ?)"
-            " ON CONFLICT (language, week) DO UPDATE SET"
-            " questions = COALESCE(excluded.questions, weekly_tests.questions),"
-            " tries = weekly_tests.tries + 1, tried_at = excluded.tried_at",
-            (
-                language,
-                week,
-                json.dumps(questions, ensure_ascii=False) if questions is not None else None,
-                now.isoformat(),
-            ),
-        )
 
 
 # ==== A unit's Listening and Replying cards ====

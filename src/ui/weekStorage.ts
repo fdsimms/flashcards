@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
-import { parseWeekFocus, withFocus, type WeekFocus } from '../core/week';
+import { parseWeekFocus, type WeekFocus } from '../core/week';
 import type { AnkiLink } from '../db/ankiLink';
 import { useApp } from './AppContext';
 
@@ -32,15 +32,14 @@ async function readFocuses(repo: Pick<AnkiLink, 'ankiWeekFocuses'>): Promise<Rec
   return parseWeekFocus(await SecureStore.getItemAsync(FOCUS_KEY).catch(() => null));
 }
 
-/** Sets a language's focus for its week, or with null clears this week's (`withFocus`): in the collection, or with none in the Keychain. `thisWeek` is this week's key. */
-export async function saveWeekFocus(repo: Pick<AnkiLink, 'setAnkiWeekFocus'>, language: string, focus: WeekFocus | null, thisWeek: string): Promise<void> {
+/** Sets a language's focus for its week, or with null clears it: in the collection, or with none in the Keychain. */
+export async function saveWeekFocus(repo: Pick<AnkiLink, 'setAnkiWeekFocus'>, language: string, focus: WeekFocus | null): Promise<void> {
   const next = { ...focuses };
-  const kept = withFocus(focuses[language], focus, thisWeek);
-  if (kept) next[language] = kept;
+  if (focus) next[language] = focus;
   else delete next[language];
   focuses = next;
   notify();
-  const inCollection = await repo.setAnkiWeekFocus(language, focus, thisWeek).catch(() => false);
+  const inCollection = await repo.setAnkiWeekFocus(language, focus).catch(() => false);
   if (!inCollection) await SecureStore.setItemAsync(FOCUS_KEY, JSON.stringify(next)).catch(() => undefined);
 }
 

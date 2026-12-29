@@ -14,5 +14,4 @@ export const PLAN_ICONS: Record<PlanItem['kind'], ComponentProps<typeof Icon>['n
   drill: 'checklist',
   speak: 'bubble.left.and.bubble.right',
   write: 'square.and.pencil',
-  test: 'checkmark.seal',
 };

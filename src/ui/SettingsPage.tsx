@@ -13,8 +13,6 @@ import { Group, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import { SheetScroll } from './SheetScroll';
 import type { PlanPrefs } from '../tools/plan';
 import { loadPlan, subscribePlan } from '../tools/planStorage';
-import { testSettingValue } from '../tools/weeklyTest';
-import { useWeeklyTests } from '../tools/weeklyTestStorage';
 import { AnswerLanguagesRow } from './AnswerLanguages';
 import { useMaintaining } from './maintainingPref';
 import { useToolPref } from './tools/ToolScreen';
@@ -91,7 +89,6 @@ function usePlanPrefs(): PlanPrefs | undefined {
 
 function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
   const plan = usePlanPrefs();
-  const tests = useWeeklyTests();
   const reminder = useReminderPrefs();
   const vacation = useVacationPrefs();
   const tilted = useTiltedCards();
@@ -100,7 +97,6 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
   return (
     <Group>
       <NavRow first label="Today's plan" value={!plan ? undefined : plan.on ? `${plan.minutes} min` : 'Off'} onPress={() => onOpen('/today-plan')} />
-      <NavRow label="Weekly test" value={tests ? testSettingValue(tests.prefs) : undefined} onPress={() => onOpen('/weekly-test-settings')} />
       <NavRow label="Study reminder" value={!reminder ? undefined : reminder.on ? reminderTime(reminder) : 'Off'} onPress={() => onOpen('/reminder')} />
       <NavRow label="Vacation mode" value={away?.value} detail={away?.detail} onPress={() => onOpen('/vacation')} />
       <SettingAnchor id="tiltedCards" row>

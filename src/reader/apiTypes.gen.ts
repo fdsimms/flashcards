@@ -3068,27 +3068,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/weekly-test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Get Weekly Test
-         * @description A week's passage and mistakes in a language, written in the background the first time
-         *     they're asked for. Reads nothing of the deck but its words, and grades nothing.
-         */
-        post: operations["get_weekly_test_api_weekly_test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/unit-cards": {
         parameters: {
             query?: never;
@@ -4392,21 +4371,6 @@ export interface components {
             /** Misses */
             misses: components["schemas"]["MissIn"][];
         };
-        /** MistakeOut */
-        MistakeOut: {
-            /** Before */
-            before: string;
-            /** Wrong */
-            wrong: string;
-            /** Right */
-            right: string;
-            /** After */
-            after: string;
-            /** English */
-            english: string;
-            /** Point */
-            point: string;
-        };
         /** MnemonicIn */
         MnemonicIn: {
             /**
@@ -4604,28 +4568,6 @@ export interface components {
              * @default
              */
             title: string;
-        };
-        /** PassageOut */
-        PassageOut: {
-            /** Title */
-            title: string;
-            /** Sentences */
-            sentences: components["schemas"]["PassageSentenceOut"][];
-        };
-        /** PassageSentenceOut */
-        PassageSentenceOut: {
-            /** Before */
-            before: string;
-            /** Answer */
-            answer: string;
-            /** After */
-            after: string;
-            /** English */
-            english: string;
-            /** Wrong */
-            wrong: string[];
-            /** Point */
-            point: string | null;
         };
         /** PersonOut */
         PersonOut: {
@@ -5948,29 +5890,6 @@ export interface components {
             talk: components["schemas"]["JournalMissesOut"][];
             /** Replies */
             replies: components["schemas"]["JournalMissesOut"][];
-        };
-        /** WeeklyTestIn */
-        WeeklyTestIn: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
-            /** Week */
-            week: string;
-            /** Points */
-            points?: string[];
-        };
-        /** WeeklyTestOut */
-        WeeklyTestOut: {
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "ready" | "writing" | "failed" | "off";
-            passage?: components["schemas"]["PassageOut"] | null;
-            /** Mistakes */
-            mistakes?: components["schemas"]["MistakeOut"][];
         };
         /** WordIn */
         WordIn: {
@@ -12138,41 +12057,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WordLookupOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_weekly_test_api_weekly_test_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WeeklyTestIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WeeklyTestOut"];
                 };
             };
             /** @description Validation Error */
