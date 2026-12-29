@@ -394,7 +394,7 @@ describe('the number rules', () => {
     expect(NUMBER_SAYERS.ru!(year(1987)).also[0].text).toBe('в тысяча девятьсот восемьдесят седьмом году');
     expect([1, 8, 10].map((n) => NUMBER_SAYERS.ja!(age(n)).everyday.roman)).toEqual(['いっさいです', 'はっさいです', 'じゅっさいです']);
     expect(NUMBER_SAYERS.ja!(age(20)).everyday.roman).toBe('はたちです');
-    expect(NUMBER_SAYERS.ja!(num(12_345)).everyday).toEqual({ text: '一万二千三百四十五', roman: 'いちまんにせんさんびゃくよんじゅうご' });
+    expect(NUMBER_SAYERS.ja!(num(12_345)).everyday).toMatchObject({ text: '一万二千三百四十五', roman: 'いちまんにせんさんびゃくよんじゅうご' });
     expect(said('el', age(34))).toBe('είμαι τριάντα τεσσάρων χρονών');
     expect(said('th', year(1987))).toBe('พ.ศ. สองพันห้าร้อยสามสิบ');
   });

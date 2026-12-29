@@ -4,6 +4,7 @@ import { View, type ScrollViewInstance, type TextInputInstance } from 'react-nat
 import { LANGUAGES } from '../reader/languages';
 import { MarkCorrect } from './MarkCorrect';
 import { drillAnswer, orderNextLabel, orderReadings, orderResults, orderWords } from '../tools/skills';
+import { voiced } from '../tools/phrase';
 import { romanLanguage } from '../core/script';
 import { haptic } from './haptics';
 import { Button, Icon, Tappable, Text } from './kit';
@@ -43,7 +44,7 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
   if (question?.kind !== 'heard' || !drill) return null;
   const play = () => {
     const answer = drillAnswer(question, drill.language);
-    if (answer) say(answer.everyday.text, LANGUAGES[drill.language].speech);
+    if (answer) say(voiced(answer.everyday), LANGUAGES[drill.language].speech);
   };
   if (!skill.shown) {
     return (
@@ -77,7 +78,7 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
     input.current?.focus();
     if (question?.kind !== 'heard' || !drill) return;
     const answer = drillAnswer(question, drill.language);
-    if (answer) say(answer.everyday.text, LANGUAGES[drill.language].speech);
+    if (answer) say(voiced(answer.everyday), LANGUAGES[drill.language].speech);
   }, [question]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || question?.kind !== 'heard') return null;
   const check = () => {

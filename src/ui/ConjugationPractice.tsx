@@ -30,7 +30,7 @@ import { ColumnHeads, usePersonWidth } from './ConjugationTable';
 import { Form, Ghost, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
-import { MarkTiles } from './MarkTiles';
+import { MarkBox } from './MarkBox';
 import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
@@ -237,69 +237,77 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
         <SheetScroll {...tiles.scrollProps} contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
           <ColumnHeads columns={page.columns} />
-          {page.rows.map((row) => (
-            <View key={row.cells[0].key} style={{ flexDirection: 'row', gap: space.s }}>
-              {verb ? <Text style={{ ...type.subhead, color: c.textSecondary, width: personWidth, paddingTop: space.m }}>{row.head}</Text> : (
-                <View style={{ flex: 1, paddingTop: space.s }}>
-                  <Form loading={loading} gap={0}>
-                    <Unread>
-                      <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.headline, color: c.text }}>{row.head}</Text>
-                      {row.sub ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.sub}</Text> : null}
-                    </Unread>
-                  </Form>
-                </View>
-              )}
-              {lead ? <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text, paddingTop: space.m }}>{lead}</Text> : null}
-              {row.cells.map(({ key, verb: of, label }, column) => {
-                const cell = at(key);
-                const look = cell.verdict ? toneLook(c, TONES[cell.verdict]) : { backgroundColor: c.surface, color: c.text };
-                return (
-                  <View key={key} style={{ flex: 1, gap: space.xs }}>
-                    <TextInput
-                      ref={(field) => { fields.current[key] = field; }}
-                      // Each table opens the keyboard on its first box, as the mixed questions after it do.
-                      autoFocus={!loading && key === keys[0]}
-                      accessibilityLabel={`${row.head}${lead ? ` ${lead}` : ''}${page.columns.length ? `, ${page.columns[column].toLowerCase()}` : ''}`}
-                      value={cell.text}
-                      editable={!cell.verdict && !loading}
-                      onChangeText={(text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
-                      onSubmitEditing={() => {
-                        if (check(key)) return;
-                        const from = keys.indexOf(key);
-                        const next = [...keys.slice(from + 1), ...keys.slice(0, from)].find((k) => !at(k).verdict);
-                        if (next) fields.current[next]?.focus();
-                        else fields.current[key]?.blur();
-                      }}
-                      keyboardLanguage={LANGUAGES[language].speech}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      spellCheck={false}
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      style={{ ...type.body, ...look, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: cell.verdict ? 'transparent' : cell.tried ? c.warning : c.controlEdge }}
-                    />
-                    {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{of.cells[label][0]}</Text> : null}
-                    {!cell.verdict && cell.tried ? <Text style={{ ...type.footnote, color: c.warningInk }}>{cell.tried.nudge === 'mark' ? 'Check the mark' : 'Check spelling'}</Text> : null}
-                    {!cell.verdict && cell.tried?.nudge === 'mark' ? (
-                      <View onLayout={tiles.reveal}>
-                        <MarkTiles
-                          text={cell.text}
-                          language={language}
-                          // Its field takes the focus, so return checks it.
-                          onChange={(text) => { setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } })); fields.current[key]?.focus(); }}
-                        />
-                      </View>
-                    ) : null}
+          {page.rows.map((row) => {
+            // A box drawn as its letters needs the row's whole width, so it goes under the row's head.
+            const wide = row.cells.some(({ key }) => markOpen(at(key)));
+            return (
+              <View key={row.cells[0].key} style={{ flexDirection: 'row', flexWrap: wide ? 'wrap' : 'nowrap', gap: space.s }}>
+                {verb ? <Text style={{ ...type.subhead, color: c.textSecondary, width: wide ? '100%' : personWidth, paddingTop: space.m }}>{row.head}</Text> : (
+                  <View style={{ ...(wide ? { width: '100%' } : { flex: 1 }), paddingTop: space.s }}>
+                    <Form loading={loading} gap={0}>
+                      <Unread>
+                        <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.headline, color: c.text }}>{row.head}</Text>
+                        {row.sub ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.sub}</Text> : null}
+                      </Unread>
+                    </Form>
                   </View>
-                );
-              })}
-            </View>
-          ))}
+                )}
+                {lead ? <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text, paddingTop: space.m }}>{lead}</Text> : null}
+                {row.cells.map(({ key, verb: of, label }, column) => {
+                  const cell = at(key);
+                  const look = cell.verdict ? toneLook(c, TONES[cell.verdict]) : { backgroundColor: c.surface, color: c.text };
+                  return (
+                    <View key={key} style={{ ...(markOpen(cell) ? { width: '100%' } : { flex: 1 }), gap: space.xs }}>
+                      <MarkBox
+                        on={markOpen(cell)}
+                        text={cell.text}
+                        language={language}
+                        onChange={(text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
+                        focus={() => fields.current[key]?.focus()}
+                        note="Check the mark. Tap a shaded letter to change it."
+                        typedNote="Check the mark"
+                        onLayout={markOpen(cell) ? tiles.reveal : undefined}
+                      >
+                        <TextInput
+                          ref={(field) => { fields.current[key] = field; }}
+                          // Each table opens the keyboard on its first box, as the mixed questions after it do.
+                          autoFocus={!loading && key === keys[0]}
+                          accessibilityLabel={`${row.head}${lead ? ` ${lead}` : ''}${page.columns.length ? `, ${page.columns[column].toLowerCase()}` : ''}`}
+                          value={cell.text}
+                          editable={!cell.verdict && !loading}
+                          onChangeText={(text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
+                          onSubmitEditing={() => {
+                            if (check(key)) return;
+                            const from = keys.indexOf(key);
+                            const next = [...keys.slice(from + 1), ...keys.slice(0, from)].find((k) => !at(k).verdict);
+                            if (next) fields.current[next]?.focus();
+                            else fields.current[key]?.blur();
+                          }}
+                          keyboardLanguage={LANGUAGES[language].speech}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          spellCheck={false}
+                          returnKeyType="next"
+                          submitBehavior="submit"
+                          style={{ ...type.body, ...look, minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: cell.verdict ? 'transparent' : cell.tried ? c.warning : c.controlEdge }}
+                        />
+                      </MarkBox>
+                      {cell.verdict && cell.verdict !== 'right' ? <Text selectable style={{ ...type.footnote, color: cell.verdict === 'wrong' ? c.danger : c.warningInk }}>{of.cells[label][0]}</Text> : null}
+                      {!cell.verdict && cell.tried?.nudge === 'spelling' ? <Text style={{ ...type.footnote, color: c.warningInk }}>Check spelling</Text> : null}
+                    </View>
+                  );
+                })}
+              </View>
+            );
+          })}
         </SheetScroll>
       </View>
     </Screen>
   );
 }
+
+/** Held for another try at a mark, so its box is drawn as its letters (MarkBox.tsx). */
+const markOpen = (cell: Cell) => !cell.verdict && cell.tried?.nudge === 'mark';
 
 const TONES = { right: 'good', almost: 'near', wrong: 'bad' } as const;
 
@@ -399,9 +407,10 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
             returnKeyType="done"
             submitBehavior="submit"
             warn={!verdict && !!retry.tried}
+            marking={!verdict && retry.tried?.nudge === 'mark'}
           />
           </View>
-          {!verdict && retry.tried ? <RetryNote tried={retry.tried} text={text} onChangeText={setText} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+          {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
         </PickFooter>
       )}
     >

@@ -244,6 +244,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       submitBehavior="submit"
       tone={!current ? undefined : current.right ? 'good' : current.fixed ? 'near' : 'bad'}
       warn={!current && !!retry.tried}
+      marking={!current && retry.tried?.nudge === 'mark'}
     />
   );
   const footer = (
@@ -263,7 +264,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       ) : (
         <>
           {field}
-          {!current && retry.tried ? <RetryNote tried={retry.tried} text={typed} onChangeText={setTyped} language={promptSpeech(prompt)} onShow={() => answer(retry.tried!.given, false, true)} /> : null}
+          {!current && retry.tried ? <RetryNote tried={retry.tried} language={promptSpeech(prompt)} onShow={() => answer(retry.tried!.given, false, true)} /> : null}
         </>
       )}
     </PickFooter>

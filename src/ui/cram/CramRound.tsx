@@ -24,7 +24,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { useRecordedVoice } from '../useRecordedVoice';
 import { AspectPartnerTyped } from '../AspectCheck';
 import { AspectChip } from '../AspectChip';
-import { Side, useCardEdge } from '../CardSide';
+import { Side } from '../CardSide';
 import { CardBack } from '../CardBack';
 import { AnswerCheck } from '../AnswerCheck';
 import { ghostWords, nothing } from '../../core/ghost';
@@ -143,7 +143,6 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const roundCards = useMemo(() => (round?.noteIds ?? []).filter((id) => byId.has(id)).map((id) => ({ noteId: id, kind: 'reverse' }) as Card), [round?.noteIds, byId]);
   const glossFor = useCardGlosses(glossing, roundCards, byId);
   const rendered = note && omni ? renderCard(note, 'reverse', wanted.get(note.id)) : undefined;
-  const cardEdge = useCardEdge(rendered?.front);
   const plain = note && !omni ? missedCardText(note, noteTypes.get(note.model), 't0') : undefined;
   const answers = line ? [line.text, ...also.map((p) => p.text)] : note && omni ? typeItAnswers(note, reverse) : [];
   const language = note ? readerLanguageOf(note) : undefined;
@@ -420,7 +419,6 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         cardKey={`${noteId ?? ''}|${turn}|${revealed}`}
         swipe={swipe}
         motion={motion}
-        edge={cardEdge}
         onMark={markAndMove}
         // The words left after this one: a missed word comes back, so they aren't the ones not seen yet.
         waiting={round.queue.length - 1}

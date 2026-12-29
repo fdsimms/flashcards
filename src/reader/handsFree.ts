@@ -95,6 +95,9 @@ export const pause = (s: HandsFree, reason: PauseReason): HandsFree => ({ ...s, 
 /** The line goes in the box to be fixed and sent by hand. */
 export const fixing = (s: HandsFree): HandsFree => pause({ ...s, line: '' }, 'fixing');
 
+/** Clear: what was heard is thrown out, to start the line again. A paused loop stays paused until Resume. */
+export const cleared = (s: HandsFree): HandsFree => ({ ...s, line: '', committed: '', ending: false, failed: 0, paused: s.step === 'paused' ? 'tapped' : undefined });
+
 /** What the status under the conversation says. `opening`: the line being waited for is the conversation's first, and the learner's to say. */
 export function handsFreeStatus(s: HandsFree, name: string, sendAfter: SendAfter, opening: boolean): string {
   switch (s.step) {
