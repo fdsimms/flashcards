@@ -2,6 +2,7 @@ import { heldCompoundCards, holdsCompounds } from './compoundHold';
 import { heldCards, type SeenEvent } from './lookalikes';
 import { heldReverseCards } from './reverseHold';
 import { heldSeriesCards } from './seriesHold';
+import { atOnce } from './slices';
 import type { Card, DeckSettings, Note } from './types';
 
 /** What the holds read: the notes, each note's lookalikes (`lookalikeIndex`), and the words seen lately (`seenEvents`). */
@@ -21,14 +22,17 @@ export interface HoldInput {
  * compound whose parts aren't known (`heldCompoundCards`), and a word waiting for the one before it in
  * its series (`heldSeriesCards`). Over every card, so Review works it out when it builds the queue.
  */
-export function heldNow(cards: readonly Card[], input: HoldInput): Set<string> {
+export const heldNow = (cards: readonly Card[], input: HoldInput): Set<string> => atOnce(heldNowSteps(cards, input));
+
+/** `heldNow` one hold at a time (`inSlices`). */
+export function* heldNowSteps(cards: readonly Card[], input: HoldInput): Generator<void, Set<string>> {
   const notes = [...input.notes.values()];
-  return new Set([
-    ...heldCards({ cards: cards as Card[], deckOf: input.deckOf, index: input.index, events: input.events, settings: input.settings, now: input.now, dayStartsAtHour: input.dayStartsAtHour }),
-    ...heldReverseCards(cards, notes, input.settings),
-    ...heldCompoundCards(cards, notes, input.settings),
-    ...heldSeriesCards(cards, notes),
-  ]);
+  const held = new Set(heldCards({ cards: cards as Card[], deckOf: input.deckOf, index: input.index, events: input.events, settings: input.settings, now: input.now, dayStartsAtHour: input.dayStartsAtHour }));
+  for (const hold of [heldReverseCards, heldCompoundCards, heldSeriesCards]) {
+    yield;
+    for (const id of hold(cards, notes, input.settings)) held.add(id);
+  }
+  return held;
 }
 
 /**

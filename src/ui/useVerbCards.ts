@@ -21,7 +21,7 @@ import { learnedCandidates, verbCardDraft, verbCardSteps, WORD_CARDS, type WordC
  * Show answer never waits for it (`inSlices`), and written behind any answer being written: adds the ones a deck with automatic skill cards and Tenses on wants (a verb missed on an irregular form, or a
  * first-tier verb with irregular forms), releases the waiting ones a couple a day, and sets aside the ones done with
  * (`skill::learned`, suspended). Notes go through `saveNote` and suspension through `setCardStates`, so Anki and sync
- * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in.
+ * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in (`useSavedCards`).
  * Spelling cards (src/tools/spellingCards.ts) are added in the same pass.
  * A language being maintained gets none. Returns whether a language deck adds verb (noun) cards on their own (skill cards on, automatic, Tenses or Cases on), so a
  * tense or case card's miss can say its word gets a card.

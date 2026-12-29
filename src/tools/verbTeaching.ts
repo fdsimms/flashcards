@@ -5,11 +5,12 @@ import { grammarPoint } from '../core/grammar';
 import type { Card, Note } from '../core/types';
 import { headword } from '../core/forms';
 import { SKILL_TAG } from '../core/skillTag';
+import { atOnce } from '../core/slices';
 import type { Language } from '../reader/api';
 import { categoriesOf, frameSaying, type FrameFiller } from './frames';
 import { framesOfPoint } from './grammarCards';
 import { adjectiveLine, isBeforeNoun, kindsOf, lessonLines } from './adjectiveRows';
-import { inLesson, isAdjectives, isPhrases, phraseTense } from './lessonKeys';
+import { inLesson, isAdjectives, isPhrases, phraseCase, phraseTense } from './lessonKeys';
 import { phrasesIn } from './phraseLessons';
 import type { ArticleStep, CaseStep, DrillStep, FramesStep, GrammarStep, TenseStep } from './skills';
 import { tenseVerbOf, type TenseVerb } from './tenseCards';
@@ -51,6 +52,8 @@ export interface Teaching {
   verb: (noteId: string) => TenseVerb | undefined;
   /** A tense's groups the deck has a verb to practice, in the order they're taught. */
   groupsIn: (tense: string) => readonly TeachableGroup[];
+  /** Works out a tense's groups a word at a time (`inSlices`), for `groupsIn` and what asks it to have them ready. */
+  readSteps: (tense: string) => Generator<void, unknown>;
   isDone: (tense: string, group: VerbGroup) => boolean;
   /** The group to teach next in a tense, or undefined with every one done. */
   next: (tense: string) => VerbGroup | undefined;
@@ -93,30 +96,37 @@ export function teachingIn(language: Language, studied: readonly TenseVerb[], do
   const verbs = [...studied].sort(byTier);
   const byNote = new Map(verbs.map((v) => [v.noteId, v]));
   const met = new Set(practice.map((r) => `${r.noteId}|${wordLesson(language, r.key, !!byNote.get(r.noteId)?.adjective)}`));
-  const groupsIn = (tense: string): readonly TeachableGroup[] => {
-    let found = groups.get(tense);
-    // Articles and adjectives: a case is taught once some of the deck's nouns have been in it.
-    if (!found && isPhrases(tense)) {
+  function* readSteps(tense: string): Generator<void, readonly TeachableGroup[]> {
+    const known = groups.get(tense);
+    if (known) return known;
+    const found: TeachableGroup[] = [];
+    if (isPhrases(tense)) {
+      // Articles and adjectives: a case is taught once some of the deck's nouns have been in it.
       const taught = (noteId: string, key: string) => ['taught', 'met'].includes(place(byNote.get(noteId)!, key));
-      groups.set(tense, found = tenseGroups(language, tense).flatMap((group) => {
+      for (const group of tenseGroups(language, tense)) {
+        const nouns = phraseCase(tense, group.id);
+        if (tenseGroups(language, nouns).length) yield* readSteps(nouns);
         const phrases = phrasesIn(language, tense, group.id, verbs, taught);
-        return phrases.length ? [{ group, verbs: phrases }] : [];
-      }));
-    }
-    if (!found) {
+        if (phrases.length) found.push({ group, verbs: phrases });
+        yield;
+      }
+    } else {
       const byGroup = new Map<VerbGroup, TableVerb[]>();
       for (const v of verbs) {
         const group = !!v.adjective === isAdjectives(tense) ? groupOf(language, tense, v) : undefined;
         const verb = group && completeVerb(v, language, tense);
         if (group && verb) byGroup.set(group, [...(byGroup.get(group) ?? []), verb]);
+        yield;
       }
-      groups.set(tense, found = tenseGroups(language, tense).flatMap((group) => {
+      for (const group of tenseGroups(language, tense)) {
         const has = byGroup.get(group);
-        return has ? [{ group, verbs: has }] : [];
-      }));
+        if (has) found.push({ group, verbs: has });
+      }
     }
+    groups.set(tense, found);
     return found;
-  };
+  }
+  const groupsIn = (tense: string): readonly TeachableGroup[] => groups.get(tense) ?? atOnce(readSteps(tense));
   // Before groups, a tense had one table, usually of the verbs taught first: it counts as theirs.
   const isDone = (tense: string, group: VerbGroup): boolean =>
     keys.has(groupKey(language, tense, group)) || (keys.has(tenseKey(language, tense)) && groupsIn(tense)[0]?.group === group);
@@ -129,7 +139,7 @@ export function teachingIn(language: Language, studied: readonly TenseVerb[], do
     return keys.has(ownKey(language, tense, verb.noteId)) || met.has(`${verb.noteId}|${tense}`) ? 'met' : 'new';
   };
   return {
-    language, groupsIn, isDone, place,
+    language, groupsIn, readSteps, isDone, place,
     verb: (noteId) => byNote.get(noteId),
     next: (tense) => groupsIn(tense).find((g) => !isDone(tense, g.group))?.group,
   };

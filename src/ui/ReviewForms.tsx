@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { studyDayStart } from '../core/day';
 import { headword, NEW_WORD_DAYS, type PracticeRecord } from '../core/forms';
-import { heldByAnswer, heldNow } from '../core/answerHolds';
+import { heldByAnswer } from '../core/answerHolds';
 import { lookalikesOf } from '../core/keptIndex';
 import { lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from '../core/types';
@@ -53,11 +53,8 @@ export function useReviewForms(repo: Repo, input: {
   const soonerOn = !!card && !notSooner.has(card.id);
 
   return {
-    /**
-     * Every card held back at `at` (`heldNow`), over every card: the deck list holds back the same cards
-     * (`loadHeld`), so its counts match what opens here. Review asks for it when it builds the queue.
-     */
-    heldFor: (all: readonly Card[], at: Date) => heldNow(all, { ...holdInput, now: at }),
+    /** The last week's answers: with `practice`, the words whose lookalikes are held back when the queue is built (`sessionBuildSteps`). */
+    recent,
     /** The forms practice history, which a tense card's questions are chosen from (missed forms first). */
     practice,
     /** A practice answer just kept (a tense card's), so the next round, and what's been seen, count it. */
@@ -75,7 +72,7 @@ export function useReviewForms(repo: Repo, input: {
     /** A seen word for lookalikes: called after each answer is written. */
     answered: (entry: ReviewLogEntry) => setRecent((r) => [...r, entry]),
     /**
-     * Whether `entry`, once `answered`, holds a card back, as `heldFor` will at the next build
+     * Whether `entry`, once `answered`, holds a card back, as the next build of the queue will
      * (`heldByAnswer`, worked out from the answered note alone), with `changed` the cards the answer
      * wrote. Review takes those cards out of the session along with the siblings it buried.
      */

@@ -12,13 +12,11 @@ import { accentsOf, withAccentOnReading } from '../core/accentDictionary';
 import { isNorwegian, toneChip, toneMark, tonesOf, withToneChip, withToneMark } from '../core/norwegianTones';
 import { autoplayFor, canRecordYourself, isOmnilanguage, isSilentLanguage, playbackFor, renderCard, speechLangFor, wordPlayback } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
-import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
+import { cardDeck, cardHomeDeck, deckCardFonts, isInDeck, untiered } from '../core/deckTree';
 import { availableFont, availableFonts } from '../core/fontDownloads';
 import { cardFontFor, englishChoice, isBundled, languageChoice, type AppFont } from '../core/fonts';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
-import { boostFor } from '../core/priority';
-import { drillRules } from '../tools/drillOrder';
 import { cardAnswerParams } from '../core/cardParams';
 import { isSkillNote } from '../core/skillTag';
 import { previewsOnly } from '../core/filteredDeck';
@@ -37,10 +35,12 @@ import { askReplay, NO_REPLAY, replayFor, replayPage } from '../core/replay';
 import { dueDateLabel, type DueDateSpec } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import { bumpStudied, clockMs, currentCard, keepSessionOrder, nextUndo, sessionProgress, startClock, upNext, type AnswerRecord, type CardAction } from '../core/session';
+import { sessionBuildSteps, type SessionBuildInput } from '../core/sessionBuild';
+import { atOnce } from '../core/slices';
 import { afterAnswer, answerTrail, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
-import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
+import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
 import { soundAlikesOf, withSoundAlikes } from '../core/soundAlikes';
 import { soundAlikesIn, wantedLinesOf } from '../core/keptIndex';
@@ -88,7 +88,7 @@ import { isLiveLeech } from '../core/leechRecovery';
 import { useCardGlosses, type CardGlossing } from './useCardGlosses';
 import { useReadingLines } from './useReadingLines';
 import { lineWord, withReadingLine } from '../reader/readingLines';
-import { capDays, cramNewCards } from '../core/cram';
+import { capDays } from '../core/cram';
 import { QuietChip } from './QuietChip';
 import { chooseQuietLength } from './quietSheet';
 import { saveQuiet, useQuiet } from './quietPrefs';
@@ -107,7 +107,6 @@ import { AnswerExtras, useReviewForms } from './ReviewForms';
 import type { Language } from '../reader/api';
 import { useConjugationGate, type LessonCard } from './useConjugationGate';
 import { useTableState } from './useTableState';
-import { heldForLessons } from '../tools/tableHolds';
 import { useSkillTalk } from './useSkillTalk';
 import { useTalksAhead, useTalkSet } from './useUnitTalks';
 import { drillBand, SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
@@ -159,6 +158,7 @@ import { AskButtons, AskLine, useListenByItself } from './ReviewAsk';
 import { useCardUp } from './useCardUp';
 import { useFieldEdit } from './useFieldEdit';
 import { useFirstWords } from './useFirstWords';
+import { useSavedCards } from './useSavedCards';
 import { useSenseContrast } from './useSenseContrast';
 import { answeredSince } from '../core/senseMarks';
 import { useSenseMarks } from './useSenseMarks';
@@ -199,7 +199,7 @@ import { useTimebox } from './useTimebox';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 
-import { leadingEmoji, studiedSubdecks, subdeckOf } from '../core/deckBadge';
+import { leadingEmoji, subdeckOf } from '../core/deckBadge';
 import { useDeckTint } from './useDeckTint';
 import type { CardLanguage } from './LanguagePill';
 import { CardSurface, SwipeCard, type CardMotion } from './SwipeCard';
@@ -489,7 +489,15 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // so a build can tell an answer's cards from anything else's.
   const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string>; /** The groups cards teach today (`heldForLessons`). */ picks: ReadonlySet<string>; /** The last answer emptied the session and the full build is waiting for a frame. */ finishing?: boolean } | undefined>(undefined);
   const answerSteps = useRef(answerTrail());
-  const firstWords = useFirstWords();
+  const settledFirst = useFirstWords();
+  const load = loadSnapshot.current;
+  // Each thing a build reads, compared one by one to tell whether a queue built ahead is this session's (`useSavedCards`), so none may be new at every render.
+  const firstWords = useCallback((n: Map<string, Note>, c: Card[]) => settledFirst(load, n, c), [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  const buildInput: SessionBuildInput | null = cards && tables !== undefined ? {
+    deck, cards, notes, now, params: allParams, settings: deckSettings, collection, studied, startedToday: introduced, crams, vacation, maintained, quiet: quiet.active, noteTypes,
+    tables: tables ?? undefined, recent: forms.recent, practice: forms.practice, firstWords,
+  } : null;
+  const savedCards = useSavedCards(buildInput, setCards, setNotes);
   const rebuilt = useMemo(() => {
     // The verb groups practiced say what a card may ask, so nothing comes up before they're read.
     if (!cards || settle || tables === undefined) return null;
@@ -515,30 +523,17 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       if (!queue.order.length && prev.queue.order.length && finishedFor !== cards) return { ...prev, cards, session, queue, finishing: true };
     }
     const holdsFrom = performance.now();
-    const lookalikes = forms.heldFor(cards, now);
-    const quietIds = quietHeldIds(cards, notes, noteTypes, quiet.active);
-    const holdsTook = performance.now() - holdsFrom;
-    // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
-    const { held: lessonIds, picks } = heldForLessons(cards, notes, tables ?? undefined, now, H);
-    const held = quietIds.size || lessonIds.size ? new Set([...lookalikes, ...quietIds, ...lessonIds]) : lookalikes;
+    let holdsTook = 0;
+    // Built ahead for cards a pass has just saved (`useSavedCards`), else now.
+    const build = savedCards.builtFor(buildInput!) ?? atOnce(sessionBuildSteps(buildInput!, () => { holdsTook = performance.now() - holdsFrom; }));
     // A card the rebuilt queue leaves out only because an answer used up a limit stays in the session (`keepSessionOrder`): still new, or still a due review, and not held, buried or suspended.
     const liveById = new Map(cards.map((cd) => [cd.id, cd]));
     const stillQueued = (old: Card) => {
       const cd = liveById.get(old.id);
-      return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
+      return cd && studiable([cd]).length && !isBuried(cd, now, H) && !build.held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
-    const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drills: drillRules(deckSettings, allParams), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, ...firstWords(loadSnapshot.current, notes, cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
-    })), stillQueued);
-    const byDeck = groupByDeck(cards, deckOf);
-    built.current = {
-      key, inputs, cards, session: sessionOf(queue), queue, picks,
-      // Reviews a lookalike seen today holds until tomorrow, and the ones Quiet mode holds, for the done screen (`heldDue`).
-      heldToday: heldDue(deck, byDeck, lookalikes, now, H),
-      quietToday: quietIds.size ? heldDue(deck, byDeck, quietIds, now, H) : 0,
-      // Every card's home deck, for the language marked on each card: an answer moves no card to another deck.
-      subdecks: studiedSubdecks(cards.map((cd) => untiered(cardHomeDeck(cd, deckOf.get(cd.noteId) ?? ''))), deck),
-    };
+    const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, build.queue, stillQueued);
+    built.current = { key, inputs, cards, session: sessionOf(queue), queue, picks: build.picks, heldToday: build.heldToday, quietToday: build.quietToday, subdecks: build.subdecks };
     answerSteps.current.readTo(cards);
     timing.queueTook(performance.now() - started);
     timing.opened('holds', holdsTook);
@@ -604,11 +599,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A skill card's drill (SkillDrill.tsx): its questions run in the card, then it's rated like any card.
   // A dates drill asks only about the months and days whose words the deck knows, settled cards (src/tools/skillWords.ts).
   // Verb cards made, released a couple a day, and set aside once learned (verbCards.ts): a card it adds joins the session.
-  const verbCardsAuto = useVerbCards(repo, cards, notes, H, useCallback((saved: Card[], savedNotes: Note[]) => {
-    if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
-    const byId = new Map(saved.map((cd) => [cd.id, cd]));
-    setCards((prev) => prev && [...prev.map((cd) => byId.get(cd.id) ?? cd), ...saved.filter((cd) => !prev.some((p) => p.id === cd.id))]);
-  }, []));
+  const verbCardsAuto = useVerbCards(repo, cards, notes, H, savedCards.take);
   // A tense card's typed answer, kept in the forms practice history as Forms practice keeps one, so missed forms come back first.
   const keepPractice = useCallback((record: PracticeRecord) => {
     forms.practiced(record);
@@ -702,11 +693,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // So does one left after its last mark and before its rating: it goes straight to its rating buttons.
   useEffect(() => { if (skill.done && !revealed) revealSkill.current(); }, [skill.done, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
-  useSkillRelease(repo, cards, notes, deckSettings, allParams, H, useCallback((saved: Card[], savedNotes: Note[]) => {
-    if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
-    const byId = new Map(saved.map((cd) => [cd.id, cd]));
-    setCards((prev) => prev && prev.map((cd) => byId.get(cd.id) ?? cd));
-  }, []));
+  useSkillRelease(repo, cards, notes, deckSettings, allParams, H, savedCards.take);
   // What the Listening and Replying cards need soon, asked for from the server.
   useTalksAhead(repo, cards, notes, H);
   // After a drill card's sixth clean week, an offer to stop practicing its step (SkillStopStrip.tsx).
