@@ -19,7 +19,7 @@ import { COUNTS_ITSELF } from '../core/thaiCounting';
 import { READABLE_WIDTH } from '../core/wide';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
-import { MIN_TAP, aspectColor, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { MIN_TAP, aspectColor, aspectFill, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { WordTarget, type CardJump } from './useCardJump';
 import { useCardTextScale, useFont } from './AppFont';
 import { Ruby } from './Ruby';
@@ -123,13 +123,6 @@ function EntryText({ text, gender, classes, stress, c }: { text: string; gender?
   const split = gender ? leadingArticle(text) : null;
   if (!gender || !split) return <>{text}</>;
   return <><Text style={{ color: genderColor(c, gender) }}>{split.article}</Text>{split.rest}</>;
-}
-
-/** The color of the card's edge: the aspect's, when its front is headed by one (`CardSurface`'s `edge`). */
-export function useCardEdge(front: RenderedSide | undefined): string | undefined {
-  const c = useTheme();
-  const aspect = front?.blocks.find((b) => b.role === 'aspect')?.aspect;
-  return aspect ? aspectColor(c, aspect) : undefined;
 }
 
 /**
@@ -486,13 +479,11 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
           );
         }
         if (b.role === 'aspect' && b.aspect) {
-          // Told apart by the icon's shape as well as the color: arrows going round, or a check.
-          const ink = aspectColor(c, b.aspect);
+          // A small pill above the meaning, in the aspect's color, its name in words. A colored card edge and a large
+          // icon were turned down as too much (the owner's choice, 29 December 2026).
           return (
-            <View key={i} accessible accessibilityLabel={`${b.text}: ${b.detail}`} style={{ alignItems: 'center', gap: space.xs }}>
-              <Icon name={b.aspect === 'perfective' ? 'checkmark.circle' : 'repeat'} size={36} weight="semibold" color={ink} />
-              <Text style={{ ...type.title, color: ink, textAlign: 'center' }}>{b.text}</Text>
-              <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{b.detail}</Text>
+            <View key={i} style={{ alignSelf: 'center', backgroundColor: aspectFill(c, b.aspect), borderRadius: radius.pill, ...smooth, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
+              <Text style={{ ...type.footnote, fontWeight: '700', color: aspectColor(c, b.aspect) }}>{b.text}</Text>
             </View>
           );
         }

@@ -256,7 +256,10 @@ const light = {
   toneRising: '#3d7a52',
   /** A Russian or Polish verb's aspect, as its chip and its partner's form on the answer: perfective, imperfective. Neither is a gender's or a count's color. */
   aspectPerfective: '#6b43a3',
-  aspectImperfective: '#b0601e',
+  aspectImperfective: '#984f12',
+  /** Behind the aspect's name on a card's front. */
+  aspectPerfectiveFill: 'rgba(107, 67, 163, 0.12)',
+  aspectImperfectiveFill: 'rgba(152, 79, 18, 0.12)',
   /** A soft drop shadow under a raised surface (the review card). Near-invisible on dark, so it's heavier there. */
   shadow: '#2a2113',
   shadowOpacity: 0.08,
@@ -402,6 +405,8 @@ const dark: typeof light = {
   toneRising: '#6cc08a',
   aspectPerfective: '#c4a6f0',
   aspectImperfective: '#f0984f',
+  aspectPerfectiveFill: 'rgba(196, 166, 240, 0.18)',
+  aspectImperfectiveFill: 'rgba(240, 152, 79, 0.18)',
   shadow: '#000000',
   shadowOpacity: 0.45,
   flags: ['', '#ee6b63', '#f0984f', '#62bd7b', '#6ba2ec', '#e486cb', '#4cc4c4', '#a989e6'],
@@ -687,6 +692,9 @@ export const hairline = StyleSheet.hairlineWidth;
 /** A raised surface's shadow, from the theme's two shadow tokens. */
 /** A verb aspect's color: its chip and its partner on a card's answer, and the right choice once the aspect check is answered. */
 export const aspectColor = (c: Colors, aspect: Aspect): string => (aspect === 'perfective' ? c.aspectPerfective : c.aspectImperfective);
+
+/** The tint behind a verb aspect's name (`aspectColor` is the words' color). */
+export const aspectFill = (c: Colors, aspect: Aspect): string => (aspect === 'perfective' ? c.aspectPerfectiveFill : c.aspectImperfectiveFill);
 
 export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
   return {

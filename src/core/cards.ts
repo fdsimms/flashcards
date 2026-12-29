@@ -315,11 +315,8 @@ export function cuesAspect(note: Note): Aspect | undefined {
   return htmlToText(note.fields.PartOfSpeech ?? '').trim().toLowerCase() === 'verb' ? noteAspect(note) : undefined;
 }
 
-/** What heads a Russian or Polish verb's reverse front: which aspect the answer is, and what that aspect means. */
-export const ASPECT_CUE: Record<Aspect, { name: string; gloss: string }> = {
-  perfective: { name: 'Perfective', gloss: 'one whole action, done' },
-  imperfective: { name: 'Imperfective', gloss: 'ongoing, repeated or habitual' },
-};
+/** What heads a Russian or Polish verb's reverse front: which aspect the answer is. */
+export const ASPECT_CUE: Record<Aspect, string> = { perfective: 'Perfective', imperfective: 'Imperfective' };
 
 export function countedExample(entry: string, counter: string): string {
   return `${entry === counter ? '' : entry}${THAI_COUNT_NUMBER}${counter}`;
@@ -476,7 +473,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     // A Russian or Polish verb's aspect (czytać or przeczytać, both "to read"): the pair share a meaning, and the
     // synonym line below can't name one that contains the other, so the front says which of the two is wanted,
     // ahead of the meaning, so it's read before the word is recalled.
-    if (aspect && cuesAspect(note)) pushIf(front, ASPECT_CUE[aspect].name, undefined, undefined, undefined, { role: 'aspect', aspect, detail: ASPECT_CUE[aspect].gloss });
+    if (aspect && cuesAspect(note)) pushIf(front, ASPECT_CUE[aspect], undefined, undefined, undefined, { role: 'aspect', aspect });
     if (picture) {
       pushPicture(front);
       pushIf(front, asked, undefined, undefined, SHOW_MEANING, genderCue);
