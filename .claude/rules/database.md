@@ -42,4 +42,7 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   to an attached file outside `transact` are counted after (`checkRowsKept`), since they go with any
   open transaction that rolls back.
 - **A one-time backfill is behind a done flag**, or it costs a full table scan on every launch.
+- **A note read again is the same object until its row changes** (`noteKeeper`, `src/db/noteKeeper.ts`), so what's worked out
+  from a note is kept by the note itself, in a `WeakMap`, and never read again for the whole collection. It holds only while a
+  note is replaced by an edit and never changed in place: one changed in place would keep its old answers everywhere.
 - Dates are ISO strings; booleans are `0`/`1`; `fields`, `tags` and `sched` are JSON text.

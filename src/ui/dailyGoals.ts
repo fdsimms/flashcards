@@ -7,7 +7,7 @@ import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
 import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
-import { inSlices } from '../core/slices';
+import { handBack, inSlices } from '../core/slices';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -21,8 +21,9 @@ import { loadForecastBase } from './useForecast';
  * for Deck options to show. AppContext calls `useDailyGoals` in one line; Deck
  * options calls `tuneDeck` when the goal is changed, so the new value shows at once.
  *
- * Tuning plays a month forward several times, so it runs a forecast day at a time, handing the
- * thread back every few milliseconds (`inSlices`), and one deck at a time.
+ * Tuning plays a month forward several times, so it hands the thread back every few milliseconds (`inSlices`),
+ * and takes one deck at a time. It isn't held while a card is up in Review, as counting the decks is
+ * (src/core/cardUp.ts): tuned after answers were given, a deck gets no more new cards today (`neverRaisedToday`).
  */
 
 /** One tuning at a time: each reads the collection after the one before has written its value. */
@@ -57,6 +58,7 @@ export async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<Goa
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
+  await handBack();
   const answers = answersFrom({ revlog, reviews, cards });
   const tuned = await inSlices(tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), fit: goalFitOf(settings.get(deck)), answers }));
   return applyTuning(repo, deck, tuned, answeredToday(answers, deckSlice(base, deck).own, now, collection.dayStartsAtHour));

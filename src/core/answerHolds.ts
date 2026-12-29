@@ -8,7 +8,7 @@ import type { Card, DeckSettings, Note } from './types';
 export interface HoldInput {
   notes: Map<string, Note>;
   deckOf: Map<string, string>;
-  index: Map<string, Set<string>>;
+  index: ReadonlyMap<string, ReadonlySet<string>>;
   events: SeenEvent[];
   settings: Map<string, DeckSettings>;
   now: Date;

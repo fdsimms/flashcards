@@ -62,8 +62,10 @@ interface AppValue {
   syncing: boolean;
   sync: (opts?: SyncOptions) => Promise<string | undefined>;
   reloadSync: () => Promise<void>;
-  /** Loads the deck list's rows again. A failure is kept in `loadProblem`, not thrown. */
+  /** Loads the deck list's rows again, for a screen that has just changed something. A failure is kept in `loadProblem`, not thrown. */
   refresh: () => Promise<void>;
+  /** The same for nobody in particular (a tab coming into view): it waits while a card is up in Review (src/core/cardUp.ts). */
+  recount: () => Promise<void>;
   /** Why the deck list's last load failed, with what to do (useLoadProblem). */
   loadProblem?: string;
   /** The deck list's collapsed decks (useCollapsedDecks). */
@@ -97,13 +99,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const repo = opened.repo;
   const collapse = useCollapsedDecks(repo);
   const load = useLoadProblem();
-  const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, afterSync, takeRead } = useDeckRows(repo, collapse, load);
+  const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, recount, afterSync, takeRead } = useDeckRows(repo, collapse, load);
   useSilentSwitchAudio();
-  useOwedAnswers(repo, refresh);
+  useOwedAnswers(repo, recount);
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, afterSync);
   useSpeakerPref(repo, syncing);
   useMaintainingPref(repo, syncing);
-  useSyncMoments(repo, !!syncSettings?.enabled, sync, refresh);
+  useSyncMoments(repo, !!syncSettings?.enabled, sync, recount);
   useConnection(syncSettings?.enabled ? normalizeEndpoint(syncSettings.server) : undefined);
   const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour, syncSettings !== undefined);
   useWrittenPoints(reader.api);
@@ -112,11 +114,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useCramsReport(reader, repo, dayStartsAtHour);
   useBackupReminder(repo ?? undefined, decks, firstAddedAt, dayStartsAtHour);
   useAutoBackup(repo ?? undefined, decks, dayStartsAtHour);
-  useVacationRefresh(refresh);
-  useQuietRefresh(refresh);
+  useVacationRefresh(recount);
+  useQuietRefresh(recount);
   useCramCap(repo, decks, takeRead);
-  useDailyGoals(repo, decks, refresh);
-  useTimeBudget(repo, decks, refresh);
+  useDailyGoals(repo, decks, recount);
+  useTimeBudget(repo, decks, recount);
   useUserFrames(repo, decks);
   const wanikani = useWaniKani(repo, dayStartsAtHour, reader.api);
   // Everything waiting, as Today's header counts it: the decks, and WaniKani's reviews and lessons.
@@ -130,8 +132,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppValue | null>(() => repo && reader.ready ? {
     repo, decks, backup, ankiUnsent, syncSettings, syncing,
-    sync, reloadSync, refresh, loadProblem: load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo,
-  } : null, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo]);
+    sync, reloadSync, refresh, recount, loadProblem: load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo,
+  } : null, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, recount, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo]);
 
   useCollectionSplash(!!value, opened.error);
 

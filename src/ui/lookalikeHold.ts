@@ -1,8 +1,11 @@
 import { heldNow } from '../core/answerHolds';
-import { lookalikeIndex, seenEvents, seenSince } from '../core/lookalikes';
+import { lookalikesSteps } from '../core/keptIndex';
+import { seenEvents, seenSince } from '../core/lookalikes';
 import { quietHeldIds } from '../core/quietMode';
+import { handBack, inSlices } from '../core/slices';
 import type { Card, DeckSettings, Note } from '../core/types';
 import type { Repo } from '../db/repo';
+import { readWordsSteps } from '../tools/readWords';
 import { heldForLessons } from '../tools/tableHolds';
 
 /**
@@ -10,6 +13,7 @@ import { heldForLessons } from '../tools/tableHolds';
  * queue (src/ui/ReviewForms.tsx), from the answers and practice that can matter: lookalikes of a word just
  * seen, reverse cards waiting for their word, compounds waiting for their parts, a series' later words,
  * the cards a lesson holds (`heldForLessons`), and every card that is only heard while Quiet mode is on (`quietHeldIds`).
+ * It goes through the whole collection, so it's done in slices: a tap somewhere else waits for a part of it at most.
  */
 export async function loadHeld(repo: Repo, a: {
   notes: Note[];
@@ -26,17 +30,20 @@ export async function loadHeld(repo: Repo, a: {
     // Unread, no table holds anything, as in Review (useTableState).
     Promise.all([repo.formTablesDone(), repo.formTableDays()]).then(([done, days]) => ({ done, days })).catch(() => undefined),
   ]);
+  const index = await inSlices(lookalikesSteps(a.notes));
+  await inSlices(readWordsSteps(a.notes));
   const notes = new Map(a.notes.map((n) => [n.id, n]));
   const held = heldNow(a.cards, {
     notes,
     deckOf: new Map(a.notes.map((n) => [n.id, n.deck])),
-    index: lookalikeIndex(a.notes),
+    index,
     events: seenEvents(recent, new Map(a.cards.map((c) => [c.id, c.noteId])), practice),
     settings: a.settings,
     now: a.now,
     dayStartsAtHour: a.dayStartsAtHour,
   });
   if (a.quiet) for (const id of quietHeldIds(a.cards, notes, await repo.listNoteTypes(), true)) held.add(id);
+  await handBack();
   for (const id of heldForLessons(a.cards, notes, tables, a.now, a.dayStartsAtHour).held) held.add(id);
   return held;
 }

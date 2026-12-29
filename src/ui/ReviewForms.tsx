@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { studyDayStart } from '../core/day';
 import { headword, NEW_WORD_DAYS, type PracticeRecord } from '../core/forms';
 import { heldByAnswer, heldNow } from '../core/answerHolds';
-import { lookalikeIndex, lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
+import { lookalikesOf } from '../core/keptIndex';
+import { lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from '../core/types';
 import type { Repo } from '../db/repo';
 import { Card as Box, Help, SwitchRow, Text } from './kit';
@@ -39,7 +40,7 @@ export function useReviewForms(repo: Repo, input: {
 
   const deckOf = useMemo(() => new Map([...notes.values()].map((n) => [n.id, n.deck])), [notes]);
   const noteOfCard = useMemo(() => new Map((cards ?? []).map((c) => [c.id, c.noteId])), [cards]);
-  const index = useMemo(() => lookalikeIndex([...notes.values()]), [notes]);
+  const index = useMemo(() => lookalikesOf(notes.values()), [notes]);
   const seen = useMemo(() => seenEvents(recent, noteOfCard, practice), [recent, noteOfCard, practice]);
   const holdInput = { notes, deckOf, index, events: seen, settings: deckSettings, dayStartsAtHour: H };
 

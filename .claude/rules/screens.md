@@ -38,6 +38,13 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   generator that yields between cards, with the thread handed back every few milliseconds. Run in one go, a tap on Show answer
   waits for all of it. Answers land while it runs, so what it writes goes through `useSessionNow`, which leaves out a card
   answered since it was read.
+- **Nothing counts the decks again while a card is up** (`cardUp`, `src/core/cardUp.ts`). Work nobody is waiting for (a sync landing,
+  a goal tuned, a tab coming into view) asks for `recount` from `useApp()`, which waits until the review is over; a screen that has just
+  changed something asks for `refresh`, which counts at once. A new screen that asks cards one after another raises the hold with `useCardUp`.
+  A daily goal is still tuned during a review, in slices: tuned after answers were given, it would allow no more new cards that day.
+- **An index over every word that a review or the deck list reads is kept until a word changes** (`keptFor`, `src/core/keptIndex.ts`;
+  `firstWords` in `src/tools/firstWords.ts` for the ones that read cards too). Worked out in a `useMemo` alone, it's built again each time Review
+  opens and each time a skill card is released, which is during the first cards. What it reads that isn't a note has to be compared as well, or clear it.
 - **Pulling a tab down opens the search** (`usePullToSearch`, `src/ui/spotlight/`), on all five tabs; a tab never pulls to sync or reload, which its header's sync button and the reload on focus do. Something new to find is a builder in `src/core/spotlightItems.ts`.
 - **A sheet opens from a screen, never from over something else.** iOS won't present a sheet while an RN `Modal` is up (a word popup), so close the modal first, then push (`GlossPopover`'s How it's said). A full screen pushed from inside a `formSheet` isn't reliably shown over the screen beneath it, so a sheet that leads to a screen closes itself first (`router.back()`, then `push`), and leaves that link out when it opened over another sheet, which the route tells from `SHEET_ROUTES` (the `ipa` route).
 - **A sentence in the language being learned, shown once it's answered or as an example or a correction, is drawn with `TapSentence`** (`src/ui/TapSentence.tsx`), so a word in it that isn't in the deck can be added. A sentence still asking for its answer stays plain, or its words give the answer away.

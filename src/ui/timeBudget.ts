@@ -6,7 +6,7 @@ import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
 import type { DeckRow } from '../core/deckTree';
 import { BUDGET_WEIGHTS, budgetTunedToday, tuneBudgetSteps, type BudgetLevel } from '../core/timeBudget';
-import { inSlices } from '../core/slices';
+import { handBack, inSlices } from '../core/slices';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -39,6 +39,7 @@ export async function tuneBudgetOnce(repo: Repo & AnkiLink): Promise<GoalResult[
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
+  await handBack();
   const answers = answersFrom({ revlog, reviews, cards });
   const tuned = await inSlices(tuneBudgetSteps({ ...base, budget, answers }));
   const applied: GoalResult[] = [];

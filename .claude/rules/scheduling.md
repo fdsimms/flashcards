@@ -252,7 +252,7 @@ Reviews are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of them
 grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks, and ahead
 of those the spelling cards never answered, outside that share since only a few are added a day (`spellingFirst`). Tagged cards, the skills' words and the course's words are each a group with its own share
 (`Boosts`): merged, the numbers took the course's room. The skills' words get 25% of the new *words* (`newWordsPart`), no more while another word waits. **A share is exact over the days** (`shareOfDay`) and
-counts what was started today (`startedToday`, required): rounded up from the room left, small goals and short sittings got only drills. Suggested words is offered by words left to start too
+counts what was started today (`startedToday`, required): rounded up from the room left, small goals and short sittings got only drills. **Which words those are is settled when a review loads** (`useFirstWords`): a build later in it keeps them. Suggested words is offered by words left to start too
 (`DeckRow.unstarted`), since a backlog of second cards hides that the words ran out.
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,

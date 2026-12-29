@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { currentLimits, DEFAULT_PASS_RATE, forecast, forecastRoots, limitDecks, passRate, type ForecastInput } from '../../src/core/forecast';
+import { currentLimits, DEFAULT_PASS_RATE, forecast, forecastRoots, forecastSteps, limitDecks, passRate, type ForecastInput } from '../../src/core/forecast';
 import type { Answer } from '../../src/core/stats';
 import type { Card, DeckParams, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -40,6 +40,16 @@ describe('forecast', () => {
     // A card passed on day 2 with a few days of stability comes back again before day 30, which the old chart never showed.
     expect(total(f, 'scheduled')).toBe(10);
     expect(total(f, 'expected')).toBeGreaterThan(0);
+  });
+
+  it('stops between answers, not only between days, so a tap in a review beside it waits for one of them', () => {
+    const notes = notesIn('Polski', 60);
+    const steps = forecastSteps(inputFor(notes, reviewsDue(notes, 0), { days: 1 }));
+    let stops = 0;
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) stops++;
+    expect(step.value.days[0].scheduled).toBe(60);
+    expect(stops).toBeGreaterThan(60);
   });
 
   it('starts new cards up to the daily limit, and each one brings reviews of its own', () => {

@@ -15,7 +15,7 @@ import { drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, is
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, type TenseVerb } from './tenseCards';
 import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from './verbCards';
 import { cardLesson, type VerbDrill } from './verbLessons';
-import { groupKey, stepTenses, studiedVerbs, teachingIn, type Teaching } from './verbTeaching';
+import { deckTeaching, groupKey, stepTenses, studiedVerbs, type Teaching } from './verbTeaching';
 
 /** The groups practiced (`groupKey`), and the study day a new one of each kind was last practiced or put off. */
 export interface TableState {
@@ -73,7 +73,7 @@ export function heldForTables(cards: readonly Card[], notes: ReadonlyMap<string,
   const teachings = new Map<string, Teaching>();
   const teachingFor = (deck: string, language: Language): Teaching => {
     let found = teachings.get(deck);
-    if (!found) teachings.set(deck, found = teachingIn(language, studiedVerbs(notes.values(), cards, deck), state.done));
+    if (!found) teachings.set(deck, found = deckTeaching(language, deck, studiedVerbs(notes.values(), cards, deck), state.done));
     return found;
   };
   const verbs = verbsIn(notes.values(), cards);

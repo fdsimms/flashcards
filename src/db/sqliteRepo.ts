@@ -11,7 +11,7 @@ import { parseFontSettings } from '../core/fonts';
 import { parseThaiTextSize } from '../core/script';
 import { parseFuriganaMode } from '../core/furigana';
 import { parseVoiceSettings } from '../core/voices';
-import type { Card, DeckParams, DeckSettings, Note, NoteType, ReviewLogEntry } from '../core/types';
+import type { Card, DeckParams, DeckSettings, NoteType, ReviewLogEntry } from '../core/types';
 import { clearMedia, listMedia, writeMedia } from '../media/mediaFiles';
 import { ankiFolder, fileSink, fileSource, keptCollectionFile } from '../anki/files';
 import { makeAnkiLink, type AnkiLink } from './ankiLink';
@@ -20,6 +20,7 @@ import { withCollectionBudget } from '../anki/timeBudget';
 import { withCollectionGates } from '../anki/progressGates';
 import { attachDatabase, checkRowsKept, detachDatabase } from './attached';
 import { restorePlan, restoresSetting, sqliteFileKind, type BackupInfo, type BackupProgress } from './backup';
+import { noteKeeper, type NoteRow } from './noteKeeper';
 import type { Repo } from './repo';
 import { transact } from './transact';
 import { readRows, writeRows, type RowDb } from './rowSnapshot';
@@ -254,9 +255,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     position: r.position ?? undefined, ankiMod: r.anki_mod ?? undefined, filteredDue: r.filtered_due ?? undefined,
     previewDue: r.preview_due ?? undefined, flag: r.flag || undefined, sched: JSON.parse(r.sched),
   });
-  const rowToNote = (r: any): Note => ({
-    id: r.id, deck: r.deck, model: r.model, fields: JSON.parse(r.fields), tags: JSON.parse(r.tags),
-  });
+  const noteRows = noteKeeper();
 
   return {
     async upsertNotesAndCards(notes, cards) {
@@ -324,7 +323,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       });
     },
     async listNotes() {
-      return (await db.getAllAsync('SELECT * FROM notes')).map(rowToNote);
+      return noteRows.all(await db.getAllAsync<NoteRow>('SELECT * FROM notes'));
     },
     async deleteNote(id) {
       await transact(db, async () => {
@@ -336,8 +335,8 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       });
     },
     async getNote(id) {
-      const r = await db.getFirstAsync('SELECT * FROM notes WHERE id = ?', id);
-      return r ? rowToNote(r) : undefined;
+      const r = await db.getFirstAsync<NoteRow>('SELECT * FROM notes WHERE id = ?', id);
+      return r ? noteRows.one(r) : undefined;
     },
     async deleteNotesAndCards(noteIds, cardIds) {
       await transact(db, async () => {

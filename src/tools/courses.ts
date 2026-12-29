@@ -103,9 +103,21 @@ export function coursePosition(language: Language, point: string): number | unde
 
 /** The unit of its language's course, counted from 0, that a grammar, sentence, Listening or Replying card's step belongs to; undefined for a step no unit teaches and for a language with no course. */
 export function courseUnitOf(language: Language, stepId: string): number | undefined {
-  const at = COURSES[language]?.findIndex((u) => u.points.some((p) => stepId === `${GRAMMAR_STEP_PREFIX}${p}`) || !!u.frames?.some((f) => stepId === frameStepId(language, f)) || TALK_KINDS.some((kind) => stepId === talkStepId(kind, u.id))) ?? -1;
-  return at < 0 ? undefined : at;
+  const course = COURSES[language];
+  if (!course) return undefined;
+  let units = unitsOfSteps.get(course);
+  if (!units) {
+    unitsOfSteps.set(course, units = new Map());
+    for (const [i, u] of course.entries()) {
+      const steps = [...u.points.map((p) => `${GRAMMAR_STEP_PREFIX}${p}`), ...(u.frames ?? []).map((f) => frameStepId(language, f)), ...TALK_KINDS.map((kind) => talkStepId(kind, u.id))];
+      for (const id of steps) if (!units.has(id)) units.set(id, i);
+    }
+  }
+  return units.get(stepId);
 }
+
+/** Each course's steps by the unit that teaches them, worked out once: what's released next asks it of every pair of skill cards. */
+const unitsOfSteps = new WeakMap<readonly CourseUnit[], Map<string, number>>();
 
 /** Where a frame comes in its language's course, if it does, counting every unit's frames in order: what `releasable` starts sentence cards by. */
 export function courseFramePosition(language: Language, frame: string): number | undefined {
@@ -182,7 +194,10 @@ const grammarMet = (u: Pick<UnitProgress, 'points' | 'frames'>): boolean =>
 
 const startedShare = (u: { words: { length: number }; started: number }, share: number): boolean => u.started >= Math.ceil(u.words.length * share);
 
-const cardState = (cards: readonly Card[], once: ReadonlySet<string>, stopped: ReadonlySet<string>): CourseCardState => {
+/** What of a card a course reads. */
+export type CourseCard = Pick<Card, 'id' | 'noteId' | 'suspended' | 'retired'> & { sched: Pick<Card['sched'], 'state' | 'scheduledDays'> };
+
+const cardState = (cards: readonly CourseCard[], once: ReadonlySet<string>, stopped: ReadonlySet<string>): CourseCardState => {
   const live = cards.filter((c) => !c.retired);
   if (!live.length) return 'none';
   if (live.some((c) => hasSettled(c, once))) return 'settled';
@@ -197,13 +212,32 @@ const cardState = (cards: readonly Card[], once: ReadonlySet<string>, stopped: R
  * reads them. `once` is the cards that have settled at some time (`settledOnce`, src/core/progress.ts). Undefined when the
  * language has no course.
  */
-export function courseProgress(language: Language, deck: string, notes: readonly Note[], cards: readonly Card[], once: ReadonlySet<string>): CourseProgress | undefined {
+export function courseProgress(language: Language, deck: string, notes: readonly Note[], cards: readonly CourseCard[], once: ReadonlySet<string>): CourseProgress | undefined {
+  return progressOf(language, deck, notes, cardsByNote(cards), once);
+}
+
+function cardsByNote(cards: readonly CourseCard[]): ReadonlyMap<string, readonly CourseCard[]> {
+  const byNote = new Map<string, CourseCard[]>();
+  for (const c of cards) {
+    const own = byNote.get(c.noteId);
+    if (own) own.push(c); else byNote.set(c.noteId, [c]);
+  }
+  return byNote;
+}
+
+/** Each note's headword as `courseKey` has it, read once: a note is replaced when it's edited, never changed in place. */
+const noteKeys = new WeakMap<Note, string>();
+function noteKey(n: Note): string {
+  let key = noteKeys.get(n);
+  if (key === undefined) noteKeys.set(n, key = courseKey(headword(n)));
+  return key;
+}
+
+function progressOf(language: Language, deck: string, notes: readonly Note[], byNote: ReadonlyMap<string, readonly CourseCard[]>, once: ReadonlySet<string>): CourseProgress | undefined {
   const units = COURSES[language];
   if (!units) return undefined;
-  const byNote = new Map<string, Card[]>();
-  for (const c of cards) (byNote.get(c.noteId) ?? byNote.set(c.noteId, []).get(c.noteId)!).push(c);
   const words = new Map<string, Note[]>();
-  const steps = new Map<string, Card[]>();
+  const steps = new Map<string, CourseCard[]>();
   const stopped = new Set<string>();
   for (const n of notes) {
     if (!inDeck(n.deck, deck)) continue;
@@ -213,7 +247,7 @@ export function courseProgress(language: Language, deck: string, notes: readonly
       for (const t of n.tags) if (t.startsWith(SKILL_DRILL_TAG)) steps.set(t.slice(SKILL_DRILL_TAG.length), [...(steps.get(t.slice(SKILL_DRILL_TAG.length)) ?? []), ...(byNote.get(n.id) ?? [])]);
       continue;
     }
-    const key = courseKey(headword(n));
+    const key = noteKey(n);
     if (key) words.set(key, [...(words.get(key) ?? []), n]);
   }
   const progress = units.map((unit): UnitProgress => {
@@ -334,30 +368,45 @@ export function pointsSettled(progress: CourseProgress): { settled: number; of: 
  * The deck a language's course reads: the one every note of the language sits under (Polski, over its Tier subdecks),
  * skill notes left out. Undefined when the collection has no notes in the language.
  */
-export function courseDeck(notes: Iterable<Note>, language: Language): string | undefined {
-  let deck: string[] | undefined;
+export const courseDeck = (notes: Iterable<Note>, language: Language): string | undefined => courseDecks(notes).get(language);
+
+/** `courseDeck` for every language the notes are in, by language, from one pass over them. */
+function courseDecks(notes: Iterable<Note>): Map<string, string> {
+  // Each language's decks first, since a collection has many notes and few decks.
+  const decks = new Map<string, Set<string>>();
   for (const n of notes) {
-    if (n.tags.includes(SKILL_TAG) || !isOmnilanguage(n) || speechLangFor(n)?.split('-')[0] !== language) continue;
-    const parts = n.deck.split('::');
-    if (!deck) { deck = parts; continue; }
-    let i = 0;
-    while (i < deck.length && i < parts.length && deck[i] === parts[i]) i++;
-    deck = deck.slice(0, i);
+    if (n.tags.includes(SKILL_TAG) || !isOmnilanguage(n)) continue;
+    const language = speechLangFor(n)?.split('-')[0];
+    if (language) (decks.get(language) ?? decks.set(language, new Set()).get(language)!).add(n.deck);
   }
-  return deck?.length ? deck.join('::') : undefined;
+  const out = new Map<string, string>();
+  for (const [language, names] of decks) {
+    let shared: string[] | undefined;
+    for (const name of names) {
+      const parts = name.split('::');
+      if (!shared) { shared = parts; continue; }
+      let i = 0;
+      while (i < shared.length && i < parts.length && shared[i] === parts[i]) i++;
+      shared = shared.slice(0, i);
+    }
+    if (shared?.length) out.set(language, shared.join('::'));
+  }
+  return out;
 }
 
 /** Every course's progress in the collection, by language, for the languages with a course and notes. `once` as `courseProgress` takes it. */
-export function coursesIn(notes: Iterable<Note>, cards: readonly Card[], once: ReadonlySet<string>): CourseProgress[] {
+export function coursesIn(notes: Iterable<Note>, cards: readonly CourseCard[], once: ReadonlySet<string>): CourseProgress[] {
   const all = [...notes];
+  const decks = courseDecks(all);
+  const byNote = cardsByNote(cards);
   return (Object.keys(COURSES) as Language[]).flatMap((language) => {
-    const deck = courseDeck(all, language);
-    const progress = deck ? courseProgress(language, deck, all, cards, once) : undefined;
+    const deck = decks.get(language);
+    const progress = deck ? progressOf(language, deck, all, byNote, once) : undefined;
     return progress ? [progress] : [];
   });
 }
 
 /** The notes every course wants started first (`courseWordsWanted`): what the deck list and Review pass `boostFor` as `courseWords`. It asks only which words have started, so it needs no history. */
-export function courseWordsIn(notes: Iterable<Note>, cards: readonly Card[]): Set<string> {
+export function courseWordsIn(notes: Iterable<Note>, cards: readonly CourseCard[]): Set<string> {
   return new Set(coursesIn(notes, cards, new Set()).flatMap((p) => [...courseWordsWanted(p)]));
 }

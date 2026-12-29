@@ -18,6 +18,24 @@ export function fieldText(value: string | undefined): string {
 /** Whether two verbs are the same word (case aside). */
 export const sameVerb = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
+/** What a note's own verb and the partner it names are found by (none when it names no other verb): the key holds the model and the language with the verb, since a pair is two verbs of one language. */
+interface VerbRead { key: string; partnerKey?: string }
+
+/** Each note's as last read, since every queue asks for the pairs. A note is replaced when it's edited, never changed in place. */
+const verbsRead = new WeakMap<Note, VerbRead>();
+
+function verbRead(n: Note): VerbRead {
+  let read = verbsRead.get(n);
+  if (!read) {
+    const keyOf = (verb: string) => `${n.model}\u0000${fieldText(n.fields.Language).toLocaleLowerCase()}\u0000${verb.toLocaleLowerCase()}`;
+    const word = fieldText(n.fields.Entry);
+    const partner = fieldText(n.fields.AspectPartner);
+    const named = !!partner && !isNoForm(partner) && !!word && !sameVerb(partner, word);
+    verbsRead.set(n, read = { key: keyOf(word), ...(named ? { partnerKey: keyOf(partner) } : {}) });
+  }
+  return read;
+}
+
 /**
  * Each pair note's partner, by note id, both ways: a note whose AspectPartner names the Entry of another
  * Russian or Polish note of its model. A partner that isn't in the collection, "-" (no partner), and a
@@ -25,19 +43,15 @@ export const sameVerb = (a: string, b: string) => a.toLocaleLowerCase() === b.to
  */
 export function aspectPartners(notes: Iterable<Note>): Map<string, string> {
   const all = [...notes].filter(hasAspectLanguage);
-  // A pair is two verbs of one language: the key holds the model and the language with the verb.
-  const keyOf = (n: Note, verb: string) => `${n.model}\u0000${fieldText(n.fields.Language).toLocaleLowerCase()}\u0000${verb.toLocaleLowerCase()}`;
   const byEntry = new Map<string, Note>();
   for (const n of all) {
-    const key = keyOf(n, fieldText(n.fields.Entry));
+    const { key } = verbRead(n);
     if (!byEntry.has(key)) byEntry.set(key, n);
   }
   const pairs = new Map<string, string>();
   for (const n of all) {
-    const partner = fieldText(n.fields.AspectPartner);
-    const word = fieldText(n.fields.Entry);
-    if (!partner || isNoForm(partner) || !word || sameVerb(partner, word)) continue;
-    const found = byEntry.get(keyOf(n, partner));
+    const { partnerKey } = verbRead(n);
+    const found = partnerKey === undefined ? undefined : byEntry.get(partnerKey);
     if (!found || found.id === n.id) continue;
     if (!pairs.has(n.id)) pairs.set(n.id, found.id);
     if (!pairs.has(found.id)) pairs.set(found.id, n.id);

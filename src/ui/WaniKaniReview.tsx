@@ -23,6 +23,7 @@ import { stackSlots } from '../wanikani/stagePopups';
 import { localAudioUri } from '../wanikani/storage';
 import { madeOf, SUBJECT_TYPE_NAMES, withComponents, type Assignment, type Subject } from '../wanikani/subjects';
 import { keyboardPadding } from './useKeyboardInset';
+import { useCardUp } from './useCardUp';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import { WaniKaniFooterSkeleton, WaniKaniSkeleton } from './WaniKaniSkeleton';
 import { haptic } from './haptics';
@@ -275,6 +276,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
 
   const session = study?.session;
   const question = session ? currentQuestion(session) : undefined;
+  useCardUp(!!question);
   const item = question && session ? session.items[question.assignmentId] : undefined;
   const subject = item ? subjects.get(item.subjectId) : undefined;
   const progress = question && session ? session.progress[question.assignmentId] : undefined;

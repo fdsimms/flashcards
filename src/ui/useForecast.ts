@@ -4,6 +4,7 @@ import type { DeckLimits } from '../core/deckTree';
 import { forecastSteps, type Forecast, type ForecastInput } from '../core/forecast';
 import { ankiToday } from '../core/order';
 import { introducedTodayCards, studiedToday } from '../core/queue';
+import { handBack, inSlices } from '../core/slices';
 import type { Card, DeckParams, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -47,6 +48,7 @@ export async function loadForecastBase(repo: Repo & AnkiLink, data: { notes: Not
   const ankiCounters = ankiDay === undefined ? undefined : await repo.ankiDeckStudied(ankiDay);
   const studied = studiedToday({ notes: data.notes, cards: data.cards, reviews, revlog, now: data.now, dayStartsAtHour: collection.dayStartsAtHour, ankiCounters: ankiCounters?.length ? ankiCounters : undefined });
   const startedToday = introducedTodayCards({ cards: data.cards, reviews, revlog, now: data.now, dayStartsAtHour: collection.dayStartsAtHour });
+  await handBack();
   // Today's lookalike holds, as the deck list reads them, so today's count is the one the deck opens with.
   // Not Quiet mode: it ends within hours, and a forecast of what's due follows the schedule, not where you are.
   const held = await loadHeld(repo, { notes: data.notes, cards: data.cards, settings, now: data.now, dayStartsAtHour: collection.dayStartsAtHour, quiet: false });
@@ -57,7 +59,7 @@ export async function loadForecastBase(repo: Repo & AnkiLink, data: { notes: Not
 const SETTLE_MS = 350;
 
 /**
- * Runs the forecast a day at a time, handing the thread back between days (src/core/forecast.ts),
+ * Runs the forecast in slices, handing the thread back between them (src/core/forecast.ts),
  * so the screen keeps scrolling while it works. The last result stays on screen until the next one
  * is ready, unless it was for other decks (`key`). `limits` is a what-if; without it, the forecast
  * for the decks' own limits.
@@ -73,14 +75,11 @@ export function useForecastRun(base: ForecastBase | undefined, run: { key: strin
     let timer: ReturnType<typeof setTimeout> | undefined;
     setBusy(true);
     const start = () => {
-      const steps = forecastSteps({ ...base, roots, passRate, days, limits });
-      const tick = () => {
-        if (!live) return;
-        const step = steps.next();
-        if (step.done) { setResult({ key, forecast: step.value }); setBusy(false); return; }
-        timer = setTimeout(tick, 0);
-      };
-      tick();
+      void inSlices(forecastSteps({ ...base, roots, passRate, days, limits }), { wanted: () => live }).then((forecast) => {
+        if (!forecast || !live) return;
+        setResult({ key, forecast });
+        setBusy(false);
+      });
     };
     // The first run waits only for the screen to draw; a changed what-if waits for the taps to settle.
     timer = setTimeout(start, first.current ? 0 : SETTLE_MS);
