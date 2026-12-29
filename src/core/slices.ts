@@ -7,7 +7,8 @@
 /** How long a slice runs before the thread is handed back: about half a frame, so a tap or a scroll waits for no more than that. */
 export const SLICE_MS = 8;
 
-const handBack = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/** Hands the thread back, so what was waiting for it (a tap) runs first: `inSlices` between slices, and other long work between its parts. */
+export const handBack = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export interface SliceOptions {
   /** Read before each slice: once it says no (the screen was left), the work stops there and gives undefined. */

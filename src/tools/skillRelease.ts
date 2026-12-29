@@ -93,8 +93,11 @@ export function* skillReleaseSteps(a: SkillReleaseInput): Generator<void, SkillR
   // A frames card covered by a grammar point that no longer asks its frame goes back to being a frame of its own: the tag comes off, and it is released as if it had never been set aside.
   const uncover = new Set(uncoverable(skill.map((s) => s.state)));
   const states = skill.map((s) => (uncover.has(s.state.id) ? { ...s.state, setAside: undefined } : s.state));
+  yield;
   const release = new Set(releasable(states));
+  yield;
   const cover = new Set(coverable(states));
+  yield;
   const hold = new Set(holdable(states).filter((id) => !cover.has(id)));
   for (const id of cover) release.delete(id);
   yield;
@@ -104,12 +107,14 @@ export function* skillReleaseSteps(a: SkillReleaseInput): Generator<void, SkillR
   const earRelease = new Set(earReleasable(ear).filter((id) => !earCover.has(id)));
   const earIds = new Set(ear.map((s) => s.id));
   const earCards = cards.filter((card) => earIds.has(card.id));
+  yield;
   // A drill card due further out than its cap (scheduled before it, or answered in Anki) is brought within it, as Set Due Date does. A drill that is one thing to know has none (`drillMaxDays`).
   const byCap = new Map<number, Card[]>();
   for (const card of [...skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id)).map((sk) => sk.card), ...earCards.filter((c) => !earCover.has(c.id))]) {
     const days = drillMaxDays(notes.get(card.noteId)?.tags ?? []);
     if (days !== undefined && drillDueTooFar(card, now, dayStartsAtHour, days)) byCap.set(days, [...(byCap.get(days) ?? []), card]);
   }
+  yield;
   const far = [...byCap].map(([days, list]) => ({ days, cards: list }));
   // A group its language no longer offers (Thai's classifiers, which every noun's card now asks) is set aside as covered.
   const retired = retiredGroupCards(cards, notes);

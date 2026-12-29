@@ -2,6 +2,7 @@ import { isOmnilanguage, speechLangFor } from './cards';
 import { studyDayStart } from './day';
 import { inheritedSetting } from './deckTree';
 import { formsOf, headword, withoutArticle, type PracticeRecord, isFormOfWord } from './forms';
+import { atOnce } from './slices';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from './types';
 import { keyFormValues } from './wordGrammar';
 
@@ -117,7 +118,10 @@ function lookalikeWord(n: Note): LookalikeWord | undefined {
  * Each note's lookalikes, by note id. Two notes are lookalikes when their words look alike, or
  * when one's word is among the other's listed forms (Forms, KeyForms; not Gender or the counting word).
  */
-export function lookalikeIndex(notes: Note[]): Map<string, Set<string>> {
+export const lookalikeIndex = (notes: readonly Note[]): Map<string, Set<string>> => atOnce(lookalikeIndexSteps(notes));
+
+/** `lookalikeIndex` a note at a time (`inSlices`): the first time a collection is read, every word's forms are parsed. */
+export function* lookalikeIndexSteps(notes: readonly Note[]): Generator<void, Map<string, Set<string>>> {
   const out = new Map<string, Set<string>>();
   const link = (a: string, b: string) => {
     if (a === b) return;
@@ -126,11 +130,12 @@ export function lookalikeIndex(notes: Note[]): Map<string, Set<string>> {
   };
   const byLang = new Map<string, LookalikeWord[]>();
   for (const n of notes) {
-    if (!wordsRead.has(n)) wordsRead.set(n, lookalikeWord(n));
+    if (!wordsRead.has(n)) { wordsRead.set(n, lookalikeWord(n)); yield; }
     const read = wordsRead.get(n);
     if (read) (byLang.get(read.lang) ?? byLang.set(read.lang, []).get(read.lang)!).push(read);
   }
   for (const [lang, words] of byLang) {
+    yield;
     // Words sharing a beginning of MIN_SHARED letters (JA_MIN_SHARED characters) are the only ones that can look alike.
     const start = isJapanese(lang) ? JA_MIN_SHARED : MIN_SHARED;
     const buckets = new Map<string, typeof words>();
@@ -219,7 +224,7 @@ function windowStart(now: Date, dayStartsAtHour: number, days: number): Date {
 }
 
 /** The latest time a lookalike of `noteId` was seen at or after `since`. */
-function latestLookalike(noteId: string, index: Map<string, Set<string>>, events: SeenEvent[], since: Date): SeenEvent | undefined {
+function latestLookalike(noteId: string, index: ReadonlyMap<string, ReadonlySet<string>>, events: SeenEvent[], since: Date): SeenEvent | undefined {
   const related = index.get(noteId);
   if (!related) return undefined;
   let best: SeenEvent | undefined;
@@ -238,7 +243,7 @@ function latestLookalike(noteId: string, index: Map<string, Set<string>>, events
 export function heldCards(input: {
   cards: Card[];
   deckOf: Map<string, string>;
-  index: Map<string, Set<string>>;
+  index: ReadonlyMap<string, ReadonlySet<string>>;
   events: SeenEvent[];
   settings: Map<string, DeckSettings>;
   now: Date;
@@ -286,7 +291,7 @@ export const SOONER_DAYS = SEEN_LOOKBACK_DAYS;
  */
 export function soonerOffer(input: {
   card: Card;
-  index: Map<string, Set<string>>;
+  index: ReadonlyMap<string, ReadonlySet<string>>;
   events: SeenEvent[];
   now: Date;
   dayStartsAtHour: number;

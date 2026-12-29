@@ -19,8 +19,6 @@ import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
 import { drillRules } from '../tools/drillOrder';
-import { slotWordsWanted } from '../tools/slotWords';
-import { courseWordsIn } from '../tools/courses';
 import { cardAnswerParams } from '../core/cardParams';
 import { isSkillNote } from '../core/skillTag';
 import { previewsOnly } from '../core/filteredDeck';
@@ -44,8 +42,8 @@ import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
 import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
-import { soundAlikeIndex, soundAlikesOf, withSoundAlikes } from '../core/soundAlikes';
-import { wantedLines } from '../core/synonyms';
+import { soundAlikesOf, withSoundAlikes } from '../core/soundAlikes';
+import { soundAlikesIn, wantedLinesOf } from '../core/keptIndex';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
 import { useAutoAdvance } from './useAutoAdvance';
 import { AutoAdvanceChip } from './AutoAdvanceChip';
@@ -158,7 +156,9 @@ import { canLinkConfused, ConfusedLinkSheet, ConfusedRow } from './ConfusedLink'
 import { useConfusedPairs } from './useConfusedPairs';
 import { OwnHookField, TypeItButton, useOwnHook } from './ReviewActive';
 import { AskButtons, AskLine, useListenByItself } from './ReviewAsk';
+import { useCardUp } from './useCardUp';
 import { useFieldEdit } from './useFieldEdit';
+import { useFirstWords } from './useFirstWords';
 import { useSenseContrast } from './useSenseContrast';
 import { answeredSince } from '../core/senseMarks';
 import { useSenseMarks } from './useSenseMarks';
@@ -489,6 +489,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // so a build can tell an answer's cards from anything else's.
   const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string>; /** The groups cards teach today (`heldForLessons`). */ picks: ReadonlySet<string>; /** The last answer emptied the session and the full build is waiting for a frame. */ finishing?: boolean } | undefined>(undefined);
   const answerSteps = useRef(answerTrail());
+  const firstWords = useFirstWords();
   const rebuilt = useMemo(() => {
     // The verb groups practiced say what a card may ask, so nothing comes up before they're read.
     if (!cards || settle || tables === undefined) return null;
@@ -527,7 +528,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drills: drillRules(deckSettings, allParams), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drills: drillRules(deckSettings, allParams), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, ...firstWords(loadSnapshot.current, notes, cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {
@@ -577,6 +578,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A mini cram return takes the screen until it's answered; the card is the one in `cards`, as its answer left it.
   const returned = cram.showing ? cards?.find((cd) => cd.id === cram.showing && !cd.suspended && !cd.retired && !isBuried(cd, now, H)) : undefined;
   const current = returned ?? queueCurrent;
+  useCardUp(!loadError && (!queue || finishing || !!current));
   // Part of every showing's key: a return adds no answer to `history`, so the same card shown twice running would keep its WebView.
   const turn = history.length + cram.returnsAnswered;
   // The count the card on screen is in, underlined in the header's counts.
@@ -830,7 +832,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize, holdSound, !!cardLanguage], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Which word a reverse card wants when other notes share its meaning (synonyms.ts), from every note loaded.
-  const wanted = useMemo(() => wantedLines(notes.values()), [notes]);
+  const wanted = useMemo(() => wantedLinesOf(notes.values()), [notes]);
   const readingLineFor = useReadingLines(glossing, queue?.order, notes);
   // The card as drawn, its answer side with a line from a text read under the note's own example (reader/readingLines.ts).
   // The Japanese accent dictionary, once downloaded (Settings, Speaking): a card's reading shows its accent.
@@ -838,7 +840,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // The Norwegian tone dictionary, shipped in the app: a Norwegian card's back shows its word's tone as a chip.
   const norwegianTones = useNorwegianTones(!!note && isNorwegian(speechLangFor(note)));
   // Words that sound identical (soundAlikes.ts): their listening cards play a sentence and name each other.
-  const soundAlikes = useMemo(() => soundAlikeIndex(notes.values()), [notes]);
+  const soundAlikes = useMemo(() => soundAlikesIn(notes.values()), [notes]);
   // A well-known word's listening card, and one of a word that sounds like another, plays its example sentence instead of the word (reader/heardSentence.ts).
   const heard = useHeardSentence({ showing, card: current, note, upcoming: queue?.order, notes, settings: deckSettings, glossFor, soundsLikeAnother: (n) => soundAlikesOf(soundAlikes, n, accentDictionary).length > 0, prepare: (text, speech) => { void drillClip(repo, glossing?.api ?? null, text, speech); } });
   const rendered = useMemo(() => {

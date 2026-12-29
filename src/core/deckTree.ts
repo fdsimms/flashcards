@@ -10,6 +10,7 @@ import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
 import { dueMs, isBuried, isDue, isInterdayLearning, isLearning, isTodaysStep, splitSteps, studiable, type Queue, type StudiedToday } from './queue';
 import { paramsForDeck } from './scheduler';
+import { atOnce } from './slices';
 import { scaleLimits, vacationPlan, type VacationPlan, type VacationPrefs } from './vacation';
 import type { BurySettings, Card, CollectionSettings, DeckParams, DeckSettings, Note, StudyOrder } from './types';
 import { isAppFont, type AppFont } from './fonts';
@@ -746,7 +747,10 @@ export function deckListTotals(rows: DeckRow[]): { due: number; fresh: number } 
  * The deck list: every deck, nested, with what studying it would show. `listed` adds decks that
  * hold no cards (`listedDecks`): Anki lists an empty deck too. `position` orders siblings (`deckTree`).
  */
-export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], position?: (deck: string) => number | undefined): DeckRow[] {
+export const deckRows = (...a: Parameters<typeof deckRowsSteps>): DeckRow[] => atOnce(deckRowsSteps(...a));
+
+/** `deckRows` a deck at a time (`inSlices`): each is a queue of its own, built from every card under it. */
+export function* deckRowsSteps(input: TreeQueueInput, listed: Iterable<string> = [], position?: (deck: string) => number | undefined): Generator<void, DeckRow[]> {
   // A tier subdeck has no row of its own, but its cards still count in every deck above it: the counts
   // below are taken over all of `input`, not over the rows that are shown.
   const byHome = new Map<string, Card[]>();
@@ -758,7 +762,10 @@ export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], p
   }
   const startedNotes = new Set<string>();
   for (const cards of input.cardsByDeck.values()) for (const c of cards) if (c.sched.state !== 0) startedNotes.add(c.noteId);
-  return deckTree([...input.cardsByDeck.keys(), ...listed], position).filter((node) => !isTierDeck(node.deck)).map((node) => {
+  const rows: DeckRow[] = [];
+  for (const node of deckTree([...input.cardsByDeck.keys(), ...listed], position)) {
+    if (isTierDeck(node.deck)) continue;
+    yield;
     const q = treeQueue(node.deck, input);
     let total = 0;
     let unstudied = 0;
@@ -785,8 +792,9 @@ export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], p
     const filtered = !!input.paramsFor?.(node.deck)?.filtered;
     const course = input.boostFor?.(node.deck)?.course;
     const fromCourse = course ? q.fresh.filter((c) => course.has(c.noteId)).length : 0;
-    return { ...node, due: q.due.length, fresh: q.fresh.length, total, unstudied, unstarted: unstarted.size, fromCourse, cards: all, totals, newPerDay, ...(gate ? { gate } : {}), ...(filtered ? { filtered } : {}) };
-  });
+    rows.push({ ...node, due: q.due.length, fresh: q.fresh.length, total, unstudied, unstarted: unstarted.size, fromCourse, cards: all, totals, newPerDay, ...(gate ? { gate } : {}), ...(filtered ? { filtered } : {}) });
+  }
+  return rows;
 }
 
 /**

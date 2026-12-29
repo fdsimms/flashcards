@@ -322,15 +322,13 @@ export interface GoalRun { loads: number[]; cardLoads?: number[]; introduced: nu
 
 /**
  * Plays a deck forward `GOAL_DAYS` at a daily new card limit and prices each day: in cards, or in minutes
- * where `seconds` is given. A forecast day a time, so a screen can hand the thread back between days.
+ * where `seconds` is given. An answer at a time, so a screen can hand the thread back as it goes.
  * `base` is the deck's own slice (`deckSlice`), `rate` its pass rate. `tried` tries another review limit too, or other limits
  * for the decks under it.
  */
 export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: GoalSeconds | undefined, newPerDay: number, tried: { reviewsPerDay?: number; subdecks?: ReadonlyMap<string, number> } = {}): Generator<void, GoalRun> {
   const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map<string, Partial<DeckLimits>>([[deck, { newPerDay, reviewsPerDay: tried.reviewsPerDay }], ...[...(tried.subdecks ?? [])].map(([d, n]) => [d, { newPerDay: n }] as const)]) };
-  const steps = forecastSteps(trial);
-  let step = steps.next();
-  while (!step.done) { yield; step = steps.next(); }
+  const { days } = yield* forecastSteps(trial);
   // `introduced` is part of `expected`, so the reviews of a day are the rest of it.
   const cards = (d: ForecastDay) => d.scheduled + d.expected;
   const load = (d: ForecastDay) => {
@@ -341,7 +339,6 @@ export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: G
     return ((d.introduced - d.skillIntroduced) * seconds.new + d.skillIntroduced * skill.new
       + (cards(d) - d.introduced - skillReviews) * seconds.review + skillReviews * skill.review) / 60;
   };
-  const days = step.value.days;
   return { loads: days.map(load), ...(seconds ? { cardLoads: days.map(cards) } : {}), introduced: days.map((d) => d.introduced), newToday: days[0]?.introduced ?? 0 };
 }
 
@@ -456,7 +453,7 @@ export function newCardCeiling(cards: GoalBase['cards'], minutes: number | undef
 }
 
 /**
- * The search, a forecast day at a time so a screen can hand the thread back between days (as
+ * The search, an answer at a time so a screen can hand the thread back as it goes (as
  * `forecastSteps` does). The return value is the day's tuning.
  */
 export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
@@ -510,7 +507,7 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
   return { ...result(good, chosen, false), ...(yield* heldByLimits({ base, deck, rate, seconds, goal, newPerDay: good, run: chosen })) };
 }
 
-/** The whole search at once (tests; a screen runs `tuneSteps` a day at a time). */
+/** The whole search at once (tests; a screen runs `tuneSteps` in slices). */
 export function tune(input: GoalInput): GoalResult {
   return atOnce(tuneSteps(input));
 }

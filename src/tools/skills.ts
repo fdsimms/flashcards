@@ -326,6 +326,16 @@ export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
 const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...ORDER_STEPS, ...CONTRAST_STEPS, ...ASPECT_OWN_STEPS, ...TENSE_STEPS, ...CASE_STEPS, ...ARTICLE_STEPS, ...HEARING_STEPS, ...TALK_STEPS];
 export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS];
 
+/** Where each step is in `DRILL_STEPS`, by id (the first, should two share one): the queue looks one up for every skill card, many times over, among more than a thousand. */
+const placesOf = (steps: readonly DrillStep[]): Map<string, number> => {
+  const places = new Map<string, number>();
+  steps.forEach((s, i) => { if (!places.has(s.id)) places.set(s.id, i); });
+  return places;
+};
+let stepPlaces = placesOf(DRILL_STEPS);
+/** `coveringSteps`' answers, until the steps change. */
+const covering = new Map<string, DrillStep[]>();
+
 /** Whether a frames step's frame is a grammar point's in its language: the point's card asks it, so it gets no card of its own. */
 export const frameStepPoint = (step: DrillStep): string | undefined => (step.group === 'frames' ? framePoint((step as FramesStep).language, (step as FramesStep).frame) : undefined);
 
@@ -338,6 +348,8 @@ onFramesChanged(() => {
   GRAMMAR_STEPS.push(...grammarSteps());
   DRILL_STEPS.length = 0;
   DRILL_STEPS.push(...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS);
+  stepPlaces = placesOf(DRILL_STEPS);
+  covering.clear();
 });
 
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
@@ -345,7 +357,7 @@ export const stepIn = (step: DrillStep, language: Language): boolean => (step.gr
 
 export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives', order: 'Saying in order', hearing: 'Hearing sounds', takes: 'What your words take', spelling: 'Spelling', ear: 'Ear training', listening: 'Listening', replying: 'Replying' };
 
-export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
+export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS[stepPlaces.get(id) ?? -1];
 
 /** Whether the language has the drills of a group (a saying for each question). */
 /** The languages whose noun changes form with the number: the others' counting is a classifier or a plural to know, not a ladder. */
@@ -872,6 +884,14 @@ export interface SkillGroupInfo {
 
 /** The language a deck is in, read from its name as Review reads a card's (`speechLangFor`), with its name; undefined when the name doesn't give one. */
 export function languageOfDeck(deck: string): { language: Language; name: string } | undefined {
+  if (!deckLanguages.has(deck)) deckLanguages.set(deck, readLanguageOfDeck(deck));
+  return deckLanguages.get(deck);
+}
+
+/** Each deck name's language, worked out once: a pass over the words of a collection asks it for every one of them. */
+const deckLanguages = new Map<string, { language: Language; name: string } | undefined>();
+
+function readLanguageOfDeck(deck: string): { language: Language; name: string } | undefined {
   const speech = speechLangFor({ id: '', deck, model: '', fields: {}, tags: [] });
   const language = LANGUAGE_ORDER.find((l) => LANGUAGES[l].speech === speech);
   return language ? { language, name: LANGUAGES[language].name } : undefined;
@@ -1384,7 +1404,7 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
   const used = new Map<string, number>();
   for (const c of cards) if (isFrames(c) && !c.suspended && c.fresh && !c.paused && !c.setAside) used.set(c.language, (used.get(c.language) ?? 0) + 1);
   const taught = (c: SkillCardState) => courseFramePosition(c.language, (drillStep(c.stepId) as FramesStep).frame) ?? Number.MAX_SAFE_INTEGER;
-  const order = (c: SkillCardState) => DRILL_STEPS.findIndex((s) => s.id === c.stepId);
+  const order = (c: SkillCardState) => stepPlaces.get(c.stepId) ?? -1;
   const allowed = new Set<string>();
   for (const c of ready.filter(isFrames).sort((a, b) => taught(a) - taught(b) || order(a) - order(b))) {
     if ((used.get(c.language) ?? 0) >= FRAMES_AT_ONCE) continue;
@@ -1420,11 +1440,15 @@ export function holdable(cards: readonly SkillCardState[]): string[] {
 }
 
 /** The later steps of `stepId`'s ladder that ask everything it does (`coversEarlier`), nearest first. */
-export function coveringSteps(stepId: string): DrillStep[] {
+export function coveringSteps(stepId: string): readonly DrillStep[] {
   const step = drillStep(stepId);
   if (!step) return [];
-  const ladder = DRILL_STEPS.filter((s) => s.group === step.group);
-  return ladder.slice(ladder.indexOf(step) + 1).filter((s) => s.coversEarlier);
+  let found = covering.get(stepId);
+  if (!found) {
+    const ladder = DRILL_STEPS.filter((s) => s.group === step.group);
+    covering.set(stepId, found = ladder.slice(ladder.indexOf(step) + 1).filter((s) => s.coversEarlier));
+  }
+  return found;
 }
 
 /**

@@ -13,13 +13,13 @@ import { useReadWhileShown } from '../../../ui/useReadWhileShown';
 /** The Decks tab: every deck, to study, organize and edit. What's for today is on Today. */
 export default function DecksRoute() {
   const router = useRouter();
-  const { decks, backup, ankiUnsent, syncSettings, syncing, sync, refresh, loadProblem, collapse, wanikani, undo } = useApp();
+  const { decks, backup, ankiUnsent, syncSettings, syncing, sync, refresh, recount, loadProblem, collapse, wanikani, undo } = useApp();
   const problem = useConnectionProblem();
   // Counts change while studying, so load them again each time this screen comes back into view.
   // `decks` starts empty until the first load from the database finishes, which is not the same as
   // having no decks: the empty state waits for it.
   const [loaded, setLoaded] = useState(false);
-  useFocusEffect(useCallback(() => { refresh().finally(() => setLoaded(true)); }, [refresh]));
+  useFocusEffect(useCallback(() => { recount().finally(() => setLoaded(true)); }, [recount]));
   // Read again when the app comes back too, or the count stays as it was when it went away.
   // `refresh` keeps to its own limit (COUNTS_EVERY_MS in useWaniKani.ts).
   useReadWhileShown(useCallback(() => { wanikani.refresh(); }, [wanikani.refresh]));

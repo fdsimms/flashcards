@@ -1,5 +1,6 @@
 import { isInDeck, isTierDeck } from '../core/deckTree';
 import type { PracticeRecord } from '../core/forms';
+import { sameList } from '../core/keptIndex';
 import { grammarPoint } from '../core/grammar';
 import type { Card, Note } from '../core/types';
 import { headword } from '../core/forms';
@@ -68,11 +69,15 @@ export function studiedVerbs(notes: Iterable<Note>, cards: Iterable<Pick<Card, '
   return out;
 }
 
-/** An adjective with no Forms lines, as German's are: its endings are worked out by rule (german/declension.ts). */
+/** An adjective with no Forms lines, as German's are: its endings are worked out by rule (german/declension.ts). Read once per note, as `tenseVerbOf` is. */
 function plainAdjective(note: Note): TenseVerb | undefined {
+  if (plainRead.has(note)) return plainRead.get(note);
   const entry = note.tags.includes(SKILL_TAG) || !categoriesOf(note.tags).includes('quality') ? '' : headword(note);
-  return entry ? { noteId: note.id, entry, meaning: '', forms: [], note, adjective: true } : undefined;
+  const read: TenseVerb | undefined = entry ? { noteId: note.id, entry, meaning: '', forms: [], note, adjective: true } : undefined;
+  plainRead.set(note, read);
+  return read;
 }
+const plainRead = new WeakMap<Note, TenseVerb | undefined>();
 
 /** The first tier's verbs before the rest, then the oldest note: the same verbs each time. */
 export const byTier = (a: TenseVerb, b: TenseVerb): number => tierOf(a).localeCompare(tierOf(b)) || a.noteId.localeCompare(b.noteId);
@@ -129,6 +134,19 @@ export function teachingIn(language: Language, studied: readonly TenseVerb[], do
     next: (tense) => groupsIn(tense).find((g) => !isDone(tense, g.group))?.group,
   };
 }
+
+/**
+ * `teachingIn` for a deck's holds, kept until its words or what was practiced change: every count of the decks and every
+ * queue asks for it, and making the phrases of a case from all the deck's nouns again is most of what they'd do.
+ */
+export function deckTeaching(language: Language, deck: string, studied: readonly TenseVerb[], done: readonly string[]): Teaching {
+  const last = keptTeachings.get(deck);
+  if (last && last.teaching.language === language && sameList(last.studied, studied) && sameList(last.done, done)) return last.teaching;
+  const teaching = teachingIn(language, studied, done);
+  keptTeachings.set(deck, { studied, done: [...done], teaching });
+  return teaching;
+}
+const keptTeachings = new Map<string, { studied: readonly TenseVerb[]; done: readonly string[]; teaching: Teaching }>();
 
 /** The new verb of its own a tense brings in next: the first tier's before the rest, and none while a group is still to come. */
 function newcomer(t: Teaching, tense: string, verbs: readonly TenseVerb[]): string | undefined {

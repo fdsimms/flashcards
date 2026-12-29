@@ -1,13 +1,14 @@
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import { SKILL_TAG } from '../core/skillTag';
+import { atOnce } from '../core/slices';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { fillersFor, frameSaying, type FrameSaying } from './frames';
 import { courseUnitOf } from './courses';
 import { framesOfPoint } from './grammarCards';
 import { knownAmong } from './knownWords';
-import { drillOfTags, fillerOf, fillersIn, knownIn, missingByCard, pointWordsWanted, skillLanguageDeck, verbsIn, type FramesStep, type GrammarStep } from './skills';
+import { drillOfTags, fillerOf, fillersIn, knownIn, missingByCardSteps, pointWordsWanted, skillLanguageDeck, verbsIn, type FramesStep, type GrammarStep } from './skills';
 
 type SlotCard = Pick<Card, 'id' | 'noteId' | 'suspended' | 'retired'> & { sched: Pick<Card['sched'], 'state' | 'scheduledDays'> };
 
@@ -20,7 +21,10 @@ type SlotCard = Pick<Card, 'id' | 'noteId' | 'suspended' | 'retired'> & { sched:
  * one unit's cards at a time, the earliest that still has some to learn, since later lessons wait for that unit's anyway.
  * A card waits when `missingByCard` says so, the same answer Skill cards and Sentence frames show.
  */
-export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>): Set<string> {
+export const slotWordsWanted = (notes: Iterable<Note>, cards: Iterable<SlotCard>): Set<string> => atOnce(slotWordsSteps(notes, cards));
+
+/** `slotWordsWanted` a skill card, then a course unit, at a time (`inSlices`). */
+export function* slotWordsSteps(notes: Iterable<Note>, cards: Iterable<SlotCard>): Generator<void, Set<string>> {
   const allNotes = [...notes];
   const allCards = [...cards];
   const byId = new Map(allNotes.map((n) => [n.id, n]));
@@ -32,8 +36,9 @@ export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>
   const out = new Set<string>();
   if (!slotCards.length) return out;
   const known = knownIn(allNotes, allCards);
-  const waiting = missingByCard(slotCards, byId, known, fillersIn(allNotes, allCards), verbsIn(allNotes, allCards));
+  const waiting = yield* missingByCardSteps(slotCards, byId, known, fillersIn(allNotes, allCards), verbsIn(allNotes, allCards));
   if (!waiting.size) return out;
+  yield;
 
   // A word is wanted while nothing of it is started and it has a card to start: one new, not suspended and not retired.
   // A started word's reverse and listening cards don't make it known any sooner, and took the share from the words that would.
@@ -68,6 +73,7 @@ export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>
     // The earliest unit the deck still has words for, and no later one: with every waiting card asking at once, nearly
     // every word was wanted, and the first lesson's five verbs came no sooner than any others.
     for (const [, turn] of [...turns].sort(([a], [b]) => a - b)) {
+      yield;
       const fit = words.filter(({ heads, filler }) => (filler && turn.sayings.some((s) => fillersFor([filler], s).length > 0)) || (turn.words.length > 0 && knownAmong(turn.words, heads).some(Boolean)));
       for (const w of fit) out.add(w.id);
       if (fit.length) break;

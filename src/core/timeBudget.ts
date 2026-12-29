@@ -1,6 +1,6 @@
 import { studyDayKey } from './day';
 import { isInDeck } from './deckTree';
-import { averagedDays, deckSeconds, deckSlice, goalLoad, heldByLimits, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
+import { averagedDays, deckSeconds, deckSlice, goalLoad, heldByLimits, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun, type GoalSeconds } from './dailyGoal';
 import { passRate } from './forecast';
 import { skillCardIds } from './skillTag';
 import { atOnce } from './slices';
@@ -123,7 +123,7 @@ export interface BudgetInput extends GoalBase {
 }
 
 /**
- * The search, a forecast day at a time so a screen can hand the thread back between days. The return value
+ * The search, an answer at a time so a screen can hand the thread back as it goes. The return value
  * is each deck's tuning, by deck name; empty for a budget with no decks.
  */
 export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string, GoalResult>> {
@@ -132,12 +132,14 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   const total = budget.minutes;
   const key = budgetKey(budget, input.maintained);
   const skill = skillCardIds(input.notes, input.cards);
-  const members = [...budget.decks].map(([deck, weight]) => {
+  const members: { deck: string; weight: number; base: GoalBase; rate: number; seconds: GoalSeconds; ceiling: number }[] = [];
+  for (const [deck, weight] of budget.decks) {
+    yield;
     const { notes, cards, own } = deckSlice(input, deck);
     const answers = input.answers.filter((a) => own.has(a.cardId));
     const seconds = deckSeconds(input.answers, own, skill, now, h);
-    return { deck, weight, base: { ...input, notes, cards } as GoalBase, rate: passRate(answers, now, h), seconds, ceiling: input.maintained(deck) ? 0 : newCardCeiling(cards, total, seconds, total) };
-  });
+    members.push({ deck, weight, base: { ...input, notes, cards }, rate: passRate(answers, now, h), seconds, ceiling: input.maintained(deck) ? 0 : newCardCeiling(cards, total, seconds, total) });
+  }
   const results = new Map<string, GoalResult>();
   if (!members.length) return results;
 
@@ -215,7 +217,7 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   return yield* finish(good, false);
 }
 
-/** The whole search at once (tests; a screen runs `tuneBudgetSteps` a day at a time). */
+/** The whole search at once (tests; a screen runs `tuneBudgetSteps` in slices). */
 export function tuneBudget(input: BudgetInput): Map<string, GoalResult> {
   return atOnce(tuneBudgetSteps(input));
 }

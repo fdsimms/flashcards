@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DRILL_STEPS, type ArticleStep } from '../../src/tools/skills';
 import { askedForms } from '../../src/tools/tenseCards';
 import { verbGroup } from '../../src/tools/verbGroups';
-import { frameTense, groupKey, isOwnKey, ownKey, stepTenses, studiedVerbs, taughtFillers, taughtVerbs, teachingIn } from '../../src/tools/verbTeaching';
+import { deckTeaching, frameTense, groupKey, isOwnKey, ownKey, stepTenses, studiedVerbs, taughtFillers, taughtVerbs, teachingIn } from '../../src/tools/verbTeaching';
 import { adjectiveTense, phraseTense, pl, sg } from '../../src/tools/lessonKeys';
 import { adjectiveNote, GERMAN, NOWY, POLISH } from '../support/nouns';
 import { SPANISH, verbOf, wordCard } from '../support/verbs';
@@ -14,6 +14,20 @@ const every = [...plain, key('ie')];
 const teach = (done: readonly string[] = [], practice: Parameters<typeof teachingIn>[3] = []) => teachingIn('es', verbs, done, practice);
 /** The verbs a card would ask in the present. */
 const asked = (list: ReturnType<typeof taughtVerbs>) => list.filter((v) => askedForms(v, 'present').length).map((v) => v.entry);
+
+describe("a deck's teaching", () => {
+  it('is kept while its words and what was practiced stay the same, and says what working it out again would', () => {
+    const first = deckTeaching('es', 'Español', verbs, []);
+    expect(deckTeaching('es', 'Español', [...verbs], [])).toBe(first);
+    // Another deck's comes and goes beside it.
+    expect(deckTeaching('es', 'Otro', verbs.slice(1), [])).not.toBe(first);
+    expect(deckTeaching('es', 'Español', verbs, [])).toBe(first);
+    const later = deckTeaching('es', 'Español', verbs, [key('ar')]);
+    expect(later.next('present')?.id).toBe(teach([key('ar')]).next('present')?.id);
+    expect(later.next('present')?.id).toBe('er');
+    expect(deckTeaching('es', 'Español', [verbOf(SPANISH.subir)], []).next('present')?.id).toBe('ir');
+  });
+});
 
 describe('what has been taught', () => {
   it('goes one group at a time, in order, and only those the deck has a verb of', () => {

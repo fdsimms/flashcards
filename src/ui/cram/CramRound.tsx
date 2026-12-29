@@ -16,7 +16,7 @@ import { headword } from '../../core/forms';
 import { readerLanguageOf } from '../../core/leechHint';
 import { missedCardText } from '../../core/missedCard';
 import { DEFAULT_THAI_TEXT_SIZE, type ThaiTextSize } from '../../core/script';
-import { wantedLines } from '../../core/synonyms';
+import { wantedLinesOf } from '../../core/keptIndex';
 import { compareTypedAnswer } from '../../core/typedCompare';
 import type { Card, Note, NoteType } from '../../core/types';
 import { languageName } from '../../core/voices';
@@ -38,6 +38,7 @@ import { hairline, readable, space, type, usePaper, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
 import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useSpokenAnswer } from '../useSpokenAnswer';
+import { useCardUp } from '../useCardUp';
 import { useCardGlossing } from '../useCardGlossing';
 import { useCardGlosses } from '../useCardGlosses';
 import { useWordAudio } from '../useWordAudio';
@@ -114,8 +115,9 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   }, [cram, collection.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byId = useMemo(() => new Map(collection.notes.map((n) => [n.id, n])), [collection.notes]);
-  const wanted = useMemo(() => wantedLines(collection.notes), [collection.notes]);
+  const wanted = useMemo(() => wantedLinesOf(collection.notes), [collection.notes]);
   const noteId = round ? currentWord(round) : undefined;
+  useCardUp(!!noteId);
   const onLine = !!noteId && isLineId(noteId);
   const line = noteId && cram && onLine ? lineOfRoundId(cram, noteId) : undefined;
   const note = noteId && !onLine ? byId.get(noteId) : undefined;

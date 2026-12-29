@@ -131,11 +131,10 @@ export function forecast(input: ForecastInput): Forecast {
 }
 
 /**
- * The forecast one study day at a time, yielding after each so a screen can hand the thread back
- * between days (a 30-day run over thousands of cards is long enough to freeze a phone if it isn't).
- * Each yield is the day just finished; the return value is the whole forecast.
+ * The forecast an answer at a time, so a screen can hand the thread back as it goes (`inSlices`): a 30-day run over
+ * thousands of cards would freeze a phone, and a whole day of a big deck, run in one go beside a review, held up Show answer.
  */
-export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, Forecast> {
+export function* forecastSteps(input: ForecastInput): Generator<void, Forecast> {
   const { collection, now, days } = input;
   const h = collection.dayStartsAtHour;
   const noteOf = new Map(input.notes.map((n) => [n.id, n]));
@@ -185,8 +184,10 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
     }
     const day: ForecastDay = { key: studyDayKey(dayStart, h), start: dayStart, scheduled: 0, expected: 0, introduced: 0, skill: 0, skillIntroduced: 0 };
     for (const root of input.roots) {
+      yield;
       const q = treeQueue(root, tree);
       for (const card of [...q.due, ...q.fresh]) {
+        yield;
         const i = indexOf.get(card.id);
         if (i === undefined) continue;
         const wasNew = card.sched.state === 0;
@@ -229,7 +230,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
     }
     out.push(day);
     dayStart = next;
-    yield day;
+    yield;
   }
 
   // Reviews due by the last day that the limits never reached.

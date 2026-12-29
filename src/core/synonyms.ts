@@ -4,6 +4,7 @@ import { headword, withoutArticle } from './forms';
 import { htmlToText } from './html';
 import { sharesStem } from './answerMask';
 import { noteLanguage } from './lookalikes';
+import { atOnce } from './slices';
 import type { Note } from './types';
 
 /**
@@ -55,13 +56,17 @@ export function bareEntry(note: Note): string {
  * the same (`sameMeaning`). A note with the same word (a duplicate or a homograph) isn't one: it
  * asks for the same answer. Notes with none aren't in the map.
  */
-export function synonymIndex(notes: Iterable<Note>): Map<string, Note[]> {
+export const synonymIndex = (notes: Iterable<Note>): Map<string, Note[]> => atOnce(synonymIndexSteps(notes));
+
+/** `synonymIndex` a note at a time (`inSlices`). */
+function* synonymIndexSteps(notes: Iterable<Note>): Generator<void, Map<string, Note[]>> {
   type Entry = { note: Note; meanings: Set<string>; word: string };
   // By language, then by each meaning listed: two notes with the same Meaning share at least one.
   const byLang = new Map<string, Map<string, Entry[]>>();
   const entries: { lang: string; e: Entry }[] = [];
   for (const note of notes) {
     if (!isOmnilanguage(note)) continue;
+    yield;
     const meanings = meaningSet(note.fields.Meaning ?? '');
     if (!meanings.size) continue;
     const lang = noteLanguage(note);
@@ -72,6 +77,7 @@ export function synonymIndex(notes: Iterable<Note>): Map<string, Note[]> {
   }
   const out = new Map<string, Note[]>();
   for (const { lang, e } of entries) {
+    yield;
     const seen = new Set<string>([e.note.id]);
     const found: Note[] = [];
     for (const m of e.meanings) {
@@ -132,12 +138,16 @@ export function wantedLine(note: Note, all: readonly Note[] | undefined): string
   return rest > 0 ? `${NOT_PREFIX}${named}, and ${rest} more` : `${NOT_PREFIX}${named}`;
 }
 
-/** Each note's `wantedLine`, by note id, for the notes that have one. Built once per session. */
-export function wantedLines(notes: Iterable<Note>): Map<string, string> {
+/** Each note's `wantedLine`, by note id, for the notes that have one. A screen asks `wantedLinesOf` (keptIndex.ts), which keeps them. */
+export const wantedLines = (notes: Iterable<Note>): Map<string, string> => atOnce(wantedLinesSteps(notes));
+
+/** `wantedLines` a note at a time (`inSlices`). */
+export function* wantedLinesSteps(notes: Iterable<Note>): Generator<void, Map<string, string>> {
   const list = [...notes];
   const byId = new Map(list.map((n) => [n.id, n]));
   const out = new Map<string, string>();
-  for (const [id, synonyms] of synonymIndex(list)) {
+  for (const [id, synonyms] of yield* synonymIndexSteps(list)) {
+    yield;
     const line = wantedLine(byId.get(id)!, synonyms);
     if (line) out.set(id, line);
   }

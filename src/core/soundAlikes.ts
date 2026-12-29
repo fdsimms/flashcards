@@ -8,6 +8,7 @@ import { htmlToText } from './html';
 import { toHiragana } from './kana';
 import { morae } from './pitchAccent';
 import { allReadings } from './readings';
+import { atOnce } from './slices';
 import type { Note, RenderedCard } from './types';
 
 /**
@@ -27,10 +28,13 @@ function soundsOf(note: Note): string[] {
 const read = new WeakMap<Note, string[]>();
 
 /** For each note that sounds like another word, the notes it sounds like, by note id. A second note of the same word isn't another word. */
-export function soundAlikeIndex(notes: Iterable<Note>): Map<string, Note[]> {
+export const soundAlikeIndex = (notes: Iterable<Note>): Map<string, Note[]> => atOnce(soundAlikeIndexSteps(notes));
+
+/** `soundAlikeIndex` a note at a time (`inSlices`). */
+export function* soundAlikeIndexSteps(notes: Iterable<Note>): Generator<void, Map<string, Note[]>> {
   const bySound = new Map<string, Note[]>();
   for (const n of notes) {
-    if (!read.has(n)) read.set(n, soundsOf(n));
+    if (!read.has(n)) { read.set(n, soundsOf(n)); yield; }
     for (const sound of read.get(n)!) {
       const at = bySound.get(sound);
       if (at) at.push(n);
@@ -55,7 +59,7 @@ export function soundAlikeIndex(notes: Iterable<Note>): Map<string, Note[]> {
  * pitch it says differs (箸 and 橋) are left out; one it has no accent for stays in. A drop after the last mora is
  * on the particle that follows, so a word said alone can't be told from a flat one (日 and 火, 端 and 橋).
  */
-export function soundAlikesOf(index: Map<string, Note[]>, note: Note, accents: AccentDictionary | null | undefined): Note[] {
+export function soundAlikesOf(index: ReadonlyMap<string, readonly Note[]>, note: Note, accents: AccentDictionary | null | undefined): readonly Note[] {
   const others = index.get(note.id) ?? [];
   if (!accents || !speechLangFor(note)?.startsWith('ja')) return others;
   // As heard with nothing after it.
