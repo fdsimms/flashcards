@@ -252,7 +252,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       next={index === prompts.length - 1 ? 'See how you did' : 'Next'}
       onNext={next}
       giveUp={{ label: "I don't know", onPress: () => answer('', true) }}
-      check={picking ? undefined : <FootButton label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim() || typed.trim() === retry.tried?.given} />}
+      check={picking ? undefined : keyboard > 0 ? null : <FootButton label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim() || typed.trim() === retry.tried?.given} />}
     >
       {picking ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: choiceGap }}>
