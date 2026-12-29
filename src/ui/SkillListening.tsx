@@ -5,6 +5,7 @@ import type { Language, TalkConversation } from '../reader/api';
 import { barWidths } from '../tools/unitTalk';
 import { AnswerChoice } from './AnswerChoice';
 import { Text } from './kit';
+import { Status } from './tools/ToolScreen';
 import { Reveal, useReduceMotion } from './motion';
 import { PlayCircle } from './PlayCircle';
 import type { SkillDrillState } from './SkillDrill';
@@ -56,7 +57,7 @@ export function ListeningFace({ skill, talk, mark }: { skill: SkillDrillState; t
   return (
     <View style={{ alignSelf: 'stretch', gap: space.l }}>
       <Text style={{ ...type.reading, fontWeight: '700', color: c.text, textAlign: 'center' }}>{question}</Text>
-      <Text style={{ ...type.headline, color: right ? c.goodInk : c.danger, textAlign: 'center' }}>{right ? 'Right.' : `Incorrect. ${why}`}</Text>
+      <View style={{ alignItems: 'center' }}><Status tone={right ? 'good' : 'bad'}>{right ? 'Right.' : `Incorrect. ${why}`}</Status></View>
       <View {...mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
       <Reveal rise={6} style={{ gap: space.xs, marginHorizontal: -space.s }}>
         {lines.map((l, i) => (

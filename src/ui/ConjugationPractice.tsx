@@ -35,6 +35,7 @@ import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
+import { Status } from './tools/ToolScreen';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 import { useRevealOverKeyboard } from './useRevealOverKeyboard';
@@ -310,9 +311,10 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
   const right = verdict === 'right';
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={right ? `Right: ${typed}` : `Wrong. You typed ${typed}. Answer: ${comparison.expected.map((p) => p.text).join('')}`} style={{ alignItems: 'center', gap: space.s }}>
+      <Status tone={right ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>{right ? 'Right.' : verdict === 'almost' ? 'Almost' : 'Not quite'}</Status>
       {right ? null : <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />}
       {right
-        ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.goodInk }}>{typed}</Text>
+        ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.text }}>{typed}</Text>
         : <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...style, color: c.text }} />}
     </View>
   );
@@ -378,7 +380,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           next={last ? 'Finish' : 'Next'}
           busy={saving}
           onNext={next}
-          check={<FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
+          check={keyboard > 0 ? null : <FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
         >
           {/* The result shows what was typed, so the box only holds the keyboard up until Next. */}
           <View style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>

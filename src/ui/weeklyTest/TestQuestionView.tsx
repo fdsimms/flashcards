@@ -43,7 +43,7 @@ export function TestQuestionScreen({ title, q, questionKey, at, total, language,
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
-  // The keyboard's height pads the whole screen, so the answer box and Check stay above it.
+  // The keyboard's height pads the whole screen, so the answer box stays above it. Check goes while it's up: the return key checks.
   const keyboard = useKeyboardInset(undefined, false);
   // The card isn't in a ScrollView of the screen's, so nothing else moves it below the header.
   const header = useHeaderInset();
@@ -72,7 +72,7 @@ export function TestQuestionScreen({ title, q, questionKey, at, total, language,
         ? <FootButton label={at === total - 1 ? 'See results' : 'Next'} onPress={onNext} />
         // Next's room is kept while a question is picked, so the choices don't jump up under the finger when it appears.
         : q.choices ? <View style={{ minHeight: FOOTER_BUTTON_HEIGHT }} />
-          : <FootButton label="Check" disabled={!typed.trim()} onPress={() => answer(typed)} />}
+          : keyboard > 0 ? null : <FootButton label="Check" disabled={!typed.trim()} onPress={() => answer(typed)} />}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.xl, paddingTop: space.s, gap: space.xs }}>
