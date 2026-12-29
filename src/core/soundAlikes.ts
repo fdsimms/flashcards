@@ -6,6 +6,7 @@ import { speechLangFor } from './cards';
 import { headword } from './forms';
 import { htmlToText } from './html';
 import { toHiragana } from './kana';
+import { morae } from './pitchAccent';
 import { allReadings } from './readings';
 import type { Note, RenderedCard } from './types';
 
@@ -51,12 +52,14 @@ export function soundAlikeIndex(notes: Iterable<Note>): Map<string, Note[]> {
 
 /**
  * The notes `note` sounds like. With the Japanese accent dictionary downloaded, two words with one reading whose
- * pitch it says differs (箸 and 橋) are left out; one it has no accent for stays in.
+ * pitch it says differs (箸 and 橋) are left out; one it has no accent for stays in. A drop after the last mora is
+ * on the particle that follows, so a word said alone can't be told from a flat one (日 and 火, 端 and 橋).
  */
 export function soundAlikesOf(index: Map<string, Note[]>, note: Note, accents: AccentDictionary | null | undefined): Note[] {
   const others = index.get(note.id) ?? [];
   if (!accents || !speechLangFor(note)?.startsWith('ja')) return others;
-  const pitch = (n: Note, reading: string) => accentsOf(accents, htmlToText(n.fields.Entry ?? ''), reading);
+  // As heard with nothing after it.
+  const pitch = (n: Note, reading: string) => accentsOf(accents, htmlToText(n.fields.Entry ?? ''), reading).map((a) => (a === morae(reading).length ? 0 : a));
   return others.filter((other) => allReadings(note.fields.KanaReading).some((reading) => {
     if (!allReadings(other.fields.KanaReading).some((r) => toHiragana(r) === toHiragana(reading))) return false;
     const mine = pitch(note, reading);

@@ -41,6 +41,16 @@ describe('words that sound the same', () => {
     expect(ids([chopsticks, bridge], chopsticks, accents)).toEqual([]);
   });
 
+  it("keep a pair whose pitch only differs on the particle after it", () => {
+    const day = ja('day', '日', 'ひ');
+    const fire = ja('fire', '火', 'ひ');
+    const edge = ja('edge', '端', 'はし');
+    const bridge = ja('bridge', '橋', 'はし');
+    const accents = new Map([['日', [{ reading: 'ひ', accents: [0] }]], ['火', [{ reading: 'ひ', accents: [1] }]], ['端', [{ reading: 'はし', accents: [0] }]], ['橋', [{ reading: 'はし', accents: [2] }]]]);
+    expect(ids([day, fire], day, accents)).toEqual(['fire']);
+    expect(ids([edge, bridge], edge, accents)).toEqual(['bridge']);
+  });
+
   it('are named on the listening answer under the meaning, senses on one line', () => {
     const writing = note('w', { Entry: '文', Meaning: '1. sentence<br>2. writing' });
     const card = renderCard(ja('share', '分', 'ぶん'), 'audio');
