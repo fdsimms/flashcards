@@ -1170,25 +1170,26 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
         <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
           {typed.verdict === 'right' ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text>
+              <Status tone="good">Right.</Status>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text }}>{q.answers[0]}</Text>
               <AnswerReading reading={reading} />
             </>
           ) : typed.counted ? (
             <>
-              <Text style={{ ...type.headline, color: c.goodInk }}>Marked correct</Text>
+              <Status tone="good">Marked correct</Status>
               {compared ? <AnswerCompare compared={compared} speech={speech} /> : null}
               <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
           ) : typed.fixed ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{`Right on the second try: ${q.answers[0]}`}</Text>
+              <Status tone="warn">{`Right on the second try: ${q.answers[0]}`}</Status>
               <AnswerReading reading={reading} />
               <Help>{FIXED_NOTE}</Help>
               {missButtons}
             </>
           ) : (
             <>
-              <Text style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{typed.verdict === 'almost' ? 'Almost' : 'Not quite'}</Text>
+              <Status tone={typed.verdict === 'almost' ? 'warn' : 'bad'}>{typed.verdict === 'almost' ? 'Almost' : 'Not quite'}</Status>
               {compared ? <AnswerCompare compared={compared} speech={speech} /> : null}
               {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
               {mixedUp ? <Help>{wholeEndings(mixedUp)}</Help> : null}
