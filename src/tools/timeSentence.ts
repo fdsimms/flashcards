@@ -38,7 +38,9 @@ const romanOf = (x: Part) => (typeof x === 'string' ? x : x[1]);
 function wrap(time: Phrase, w: Wrap): Phrase {
   const text = [w.before && textOf(w.before), time.text, w.after && textOf(w.after)].filter((x): x is string => !!x).join(w.glue);
   const roman = time.roman === undefined ? undefined : [w.before && romanOf(w.before), time.roman, w.after && romanOf(w.after)].filter((x): x is string => !!x).join(' ');
-  return { text, ...(roman === undefined ? {} : { roman }), ...(time.note ? { note: time.note } : {}) };
+  // A time said as its reading (Japanese) keeps it inside the sentence; the words round it are read as written, so は isn't read "ha".
+  const say = time.say === undefined ? undefined : [w.before && textOf(w.before), time.say, w.after && textOf(w.after)].filter((x): x is string => !!x).join(w.glue);
+  return { text, ...(say === undefined ? {} : { say }), ...(roman === undefined ? {} : { roman }), ...(time.note ? { note: time.note } : {}) };
 }
 
 interface Frames {
