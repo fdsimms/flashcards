@@ -25,7 +25,7 @@ import { hasTalks, loadUnitTalks } from '../tools/unitTalkStorage';
  * writes it. Run once when a review session's cards are first loaded, in slices (`inSlices`), since the first card is
  * already up and Show answer would wait for the whole pass; the writes go behind any answer being
  * written, to the cards as they are by then, and a card answered meanwhile is left for the next session. A session left before the pass is through writes nothing: the next one works it out. Suspending and unsuspending go through `setCardStates`, as the review menu's do, so Anki and
- * sync carry them. `onSaved` gets the cards and notes as written, for the open session to take them in:
+ * sync carry them. `onSaved` gets the cards and notes as written, for the open session to take them in (`useSavedCards`):
  * a step set aside leaves it, and a card brought within its cap can come up in it.
  */
 export function useSkillRelease(

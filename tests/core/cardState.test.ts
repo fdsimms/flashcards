@@ -68,5 +68,6 @@ describe('stillAsRead', () => {
     const moved: Card = { ...sibling, sched: { ...sibling.sched, due: new Date(2026, 10, 20, 9).toISOString() } };
     expect(stillAsRead([card, sibling], [answered, moved])).toEqual([]);
     expect(stillAsRead([card], [])).toEqual([]);
+    expect(stillAsRead([], [card])).toEqual([]);
   });
 });

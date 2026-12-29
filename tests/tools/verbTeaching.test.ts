@@ -158,6 +158,16 @@ describe('articles and adjectives', () => {
     expect(t.next(tense)?.id).toBe('accusative');
   });
 
+  it('are read a word at a time, their nouns first, and then kept', () => {
+    const words = read([...Object.values(POLISH), NOWY]);
+    const tense = phraseTense('singular');
+    const done = [`pl|${sg('accusative')}|a`];
+    const t = teachingIn('pl', words, done);
+    expect([...t.readSteps(tense)].length).toBeGreaterThan(words.length);
+    expect(t.groupsIn(tense)).toEqual(teachingIn('pl', words, done).groupsIn(tense));
+    expect([...t.readSteps(tense)]).toEqual([]);
+  });
+
   it("wait for no noun lesson in German, which has none", () => {
     const t = teachingIn('de', read(Object.values(GERMAN)), []);
     expect(t.groupsIn(phraseTense('definite')).map((g) => g.group.id)).toEqual(['accusative', 'dative', 'genitive']);

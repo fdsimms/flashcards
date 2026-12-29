@@ -55,7 +55,10 @@ export function withCardState(card: Card, state: CardState, now: Date): Card {
  * a card whose schedule is as it was then. One answered or rescheduled since, or gone, is left out, for the next time to decide.
  */
 export function stillAsRead(read: readonly Card[], current: readonly Card[]): Card[] {
-  const byId = new Map(current.map((c) => [c.id, c]));
+  // Only the cards asked about: a Map of a whole collection's took longer than the rest of it.
+  const wanted = new Set(read.map((c) => c.id));
+  const byId = new Map<string, Card>();
+  if (wanted.size) for (const c of current) if (wanted.has(c.id)) byId.set(c.id, c);
   return read.flatMap((was) => {
     const c = byId.get(was.id);
     return c && c.sched.reps === was.sched.reps && c.sched.due === was.sched.due ? [c] : [];

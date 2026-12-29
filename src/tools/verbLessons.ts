@@ -34,20 +34,26 @@ export interface CardLesson<D extends VerbDrill> {
   tenses: readonly string[];
 }
 
+/** The tenses a card's drill asks that are taught in groups. */
+export function lessonTenses({ step, language, tenses }: VerbDrill): string[] {
+  if (step.group === 'verbs') return [...(tenses ?? [])];
+  if (step.group === 'nouns') return (tenses ?? []).flatMap((tense) => lessonsOn(language, tense));
+  return stepTenses(step, language);
+}
+
 /** Undefined for a card that asks no verb in a tense with groups: it goes on as it is. */
 export function cardLesson<D extends VerbDrill>(drill: D, t: Teaching): CardLesson<D> | undefined {
   const { step, language } = drill;
+  const tenses = lessonTenses(drill);
   const nextOf = (tenses: readonly string[]) => tenses.flatMap((tense) => { const group = t.next(tense); return group ? [{ tense, group }] : []; })[0];
   if (step.group === 'verbs' || step.group === 'nouns') {
     const [verb] = drill.verbs ?? [];
     if (!verb) return undefined;
-    const tenses = (drill.tenses ?? []).flatMap((tense) => (step.group === 'nouns' ? lessonsOn(language, tense) : [tense]));
     // The card is about its verb, so a verb of no group is met here, however many groups are to come.
     const verbs = taughtVerbs(t, tenses, [verb], 'all');
     const next = nextOf(tenses.filter((tense) => t.place(verb, tense) === 'waiting'));
     return { tenses, drill: { ...drill, verbs }, blocked: !!next && !tenses.some((tense) => askedForms(verbs[0], tense).some((f) => f.irregular)), ...(next ? { next } : {}) };
   }
-  const tenses = stepTenses(step, language);
   if (!tenses.length) return undefined;
   if (step.group === 'articles') return (tenses.some(isAdjectives) ? adjectiveLesson : phraseLesson)(drill, t, tenses, nextOf);
   const next = nextOf(tenses);

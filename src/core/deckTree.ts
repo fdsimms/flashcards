@@ -533,7 +533,10 @@ function ownDefaults(own: Partial<DeckLimits> | undefined): DeckLimits {
   return { newPerDay: own?.newPerDay ?? NEW_PER_DAY, reviewsPerDay: own?.reviewsPerDay ?? REVIEWS_PER_DAY };
 }
 
-export function queueInput(a: {
+export const queueInput = (a: QueueInputs): TreeQueueInput => atOnce(queueInputSteps(a));
+
+/** What `queueInput` is given. */
+export interface QueueInputs {
   notes: Iterable<Note>;
   cards: Card[];
   params: Map<string, DeckParams>;
@@ -569,7 +572,10 @@ export function queueInput(a: {
   cramNew: CramNewCards | undefined;
   /** Study each subdeck in one stretch (`DeckSettings.batchBySubdeck`, read for the deck being opened). */
   batchBySubdeck?: boolean;
-}): TreeQueueInput {
+}
+
+/** `queueInput` a part at a time (`inSlices`): each goes through every note or card. */
+export function* queueInputSteps(a: QueueInputs): Generator<void, TreeQueueInput> {
   // Read once: `notes` may be a one-shot iterator (Review passes a Map's `values()`), and several
   // reads below each go through it, so every one after the first found no notes.
   const notes = [...a.notes];
@@ -580,10 +586,22 @@ export function queueInput(a: {
   const askedToday = (d: string) => deckLineage(d).some((l) => a.params.get(l)?.newLimitToday?.day === todayKey);
   const noNew = (d: string) => a.maintained(d) && !askedToday(d);
   const overDrills = heldDrillCards({ cards: a.cards, notes, startedToday: a.startedToday, held: a.held, rules: a.drills, now: a.now, dayStartsAtHour: a.collection.dayStartsAtHour });
+  yield;
+  const cardsByDeck = groupByDeck(a.cards, deckOfNote);
+  yield;
+  const skillCards = skillCardIds(notes, a.cards);
+  yield;
+  const partnerOf = aspectPartners(notes);
+  yield;
+  const releasedFirst = releasedReverseCards(a.cards, notes, a.startedToday);
+  yield;
+  const drillsFirst = newDrillCards(a.cards, notes, a.startedToday);
+  yield;
+  const spellingFirst = newSpellingCards(a.cards, notes);
   return {
     noNew,
-    cardsByDeck: groupByDeck(a.cards, deckOfNote),
-    skillCards: skillCardIds(notes, a.cards),
+    cardsByDeck,
+    skillCards,
     limitsFor: (d) => {
       const p = paramsForDeck(d, a.params);
       const limits = deckLimits(p, ownDefaults(a.ownLimitsFor(d)), todayKey);
@@ -606,10 +624,10 @@ export function queueInput(a: {
     boostFor: a.boostFor,
     vacation,
     batchBySubdeck: a.batchBySubdeck,
-    partnerOf: aspectPartners(notes),
-    releasedFirst: releasedReverseCards(a.cards, notes, a.startedToday),
-    drillsFirst: newDrillCards(a.cards, notes, a.startedToday),
-    spellingFirst: newSpellingCards(a.cards, notes),
+    partnerOf,
+    releasedFirst,
+    drillsFirst,
+    spellingFirst,
     startedToday: a.startedToday,
     skillWords: new Set(notes.filter((n) => n.tags.includes(SKILL_WORDS_TAG)).map((n) => n.id)),
     cramNew: a.cramNew,

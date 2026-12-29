@@ -1,6 +1,7 @@
 import { studyDayKey } from '../core/day';
 import { isSettled } from '../core/progress';
 import { isBuried, isDue, studiable } from '../core/queue';
+import { atOnce } from '../core/slices';
 import { GRAMMAR_STEP_PREFIX, SKILL_TAG, setAsideOf } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
@@ -14,7 +15,7 @@ import { hasSentenceWords } from './oddSentence';
 import { drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, isFormStep, verbsIn, type ArticleStep, type GrammarStep, type SkillCardState } from './skills';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, type TenseVerb } from './tenseCards';
 import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from './verbCards';
-import { cardLesson, type VerbDrill } from './verbLessons';
+import { cardLesson, lessonTenses, type VerbDrill } from './verbLessons';
 import { deckTeaching, groupKey, stepTenses, studiedVerbs, type Teaching } from './verbTeaching';
 
 /** The groups practiced (`groupKey`), and the study day a new one of each kind was last practiced or put off. */
@@ -55,10 +56,15 @@ export interface LessonHolds {
 }
 
 /** Every card held for a lesson's sake: a grammar card started too early, and the cards waiting on a lesson past today's one. */
-export function heldForLessons(cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState | undefined, now: Date, dayStartsAtHour: number): LessonHolds {
+export const heldForLessons = (cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState | undefined, now: Date, dayStartsAtHour: number): LessonHolds =>
+  atOnce(heldForLessonsSteps(cards, notes, state, now, dayStartsAtHour));
+
+/** `heldForLessons` a card at a time (`inSlices`): the first card of a rung makes every phrase of it from the deck's nouns. */
+export function* heldForLessonsSteps(cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState | undefined, now: Date, dayStartsAtHour: number): Generator<void, LessonHolds> {
   const early = heldForGrammar(cards, notes);
+  yield;
   if (!state) return { held: early, picks: new Set() };
-  const { held, picks } = heldForTables(cards, notes, state, now, dayStartsAtHour, early);
+  const { held, picks } = yield* heldForTablesSteps(cards, notes, state, now, dayStartsAtHour, early);
   return { held: new Set([...early, ...held]), picks };
 }
 
@@ -69,7 +75,10 @@ export function heldForLessons(cards: readonly Card[], notes: ReadonlyMap<string
  * teaches the next group when none is waiting. The order: a started card with nothing to ask, a started one with a
  * group to come, a new one. With today's lesson of a kind used (practiced or put off), none of it is picked. The deck list and Review both hold these.
  */
-export function heldForTables(cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState, now: Date, dayStartsAtHour: number, early: ReadonlySet<string> = new Set()): LessonHolds {
+export const heldForTables = (cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState, now: Date, dayStartsAtHour: number): LessonHolds =>
+  atOnce(heldForTablesSteps(cards, notes, state, now, dayStartsAtHour, new Set()));
+
+function* heldForTablesSteps(cards: readonly Card[], notes: ReadonlyMap<string, Note>, state: TableState, now: Date, dayStartsAtHour: number, early: ReadonlySet<string>): Generator<void, LessonHolds> {
   const teachings = new Map<string, Teaching>();
   const teachingFor = (deck: string, language: Language): Teaching => {
     let found = teachings.get(deck);
@@ -92,8 +101,13 @@ export function heldForTables(cards: readonly Card[], notes: ReadonlyMap<string,
     if (card.sched.state !== 0 && !isDue(card, now, dayStartsAtHour)) continue;
     const deck = skillLanguageDeck(note.deck);
     const drill = verbDrillOf(note, () => verbs(deck), () => fillers(deck), notes, (kind) => runningIn(deck, kind));
-    const lesson = drill && cardLesson(drill, teachingFor(deck, drill.language));
-    if (lesson?.next) waiting.push({ card, note, key: groupKey(drill!.language, lesson.next.tense, lesson.next.group), kind: lessonKind(lesson.next.tense), blocked: lesson.blocked });
+    yield;
+    if (!drill) continue;
+    const teaching = teachingFor(deck, drill.language);
+    for (const tense of lessonTenses(drill)) yield* teaching.readSteps(tense);
+    const lesson = cardLesson(drill, teaching);
+    yield;
+    if (lesson?.next) waiting.push({ card, note, key: groupKey(drill.language, lesson.next.tense, lesson.next.group), kind: lessonKind(lesson.next.tense), blocked: lesson.blocked });
   }
   const order = (w: (typeof waiting)[number]) => (w.card.sched.state === 0 ? 2 : w.blocked ? 0 : 1);
   const inOrder = waiting.sort((a, b) => order(a) - order(b)

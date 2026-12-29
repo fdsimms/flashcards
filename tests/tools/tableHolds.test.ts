@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRILL_STEPS } from '../../src/tools/skills';
-import { heldForGrammar, heldForLessons, heldForTables } from '../../src/tools/tableHolds';
+import { heldForGrammar, heldForLessons, heldForLessonsSteps, heldForTables } from '../../src/tools/tableHolds';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import type { LessonDays } from '../../src/tools/lessonKeys';
 import type { Card, Note } from '../../src/core/types';
@@ -24,6 +24,15 @@ const cards = [...words, card('tense-pl-present'), card('tense-pl-past')];
 /** The holds with what's been practiced. */
 const holds = (done: string[], over: { cards?: Card[]; notes?: Map<string, Note>; days?: LessonDays; at?: Date } = {}) =>
   heldForTables(over.cards ?? cards, over.notes ?? notes, { done, days: over.days ?? {} }, over.at ?? now, 4);
+
+it('is worked out a word and a card at a time, so a tap waits for neither the whole of a tense nor every card', () => {
+  const steps = heldForLessonsSteps(cards, notes, { done: [], days: {} }, now, 4);
+  let stops = 0, step = steps.next();
+  for (; !step.done; step = steps.next()) stops++;
+  expect(step.value).toEqual(heldForLessons(cards, notes, { done: [], days: {} }, now, 4));
+  // Two drill cards, each with a tense of two verbs to go through.
+  expect(stops).toBeGreaterThanOrEqual(8);
+});
 
 describe('one new verb group a day', () => {
   it('lets the card that teaches it through and holds the other', () => {

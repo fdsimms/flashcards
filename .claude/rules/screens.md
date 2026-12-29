@@ -37,7 +37,8 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **Work that reads the whole collection while a review is open runs in slices** (`inSlices`, `src/core/slices.ts`): written as a
   generator that yields between cards, with the thread handed back every few milliseconds. Run in one go, a tap on Show answer
   waits for all of it. Answers land while it runs, so what it writes goes through `useSessionNow`, which leaves out a card
-  answered since it was read.
+  answered since it was read. What it saved goes into the open session through `useSavedCards`, never `setCards` alone: that
+  builds the queue in slices first (`sessionBuildSteps`, `src/core/sessionBuild.ts`), or the cards coming in hold up the first card.
 - **Nothing counts the decks again while a card is up** (`cardUp`, `src/core/cardUp.ts`). Work nobody is waiting for (a sync landing,
   a goal tuned, a tab coming into view) asks for `recount` from `useApp()`, which waits until the review is over; a screen that has just
   changed something asks for `refresh`, which counts at once. A new screen that asks cards one after another raises the hold with `useCardUp`.

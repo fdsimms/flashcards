@@ -107,7 +107,7 @@ burying on Franki's list can show fewer than Anki's; the queues match.) A check 
 predicts what another code path will do calls that code path's function; don't write a lookalike.
 Anything that leaves cards out goes in through `queueInput` too, for both: lookalikes of a word just
 seen (`heldCards`, `src/core/lookalikes.ts`) are loaded by `loadHeld` for the deck list and by
-`useReviewForms` in Review, and a card held in one but not the other shows a count the deck can't open with.
+`sessionBuildSteps` (`src/core/sessionBuild.ts`) for Review, and a card held in one but not the other shows a count the deck can't open with.
 
 **Skill cards have rules of their own** (`skill-cards.md`): their reviews sit outside the limits, and their holds and longest interval
 are their own. Whatever counts or limits cards reads `TreeQueueInput.skillCards`.
