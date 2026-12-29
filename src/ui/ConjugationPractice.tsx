@@ -380,7 +380,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onFinish }: { titl
           next={last ? 'Finish' : 'Next'}
           busy={saving}
           onNext={next}
-          check={<FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
+          check={keyboard > 0 ? null : <FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
         >
           {/* The result shows what was typed, so the box only holds the keyboard up until Next. */}
           <View style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
