@@ -59,7 +59,8 @@ Each point has:
   and give each further use its own line and example. A noun case's card shows the first paragraph, the examples under
   it, its group's rule and the `## Also used after` section. So the first paragraph says what a form is for,
   never how it's made: the rule under it says that. Every point is written this way, and Your topics and the points Claude
-  writes are asked for the same (`EXPLANATION`, `grammar_topics.py`).
+  writes are asked for the same (`EXPLANATION`, `grammar_topics.py`). So are the sentence patterns' lessons (`FramePattern.lesson`),
+  which are shorter and need no headings.
 - **`related`**: points worth comparing it with, by id, in the same language (the test checks).
 - **`level`**: the point's place in its language's order of difficulty, 1 the easiest and each
   number used once per language (the server refuses to start without one, and a test checks the

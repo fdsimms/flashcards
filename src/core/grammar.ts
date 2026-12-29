@@ -212,8 +212,8 @@ export function markPieces(said: readonly ExamplePiece[], pieces: readonly strin
 /**
  * An explanation in order, as the page shows it: blank lines split blocks, `**...**` marks the language's words, a
  * block of lines that all start with `|` is a table (the first line is its header), and a line starting with `## `
- * is a section heading. A block of lines that all start with `> ` is examples. A table, heading or examples are only for the points the catalog writes: Read & Listen's server
- * writes plain paragraphs.
+ * is a section heading. A block of lines that all start with `> ` is examples. Read & Listen's server writes the same in Your topics
+ * (`check_explanation`, grammar_topics.py), but never a table.
  */
 export function explanationBlocks(explanation: string): ExplanationBlock[] {
   return explanation.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean).map((block): ExplanationBlock => {

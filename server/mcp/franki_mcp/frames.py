@@ -66,8 +66,9 @@ or a describing word's ({"; ".join(f"{lang}: {', '.join(labels)}" for lang, labe
 "plural" in Spanish and French, which every noun has.
 Leave out a frame the language can only say by changing the slot word some other way (an adjective that needs a form, a noun that takes
 an article by gender).
-A pattern can carry a `lesson`: what to know about it, in up to {MAX_LESSON} characters of plain English sentences (blank line between paragraphs, **bold** around the language's own words).
-Franki shows it when the frame's card first comes up and from the card's menu; without one the card still opens with the pattern and examples. Say what the pattern means and what changes in it, not a grammar chapter.
+A pattern can carry a `lesson`: what to know about it, in up to {MAX_LESSON} characters of plain English, written like a beginner's textbook: a sentence or two saying what the pattern is for, with **bold** around the language's own words, then an example
+or two, each on a line of its own as `> **Muszę** iść. = I have to go.` (bold only the part that shows the pattern), then the same again for one more thing worth knowing. Put a blank line between a sentence and its examples.
+Franki shows it when the frame's card first comes up and from the card's menu; without one the card still opens with the pattern and examples. Say what any grammar term means, and leave out what isn't about this pattern.
 A pattern can be practice for one of the language's grammar points (`point`, e.g. "ru.past"; suggest_frames lists the language's as `points`, with which already have a card): the point then
 has a card in Franki's Review that opens with its lesson and asks its patterns as short sentences, and the frame gets no card of its own.
 Give a point one to three plain sentences, and mark a negative or past one `later: true`, which joins once the plain ones are known. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
