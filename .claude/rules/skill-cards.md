@@ -115,7 +115,9 @@ owner's choice, 26 December 2026): -ar, then -er, then -ir, then the stem change
 verbs through `taughtVerbs` or its words through `taughtFillers` (`src/tools/verbTeaching.ts`; Review's drills through `cardLesson`), or
 it asks for a pattern nobody taught. **Nouns' case endings, articles and adjective endings are too** (docs/grammar.md, "Noun and
 adjective groups"): a case's singular, then its plural, its adjectives after its nouns, German a case at a time, and Norwegian and Japanese adjectives a kind at a time. One new verb lesson and one
-noun or adjective lesson a day (`heldForTables`). Practice forms has the groups to pick from (`formSets`), and one not taught yet opens its lesson. A new rule in a language's `verbGroups.ts`, `nounGroups.ts` or `adjectiveGroups.ts` adds its line to `tests/fixtures/verb-group-models.txt`.
+noun or adjective lesson a day (`heldForTables`). A case, tense or adjective card that waited for a lesson takes the
+lesson's mixed round as its questions for the day (`lessonReview.ts`; docs/grammar.md, "Verb groups").
+Practice forms has the groups to pick from (`formSets`), and one not taught yet opens its lesson. A new rule in a language's `verbGroups.ts`, `nounGroups.ts` or `adjectiveGroups.ts` adds its line to `tests/fixtures/verb-group-models.txt`.
 **Case cards and noun cards are the same for Polish, Russian and Greek nouns** (`src/tools/caseCards.ts`): a case card
 (group `declension`, one per case of `CASE_LADDERS`) is a tense card whose `tense` is a case, asking nouns' `case · singular`
 and `case · plural` lines; the nominative singular is the word itself and never asked, so the nominative's card asks the
