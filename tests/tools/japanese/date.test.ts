@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { eraOf, sayJapaneseDate } from '../../../src/tools/japanese/date';
+import { shown } from '../../support/phrases';
 
 const all = { weekday: true, year: true };
 const bare = { weekday: false, year: false };
@@ -7,7 +8,7 @@ const bare = { weekday: false, year: false };
 describe('a date in Japanese', () => {
   it('says the year, month, day and weekday, largest first, with readings', () => {
     const s = sayJapaneseDate({ year: 2026, month: 11, day: 13 }, all);
-    expect(s.everyday).toEqual({ text: '二千二十六年十一月十三日金曜日', roman: 'にせんにじゅうろくねん じゅういちがつ じゅうさんにち きんようび' });
+    expect(shown(s.everyday)).toEqual({ text: '二千二十六年十一月十三日金曜日', roman: 'にせんにじゅうろくねん じゅういちがつ じゅうさんにち きんようび' });
     expect(s.written.text).toBe('2026年11月13日（金）');
   });
 

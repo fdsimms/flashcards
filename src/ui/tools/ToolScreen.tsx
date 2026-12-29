@@ -9,7 +9,7 @@ import { japaneseFont, romanLanguage } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES, flaggedName } from '../../reader/languages';
 import { FLAG_IMAGES } from '../flagImages';
-import type { Phrase } from '../../tools/phrase';
+import { type Phrase, voiced } from '../../tools/phrase';
 import type { ToolPrefs } from '../../tools/prefs';
 import { loadToolPrefs, saveToolPrefs, toolPrefs } from '../../tools/storage';
 import { toolLanguage, type ToolInfo } from '../../tools/tools';
@@ -87,14 +87,14 @@ export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => R
     const speak = (p: Phrase): ReturnType<PlaySound> => {
       asked.current++;
       if (sayRef.current) return sayRef.current(p);
-      return voice.say(p.text, LANGUAGES[language].speech, { word: true });
+      return voice.say(voiced(p), LANGUAGES[language].speech, { word: true });
     };
     return {
       shown,
       missed,
       speak,
       /** Records what will be said before it is (`useAnswerReady`). */
-      prepare: (p: Phrase) => voice.prepare(p.text, LANGUAGES[language].speech),
+      prepare: (p: Phrase) => voice.prepare(voiced(p), LANGUAGES[language].speech),
       /** `speak` once what is playing has finished: for a sound a pick brings, which nobody asked to hear over the last one. */
       speakWhenQuiet: (p: Phrase) => {
         const mine = ++asked.current;
@@ -328,7 +328,7 @@ export function AlsoSaid({ language, phrases, say }: { language: Language; phras
   if (!phrases.length) return null;
   return (
     <View style={{ alignSelf: 'stretch' }}>
-      <ToolLanguage.Provider value={language}><Ways title="Also said" phrases={phrases} onPlay={(p) => { if (speech) say(p.text, speech); }} /></ToolLanguage.Provider>
+      <ToolLanguage.Provider value={language}><Ways title="Also said" phrases={phrases} onPlay={(p) => { if (speech) say(voiced(p), speech); }} /></ToolLanguage.Provider>
     </View>
   );
 }

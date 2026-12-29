@@ -125,7 +125,10 @@ export function PickFooter({ answered, next = 'Next', busy, onNext, giveUp, chec
   busy?: boolean;
   onNext: () => void;
   giveUp?: { label: string; onPress: () => void };
-  /** In Next's place until it's answered, for an answer that's typed: its Check. */
+  /**
+   * In Next's place until it's answered, for an answer that's typed: its Check. null while the keyboard is up, where
+   * its return key checks and the card keeps the room (Review's `typingUp`): with both, the card cut off the word.
+   */
   check?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -133,7 +136,7 @@ export function PickFooter({ answered, next = 'Next', busy, onNext, giveUp, chec
   return (
     <View style={{ gap }}>
       {children}
-      {answered ? <FootButton label={next} busy={busy} onPress={onNext} /> : check ?? (
+      {answered ? <FootButton label={next} busy={busy} onPress={onNext} /> : check !== undefined ? check : (
         <View style={{ minHeight: FOOTER_BUTTON_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
           {giveUp ? <TextButton label={giveUp.label} onPress={giveUp.onPress} /> : null}
         </View>

@@ -80,6 +80,7 @@ import type { EarDrillStep } from '../tools/earTraining/cards';
 import { EarCard, EarFooter } from './SkillEar';
 import { MissedSounds, SoundFace, SoundFooter, type SkillHearing } from './SkillHearing';
 import { unitTitleOf } from '../tools/courses';
+import { voiced } from '../tools/phrase';
 import { isTalkStep, nextTalk, talkRating, type TalkQuestion, type TalkReply } from '../tools/unitTalk';
 import { otherTalk } from '../tools/unitTalkStorage';
 import { ListeningFace, ListeningFooter } from './SkillListening';
@@ -762,7 +763,8 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
   const cardScrolled = useCardScrolled();
   const answerScroll = useAnswerScroll(scroll, question ? `${questionKey(question)} ${skill.results.length}` : undefined, skill.shown, space.xxl + space.l);
   // The answer Show answer will say, asked for as the question comes up. A step with its own sentences says something else.
-  const upcoming = drill && question && question.kind !== 'contrast' && question.kind !== 'order' && question.kind !== 'tense' ? drillAnswer(question, drill.language, endingOf(drill.language))?.everyday.text : undefined;
+  const next = drill && question && question.kind !== 'contrast' && question.kind !== 'order' && question.kind !== 'tense' ? drillAnswer(question, drill.language, endingOf(drill.language))?.everyday : undefined;
+  const upcoming = next && voiced(next);
   const upcomingSpeech = drill ? LANGUAGES[drill.language].speech : undefined;
   useEffect(() => { if (upcoming && upcomingSpeech) prepare(upcoming, upcomingSpeech); }, [upcoming, upcomingSpeech, prepare]);
   // The sentence the answer will draw with words to tap (FrameAnswer, TenseFace), asked for now. Which word fits asks in ContrastSentenceView.
@@ -792,7 +794,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'spell' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'spell' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(voiced(answer0.everyday), speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} onScroll={(e) => cardScrolled(scrolledUnderPill(e.nativeEvent.contentOffset.y))} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       {banded ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
         {/* A frame's lesson only once its sentence is shown: before that, the pattern would give the answer away. */}
@@ -824,7 +826,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'spell' ? <SpellingFace key={question.entry} word={question} copy={!!drill.spell?.copy} language={drill.language} hint={skill.hint} typed={skill.typed?.given} autoSay={autoSay} mark={answerScroll.mark} play={speech ? <RoundPlay label="Play the word" onPress={() => say(question.entry, speech)} /> : null} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
-          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} say={say} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
+          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} say={say} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(voiced(answer.everyday), speech)} /> : null} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' && question.kind !== 'spell' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
@@ -835,7 +837,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
                   <Text accessibilityLanguage={LANGUAGES[drill.language].speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${skill.heard.text || 'nothing'}`}</Text>
                 </View>
               ) : null}
-              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={(p) => { if (speech) say(p.text, speech); }} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : undefined} /></ToolLanguage.Provider>
+              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={(p) => { if (speech) say(voiced(p), speech); }} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(voiced(answer.everyday), speech)} /> : undefined} /></ToolLanguage.Provider>
             </View>
           ) : null}
           </RomanizationProvider>
@@ -1170,25 +1172,26 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
         <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
           {typed.verdict === 'right' ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text>
+              <Status tone="good">Right.</Status>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text }}>{q.answers[0]}</Text>
               <AnswerReading reading={reading} />
             </>
           ) : typed.counted ? (
             <>
-              <Text style={{ ...type.headline, color: c.goodInk }}>Marked correct</Text>
+              <Status tone="good">Marked correct</Status>
               {compared ? <AnswerCompare compared={compared} speech={speech} /> : null}
               <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
           ) : typed.fixed ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{`Right on the second try: ${q.answers[0]}`}</Text>
+              <Status tone="warn">{`Right on the second try: ${q.answers[0]}`}</Status>
               <AnswerReading reading={reading} />
               <Help>{FIXED_NOTE}</Help>
               {missButtons}
             </>
           ) : (
             <>
-              <Text style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{typed.verdict === 'almost' ? 'Almost' : 'Not quite'}</Text>
+              <Status tone={typed.verdict === 'almost' ? 'warn' : 'bad'}>{typed.verdict === 'almost' ? 'Almost' : 'Not quite'}</Status>
               {compared ? <AnswerCompare compared={compared} speech={speech} /> : null}
               {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
               {mixedUp ? <Help>{wholeEndings(mixedUp)}</Help> : null}
@@ -1255,7 +1258,7 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
     onHeard: (text, final) => {
       if (!final) return;
       skill.heardAnswer(text);
-      if (answer && speech) autoSay(answer.everyday.text, speech);
+      if (answer && speech) autoSay(voiced(answer.everyday), speech);
     },
   });
   // The card can be tapped to show the answer, which ends any listening the mic button started.
@@ -1306,7 +1309,7 @@ function LanguageFooter({ skill, hearing, talk, onFinished, onBury, autoSay, key
             onPress={() => {
               spoken.cancel();
               skill.show();
-              if (answer && speech) autoSay(answer.everyday.text, speech);
+              if (answer && speech) autoSay(voiced(answer.everyday), speech);
             }}
           />
         </View>

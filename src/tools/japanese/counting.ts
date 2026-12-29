@@ -1,5 +1,5 @@
 import type { CountingLanguage } from '../counting';
-import type { Phrase, Word } from '../phrase';
+import { type Phrase, sayReading, type Word } from '../phrase';
 import { counted } from './numbers';
 
 /*
@@ -58,12 +58,12 @@ export function countWord(n: number, c: Counter): Word {
   return counted(n, c.kanji, c.plain, c.units, c.tens);
 }
 
-const word = ([text, roman]: Word, note?: string): Phrase => ({ text, roman, ...(note ? { note } : {}) });
+const word = ([text, roman]: Word, note?: string): Phrase => sayReading({ text, roman, ...(note ? { note } : {}) });
 const withNoun = (noun: number, [text, reading]: Word): Word => [`${NOUNS[noun].word[0]}が${text}`, `${NOUNS[noun].word[1]}が${reading}`];
 
 export const JAPANESE_COUNTING: CountingLanguage = {
   // A word in kana already has no reading to show under it.
-  nouns: NOUNS.map((x) => ({ cue: x.word[0] === x.word[1] ? { text: x.word[0] } : word(x.word), meaning: x.meaning })),
+  nouns: NOUNS.map((x) => ({ cue: x.word[0] === x.word[1] ? { text: x.word[0] } : { text: x.word[0], roman: x.word[1] }, meaning: x.meaning })),
   say: (noun, n) => {
     const count = countWord(n, COUNTERS[NOUNS[noun].counter]);
     const [nounText, nounReading] = NOUNS[noun].word;
