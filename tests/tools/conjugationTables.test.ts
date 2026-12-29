@@ -72,7 +72,7 @@ describe('what a tense is for', () => {
   it("opens its first group's lesson only", () => {
     const use = (id: string) => tenseUse(lessonOf('es', 'present', id, spanish), 'es');
     expect(use('ar')).toMatchObject({ page: 'es.present' });
-    expect(use('ar')!.text).toContain('Hablo inglés');
+    expect(use('ar')!.text.replaceAll('**', '')).toContain('Hablo inglés');
     expect(use('er')).toBeUndefined();
   });
 });

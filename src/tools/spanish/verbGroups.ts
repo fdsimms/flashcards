@@ -238,7 +238,7 @@ export const SPANISH: TenseGroups = {
   ],
   imperative: [{
     id: 'all', name: '', one: 'a regular verb', make: (_, at) => at(EL).map((f) => [f]),
-    rule: 'To tell one person you know well to do something, use the él form of the present by itself.',
+    rule: 'Use the él form of the present by itself.',
     models: [model('hablar', 'to speak', { [EL]: 'habla' }), model('comer', 'to eat', { [EL]: 'come' }), model('pensar', 'to think', { [EL]: 'piensa' })],
   }],
 };

@@ -107,7 +107,7 @@ export const GERMAN: TenseGroups = {
         const l = /(el|er)n$/.test(verb) ? cut(verb, 'n') : undefined;
         return s ? [[needsE(s) ? `${s}e` : s], [`${s}e`], [s]] : l ? [[`${l.slice(0, -2)}${l.slice(-1)}e`], [`${l}e`]] : [];
       },
-      rule: 'To tell one person you know well to do something, use the stem by itself: machen gives mach. After -t or -d, and with -eln and -ern verbs, it ends in -e. Verbs with a to ä keep the a here: fahr.',
+      rule: 'Use the stem by itself: machen gives mach. After -t or -d, and with -eln and -ern verbs, it ends in -e. Verbs with a to ä keep the a here: fahr.',
       models: [model('machen', 'to do, to make'), model('warten', 'to wait'), model('fahren', 'to drive, to go')],
     },
     {

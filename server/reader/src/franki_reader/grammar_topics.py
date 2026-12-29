@@ -57,7 +57,7 @@ UNUSABLE = (
 INTERRUPTED = "This page didn't finish writing. Try again."
 
 _FORMAT = """\
-Plain text only: no `|`, no tildes, no asterisks except as described, and no em dashes anywhere.
+No markup except as described: no `|`, no tildes, and no em dashes anywhere.
 Use American English for the English."""
 
 _EXAMPLES = """\
@@ -65,17 +65,45 @@ _EXAMPLES = """\
   words from the list. Give each its `line`, its `english`, and `words`: the part or parts of `line`
   that show the structure, copied exactly from it and in the order they appear."""
 
+# How a grammar page is written, for every page Claude writes (written_points.py too). The catalog's
+# own pages are written the same way (docs/grammar.md, `explanation`), and the app draws both.
+EXPLANATION = """\
+- explanation: written like a lesson in a beginner's textbook, in short, plain sentences. Put a
+  blank line between its parts, which are:
+  1. One or two sentences saying what it is for, and not yet how it is formed.
+  2. One or two example sentences.
+  3. Up to three short sections: how it is formed, any other use, and what it is easy to confuse
+     with. Each opens with `## ` and a heading of a few words on a line of its own, then a sentence
+     or two, then its own example.
+  Every example is on a line of its own, `> ` then the {language}, ` = ` and its English. Put
+  {language} words in **double asterisks**, closed: in an example only the part that shows the
+  structure, and in a sentence every {language} word, with its English in brackets where it needs
+  one. Say what any grammar term means. For instance:
+
+{sample}
+"""
+
+SAMPLE = """\
+**Hay** means "there is" and "there are". It never changes.
+
+> **Hay** un mercado. = There's a market.
+> **Hay** dos tiendas. = There are two stores.
+
+## There isn't any
+
+After **no hay**, you don't need a word for "a" or "any".
+
+> **No hay** leche. = There's no milk."""
+
 _PAGE = (
     """\
 Write a short grammar page for a learner of {language} on this topic: {title}
 
 The learner's known words are listed above; the page is for someone who knows only those. Give:
 - lead: one line of at most {lead} characters stating the idea, which is shown as the headline
-- explanation: 2 to 4 short paragraphs separated by a blank line. Say when to use the structure,
-  how it is formed, and what it is easy to confuse with. Put each {language} word or phrase in
-  **double asterisks**, closed, followed by its English in quotes, the way the examples in this
-  catalog entry do: {sample}
 """
+    + EXPLANATION
+    + "\n"
     + _EXAMPLES.format(count="3 to 6")
     + "\n"
     + _FORMAT
@@ -96,11 +124,6 @@ Give:
     + _EXAMPLES.format(count="3 to 6")
     + "\n"
     + _FORMAT
-)
-
-_SAMPLE = (
-    '"Regular endings: -ar verbs take **-é, -aste, -ó** (hablé, habló). It is for things that '
-    'finished: **ayer comí paella**, \\"I ate paella yesterday\\"."'
 )
 
 _EXAMPLE_SCHEMA: dict[str, Any] = {
@@ -159,7 +182,7 @@ WriteTopic = Callable[[list[Entry], Code, Page, Kind], Awaitable[tuple[dict[str,
 def request_message(language: Code, page: Page, kind: Kind) -> str:
     name = LANGUAGES[language].name
     if kind == "page":
-        return _PAGE.format(language=name, title=page.title, lead=MAX_LEAD, sample=_SAMPLE)
+        return _PAGE.format(language=name, title=page.title, lead=MAX_LEAD, sample=SAMPLE)
     return _EXAMPLES_ONLY.format(
         language=name,
         title=page.title,
@@ -225,14 +248,32 @@ def check_lead(raw: object) -> str | None:
 
 
 def check_explanation(raw: object) -> str | None:
-    """Paragraphs separated by a blank line, with every `**` closed."""
+    """The page's parts, a blank line between each: paragraphs, `## ` headings and examples, which
+    keep a line each (`> Hay leche. = There's milk.`). None when a `**` isn't closed in its line, or
+    an example has no English."""
     text = _clean(raw)
-    if text is None or text.count("**") % 2 or "|" in text or "~" in text:
+    if text is None or "|" in text or "~" in text:
         return None
-    paragraphs = [" ".join(p.split()) for p in text.split("\n\n") if p.strip()]
-    if not paragraphs:
+    parts: list[list[str]] = []  # each part's lines; a paragraph's are joined into one
+    kind = ""
+    for raw_line in text.split("\n"):
+        line = " ".join(raw_line.split())
+        now = line[:2].strip() if line.startswith(("> ", "## ")) else "text" if line else ""
+        if now == ">":
+            said, equals, english = line[2:].partition(" = ")
+            if not (said.strip() and equals and english.strip()):
+                return None
+        if now and now == kind and now != "##":
+            if now == ">":
+                parts[-1].append(line)
+            else:
+                parts[-1][0] += " " + line
+        elif now:
+            parts.append([line])
+        kind = now
+    if not parts or any(line.count("**") % 2 for part in parts for line in part):
         return None
-    return "\n\n".join(paragraphs)
+    return "\n\n".join("\n".join(part) for part in parts)
 
 
 async def write_page(

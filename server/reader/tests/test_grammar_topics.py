@@ -17,11 +17,13 @@ from franki_reader.grammar_topics import (
     MAX_EXAMPLES,
     MAX_TOPICS,
     MAX_WRITES_PER_DAY,
+    SAMPLE,
     TOO_FEW,
     Page,
     TopicFailed,
     check_example,
     check_examples,
+    check_explanation,
     request_message,
     write_page,
 )
@@ -154,6 +156,26 @@ def test_a_bad_lead_or_explanation_fails_the_write() -> None:
         run(conn, Writer(bad), topic_id)
         topic = store.get_grammar_topic(conn, topic_id)
         assert topic is not None and topic.status == "failed" and topic.note
+
+
+def test_an_explanation_keeps_its_parts_and_a_line_for_each_example() -> None:
+    written = """**อยาก** goes before
+the verb.
+> **อยาก**กิน = I want to eat.
+>  **อยาก**ดื่ม  = I want a drink.
+## Saying "not"
+Add **ไม่**.
+
+
+> **ไม่อยาก**กิน = I don't want to eat."""
+    assert check_explanation(written) == (
+        "**อยาก** goes before the verb.\n\n"
+        "> **อยาก**กิน = I want to eat.\n> **อยาก**ดื่ม = I want a drink.\n\n"
+        '## Saying "not"\n\nAdd **ไม่**.\n\n> **ไม่อยาก**กิน = I don\'t want to eat.'
+    )
+    assert check_explanation("Use **อยาก**.\n\n> **อยาก**กิน") is None  # no English
+    assert check_explanation("Use **อยาก.\n\n> กิน** = to eat") is None  # closed in another line
+    assert check_explanation(SAMPLE) == SAMPLE
 
 
 def test_a_call_that_fails_costs_what_it_was_billed_and_keeps_its_message() -> None:

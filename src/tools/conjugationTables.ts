@@ -124,22 +124,19 @@ function lessonParts(explanation: string): { text: string; after?: string } {
   return { text: [first, ...rest.slice(0, examples)].join('\n\n'), ...(after ? { after } : {}) };
 }
 
-/** Tenses whose grammar page opens with how they're made, which the group's own rule says. */
-const SAID_BY_RULE = new Set(['es|future', 'es|imperative', 'fr|imperative', 'ru|past', 'el|perfect', 'el|pluperfect', 'nb|present', 'nb|imperative', 'ja|past']);
-
 /** The rung whose lessons say what each case is for: the first of German's. In the other languages the nouns' lessons have said it. */
 const FIRST_RUNG = 'phrases definite';
 
 /** Said before the first kind of adjective, since its page opens with the endings themselves. Japanese's rules need nothing before them. */
 const ADJECTIVE_USE: Partial<Record<Language, { text: string; page: string }>> = {
-  nb: { text: 'An adjective changes with the noun it describes: **et stort hus** is "a big house".', page: 'nb.adjectives' },
+  nb: { text: 'An adjective changes to match its noun.\n\n> en **stor** bil = a big car\n> et **stort** hus = a big house', page: 'nb.adjectives' },
 };
 
 /** What a tense or a case is for, said over its first group's rule: how its grammar page opens (grammar_points.json). The page's endings are all the groups' at once. */
 export function tenseUse(lesson: Pick<GroupLesson, 'tense' | 'group'>, language: Language): { text: string; after?: string; page: string } | undefined {
   const { tense, group } = lesson;
   const eachCase = language === 'de' && tense === FIRST_RUNG;
-  if ((!eachCase && tenseGroups(language, tense)[0] !== group) || SAID_BY_RULE.has(`${language}|${tense}`)) return undefined;
+  if (!eachCase && tenseGroups(language, tense)[0] !== group) return undefined;
   if (isAdjectives(tense)) return ADJECTIVE_USE[language];
   if ((isPhrases(tense) && !eachCase) || (isCaseForm(tense) && !tense.endsWith('singular'))) return undefined;
   const point = grammarPointForForms(language, eachCase ? group.id : tense.split(' · ')[0]);
