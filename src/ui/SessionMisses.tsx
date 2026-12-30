@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import type { ConfusedPair } from '../core/confusedPairs';
 import { headword } from '../core/forms';
-import { htmlToText } from '../core/html';
+import { htmlToLine } from '../core/html';
 import { missReasonsFor } from '../core/misses';
 import type { AnswerRecord } from '../core/session';
 import { missedCardText, type MissedCardText } from '../core/missedCard';
@@ -24,7 +24,7 @@ import { MISSED_ROW, MissedDivider, MissedList } from './MissedList';
  * and would otherwise print the sound's file name in the row.
  */
 function rowText(html: string): string {
-  return htmlToText(withoutTts(html)).replace(/\s+/g, ' ').trim();
+  return htmlToLine(withoutTts(html));
 }
 
 /** The first field with text in it, for a note whose first field is only a picture. */

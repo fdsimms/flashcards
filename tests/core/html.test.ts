@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { htmlToText, soundFiles } from '../../src/core/html';
+import { htmlToLine, htmlToText, soundFiles } from '../../src/core/html';
 
 describe('soundFiles', () => {
   it('lists the files [sound:] tags name, in order, ignoring empty ones', () => {
@@ -20,5 +20,11 @@ describe('htmlToText', () => {
   it('numbers an ordered list and bullets an unordered one', () => {
     expect(htmlToText('<ol><li>as soon as; when</li><li>enough</li></ol>')).toBe('1. as soon as; when\n2. enough');
     expect(htmlToText('<ul><li>a</li><li>b</li></ul>')).toBe('• a\n• b');
+  });
+});
+
+describe('htmlToLine', () => {
+  it('puts a field with line breaks on one line', () => {
+    expect(htmlToLine('1. ear<br>2. crust; edge (of bread)')).toBe('1. ear 2. crust; edge (of bread)');
   });
 });

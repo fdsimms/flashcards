@@ -11,6 +11,9 @@ import { useReservedKeyboard } from '../useReservedKeyboard';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 
+/** How long after Check a change in the box is still the IME committing its composition. */
+const IME_COMMIT_MS = 500;
+
 /**
  * The sheet a fill-in slot opens (reader/formQuiz.ts): the line in a card with a slot where the word is, the
  * word's dictionary form, and a field for the form that fits. Check says right or what the text has in one
@@ -70,16 +73,21 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
   // arrives now is the IME committing its composition right after the tap: it regrades the new text
   // instead of clearing the result, which flashed the answer and took it away on the first Check.
   const gradedNow = useRef(false);
+  // When that Check was: the box stays editable after it, and only a change this soon is the IME's.
+  const gradedAt = useRef(0);
   const check = () => {
     const found = checkForm(latest.current, word, language);
     if (found === 'empty') input.current?.focus();
     else {
       gradedNow.current = true;
+      gradedAt.current = Date.now();
       setGraded(latest.current);
       setResult(found);
     }
   };
   const changed = (t: string) => {
+    // Typing over a checked answer does nothing.
+    if (gradedNow.current && Date.now() - gradedAt.current > IME_COMMIT_MS) return;
     latest.current = t;
     setTyped(t);
     if (!gradedNow.current) {
@@ -164,13 +172,15 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
               keyboardLanguage={LANGUAGES[language].speech}
               value={checked ? graded : typed}
               onChangeText={changed}
-              editable={!checked}
+              // Editable once checked too (the owner's choice, 30 December 2026): iOS drops the keyboard when a box stops being.
+              caretHidden={checked}
+              submitBehavior="submit"
               autoFocus
               autoCapitalize="none"
               autoCorrect={false}
               spellCheck={false}
               returnKeyType="done"
-              onSubmitEditing={check}
+              onSubmitEditing={checked ? undefined : check}
               accessibilityLabel={`Type the form of ${word.lemma} that fills the blank`}
               placeholder="Type the word for the blank"
               placeholderTextColor={c.textTertiary}
