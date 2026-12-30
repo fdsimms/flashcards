@@ -250,7 +250,7 @@ A few apply far from their own folder, so they're repeated here:
   (`tests/reader/noGrading.test.ts`, `tests/tools/noGrading.test.ts`).
 - **A check that predicts what another code path will do calls that code path's function**; don't
   write a lookalike. The deck list and the review screen both count through `treeQueue`.
-- **Mock up a proposed UI change as an Artifact before building it** (`screens.md` says how),
+- **Mock up a proposed UI change before building it** (`screens.md` says how),
   motion, gestures and native controls included, and say in the PR that you did.
 - **A merge to `main` that touches `server/` deploys itself** (`server/update.sh`, on a timer, within
   about 15 minutes), rebuilding and restarting whichever of sync, the MCP and Read & Listen changed. A server change must work with nothing done by
