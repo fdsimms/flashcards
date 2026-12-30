@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { useReservedKeyboard } from './useReservedKeyboard';
-import { cleanAnswer, type Verdict } from '../core/forms';
+import { answerReading, cleanAnswer, type Verdict } from '../core/forms';
 import { studyDayKey } from '../core/day';
 import { settle, type Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
@@ -40,6 +40,7 @@ import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
+import { AnswerRow, RoundCard, RoundSection } from './tools/RoundResults';
 import { Status } from './tools/ToolScreen';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
@@ -170,17 +171,29 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, ca
     }} />;
   }
   if (step === pages.length) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onAnswer={(answer) => { answers.current.push(answer); }} onFinish={finish} />;
+  // Each question's first answer: what's typed right when it comes back doesn't change the score.
+  const results = answers.current.map((a, i) => ({ ...a, key: i, right: a.verdict === 'right' }));
+  const right = results.filter((r) => r.right);
+  const sections = [{ title: 'Missed', rows: results.filter((r) => !r.right) }, { title: 'Right', rows: right }];
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
         <FootButton label="Done" onPress={onDone} />
-        <FootButton variant="secondary" label="Practice again" onPress={() => { missed.current = new Set(); setStep(0); }} />
+        <FootButton variant="secondary" label="Practice again" onPress={() => { missed.current = new Set(); answers.current = []; setStep(0); }} />
       </View>
     )}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingTop: space.s, gap: space.l }}>
-        {bar}
-        <EmptyState icon="checkmark.circle" title="Practiced" />
-      </ScrollView>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+        <View style={{ ...readable, paddingHorizontal: space.l, paddingVertical: space.s }}>{bar}</View>
+        <RoundCard right={right.length} asked={results.length} what="right first time">
+          {sections.map((section) => (section.rows.length ? (
+            <RoundSection key={section.title} title={section.title} gap={0}>
+              {section.rows.map(({ key, prompt, given, right: typedRight }, i) => (
+                <AnswerRow key={key} word={prompt.verb.entry} which={prompt.person} asked={[prompt.verb.entry, prompt.person].filter(Boolean).join(', ')} answer={prompt.asked.answers[0]} reading={answerReading(prompt.asked.answers)} right={typedRight} given={given} first={!i} />
+              ))}
+            </RoundSection>
+          ) : null))}
+        </RoundCard>
+      </View>
     </Screen>
   );
 }
