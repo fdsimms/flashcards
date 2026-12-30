@@ -13,7 +13,8 @@ import { space } from './theme';
  * that comes up to it, or not yet that far, changes nothing, so no animation is set up to catch some other change.
  */
 export function useKeyboardInset(maxDuration?: number, animate = true, reserved?: RefObject<number>) {
-  const [inset, setInset] = useState(0);
+  // A screen that mounts with the keyboard already up (the next table of a lesson) may hear no event for it.
+  const [inset, setInset] = useState(() => Keyboard.metrics()?.height ?? 0);
   useEffect(() => {
     const move = (height: number, duration: number) => {
       const laidOut = !!reserved?.current && height > 0 && height < reserved.current + 1;
@@ -24,7 +25,9 @@ export function useKeyboardInset(maxDuration?: number, animate = true, reserved?
     };
     const show = Keyboard.addListener('keyboardWillShow', (e) => move(e.endCoordinates.height, e.duration));
     const hide = Keyboard.addListener('keyboardWillHide', (e) => move(0, e.duration));
-    return () => { show.remove(); hide.remove(); };
+    // Also the end of a hide that began before this mounted.
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setInset(0));
+    return () => { show.remove(); hide.remove(); hidden.remove(); };
   }, [maxDuration, animate, reserved]);
   return inset;
 }

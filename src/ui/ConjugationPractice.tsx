@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { keyboardPadding } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
+import { useKeyboardScroll } from './useKeyboardScroll';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import { cleanAnswer, type Verdict } from '../core/forms';
 import { studyDayKey } from '../core/day';
@@ -42,7 +43,6 @@ import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { Status } from './tools/ToolScreen';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
-import { useRevealOverKeyboard } from './useRevealOverKeyboard';
 import type { LessonCard } from './useConjugationGate';
 import { LessonTitle, VerbGroupLesson } from './VerbLesson';
 
@@ -195,7 +195,8 @@ interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 /**
  * One verb's table (or a row for each of a few verbs, in a tense of one form), filled in in any order. Return checks a field and goes to the next unchecked one; leaving a field
  * any other way checks nothing, since a stray tap marked a half-typed form wrong. The verb stays put above the table,
- * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
+ * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it. The keyboard stays up
+ * once the fields are checked (the owner's choice, 30 December 2026), so the screen is padded to keep the button above it.
  */
 function FillTable({ loading = false, header, title, bar, language, tense, group, page, last, onNext }: { /** The page's verbs are only samples. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; group: VerbGroup; page: FillPage; last: boolean; /** The cells not typed right (`cellKey`). */ onNext: (missed: string[]) => void }) {
   const c = usePaper();
@@ -206,7 +207,9 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
   const lead = tableLead(language, tense);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
-  const tiles = useRevealOverKeyboard();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
+  const scroll = useKeyboardScroll();
   const at = (key: string): Cell => cells[key] ?? { text: '' };
   // A near miss is held for a second try the first time; after that the field is marked as it stands.
   const marked = (key: string, cell: Cell): Cell => {
@@ -231,11 +234,13 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
   const band = lessonBand(language, tense, group.id);
   const checkAll = () => { haptic.select(); setCells(Object.fromEntries(keys.map((k) => [k, marked(k, at(k))]))); };
+  const onward = () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); };
   return (
+    <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
-      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); } : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
+      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? onward : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
@@ -256,7 +261,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
           {verb && group.name ? <Help>{`${group.one.charAt(0).toUpperCase()}${group.one.slice(1)}`}</Help> : null}
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
-        <SheetScroll {...tiles.scrollProps} contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
+        <SheetScroll {...scroll.scrollProps} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled" gap={space.s}>
           <ColumnHeads columns={page.columns} />
           {page.rows.map((row) => {
             // A box drawn as its letters needs the row's whole width, so it goes under the row's head.
@@ -287,7 +292,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
                         focus={() => fields.current[key]?.focus()}
                         note="Check the mark. Tap a shaded letter to change it."
                         typedNote="Check the mark"
-                        onLayout={markOpen(cell) ? tiles.reveal : undefined}
+                        onLayout={markOpen(cell) ? scroll.revealBelow : undefined}
                       >
                         <TextInput
                           ref={(field) => { fields.current[key] = field; }}
@@ -295,14 +300,19 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
                           autoFocus={!loading && key === keys[0]}
                           accessibilityLabel={`${row.head}${lead ? ` ${lead}` : ''}${page.columns.length ? `, ${page.columns[column].toLowerCase()}` : ''}`}
                           value={cell.text}
-                          editable={!cell.verdict && !loading}
-                          onChangeText={(text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
+                          // A checked box ignores typing but stays editable: iOS drops the keyboard when one stops being.
+                          editable={!loading}
+                          caretHidden={!!cell.verdict}
+                          onChangeText={cell.verdict ? undefined : (text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
+                          // After Return moves here with the keyboard already up.
+                          onFocus={scroll.reveal}
                           onSubmitEditing={() => {
                             if (check(key)) return;
                             const from = keys.indexOf(key);
                             const next = [...keys.slice(from + 1), ...keys.slice(0, from)].find((k) => !at(k).verdict);
                             if (next) fields.current[next]?.focus();
-                            else fields.current[key]?.blur();
+                            // Return on a table already checked goes on, as the button does.
+                            else if (cell.verdict) onward();
                           }}
                           keyboardLanguage={LANGUAGES[language].speech}
                           autoCapitalize="none"
@@ -324,6 +334,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
         </SheetScroll>
       </View>
     </Screen>
+    </View>
   );
 }
 
