@@ -5,6 +5,7 @@ import { ghostWords, nothing } from '../../core/ghost';
 import { noClaudeKey } from '../../core/serverCopy';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
+import { htmlToLine } from '../../core/html';
 import { droppedNotice, firstReady, hasDraft, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
 import type { DroppedWord } from '../../reader/noteQueueStore';
 import { Ghost } from '../Ghost';
@@ -80,7 +81,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
   const draft = hasDraft(note) ? note.draft : null;
   const { icon, label } = added ? ADDED : refusal ? REFUSED : choose ? CHOOSE : draft ? CHECK : retrying ? RETRYING : STATUS[note.state];
   const color = refusal ? c.danger : choose || draft ? c.warningInk : note.state === 'ready' ? c.good : note.state === 'failed' && !retrying ? c.danger : c.textSecondary;
-  const meaning = note.fields.Meaning ?? note.meaning;
+  const meaning = htmlToLine(note.fields.Meaning ?? note.meaning);
   // A word typed the way it sounds shows how it's really written beside it.
   const word = note.spelling ? `${note.entry} → ${note.spelling}` : note.entry;
   return (
