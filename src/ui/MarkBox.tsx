@@ -36,8 +36,9 @@ export function MarkBox({ on, text, language, onChange, focus, note, typedNote, 
   const line = shown ? note : on ? typedNote : undefined;
   return (
     <View style={{ gap: space.xs }} onLayout={onLayout}>
-      {/* The same view either way: one drawn anew would drop the keyboard. */}
-      <View pointerEvents={shown ? 'none' : 'auto'} accessibilityElementsHidden={shown} style={shown ? { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 } : null}>
+      {/* The same view either way: one drawn anew would drop the keyboard. Not collapsable, or React Native leaves it out
+          until it has something to draw, and adding it then moves the box. */}
+      <View collapsable={false} pointerEvents={shown ? 'none' : 'auto'} accessibilityElementsHidden={shown} style={shown ? { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 } : null}>
         {children}
       </View>
       {shown ? (

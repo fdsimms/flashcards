@@ -413,8 +413,9 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           onNext={next}
           check={keyboard > 0 ? null : <FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
         >
-          {/* The result shows what was typed, so the box only holds the keyboard up until Next. */}
-          <View style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
+          {/* The result shows what was typed, so the box only holds the keyboard up until Next. Not collapsable:
+              React Native leaves a view that draws nothing out, so adding it as it turns clear moved the box and dropped the keyboard. */}
+          <View collapsable={false} style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
           <Field
             ref={input}
             label="Your answer"
