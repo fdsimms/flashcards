@@ -4,8 +4,8 @@ import { OnPaper } from '../look';
 import { hairline, radius, smooth, space, useTheme } from '../theme';
 
 /**
- * The paper Watch's lines are on, as wide as the screen. Under a video it's a sheet that goes on down past Finished,
- * which is on the same paper; for an episode it's a page like the reader's (`ReaderPage`), with the player on the
+ * The paper Watch's lines are on, as wide as the screen. Under a video it's a sheet that goes on down to the screen's foot,
+ * with a playlist's bar on the same paper; for an episode it's a page like the reader's (`ReaderPage`), with the player on the
  * table under it. What's on it scrolls inside it.
  */
 export function WatchPage({ sheet, children }: { sheet: boolean; children: React.ReactNode }) {

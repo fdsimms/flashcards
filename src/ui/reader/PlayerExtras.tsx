@@ -9,9 +9,8 @@ import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 
-/** The row under a player's controls: what's passed in (speeds), then the sleep timer, repeat and Up Next. */
-export function PlayerExtras({ children }: { children?: React.ReactNode }) {
-  const router = useRouter();
+/** The sleep timer as a button or a menu item shows it: its name (counting down while it's set), and the sheet that sets it. */
+export function useSleepTimer() {
   const queue = useAudioQueue();
   // The sleep timer's minutes count down on screen.
   const [clockNow, setClockNow] = useState(Date.now());
@@ -36,10 +35,19 @@ export function PlayerExtras({ children }: { children?: React.ReactNode }) {
     );
   };
 
+  return { sleep: queue.sleep, label: sleepLabel(queue.sleep, clockNow), choose: chooseSleep };
+}
+
+/** The row under a player's controls: what's passed in (speeds), then the sleep timer, repeat and Up Next. */
+export function PlayerExtras({ children }: { children?: React.ReactNode }) {
+  const router = useRouter();
+  const queue = useAudioQueue();
+  const sleepTimer = useSleepTimer();
+
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
       {children}
-      <PlayerToggle icon="moon.zzz" label={sleepLabel(queue.sleep, clockNow)} on={queue.sleep !== null} accessibilityLabel={`Sleep timer: ${queue.sleep ? sleepLabel(queue.sleep, clockNow) : 'off'}`} onPress={chooseSleep} />
+      <PlayerToggle icon="moon.zzz" label={sleepTimer.label} on={sleepTimer.sleep !== null} accessibilityLabel={`Sleep timer: ${sleepTimer.sleep ? sleepTimer.label : 'off'}`} onPress={sleepTimer.choose} />
       <PlayerToggle
         icon={queue.queue.repeat === 'one' ? 'repeat.1' : 'repeat'}
         label={repeatLabel(queue.queue.repeat)}
