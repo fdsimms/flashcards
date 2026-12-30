@@ -1,5 +1,6 @@
 import type { WordForm } from '../core/forms';
 import type { Language } from '../reader/api';
+import { taughtName } from './formAsk';
 import { adjectiveTense, isAdjectives, rungOf } from './lessonKeys';
 
 /**
@@ -38,6 +39,20 @@ const ROWS: Partial<Record<Language, Readonly<Record<string, readonly AdjectiveR
 /** Every rung's rows by its lessons' "tense". A rung with lessons of this sort is one language's, so its name is enough. */
 const BY_TENSE = new Map(Object.values(ROWS).flatMap((rungs) => Object.entries(rungs).map(([rung, rows]) => [adjectiveTense(rung), rows] as const)));
 export const adjectiveRows = (tense: string): readonly AdjectiveRow[] => BY_TENSE.get(tense) ?? [];
+
+/**
+ * What a Japanese row's form is called where it's asked by itself: "plain negative", "polite past". A row's own label counts
+ * on its lesson's table for the rest ("past" among the polite ones), and under the lesson's name ("Negative and past") read
+ * as what to type. Undefined for a row headed by a phrase (Norwegian's), which is asked by it.
+ */
+export function formAsked(language: Language, tense: string, label: string): string | undefined {
+  const row = adjectiveRows(tense).find((r) => r.label === label);
+  if (language !== 'ja' || !row) return undefined;
+  // "if" is ば for one kind and なら for another, so it keeps the name that covers both.
+  if (row.keys.length !== 1) return row.label;
+  const [group, plainness] = row.keys[0].split(' · ');
+  return taughtName(language, group, plainness);
+}
 
 /** The Forms lines a Japanese card asks. */
 export const adjectiveKeys = (rung: string): string[] => adjectiveRows(adjectiveTense(rung)).flatMap((row) => row.keys);

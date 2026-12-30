@@ -210,6 +210,13 @@ describe('a lesson on a kind of adjective', () => {
     expect(mixed.some((p) => p.verb.entry === 'billig')).toBe(true);
   });
 
+  it("asks a Japanese adjective's form by its whole name", () => {
+    const asked = (rung: string) => new Set(mixedPrompts('ja', lessonOf('ja', adjectiveTense(rung), 'い', Object.values(JAPANESE)), new Set(), Math.random, 40).map((p) => p.person));
+    expect(asked('negative')).toEqual(new Set(['plain negative', 'plain past', 'plain past negative']));
+    expect(asked('polite')).toEqual(new Set(['polite past', 'polite negative', 'polite past negative']));
+    expect(asked('linking')).toEqual(new Set(['て form', 'adverb', 'before a noun', 'if']));
+  });
+
   it('says what the forms are for before the first Norwegian kind only', () => {
     expect(tenseUse(lessonOf('nb', tense, 't', norwegian), 'nb')).toMatchObject({ page: 'nb.adjectives' });
     expect(tenseUse(lessonOf('nb', tense, '-', norwegian), 'nb')).toBeUndefined();
