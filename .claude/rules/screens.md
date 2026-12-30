@@ -77,9 +77,10 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **Romanization in a skill drill or a Practice tool waits for a tap** (`src/ui/Romanization.tsx`): wrap the line in `RomanOnly` (or read `useRomanShown`) and give the screen a `RomanizationButton`, so Settings, Show romanization and translation decides. It stays in view only where it is the answer being checked (the Script drill) or the choice itself (Hearing sounds).
 - **Mock up a proposed UI change before building it, so the owner can see it.** There are no
   screen tests and no renderer, so a description in prose isn't something they can react to. For a
-  new screen, a layout change or a change to how a card or row is presented, publish a small HTML
-  mock as an Artifact (dark and light, at phone width, with the real strings from the screenshot or
-  the code) and ask which direction to take. Use the values from `src/ui/theme.ts` so the mock
+  new screen, a layout change or a change to how a card or row is presented, send a small HTML
+  mock as a file in the chat (dark and light, at phone width, with the real strings from the screenshot or
+  the code) and ask which direction to take. Don't publish it as an Artifact unless they ask
+  (the owner's choice, 30 December 2026, over publishing an Artifact: the account ran out of room for them). Use the values from `src/ui/theme.ts` so the mock
   looks like the app, and for a choice between layouts show the options side by side. Build in
   the app only after they've picked. Skip it for a change too small to need one (a label, a
   spacing value, a color token). It covers how a screen moves and responds too (an animation, a
