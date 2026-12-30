@@ -12,6 +12,7 @@ import { ghostWords, nothing } from '../core/ghost';
 import { compareTypedAnswer } from '../core/typedCompare';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
+import { formAsked } from '../tools/adjectiveRows';
 import { formBase, helperNote } from '../tools/formAsk';
 import { checkTense, tenseNudge } from '../tools/tenseCards';
 import { lessonBand } from '../tools/formBand';
@@ -451,7 +452,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
-              {band ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
+              {/* A Japanese adjective's lesson covers several forms, and its name over the one asked read as the form to type. */}
+              {band || formAsked(language, tense, prompt.label) ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>
               {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
               {prompt.person ? <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text> : null}

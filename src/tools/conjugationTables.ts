@@ -1,7 +1,7 @@
 import { grammarPointForForms } from '../core/grammar';
 import type { Language } from '../reader/api';
 import { CASE_LADDERS } from './caseCards';
-import { withNoun } from './adjectiveRows';
+import { formAsked, withNoun } from './adjectiveRows';
 import { alsoSaid, formLead, spokenPerson } from './formAsk';
 import { isAdjectives, isCaseForm, isPhrases, pl, sg } from './lessonKeys';
 import { phraseBase } from './phraseGroups';
@@ -316,7 +316,7 @@ export function mixedPrompts(language: Language, lesson: GroupLesson, missed: Re
   const { shape, tense } = lesson;
   const promptsOf = (verbs: readonly TableVerb[]): MixedPrompt[] => shuffled(verbs.flatMap((verb) => shape.rows.filter((row) => !row.given).flatMap((row) => row.labels.map((label, i) => ({
     verb, label,
-    person: shape.columns.length ? `${row.person} (${shape.columns[i].toLowerCase()})` : row.person,
+    person: shape.columns.length ? `${row.person} (${shape.columns[i].toLowerCase()})` : formAsked(language, tense, label) ?? row.person,
     asked: cellAsk(language, tense, verb, label),
   })))), random);
   const chosen: MixedPrompt[] = [];
