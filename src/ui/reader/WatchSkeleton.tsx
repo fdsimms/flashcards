@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ghostWords, nothing } from '../../core/ghost';
 import type { GlossLanguage } from '../../reader/api';
 import type { QueuedEpisode } from '../../reader/audioQueue';
@@ -8,8 +9,8 @@ import { scaledFontSize } from '../../reader/fonts';
 import { glossInfo } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
 import { Ghost, Real, Waiting } from '../Ghost';
-import { Button, Text } from '../kit';
-import { footerGap, readable, space, useTheme } from '../theme';
+import { Text } from '../kit';
+import { readable, space, useTheme } from '../theme';
 import { EpisodePaneSkeleton } from './EpisodePane';
 import { VideoPaneBlank } from './VideoPane';
 import { WatchControls } from './WatchControls';
@@ -20,8 +21,9 @@ import { WatchPlayButton } from './WatchPlayButton';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
 
 /** Watch before its text is read: a video's player with its lines on the sheet under it, or an episode's lines with its player under them. */
-export function WatchSkeleton({ video, episode, language, rate }: { video: boolean; /** What's on the player, when it's the episode opening. */ episode: QueuedEpisode | null; language: GlossLanguage; rate: MediaRate }) {
+export function WatchSkeleton({ video, listed, episode, language, rate }: { video: boolean; /** With the bar of the playlist or channel it was opened from under it. */ listed: boolean; /** What's on the player, when it's the episode opening. */ episode: QueuedEpisode | null; language: GlossLanguage; rate: MediaRate }) {
   const c = useTheme();
+  const insets = useSafeAreaInsets();
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
   const controls = (
@@ -45,21 +47,19 @@ export function WatchSkeleton({ video, episode, language, rate }: { video: boole
             ))}
           </Ghost>
           )}
-          {video ? <Ghost quiet style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}><WatchPlayButton playing={false} onPress={nothing} /></Ghost> : null}
+          {video ? <Ghost quiet style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}><WatchPlayButton playing={false} inset={listed ? 0 : insets.bottom} onPress={nothing} /></Ghost> : null}
         </WatchPage>
-        {video ? null : <View style={readable}><EpisodePaneSkeleton episode={episode} controls={controls} /></View>}
+        {video ? null : <View style={readable}><EpisodePaneSkeleton controls={controls} /></View>}
       </View>
     </>
   );
 }
 
-/** The buttons under it. `listed` is with the bar of the playlist or channel it was opened from. */
-export function WatchButtonsSkeleton({ listed }: { listed: boolean }) {
-  const c = useTheme();
+/** The bar under a video opened from a playlist or a channel. */
+export function WatchBarSkeleton() {
   return (
-    <Ghost quiet style={{ gap: footerGap(c) }}>
-      {listed ? <WatchPlaylistBar title={ghostWords(22)} position={{ index: 0, total: 10, previous: null, next: null }} onOpen={nothing} onSwitch={nothing} /> : null}
-      <Button label="Finished" variant="secondary" onPress={nothing} />
+    <Ghost quiet>
+      <WatchPlaylistBar title={ghostWords(22)} position={{ index: 0, total: 10, previous: null, next: null }} onOpen={nothing} onSwitch={nothing} />
     </Ghost>
   );
 }

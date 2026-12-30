@@ -7,7 +7,7 @@ import { Icon, Tappable, Text } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 
 /**
- * The slim bar above Watch's Finished button for a video opened from a playlist or channel
+ * The slim bar at the foot of Watch, for a video opened from a playlist or channel
  * (docs/read-and-listen/architecture.md, "Playlists"): the list's name, where this video is among the
  * ones that can be played, and Previous and Next. Tapping the name opens the list (the `watch-list` sheet).
  */

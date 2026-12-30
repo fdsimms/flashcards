@@ -1,22 +1,21 @@
-import { useRouter } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, View } from 'react-native';
-import { ghostWords, nothing } from '../../core/ghost';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { nothing } from '../../core/ghost';
 import { keyOf, type QueuedEpisode } from '../../reader/audioQueue';
 import { placeOf, startAt } from '../../reader/episodePlaces';
 import { EPISODE_BACK_SECONDS as BACK_SECONDS, EPISODE_FORWARD_SECONDS as FORWARD_SECONDS } from '../../reader/podcasts';
 import { videoLength } from '../../reader/video';
-import { Block, Ghost, useGhost } from '../Ghost';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
-import { ErrorNote, Icon, Tappable, Text } from '../kit';
+import { ErrorNote, Tappable, Text } from '../kit';
 import { PlayCircle } from '../PlayCircle';
 import { SHEET_PAD } from '../TableSheet';
 import { LEDGE, MIN_TAP, radius, space, type, useTheme } from '../theme';
 import { loadQueue, useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { LessonScrubber } from './LessonScrubber';
-import { PlayerExtras } from './PlayerExtras';
 import { RoundButton } from './RoundButton';
 import { ScrubRest } from './ScrubTrack';
 import { episodePlacesNow, keepEpisodePlace, loadEpisodePlaces, useEpisodePlaces } from './useEpisodePlaces';
@@ -28,12 +27,15 @@ const POLL_MS = 100;
 /**
  * Watch's podcast episode (docs/read-and-listen/architecture.md, "Playing an episode"): the player
  * on the table under the transcript's page. It is the same audio as the tab bar's player and Up Next (useAudioQueue.ts),
- * so opening, leaving and coming back never restart or hand over anything: the show, a seek line, Watch's
- * controls, previous, back 15, play, forward 30 and next, then the sleep timer, repeat and Up Next.
+ * so opening, leaving and coming back never restart or hand over anything: a seek line, Watch's controls, then
+ * previous, back 15, play, forward 30 and next. The show, the sleep timer, repeat and Up Next are in the header's
+ * menu (episodeMenu.tsx). Once the transcript is dragged it's `small`, to leave the lines more room: a handle that
+ * brings the rest back, the seek line, and Loop line, back, play, forward and English. The owner's choice (30 December
+ * 2026), over one size with a button for the rest, and over keeping every control up.
  * The screen drives it through `bind` and hears its time through `onTime`. Opened while something else
  * is on the player, the episode takes its place, paused, and Play starts it from `at` or where it stopped.
  */
-export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: {
+export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls, small }: {
   episode: QueuedEpisode;
   /** Where Play starts it, in seconds, when it isn't on the player already. */
   at?: number;
@@ -42,8 +44,9 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
   onPlaying: (playing: boolean) => void;
   /** Watch's row of buttons, shown between the seek line and the play button (WatchControls). */
   controls: React.ReactNode;
+  /** The small player, or null while it's whole. */
+  small: { onExpand: () => void; looping: boolean; loopDisabled: boolean; onLoop: () => void; english: boolean; onEnglish: () => void } | null;
 }) {
-  const router = useRouter();
   const queue = useAudioQueue();
   const host = useReaderPlayerHost();
   const places = useEpisodePlaces();
@@ -137,37 +140,37 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
 
   return (
     <PaneFace
-      show={episode.show}
-      artwork={episode.artwork}
-      onShow={() => router.push({ pathname: '/show', params: { feed: episode.feed, language: episode.language } })}
       problem={mine && queue.problem ? <ErrorNote message={queue.problem} onRetry={play} /> : null}
       scrubber={mine && queue.live ? <LessonScrubber player={host.player} fallbackDuration={duration} onScrub={setScrubAt} />
         : <ScrubRest progress={duration > 0 ? Math.min(1, seconds / duration) : 0} label={`${videoLength(seconds)} of ${videoLength(duration)}`} />}
       at={videoLength(scrubAt ?? seconds)}
       length={duration ? videoLength(duration) : ''}
-      controls={controls}
+      controls={small ? null : controls}
+      onExpand={small?.onExpand}
       buttons={(
         <>
-          {paneButton('backward.end.fill', 'Previous item', step(queue.previous), !mine)}
+          {small
+            ? paneButton('repeat.1', 'Loop line', () => { haptic.select(); small.onLoop(); }, small.loopDisabled, small.looping)
+            : paneButton('backward.end.fill', 'Previous item', step(queue.previous), !mine)}
           {paneButton('gobackward.15', `Back ${BACK_SECONDS} seconds`, () => skip(-BACK_SECONDS))}
           <PlayCircle size="bar" playing={playing} loading={loading} onPress={toggle} accessibilityLabel={playing || loading ? 'Pause' : 'Play'} />
           {paneButton('goforward.30', `Forward ${FORWARD_SECONDS} seconds`, () => skip(FORWARD_SECONDS))}
-          {paneButton('forward.end.fill', 'Next item', step(queue.next), !mine || (queue.queue.next.length === 0 && queue.queue.repeat !== 'all'))}
+          {small
+            ? paneButton('captions.bubble.fill', 'English', () => { haptic.select(); small.onEnglish(); }, false, small.english)
+            : paneButton('forward.end.fill', 'Next item', step(queue.next), !mine || (queue.queue.next.length === 0 && queue.queue.repeat !== 'all'))}
         </>
       )}
     />
   );
 }
 
-const paneButton = (icon: SFSymbol, label: string, onPress: () => void, disabled = false) => (
-  <RoundButton icon={icon} iconSize={icon.startsWith('go') ? 24 : 18} size={MIN_TAP} label={label} disabled={disabled} onPress={onPress} />
+const paneButton = (icon: SFSymbol, label: string, onPress: () => void, disabled = false, on?: boolean) => (
+  <RoundButton icon={icon} iconSize={icon.startsWith('go') ? 24 : 18} size={MIN_TAP} label={label} disabled={disabled} on={on} onPress={onPress} />
 );
 
-/** The player as it's drawn, with what it shows and does given. */
-function PaneFace({ show, artwork, onShow, problem, scrubber, at, length, controls, buttons }: {
-  show: string;
-  artwork?: string;
-  onShow: () => void;
+/** The player as it's drawn, with what it shows and does given. `onExpand` draws the handle of the small one. */
+function PaneFace({ onExpand, problem, scrubber, at, length, controls, buttons }: {
+  onExpand?: () => void;
   problem?: React.ReactNode;
   scrubber: React.ReactNode;
   at: string;
@@ -176,21 +179,20 @@ function PaneFace({ show, artwork, onShow, problem, scrubber, at, length, contro
   buttons: React.ReactNode;
 }) {
   const c = useTheme();
+  const insets = useSafeAreaInsets();
   const time = { ...type.footnote, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] } as const;
-  const ghost = useGhost();
-  const picture = { width: 40, height: 40, borderRadius: radius.s } as const;
   return (
-    <View style={{ paddingHorizontal: SHEET_PAD, paddingTop: space.m, gap: space.s }}>
-      <Tappable
-        onPress={onShow}
-        accessibilityRole="link"
-        accessibilityLabel={`${show}, all episodes`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}
-      >
-        {artwork ? <Image source={{ uri: artwork }} accessibilityIgnoresInvertColors style={{ ...picture, backgroundColor: c.fill }} /> : ghost ? <Block style={picture} /> : null}
-        <Text style={{ ...type.footnote, color: c.text, fontWeight: '600', flex: 1 }} numberOfLines={1}>{show}</Text>
-        <Icon name="chevron.right" size={12} color={c.textSecondary} weight="semibold" />
-      </Tappable>
+    <View style={{ paddingHorizontal: SHEET_PAD, paddingTop: onExpand ? 0 : space.m, paddingBottom: Math.max(insets.bottom, space.l), gap: onExpand ? space.xs : space.s }}>
+      {onExpand ? (
+        <Tappable
+          onPress={() => { haptic.select(); onExpand(); }}
+          accessibilityRole="button"
+          accessibilityLabel="Show all player buttons"
+          style={{ alignSelf: 'center', paddingHorizontal: space.xl, paddingVertical: space.m }}
+        >
+          <View style={{ width: 36, height: 5, borderRadius: radius.pill, backgroundColor: c.textTertiary }} />
+        </Tappable>
+      ) : null}
       {problem}
       <View>
         {scrubber}
@@ -201,19 +203,15 @@ function PaneFace({ show, artwork, onShow, problem, scrubber, at, length, contro
       </View>
       {controls}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: LEDGE }}>{buttons}</View>
-      <PlayerExtras />
     </View>
   );
 }
 
-/** The player's place while the episode's text is read. `episode` is what's on the player already, when that's the one opening. */
-export function EpisodePaneSkeleton({ episode, controls }: { episode: QueuedEpisode | null; controls: React.ReactNode }) {
+/** The player's place while the episode's text is read. */
+export function EpisodePaneSkeleton({ controls }: { controls: React.ReactNode }) {
   return (
     <Ghost quiet>
       <PaneFace
-        show={episode?.show ?? ghostWords(22)}
-        artwork={episode?.artwork}
-        onShow={nothing}
         scrubber={<ScrubRest progress={0} label="" />}
         at="0:00"
         length="24:00"

@@ -2602,6 +2602,13 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is
   video only.
+- **The lines get the room** (30 December 2026, the owner, from a mock of three layouts). Finished is at the
+  end of the lines on both, and under the text while it's hidden, not pinned below; only a playlist's bar is
+  still at the foot. An episode's player no longer shows its show's row or the sleep timer, repeat and Up
+  Next: they're in the header's ⋯ menu (`watchToolbar.tsx`). Dragging the transcript makes the player small
+  (a handle, the seek line, then Loop line, back 15, play, forward 30 and English) until the handle is
+  tapped. The lines following the audio don't shrink it. Turned down: one small size with a button for
+  everything else, and leaving every control up.
 - **A video starts where it stopped, and the mini player is the way back to the last one** (19
   December 2026, the owner choosing from a mock). A video plays only in YouTube's player on Watch, so
   it can't be in Up Next, and leaving Watch used to lose the place. Watch keeps each video's id, text,
