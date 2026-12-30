@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { keyboardPadding } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
+import { useKeyboardScroll } from './useKeyboardScroll';
 import { useReservedKeyboard } from './useReservedKeyboard';
-import { cleanAnswer, type Verdict } from '../core/forms';
+import { answerReading, cleanAnswer, type Verdict } from '../core/forms';
 import { studyDayKey } from '../core/day';
 import { settle, type Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
@@ -12,6 +13,7 @@ import { ghostWords, nothing } from '../core/ghost';
 import { compareTypedAnswer } from '../core/typedCompare';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
+import { formAsked } from '../tools/adjectiveRows';
 import { formBase, helperNote } from '../tools/formAsk';
 import { checkTense, tenseNudge } from '../tools/tenseCards';
 import { lessonBand } from '../tools/formBand';
@@ -38,10 +40,10 @@ import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
 import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
+import { AnswerRow, RoundCard, RoundSection } from './tools/RoundResults';
 import { Status } from './tools/ToolScreen';
 import { Parts, useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
-import { useRevealOverKeyboard } from './useRevealOverKeyboard';
 import type { LessonCard } from './useConjugationGate';
 import { LessonTitle, VerbGroupLesson } from './VerbLesson';
 
@@ -169,17 +171,29 @@ export function ConjugationPractice({ repo, language, tense, group: id, deck, ca
     }} />;
   }
   if (step === pages.length) return <Mixed title={title} bar={bar} language={language} tense={tense} prompts={prompts} error={error} onAnswer={(answer) => { answers.current.push(answer); }} onFinish={finish} />;
+  // Each question's first answer: what's typed right when it comes back doesn't change the score.
+  const results = answers.current.map((a, i) => ({ ...a, key: i, right: a.verdict === 'right' }));
+  const right = results.filter((r) => r.right);
+  const sections = [{ title: 'Missed', rows: results.filter((r) => !r.right) }, { title: 'Right', rows: right }];
   return (
     <Screen title={title} largeTitle={false} footer={(
       <View style={{ gap: space.m }}>
         <FootButton label="Done" onPress={onDone} />
-        <FootButton variant="secondary" label="Practice again" onPress={() => { missed.current = new Set(); setStep(0); }} />
+        <FootButton variant="secondary" label="Practice again" onPress={() => { missed.current = new Set(); answers.current = []; setStep(0); }} />
       </View>
     )}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingTop: space.s, gap: space.l }}>
-        {bar}
-        <EmptyState icon="checkmark.circle" title="Practiced" />
-      </ScrollView>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+        <View style={{ ...readable, paddingHorizontal: space.l, paddingVertical: space.s }}>{bar}</View>
+        <RoundCard right={right.length} asked={results.length} what="right first time">
+          {sections.map((section) => (section.rows.length ? (
+            <RoundSection key={section.title} title={section.title} gap={0}>
+              {section.rows.map(({ key, prompt, given, right: typedRight }, i) => (
+                <AnswerRow key={key} word={prompt.verb.entry} which={prompt.person} asked={[prompt.verb.entry, prompt.person].filter(Boolean).join(', ')} answer={prompt.asked.answers[0]} reading={answerReading(prompt.asked.answers)} right={typedRight} given={given} first={!i} />
+              ))}
+            </RoundSection>
+          ) : null))}
+        </RoundCard>
+      </View>
     </Screen>
   );
 }
@@ -194,7 +208,8 @@ interface Cell { text: string; verdict?: Verdict; tried?: Tried }
 /**
  * One verb's table (or a row for each of a few verbs, in a tense of one form), filled in in any order. Return checks a field and goes to the next unchecked one; leaving a field
  * any other way checks nothing, since a stray tap marked a half-typed form wrong. The verb stays put above the table,
- * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it.
+ * which scrolls under it: the keyboard scrolls a lower field into view, and took the verb with it. The keyboard stays up
+ * once the fields are checked (the owner's choice, 30 December 2026), so the screen is padded to keep the button above it.
  */
 function FillTable({ loading = false, header, title, bar, language, tense, group, page, last, onNext }: { /** The page's verbs are only samples. */ loading?: boolean; header: ReturnType<typeof useHeaderInset>; title: string; bar: React.ReactNode; language: Language; tense: string; group: VerbGroup; page: FillPage; last: boolean; /** The cells not typed right (`cellKey`). */ onNext: (missed: string[]) => void }) {
   const c = usePaper();
@@ -205,7 +220,9 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
   const lead = tableLead(language, tense);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
-  const tiles = useRevealOverKeyboard();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
+  const scroll = useKeyboardScroll();
   const at = (key: string): Cell => cells[key] ?? { text: '' };
   // A near miss is held for a second try the first time; after that the field is marked as it stands.
   const marked = (key: string, cell: Cell): Cell => {
@@ -230,11 +247,13 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
   const band = lessonBand(language, tense, group.id);
   const checkAll = () => { haptic.select(); setCells(Object.fromEntries(keys.map((k) => [k, marked(k, at(k))]))); };
+  const onward = () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); };
   return (
+    <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
-      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); } : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
+      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? onward : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
@@ -255,7 +274,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
           {verb && group.name ? <Help>{`${group.one.charAt(0).toUpperCase()}${group.one.slice(1)}`}</Help> : null}
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
-        <SheetScroll {...tiles.scrollProps} contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" gap={space.s}>
+        <SheetScroll {...scroll.scrollProps} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled" gap={space.s}>
           <ColumnHeads columns={page.columns} />
           {page.rows.map((row) => {
             // A box drawn as its letters needs the row's whole width, so it goes under the row's head.
@@ -286,7 +305,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
                         focus={() => fields.current[key]?.focus()}
                         note="Check the mark. Tap a shaded letter to change it."
                         typedNote="Check the mark"
-                        onLayout={markOpen(cell) ? tiles.reveal : undefined}
+                        onLayout={markOpen(cell) ? scroll.revealBelow : undefined}
                       >
                         <TextInput
                           ref={(field) => { fields.current[key] = field; }}
@@ -294,14 +313,19 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
                           autoFocus={!loading && key === keys[0]}
                           accessibilityLabel={`${row.head}${lead ? ` ${lead}` : ''}${page.columns.length ? `, ${page.columns[column].toLowerCase()}` : ''}`}
                           value={cell.text}
-                          editable={!cell.verdict && !loading}
-                          onChangeText={(text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
+                          // A checked box ignores typing but stays editable: iOS drops the keyboard when one stops being.
+                          editable={!loading}
+                          caretHidden={!!cell.verdict}
+                          onChangeText={cell.verdict ? undefined : (text) => setCells((prev) => ({ ...prev, [key]: { ...prev[key], text } }))}
+                          // After Return moves here with the keyboard already up.
+                          onFocus={scroll.reveal}
                           onSubmitEditing={() => {
                             if (check(key)) return;
                             const from = keys.indexOf(key);
                             const next = [...keys.slice(from + 1), ...keys.slice(0, from)].find((k) => !at(k).verdict);
                             if (next) fields.current[next]?.focus();
-                            else fields.current[key]?.blur();
+                            // Return on a table already checked goes on, as the button does.
+                            else if (cell.verdict) onward();
                           }}
                           keyboardLanguage={LANGUAGES[language].speech}
                           autoCapitalize="none"
@@ -323,6 +347,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
         </SheetScroll>
       </View>
     </Screen>
+    </View>
   );
 }
 
@@ -413,8 +438,9 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           onNext={next}
           check={keyboard > 0 ? null : <FootButton label="Check" disabled={!text.trim() || text.trim() === retry.tried?.given} onPress={() => check()} />}
         >
-          {/* The result shows what was typed, so the box only holds the keyboard up until Next. */}
-          <View style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
+          {/* The result shows what was typed, so the box only holds the keyboard up until Next. Not collapsable:
+              React Native leaves a view that draws nothing out, so adding it as it turns clear moved the box and dropped the keyboard. */}
+          <View collapsable={false} style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
           <Field
             ref={input}
             label="Your answer"
@@ -450,7 +476,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
-              {band ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
+              {/* A Japanese adjective's lesson covers several forms, and its name over the one asked read as the form to type. */}
+              {band || formAsked(language, tense, prompt.label) ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>
               {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
               {prompt.person ? <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text> : null}

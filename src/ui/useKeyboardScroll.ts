@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dimensions, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Dimensions, Keyboard, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { TextInput } from './kit';
 import { space } from './theme';
 
@@ -11,13 +11,15 @@ import { space } from './theme';
  * Spread `scrollProps` on the ScrollView and add `bottomPadding` to its content's paddingBottom.
  * The padding is the keyboard's height while it is up; the focused field is then scrolled only as
   * far as it takes to clear the keyboard (and `above`, anything drawn on top of it), never when it already does. A field focused by code
- * (`.focus()`) while the keyboard is already up isn't followed.
+ * (`.focus()`) while the keyboard is already up isn't followed: its `onFocus` calls `reveal`.
+ * Something that turns up under the field (MarkBox's letters) takes `onLayout={revealBelow}`, to be scrolled clear too.
  */
 export function useKeyboardScroll(above = 0) {
   const ref = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
-  const height = useRef(0);
-  const [keyboard, setKeyboard] = useState(0);
+  // Already up when this mounts (the next table of a lesson), where no event may say so.
+  const height = useRef(Keyboard.metrics()?.height ?? 0);
+  const [keyboard, setKeyboard] = useState(height.current);
   // The field the scroll last followed: a touch that leaves the focus where it was (a scroll, say)
   // must not scroll back to it, or the page can't be pulled up to what's above the field.
     const followed = useRef<unknown>(null);
@@ -41,6 +43,18 @@ export function useKeyboardScroll(above = 0) {
     });
   }, []);
 
+  const revealBelow = useCallback((e: LayoutChangeEvent) => {
+    if (!ref.current || height.current === 0) return;
+    const added = e.currentTarget as unknown as ViewInstance;
+    ref.current.measureInWindow((_sx, sy, _sw, sh) => {
+      const visibleBottom = Math.min(sy + sh, Dimensions.get('window').height - height.current) - aboveRef.current;
+      added.measureInWindow((_x, y, _w, h) => {
+        const overlap = y + h + space.s - visibleBottom;
+        if (overlap > 0) ref.current?.scrollTo({ y: offset.current + overlap, animated: true });
+      });
+    });
+  }, []);
+
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', (e) => { height.current = e.endCoordinates.height; setKeyboard(height.current); });
     // The padding is laid out by the time the keyboard has finished showing, so the scroll has room.
@@ -54,6 +68,8 @@ export function useKeyboardScroll(above = 0) {
 
   return {
     bottomPadding: keyboard,
+    reveal,
+    revealBelow,
     scrollProps: {
       ref,
       scrollEventThrottle: 16,

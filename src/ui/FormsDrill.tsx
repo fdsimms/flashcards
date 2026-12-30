@@ -19,7 +19,7 @@ import { ownKey } from '../tools/verbTeaching';
 import { ghostWords, nothing } from '../core/ghost';
 import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
-import { Button, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
+import { Button, EmptyState, Field, HeaderAction, Help, Loading, Screen, Text, TextButton } from './kit';
 import { AnswerCompare } from './AnswerCompare';
 import { AnswerWord } from './AnswerWord';
 import { FormBand } from './FormBand';
@@ -41,7 +41,7 @@ import { SheetScroll, sheetFooter } from './SheetScroll';
 import { OwnVerbLesson } from './VerbLesson';
 import { CardSkeleton, PickSkeleton, SAMPLE_CHOICES } from './tools/CardSkeleton';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
-import { RoundCard, RoundSection } from './tools/RoundResults';
+import { AnswerRow, RoundCard, RoundSection } from './tools/RoundResults';
 import { Status } from './tools/ToolScreen';
 import { RoundProgress } from './RoundProgress';
 
@@ -569,35 +569,14 @@ function Summary({ answered, notice }: { answered: Answered[]; notice?: string }
     <RoundCard right={answered.filter(isRight).length} asked={answered.length} what="right">
       {summarySections(answered).map(({ title, rows }) => (
         <RoundSection key={title} title={title} gap={0}>
-          {rows.map((a, i) => <SummaryRow key={i} answered={a} title={title} first={!i} />)}
+          {rows.map((a, i) => {
+            // Under a form group ("present"), which form of it was asked ("yo").
+            const which = formPills(languageOf(a.prompt), a.prompt)[1];
+            return <AnswerRow key={i} word={a.prompt.headword} which={which} asked={[a.prompt.headword, which, title].filter(Boolean).join(', ')} answer={a.prompt.answers[0]} reading={answerReading(a.prompt.answers)} note={a.counted ? (a.verdict === 'almost' ? 'Missed the accent, but marked right' : 'Marked correct') : undefined} right={isRight(a)} given={a.given} first={!i} />;
+          })}
         </RoundSection>
       ))}
       {notice ? <Help>{notice}</Help> : null}
     </RoundCard>
-  );
-}
-
-/** One answer: the word, under a form group ("present") which form of it was asked ("yo"), and the right one. */
-function SummaryRow({ answered: a, title, first }: { answered: Answered; title: string; first: boolean }) {
-  const c = useTheme();
-  const right = isRight(a);
-  const which = formPills(languageOf(a.prompt), a.prompt)[1];
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${[a.prompt.headword, which, title].filter(Boolean).join(', ')}: ${a.prompt.answers[0]}. ${right ? 'Right' : a.given.trim() ? `Wrong, you answered “${a.given}”` : "Wrong, you didn't know it"}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingVertical: space.s, borderTopWidth: first ? 0 : hairline, borderTopColor: c.border }}
-    >
-      <View style={{ width: 130 }}>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{a.prompt.headword}</Text>
-        {which ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{which}</Text> : null}
-      </View>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <AnswerWord word={a.prompt.answers[0]} reading={answerReading(a.prompt.answers)} />
-        {a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>{a.verdict === 'almost' ? 'Missed the accent, but marked right' : 'Marked correct'}</Text> : null}
-        {!right ? <Text style={{ ...type.footnote, color: c.danger }}>{a.given.trim() ? `You answered “${a.given}”` : "You didn't know it"}</Text> : null}
-      </View>
-      <Icon name={right ? 'checkmark' : 'xmark'} size={18} color={right ? c.countDue : c.danger} weight="bold" />
-    </View>
   );
 }

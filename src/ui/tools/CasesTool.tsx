@@ -158,14 +158,16 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
               label="Your answer"
               value={typed}
               onChangeText={setTyped}
-              editable={step === 'form'}
+              locked={step === 'done'}
               autoCapitalize="none"
               autoCorrect={false}
               spellCheck={false}
               autoFocus
               returnKeyType="done"
               keyboardLanguage={LANGUAGES[language].speech}
-              onSubmitEditing={() => check()}
+              // The keyboard stays up over the answer (the owner's choice, 30 December 2026), and Return then goes on.
+              submitBehavior="submit"
+              onSubmitEditing={() => (step === 'done' ? ask() : check())}
               tone={step !== 'done' || verdict === undefined ? undefined : marked || verdict === 'right' ? 'good' : fixed ? 'near' : 'bad'}
               warn={step === 'form' && !!retry.tried}
               marking={step === 'form' && retry.tried?.nudge === 'mark'}

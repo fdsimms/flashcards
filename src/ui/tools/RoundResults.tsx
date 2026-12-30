@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { Help, Meter, Text } from '../kit';
+import { AnswerWord } from '../AnswerWord';
+import { Help, Icon, Meter, Text } from '../kit';
 import { RoundScore } from '../RoundScore';
 import { CardSurface } from '../SwipeCard';
 import { hairline, space, type, readable, useTheme } from '../theme';
@@ -35,6 +36,33 @@ export function RoundSection({ title, gap = space.m, children }: { title: string
     <View style={{ gap, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.l }}>
       <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{title}</Text>
       {children}
+    </View>
+  );
+}
+
+/**
+ * One typed answer at a round's end: the word, under it which form was asked, then the right answer and what was typed
+ * where that was wrong. `asked` is what the screen reader calls the question. The rows of a section go with no gap.
+ */
+export function AnswerRow({ word, which, asked, answer, reading, note, right, given, first }: { word: string; which?: string; asked: string; answer: string; reading?: string; /** Why a miss was counted right. */ note?: string; right: boolean; /** What was typed, empty where the learner didn't know it. */ given: string; first: boolean }) {
+  const c = useTheme();
+  const wrong = given.trim() ? `You answered “${given}”` : "You didn't know it";
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${asked}: ${answer}. ${right ? 'Right' : given.trim() ? `Wrong, you answered “${given}”` : "Wrong, you didn't know it"}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingVertical: space.s, borderTopWidth: first ? 0 : hairline, borderTopColor: c.border }}
+    >
+      <View style={{ width: 130 }}>
+        <Text style={{ ...type.subhead, color: c.textSecondary }}>{word}</Text>
+        {which ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{which}</Text> : null}
+      </View>
+      <View style={{ flex: 1, gap: space.xs }}>
+        <AnswerWord word={answer} reading={reading} />
+        {note ? <Text style={{ ...type.footnote, color: c.warning }}>{note}</Text> : null}
+        {!right ? <Text style={{ ...type.footnote, color: c.danger }}>{wrong}</Text> : null}
+      </View>
+      <Icon name={right ? 'checkmark' : 'xmark'} size={18} color={right ? c.countDue : c.danger} weight="bold" />
     </View>
   );
 }

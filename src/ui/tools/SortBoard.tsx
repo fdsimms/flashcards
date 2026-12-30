@@ -117,7 +117,8 @@ export function SortBoard({ run, onPut, say, prepare, head }: {
           </Reveal>
         ) : (
           <>
-            <Reveal key={`${on} ${run.left.length} ${run.placed.length}`} rise={6} duration={160}>
+            {/* Over the line under it, too, which would otherwise be drawn across it. */}
+            <Reveal key={`${on} ${run.left.length} ${run.placed.length}`} rise={6} duration={160} style={{ zIndex: 1 }}>
               <Tile text={meaning.english} rects={rects} over={over} onTouch={measure} onPut={put} />
             </Reveal>
             {run.placed.length ? null : <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center', marginTop: LEDGE }}>Drag it onto the word it goes with, or tap the word.</Text>}
