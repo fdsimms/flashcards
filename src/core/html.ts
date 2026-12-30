@@ -39,6 +39,11 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
+/** A field's text on one line, for a row in a list. */
+export function htmlToLine(html: string): string {
+  return htmlToText(html).replace(/\s+/g, ' ').trim();
+}
+
 /** The media files a field's [sound:...] tags name, in order. */
 export function soundFiles(field: string | undefined): string[] {
   return [...(field ?? '').matchAll(/\[sound:([^\]]+)\]/g)].map((m) => m[1].trim()).filter(Boolean);

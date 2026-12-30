@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { htmlToLine } from '../core/html';
 import type { WordChoice } from '../core/quickAdd';
 import { Button, CheckRow, Group, Help, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
@@ -25,9 +26,9 @@ export function WordChoiceCard({ choice, onChoose, onRemove }: {
         </Text>
       </View>
       <Group accessibilityRole="radiogroup">
-        <CheckRow first label={current.entry} hint={current.meaning} selected onPress={() => {}} />
+        <CheckRow first label={current.entry} hint={htmlToLine(current.meaning)} selected onPress={() => {}} />
         {others.map((w) => (
-          <CheckRow key={w.entry} label={w.entry} hint={w.meaning} selected={false} onPress={() => onChoose(w)} />
+          <CheckRow key={w.entry} label={w.entry} hint={htmlToLine(w.meaning)} selected={false} onPress={() => onChoose(w)} />
         ))}
       </Group>
       <Help>Choosing another word starts a new note for it. It'll be in the list again, ready to review.</Help>
