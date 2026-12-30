@@ -29,6 +29,8 @@ export function parseFuriganaMode(raw: string | null | undefined): FuriganaMode 
 export interface Run {
   text: string;
   ruby?: string;
+  /** Drawn picked out: the answer's letters that were missed (`markRuns`). */
+  marked?: boolean;
 }
 
 /** What WaniKani says the learner knows, at Guru or above: kanji, and vocabulary as written. */
@@ -132,6 +134,20 @@ export function shownRuns(runs: Run[], mode: FuriganaMode, learned: Learned | nu
   if (mode === 'all' || !learned) return runs;
   if (learned.vocabulary.has(word) || (dictionary && learned.vocabulary.has(dictionary))) return bare();
   return runs.map((r) => (r.ruby && Array.from(r.text).filter(isKanji).every((c) => learned.kanji.has(c)) ? { text: r.text } : r));
+}
+
+/**
+ * A word's runs with the marked parts of a comparison picked out: `parts` spells the same word. A run with a reading
+ * stays whole, so it's marked when any of its letters is; bare text is cut where the marking changes.
+ */
+export function markRuns(runs: Run[], parts: readonly { text: string; kind: string }[]): Run[] {
+  const marks = parts.flatMap((p) => Array.from(p.text, () => p.kind !== 'same'));
+  let at = 0;
+  return runs.flatMap((r): Run[] => {
+    const own = Array.from(r.text, (text) => ({ text, marked: !!marks[at++] }));
+    if (r.ruby) return [own.some((c) => c.marked) ? { ...r, marked: true } : r];
+    return own.map((c) => (c.marked ? c : { text: c.text }));
+  });
 }
 
 /** Whether any run has a reading over it. */

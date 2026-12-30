@@ -21,7 +21,7 @@ import { Block, Ghost } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
 import { AnswerCompare } from './AnswerCompare';
-import { AnswerReading } from './AnswerReading';
+import { AnswerWord } from './AnswerWord';
 import { FormBand } from './FormBand';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, usePaper, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
@@ -470,7 +470,9 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   const answer = answered.prompt.answers[0];
   // Which of the word's forms a wrong answer was, so the contrast being drilled is named.
   const given = answered.verdict === 'wrong' ? formLabel(languageOf(answered.prompt), tenseGiven(answered.given, askedOf(answered.prompt))) : undefined;
-  const reading = <AnswerReading reading={answerReading(answered.prompt.answers)} center />;
+  const readAs = answerReading(answered.prompt.answers);
+  // Only for an answer with kanji, which is otherwise in the sentence or the line above with nothing to say how it's read.
+  const word = readAs ? <AnswerWord word={answer} reading={readAs} center /> : null;
   // A typed miss, or one marked correct, is drawn against the answer (`AnswerCompare`); a picked one is named.
   const speech = answered.prompt.say?.lang;
   const compared = !picked && answered.verdict !== 'right' && !answered.fixed ? compareTense(answered.given, askedOf(answered.prompt), speech) : undefined;
@@ -480,7 +482,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
     return (
       <View style={{ gap: space.s }}>
         <View style={{ alignItems: 'center' }}><Status tone="good">Right.</Status></View>
-        {reading}
+        {word}
         {grammar}
       </View>
     );
@@ -488,8 +490,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   if (answered.counted) {
     return (
       <View style={{ gap: space.s }}>
-        <View style={{ alignItems: 'center' }}><Status tone="good">{compared ? 'Marked correct' : `Marked correct: ${answer}`}</Status></View>
-        {compared ? <AnswerCompare compared={compared} speech={speech} /> : reading}
+        <View style={{ alignItems: 'center' }}><Status tone="good">{compared || word ? 'Marked correct' : `Marked correct: ${answer}`}</Status></View>
+        {compared ? <AnswerCompare compared={compared} speech={speech} /> : word}
         <MarkCorrect marked onMark={onMark} />
         {grammar}
       </View>
@@ -498,8 +500,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   if (answered.fixed) {
     return (
       <View style={{ gap: space.s }}>
-        <View style={{ alignItems: 'center' }}><Status tone="warn">{`Right on the second try: ${answer}`}</Status></View>
-        {reading}
+        <View style={{ alignItems: 'center' }}><Status tone="warn">{word ? 'Right on the second try' : `Right on the second try: ${answer}`}</Status></View>
+        {word}
         <Help>{FIXED_NOTE}</Help>
         <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
@@ -509,8 +511,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   if (answered.verdict === 'almost') {
     return (
       <View style={{ gap: space.s }}>
-        <View style={{ alignItems: 'center' }}><Status tone="warn">{compared ? 'Almost' : `Almost: ${answer}`}</Status></View>
-        {compared ? <AnswerCompare compared={compared} speech={speech} /> : reading}
+        <View style={{ alignItems: 'center' }}><Status tone="warn">{compared || word ? 'Almost' : `Almost: ${answer}`}</Status></View>
+        {compared ? <AnswerCompare compared={compared} speech={speech} /> : word}
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
         <MarkCorrect marked={false} onMark={onMark} />
         {grammar}
@@ -519,8 +521,8 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   }
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ alignItems: 'center' }}><Status tone="bad">{compared ? 'Not quite' : `Not quite. It's ${answer}.`}</Status></View>
-      {compared ? <AnswerCompare compared={compared} speech={speech} /> : reading}
+      <View style={{ alignItems: 'center' }}><Status tone="bad">{compared || word ? 'Not quite' : `Not quite. It's ${answer}.`}</Status></View>
+      {compared ? <AnswerCompare compared={compared} speech={speech} /> : word}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
       {picked ? null : <MarkCorrect marked={false} onMark={onMark} />}
@@ -591,8 +593,7 @@ function SummaryRow({ answered: a, title, first }: { answered: Answered; title: 
         {which ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{which}</Text> : null}
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{a.prompt.answers[0]}</Text>
-        <AnswerReading reading={answerReading(a.prompt.answers)} />
+        <AnswerWord word={a.prompt.answers[0]} reading={answerReading(a.prompt.answers)} />
         {a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>{a.verdict === 'almost' ? 'Missed the accent, but marked right' : 'Marked correct'}</Text> : null}
         {!right ? <Text style={{ ...type.footnote, color: c.danger }}>{a.given.trim() ? `You answered “${a.given}”` : "You didn't know it"}</Text> : null}
       </View>

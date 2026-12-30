@@ -10,16 +10,18 @@ import type { Run } from '../core/furigana';
  * on one baseline whether a run has a reading or not. Text without a reading is split character by
  * character, since Japanese breaks a line anywhere. VoiceOver reads the text once, in Japanese.
  */
-export function Ruby({ runs, style, rubyColor, center }: {
+export function Ruby({ runs, style, rubyColor, center, markStyle }: {
   runs: Run[];
   /** The text's own style: size, line height, color, face and weight. */
   style: TextStyle;
   rubyColor: string;
   center?: boolean;
+  /** Added to the text of a marked run. */
+  markStyle?: TextStyle;
 }) {
   const size = style.fontSize ?? 17;
   const rubyStyle: TextStyle = { fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.65), color: rubyColor, fontFamily: style.fontFamily, textAlign: 'center' };
-  const pieces = runs.flatMap((r): Run[] => (r.ruby ? [r] : Array.from(r.text, (text) => ({ text }))));
+  const pieces = runs.flatMap((r): Run[] => (r.ruby ? [r] : Array.from(r.text, (text) => ({ text, marked: r.marked }))));
   return (
     <View
       accessible
@@ -31,7 +33,7 @@ export function Ruby({ runs, style, rubyColor, center }: {
       {pieces.map((p, i) => (
         <View key={i} style={{ alignItems: 'center' }}>
           <Text style={rubyStyle} allowFontScaling>{p.ruby ?? ' '}</Text>
-          <Text style={style}>{p.text}</Text>
+          <Text style={p.marked ? [style, markStyle] : style}>{p.text}</Text>
         </View>
       ))}
     </View>

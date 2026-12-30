@@ -294,8 +294,10 @@ export function tenseNudge(typed: string, q: Asked, verdict: Verdict, language?:
 /** A typed form drawn against its answer: the two compared letter by letter, and what goes under the answer. */
 export interface TenseComparison {
   comparison: TypedComparison;
-  /** The answer's other writing: the card's own spelling under a reading that matched best, or the reading under it. */
+  /** The card's own spelling, under the answer when what matched best was another writing of it. */
   under?: string;
+  /** How the card's spelling is read, where it has kanji: set over them, in `under` or in the answer itself. */
+  reading?: string;
   /** The other accepted answers, the one drawn left out. */
   also: string[];
 }
@@ -312,8 +314,8 @@ export function compareTense(typed: string, q: Asked, speech?: string): TenseCom
   const comparison = closest(kept.map((v) => compareTypedAnswer(answers, v, speech)));
   const drawn = comparison.expected.map((p) => p.text).join('');
   const reading = answerReading(q.answers);
-  const under = drawn !== q.answers[0] && !q.answers[0]?.endsWith(` ${drawn}`) ? q.answers[0] : reading !== drawn ? reading : undefined;
-  return { comparison, under, also: otherAnswers(q.answers).filter((a) => a !== drawn) };
+  const under = drawn !== q.answers[0] && !q.answers[0]?.endsWith(` ${drawn}`) ? q.answers[0] : undefined;
+  return { comparison, under, reading, also: otherAnswers(q.answers).filter((a) => a !== drawn) };
 }
 
 /** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */

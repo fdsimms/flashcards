@@ -95,7 +95,7 @@ import { answerReading, otherAnswers, type PracticeRecord, type Verdict } from '
 import { FIXED_NOTE, settle, type Tried } from '../core/secondTry';
 import { RetryNote, useSecondTry } from './useSecondTry';
 import { AnswerCompare } from './AnswerCompare';
-import { AnswerReading } from './AnswerReading';
+import { AnswerWord } from './AnswerWord';
 
 /**
  * A skill card's drill in Review (src/tools/skills.ts): a few questions from its step, each shown,
@@ -1177,8 +1177,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
           {typed.verdict === 'right' ? (
             <>
               <Status tone="good">Right.</Status>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text }}>{q.answers[0]}</Text>
-              <AnswerReading reading={reading} />
+              <AnswerWord word={q.answers[0]} reading={reading} speech={speech} />
             </>
           ) : typed.counted ? (
             <>
@@ -1188,8 +1187,8 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
             </>
           ) : typed.fixed ? (
             <>
-              <Status tone="warn">{`Right on the second try: ${q.answers[0]}`}</Status>
-              <AnswerReading reading={reading} />
+              <Status tone="warn">{reading ? 'Right on the second try' : `Right on the second try: ${q.answers[0]}`}</Status>
+              {reading ? <AnswerWord word={q.answers[0]} reading={reading} speech={speech} /> : null}
               <Help>{FIXED_NOTE}</Help>
               {missButtons}
             </>

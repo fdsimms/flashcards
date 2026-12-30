@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardWordRuns, furiganaRuns, hasRuby, parseFuriganaMode, plainReading, shownRuns, type Learned } from '../../src/core/furigana';
+import { cardWordRuns, furiganaRuns, hasRuby, markRuns, parseFuriganaMode, plainReading, shownRuns, type Learned } from '../../src/core/furigana';
 import { renderCard } from '../../src/core/cards';
 import { omniNote } from '../support/fixtures';
 
@@ -35,6 +35,20 @@ describe('furiganaRuns', () => {
     expect(furiganaRuns('ラーメン', 'らーめん')).toEqual([{ text: 'ラーメン' }]);
     expect(furiganaRuns('劇団', '')).toEqual([{ text: '劇団' }]);
     expect(plainReading(' 〜かた ')).toBe('かた');
+  });
+});
+
+describe('markRuns', () => {
+  const runs = furiganaRuns('少なかった', 'すくなかった');
+
+  it('marks the letters that differ and keeps the reading over its kanji', () => {
+    expect(markRuns(runs, [{ text: '少なか', kind: 'same' }, { text: 'っ', kind: 'missed' }, { text: 'た', kind: 'same' }])).toEqual([
+      { text: '少', ruby: 'すく' }, { text: 'な' }, { text: 'か' }, { text: 'っ', marked: true }, { text: 'た' },
+    ]);
+  });
+
+  it('marks a whole run with a reading when any of its letters differs', () => {
+    expect(markRuns([{ text: '今日', ruby: 'きょう' }], [{ text: '今', kind: 'same' }, { text: '日', kind: 'missed' }])).toEqual([{ text: '今日', ruby: 'きょう', marked: true }]);
   });
 });
 

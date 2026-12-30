@@ -12,13 +12,15 @@ describe('compareTense', () => {
     expect(marked(c.comparison.typed)).toEqual(['っ']);
     expect(marked(c.comparison.expected)).toEqual(['お']);
     expect(c.under).toBe('大きかった');
+    expect(c.reading).toBe('おおきかった');
     expect(c.also).toEqual([]);
   });
 
-  it('draws kanji against the written word, with the reading under it', () => {
+  it('draws kanji against the written word, with its reading to set over it', () => {
     const c = compareTense('大きいかった', asked(['大きかった', 'おおきかった']), 'ja-JP');
     expect(text(c.comparison.expected)).toBe('大きかった');
-    expect(c.under).toBe('おおきかった');
+    expect(c.under).toBeUndefined();
+    expect(c.reading).toBe('おおきかった');
   });
 
   it("doesn't mark the word before the blank when it was left out", () => {

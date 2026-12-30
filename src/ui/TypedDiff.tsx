@@ -2,6 +2,8 @@ import React from 'react';
 import { View, type TextStyle } from 'react-native';
 import { Text } from './kit';
 import { comparisonLine, type DiffPart, type TypedComparison } from '../core/typedCompare';
+import { furiganaRuns, markRuns } from '../core/furigana';
+import { Ruby } from './Ruby';
 import { hasThai, japaneseFont, thaiTextStyle } from '../core/script';
 import { Reveal } from './motion';
 import { space, type, useTheme } from './theme';
@@ -52,7 +54,7 @@ export function ComparisonLine({ comparison }: { comparison: TypedComparison }) 
  * `showExpected` adds the expected text with what was missed picked out; it's left off where the
  * screen already shows it. On a card's answer it's `AnswerCheck` instead, in a box under the word.
  */
-export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap, expectedAction }: {
+export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap, expectedAction, reading }: {
   comparison: TypedComparison;
   showExpected: boolean;
   /** The heading over what was typed: "Yours", or "You said" when it was spoken. */
@@ -72,12 +74,17 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
   tap?: { language: GlossLanguage; english: string; said?: number };
   /** A round button beside the expected text (a corrected line's play button). */
   expectedAction?: React.ReactNode;
+  /** How the expected word is read, in kana: set over its kanji. Not with `tap`. */
+  reading?: string;
 }) {
   const c = useTheme();
   const base = useComparisonStyle(comparison, size, lang);
   const label = { ...type.overline, color: c.textSecondary };
   const at = (correction: boolean): SaidAt | undefined => (tap?.said === undefined ? undefined : { index: tap.said, correction });
-  const plain = <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...base, color: c.text, fontWeight: '600' }} />;
+  const word = comparison.expected.map((p) => p.text).join('');
+  const plain = reading && reading !== word
+    ? <Ruby runs={markRuns(furiganaRuns(word, reading), comparison.expected)} style={{ ...base, lineHeight: undefined, color: c.text, fontWeight: '600' }} markStyle={{ color: c.goodInk, backgroundColor: c.goodFill }} rubyColor={c.textSecondary} />
+    : <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...base, color: c.text, fontWeight: '600' }} />;
   const expected = tap ? (
     <TapSentence said={at(true)} language={tap.language} english={tap.english} style={{ ...base, color: c.text, fontWeight: '600' }} markStyle={{ color: c.goodInk, backgroundColor: c.goodFill }} segments={comparison.expected.map((p) => ({ text: p.text, marked: p.kind !== 'same' }))}>
       {plain}
