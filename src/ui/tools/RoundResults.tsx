@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { AnswerReading } from '../AnswerReading';
+import { AnswerWord } from '../AnswerWord';
 import { Help, Icon, Meter, Text } from '../kit';
 import { RoundScore } from '../RoundScore';
 import { CardSurface } from '../SwipeCard';
@@ -58,8 +58,7 @@ export function AnswerRow({ word, which, asked, answer, reading, note, right, gi
         {which ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{which}</Text> : null}
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{answer}</Text>
-        <AnswerReading reading={reading} />
+        <AnswerWord word={answer} reading={reading} />
         {note ? <Text style={{ ...type.footnote, color: c.warning }}>{note}</Text> : null}
         {!right ? <Text style={{ ...type.footnote, color: c.danger }}>{wrong}</Text> : null}
       </View>
