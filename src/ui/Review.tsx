@@ -109,7 +109,7 @@ import { useConjugationGate, type LessonCard } from './useConjugationGate';
 import { useTableState } from './useTableState';
 import { useSkillTalk } from './useSkillTalk';
 import { useTalksAhead, useTalkSet } from './useUnitTalks';
-import { drillBand, SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
+import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
 import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
@@ -2328,7 +2328,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <CardFontScope {...fontScope}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && (skill.unasked || (skill.question && !skill.lesson)) ? (
-        <SwipeCard waiting={cardsUnder} band={drillBand(skill, revealed)} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} quietChip={!revealed && !quiet.active && needsEars(current, note, noteTypes) ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null} /></CardFontScope>
           {boardLayer}
         </SwipeCard>

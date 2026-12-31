@@ -259,7 +259,7 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>
           {bar}
           {/* A lesson with no band and no groups to name is headed by its own title below. */}
-          {band ? <FormBand band={band} boxed /> : verb || groupTitle(language, tense, group) !== tableTitle(language, tense) ? <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text> : null}
+          {band ? <FormBand band={band} /> : verb || groupTitle(language, tense, group) !== tableTitle(language, tense) ? <Text style={{ ...type.headline, color: c.text }}>{tableTitle(language, tense)}</Text> : null}
           {verb ? (
             <Form loading={loading} gap={space.s}>
               <Unread>
@@ -472,10 +472,10 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           onMark={() => {}}
           waiting={queue.length - 1}
           progress={bar}
-          band={band ? <FormBand band={band} /> : undefined}
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
+              {band ? <FormBand band={band} /> : null}
               {/* A Japanese adjective's lesson covers several forms, and its name over the one asked read as the form to type. */}
               {band || formAsked(language, tense, prompt.label) ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>

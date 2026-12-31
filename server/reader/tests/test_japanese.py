@@ -341,3 +341,7 @@ def test_a_word_is_said_from_its_reading_only_where_sudachi_reads_it_otherwise()
     assert spoken_reading("今日", "こんにち / こんじつ") == "こんにち"
     assert spoken_reading("ラーメン", "らーめん") is None  # no kanji
     assert spoken_reading("今日", " ") is None
+    # A kanji on its own takes the reading even where Sudachi agrees: a voice may not.
+    assert spoken_reading("町", "まち") == "まち"
+    assert spoken_reading(" 町 ", "まち / ちょう") == "まち"
+    assert spoken_reading("町", "") is None

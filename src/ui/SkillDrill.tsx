@@ -751,14 +751,6 @@ export function SkillDrillCard({ sound, quietChip, ...props }: Parameters<typeof
   );
 }
 
-/** The band across the card for the tense or case being typed, none once the drill is done. */
-export function drillBand(skill: SkillDrillState, revealed: boolean): React.ReactNode {
-  const { drill, question } = skill;
-  if (!drill || question?.kind !== 'tense' || skill.lesson || skill.unasked || (revealed && skill.done && !skill.single)) return undefined;
-  const band = questionBand(drill.language, question);
-  return band ? <FormBand band={band} /> : undefined;
-}
-
 /** A language's drill: the step's chip, then the question and its answer, or once done, how it went. */
 function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, romanShown }: { skill: SkillDrillState; /** A Hearing sounds card's words, played (SkillHearing.tsx). */ hearing: SkillHearing; /** A Listening or Replying card's sound, and its reply (useSkillTalk.ts). */ talk: SkillTalk; revealed: boolean; /** A play button's tap. */ say: (text: string, speech: string) => void; /** A sound nobody asked for, silent when the preset's "Play audio on its own" is off. */ autoSay: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
@@ -793,14 +785,14 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
   const answer = skill.shown ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   const answer0 = drillAnswer(question, drill.language, endingOf(drill.language));
   const speech = LANGUAGES[drill.language].speech;
-  // A form question's name is on the card's band (`drillBand`), in place of the chip.
-  const banded = !!cueBand && !(revealed && skill.done && !skill.single);
+  // A form question's name is in its own color right over the question (`FormBand`), in place of the chip at the top.
+  const named = revealed && skill.done && !skill.single ? undefined : cueBand;
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'spell' || question.kind === 'heard' || question.kind === 'sound' || isTalk(question)} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(voiced(answer0.everyday), speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} onScroll={(e) => cardScrolled(scrolledUnderPill(e.nativeEvent.contentOffset.y))} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
-      {banded ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
+      {named ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
         {/* A frame's lesson only once its sentence is shown: before that, the pattern would give the answer away. */}
         <DrillChip drill={drill} label={question.kind === 'spell' && drill.spell?.copy ? 'Spelling: copy it' : cue?.label} asking={!skill.shown && !skill.done} onLesson={skill.hasLesson && ((revealed && skill.done && !skill.single) || (answer && question.kind === 'frame')) ? skill.openLesson : undefined} />
         {frame?.aspect && !(revealed && skill.done && !skill.single) ? <AspectChip aspect={frame.aspect} /> : null}
@@ -825,6 +817,7 @@ function LanguageCard({ skill, hearing, talk, revealed, say, autoSay, prepare, r
           {question.kind === 'listening' ? <ListeningFace key={talk.key} skill={skill} talk={talk} mark={answerScroll.mark} /> : null}
           {question.kind === 'replying' ? <ReplyingFace key={talk.key} skill={skill} talk={talk} mark={answerScroll.mark} /> : null}
           {question.kind === 'contrast' || isTalk(question) || question.kind === 'heard' || question.kind === 'sound' || question.kind === 'takes' || question.kind === 'spell' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {named ? <FormBand band={named} /> : null}
           {cue && tense ? <TenseCueFace cue={cue} language={drill.language} entry={tense.entry} meaning={tense.meaning} sentence={!!tense.sentence} ink={cueInk} /> : null}
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}

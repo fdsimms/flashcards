@@ -188,7 +188,8 @@ def spoken_reading(text: str, reading: str) -> str | None:
     None to read the kanji as written. Written kanji keep the pitch a voice gives the word, so the
     reading is used only where the voice would likely misread it: when the text has kanji and
     Sudachi reads it otherwise than every one of the reading's alternatives (生 meant as せい, 今日
-    as こんにち). The first alternative is the one said."""
+    as こんにち). A kanji on its own always takes the reading: a voice has no word around it to choose
+    by, and can differ from Sudachi (町 said ちょう, not まち). The first alternative is the one said."""
     if not _KANJI.search(text):
         return None
     alternatives = [
@@ -196,6 +197,8 @@ def spoken_reading(text: str, reading: str) -> str | None:
     ]
     if not alternatives:
         return None
+    if _KANJI.fullmatch(text.strip()):
+        return alternatives[0]
     sudachi = hiragana("".join(m.reading for m in morphemes(text) if m.is_word))
     return None if any(hiragana(a) == sudachi for a in alternatives) else alternatives[0]
 
