@@ -679,6 +679,11 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
             if pos == "verb" and gloss_lists and gloss_lists[0] and not gloss_lists[0][0].startswith("to "):
                 add("meaning-verb-to", "Meaning", "review", 'A verb\'s gloss starts with "to".')
 
+    if meaning and lang and lang.definition:
+        # Definitions keep their own punctuation, but several numbered ones still take an example each.
+        items = senses(raw("Meaning"))
+        numbered = items if len(items) > 1 else []
+
     # -- Sense --
     sense = txt("Sense").lower()
     if sense and entry and re.search(r"(?<!\w)" + re.escape(entry.lower()) + r"(?!\w)", sense):
@@ -894,7 +899,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
             add("em-dash", name, "format", "No em dashes: use a period, colon, comma or parentheses.")
     if "already known" in txt("Notes").lower():
         add("notes-already-known", "Notes", "format", 'Never write "already known": say what the part means, or leave it out.')
-    if names_other_sense(txt("Notes"), entry) and not (lang and lang.definition):
+    if names_other_sense(txt("Notes"), entry, definition=bool(lang and lang.definition)):
         # Notes sits below the gloss, so a second meaning written there is not seen as one and cannot be marked as missed.
         add("notes-other-sense", "Notes", "review",
             'Notes says the word also means something else. A meaning worth knowing goes in Meaning as its own numbered line '
@@ -1154,7 +1159,9 @@ _PER_LANGUAGE = {
                 "kun, katakana for on) and a keyword, joined by \"; \": 割(わ)divide; 込(こ)go into.\n"
                 "VerbClass: godan, ichidan, suru or irregular. Context ends with 。",
     "english": "Rare English words for a native speaker: Meaning is a one-sentence definition and there is no\n"
-               "ContextTranslation, and Source has no translation line. Etymology is expected.",
+               "ContextTranslation, and Source has no translation line. Etymology is expected. A word with another\n"
+               "meaning (a field's own, a figurative one, another part of speech) numbers a definition for each, one to a\n"
+               "line, with an example each, however rare: never \"In theology it means ...\" in Notes.",
 }  # fmt: skip
 
 EXAMPLES: dict[str, dict[str, str]] = {

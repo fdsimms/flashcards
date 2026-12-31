@@ -1713,7 +1713,9 @@ rather than `Transliteration` (`Language.translit_field`).
   in the app and the MCP's add_tts_audio send the word's KanaReading. The server says it in the
   word's place (Azure's `<sub alias>`, `Part.reading`) only where Sudachi reads the kanji otherwise
   (`japanese.spoken_reading`: 今日 meant as こんにち), since kanji as written keep the word's pitch,
-  which kana alone can lose (はし). The MCP asks `/api/readings`. Azure's Japanese phonemes weren't
+  which kana alone can lose (はし). A kanji on its own always takes the reading (the owner's choice,
+  31 December 2026, over trusting Sudachi there: a voice said 町 as ちょう, not まち). The MCP asks
+  `/api/readings`. Azure's Japanese phonemes weren't
   used: they need a pitch accent no reading carries.
 - **Verb forms** (17 November 2026, #479): `conjugation.py` writes a verb's Forms lines from its
   conjugation type as Sudachi gives it (五段-ラ行 for 帰る), seventeen forms with their readings, for
