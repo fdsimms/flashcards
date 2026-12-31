@@ -51,3 +51,37 @@ def test_a_second_meaning_is_found(entry: str, notes: str) -> None:
 )
 def test_usage_is_left_alone(entry: str, notes: str) -> None:
     assert not names_other_sense(notes, entry)
+
+
+@pytest.mark.parametrize(
+    ("entry", "notes"),
+    [
+        ("hypostasis", "In theology it means a distinct person of the Trinity."),
+        ("sclerotic", "Used figuratively for institutions; medically it means hardened tissue."),
+        ("jejune", "Describes writing that lacks depth; sometimes means childish."),
+    ],
+)
+def test_a_meaning_in_one_field_is_found(entry: str, notes: str) -> None:
+    assert names_other_sense(notes, entry)
+
+
+@pytest.mark.parametrize(
+    ("entry", "notes"),
+    [
+        ("cavil", "Usually followed by about or at. Also a noun: a petty objection."),
+        ("ullage", "Also the amount lost by leakage or evaporation."),
+        ("vellum", "Strictly calfskin. Also a smooth, heavy paper imitation."),
+    ],
+)
+def test_a_definition_that_goes_on_in_notes_is_found(entry: str, notes: str) -> None:
+    assert names_other_sense(notes, entry, definition=True)
+
+
+def test_a_definition_note_keeps_its_usage() -> None:
+    for notes in [
+        "Also spelled withershins.",
+        "Also used figuratively of wit.",
+        "From Latin tenebrae. Also Tenebrae, a Holy Week service.",
+        "The related adjective obtunded means drowsy.",
+    ]:
+        assert not names_other_sense(notes, "word", definition=True), notes
