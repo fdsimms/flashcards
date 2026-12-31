@@ -4,6 +4,7 @@
 // nothing here grades a card.
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
+import { readChanges, readPicture } from './picture/picture';
 import { rightShort } from './sceneHistory';
 import { titleOf, type Chat, type ChatLine } from './situations';
 
@@ -67,7 +68,7 @@ function lineOf(l: unknown): ChatLine | null {
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
 }
 
 /** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */
@@ -80,13 +81,15 @@ export function parsePastConversations(value: unknown): PastConversation[] {
     if (!p || !isText(p.id) || typeof p.at !== 'number' || !chat || !isText(chat.language) || !isText(chat.scene) || !Array.isArray(chat.lines)) return [];
     const roles = rolesOf(chat.roles);
     const lines = chat.lines.map(lineOf);
+    const picture = chat.picture && readPicture(chat.picture);
+    if (chat.picture && !picture) return [];
     if (!roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return [];
     if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return [];
     return [{
       id: p.id,
       at: p.at,
       handsFree: p.handsFree === true,
-      chat: { ...chat, roles, lines, done: chat.done === true },
+      chat: { ...chat, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}) },
       feedback: { ...feedback, words: Array.isArray(feedback.words) ? feedback.words : [] },
     }];
   });

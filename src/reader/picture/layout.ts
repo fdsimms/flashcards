@@ -1,0 +1,87 @@
+// Where each thing in a picture goes (picture.ts): worked out from the list alone, so the same list always gives the
+// same picture. Pure, so it's tested.
+import type { Placed } from './picture';
+import { THINGS, type Relation, type ThingId } from './things';
+
+export const WIDTH = 340, HEIGHT = 214;
+/** Where the wall meets the floor. */
+export const FLOOR = 154;
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A thing where it's drawn: its base's middle, and its size. */
+export interface Spot extends Placed {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+const EDGE = 6;
+const STEP = 6;
+
+/** What a thing covers, in the picture's own units. */
+export function boxOf(s: Spot): Box {
+  const { size, sizes } = THINGS[s.thing];
+  const [w, h] = (s.state && sizes?.[s.state]) || size;
+  return { x: s.x - (w * s.scale) / 2, y: s.y - h * s.scale, width: w * s.scale, height: h * s.scale };
+}
+
+const LAST = { wall: 1, back: 2, floor: 3 } as const;
+const turn = (id: ThingId) => (THINGS[id].fixed && THINGS[id].holds ? 0 : LAST[THINGS[id].stands.on]);
+
+const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
+/**
+ * The things of `things` with where each is drawn, back to front. One that stands by itself takes its usual place, or
+ * the nearest that covers the least of what's there already, in the list's order, so what's drawn stays put as more is
+ * added. `like` is the picture it's a drawing of: a thing that stands by itself in both stands in the same place, so the
+ * two can be compared at a glance.
+ */
+export function layOut(things: readonly Placed[], like: readonly Spot[] = []): Spot[] {
+  const alone = things.filter((p) => !p.place);
+  const kept = new Map(like.filter((s) => !s.place).map((s) => [s.thing, s]));
+  const spots = new Map<ThingId, Spot>();
+  // The big things first: a cat finds room by a door more easily than a door by a cat. What's on furniture goes with it,
+  // since everything else keeps clear of that too.
+  const order = [...alone].sort((a, b) => turn(a.thing) - turn(b.thing));
+  const taken: Box[] = [];
+  for (const p of order) {
+    const { stands, scale } = THINGS[p.thing];
+    const at = (x: number): Spot => ({ ...p, x, y: stands.y, scale });
+    const half = boxOf(at(0)).width / 2;
+    const same = kept.get(p.thing);
+    let best = at(same?.x ?? stands.x);
+    if (!same) {
+      const from = half + EDGE, to = WIDTH - half - EDGE;
+      const free = [...like.filter((s) => !s.place && !spots.has(s.thing) && things.some((t) => t.thing === s.thing)).map(boxOf), ...taken];
+      let least = Infinity;
+      for (let x = from; x <= to; x += STEP) {
+        const s = at(x), b = boxOf(s);
+        const cost = free.reduce((sum, f) => sum + overlap(b, f) / Math.min(b.width * b.height, f.width * f.height), 0) + Math.abs(x - stands.x) / 900;
+        if (cost < least) { least = cost; best = s; }
+      }
+    }
+    spots.set(p.thing, best);
+    taken.push(...withHeld(best, things).map(boxOf));
+  }
+  const far = (s: Spot) => LAST[THINGS[s.thing].stands.on];
+  return [...spots.values()].sort((a, b) => far(a) - far(b) || a.y - b.y).flatMap((s) => withHeld(s, things));
+}
+
+/**
+ * A thing with what's under it behind it and what's on or in it in front, and what's on or in those, side by side in
+ * the order they're listed. Drawn in front, a gift under a bed looked as if it stood before it.
+ */
+function withHeld(holder: Spot, things: readonly Placed[]): Spot[] {
+  const held = (place: Relation) => {
+    const hold = THINGS[holder.thing].holds?.[place];
+    const here = hold ? things.filter((p) => p.of === holder.thing && p.place === place) : [];
+    return here.flatMap((p, i) => withHeld({ ...p, x: holder.x + (-hold!.half + ((i + .5) * 2 * hold!.half) / here.length) * holder.scale, y: holder.y + hold!.y * holder.scale, scale: THINGS[p.thing].scale }, things));
+  };
+  return [...held('under'), holder, ...held('on'), ...held('in')];
+}

@@ -1,0 +1,431 @@
+{
+ "colors": [
+  "red",
+  "green",
+  "yellow",
+  "blue",
+  "pink",
+  "black",
+  "white"
+ ],
+ "things": {
+  "table": {
+   "english": "table",
+   "states": [],
+   "colored": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ],
+    "under": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ]
+   }
+  },
+  "bed": {
+   "english": "bed",
+   "states": [],
+   "colored": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ],
+    "under": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ]
+   }
+  },
+  "chair": {
+   "english": "chair",
+   "states": [],
+   "colored": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ],
+    "under": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ]
+   }
+  },
+  "fridge": {
+   "english": "refrigerator",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "fan": {
+   "english": "fan",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "door": {
+   "english": "door",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "colored": false,
+   "holds": {}
+  },
+  "window": {
+   "english": "window",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "tv": {
+   "english": "TV",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "man": {
+   "english": "man",
+   "states": [
+    "smiling",
+    "surprised",
+    "sad"
+   ],
+   "colored": false,
+   "holds": {}
+  },
+  "woman": {
+   "english": "woman",
+   "states": [
+    "smiling",
+    "surprised",
+    "sad"
+   ],
+   "colored": false,
+   "holds": {}
+  },
+  "cat": {
+   "english": "cat",
+   "states": [
+    "sitting",
+    "sleeping",
+    "running"
+   ],
+   "colored": false,
+   "holds": {}
+  },
+  "dog": {
+   "english": "dog",
+   "states": [
+    "sitting",
+    "sleeping",
+    "running"
+   ],
+   "colored": false,
+   "holds": {}
+  },
+  "basket": {
+   "english": "basket",
+   "states": [],
+   "colored": false,
+   "holds": {
+    "in": [
+     "tv",
+     "cat",
+     "dog",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ]
+   }
+  },
+  "bowl": {
+   "english": "bowl",
+   "states": [],
+   "colored": false,
+   "holds": {
+    "in": [
+     "tv",
+     "cat",
+     "dog",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ]
+   }
+  },
+  "plate": {
+   "english": "plate",
+   "states": [],
+   "colored": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow"
+    ]
+   }
+  },
+  "noodles": {
+   "english": "noodles",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "egg": {
+   "english": "eggs",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "shrimp": {
+   "english": "shrimp",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "lime": {
+   "english": "limes",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "banana": {
+   "english": "bananas",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "mango": {
+   "english": "mango",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "glass": {
+   "english": "glass",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "book": {
+   "english": "book",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "flowers": {
+   "english": "flowers",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "gift": {
+   "english": "gift",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "bag": {
+   "english": "bag",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "hat": {
+   "english": "hat",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "shoes": {
+   "english": "shoes",
+   "states": [],
+   "colored": true,
+   "holds": {}
+  },
+  "shirt": {
+   "english": "shirt",
+   "states": [],
+   "colored": true,
+   "holds": {}
+  },
+  "umbrella": {
+   "english": "umbrella",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  },
+  "pillow": {
+   "english": "pillow",
+   "states": [],
+   "colored": false,
+   "holds": {}
+  }
+ }
+}

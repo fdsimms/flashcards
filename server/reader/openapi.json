@@ -11724,6 +11724,50 @@
         ],
         "title": "DismissWordIn"
       },
+      "DrawnThing": {
+        "properties": {
+          "thing": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Thing"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "",
+              "on",
+              "under",
+              "in"
+            ],
+            "title": "Place",
+            "default": ""
+          },
+          "of": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Of",
+            "default": ""
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "State",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Color",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing"
+        ],
+        "title": "DrawnThing",
+        "description": "A thing in the friend's drawing, as the app drew it. One this server doesn't know is left out."
+      },
       "DrillsIn": {
         "properties": {
           "points": {
@@ -16932,6 +16976,16 @@
             "minimum": 0.0,
             "title": "Check From",
             "default": 0
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationPicture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17048,6 +17102,50 @@
           "phrase"
         ],
         "title": "SituationPhraseIn"
+      },
+      "SituationPicture": {
+        "properties": {
+          "things": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Things"
+          },
+          "drawing": {
+            "items": {
+              "$ref": "#/components/schemas/DrawnThing"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Drawing"
+          },
+          "shows": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Shows"
+          },
+          "off": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Off"
+          }
+        },
+        "type": "object",
+        "required": [
+          "things"
+        ],
+        "title": "SituationPicture",
+        "description": "A picture being described. A turn says how many things it has to tell about and what the friend\nhas drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong."
       },
       "SituationRoles": {
         "properties": {

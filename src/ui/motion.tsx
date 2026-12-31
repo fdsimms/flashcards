@@ -121,19 +121,20 @@ function fadeInTo(v: Animated.Value, config: { duration: number; delay: number; 
   return () => clearTimeout(timer);
 }
 
-/** Fades its content in, rising a few points, when it first appears. Key it to replay. */
-export function Reveal({ children, style, rise = 8, delay = 0, duration = 240 }: {
+/** Fades its content in, rising a few points (or falling, with a `rise` below 0), when it first appears. Key it to replay. */
+export function Reveal({ children, style, rise = 8, delay = 0, duration = 240, easing = Easing.out(Easing.cubic) }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   rise?: number;
   delay?: number;
   /** How long the fade takes (ms). */
   duration?: number;
+  easing?: (t: number) => number;
 }) {
   const reduce = useReduceMotion();
   const still = useStill();
   const v = useRef(new Animated.Value(still ? 1 : 0)).current;
-  useEffect(() => (still ? undefined : fadeInTo(v, { duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic) })), [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (still ? undefined : fadeInTo(v, { duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, easing })), [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] }]}>
       {children}

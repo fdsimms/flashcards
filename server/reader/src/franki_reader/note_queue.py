@@ -722,7 +722,9 @@ def checked(
     if raw.get("hear") == "yes":
         fields["GenerateAudioCard"] = "y"
     # A picture: one emoji, else the path data of the Tabler icon named. A name the set doesn't have
-    # is left out, never repaired to a near one: the picture has to be exactly the thing.
+    # is left out, never repaired to a near one: the picture has to be exactly the thing. It isn't
+    # asked to draw one: only Opus or Sonnet 5.6 or newer may, and `generator.MODEL` is older
+    # (franki_speech.icons).
     icon, icon_name = raw.get("icon"), raw.get("icon_name")
     if isinstance(icon, str) and is_emoji(icon.strip()):
         fields["Icon"] = icon.strip()

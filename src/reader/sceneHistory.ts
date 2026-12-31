@@ -35,10 +35,10 @@ const key = (scene: string) => scene.replace(/\s+/g, ' ').trim().toLowerCase();
 const same = (a: Pick<PastScene, 'language' | 'scene'>, language: Language, scene: string) => a.language === language && key(a.scene) === key(scene);
 
 /**
- * Whether a conversation is a scene to be done again: not Just talk, not a cram's or theme's rehearsal, which has its
+ * Whether a conversation is a scene to be done again: not Just talk, not a picture described, which is a new one each time, not a cram's or theme's rehearsal, which has its
  * own page, and not one picked up again from How it went, whose feedback is about only some of its lines.
  */
-export const isScene = (chat: Chat): boolean => !chat.friend && chat.words === undefined && chat.partner !== 'tutor' && chat.checkFrom === undefined;
+export const isScene = (chat: Chat): boolean => !chat.friend && !chat.picture && chat.words === undefined && chat.partner !== 'tutor' && chat.checkFrom === undefined;
 
 /** The scene just done, as it's kept; null before the other person had a part. */
 export function pastOf(chat: Chat, feedback: Pick<SituationFeedback, 'lines'>, at: number): PastScene | null {

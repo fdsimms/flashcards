@@ -26,7 +26,7 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from franki_speech.icons import icon_drawing, similar_names, tabler_name_of
+from franki_speech.icons import icon_drawing, is_drawing, similar_names
 from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
@@ -74,7 +74,8 @@ def is_emoji(value: str) -> bool:
 
 # A picture for a thing no emoji shows exactly is a Tabler icon (franki_speech.icons), stored as its
 # path data, which src/core/noteIcon.ts draws. Written `tabler:umbrella`, which `fix` turns into that
-# path data. Never a drawing made up for the note: a picture has to be exactly the thing.
+# path data. Where the set has none, a drawing Claude made is path data too. Which models may make one
+# is in the guide below, since a check can't tell (franki_speech.icons says why they may).
 TABLER_PREFIX = "tabler:"
 
 # An example sentence keeps its own language's punctuation (Russian's dash for "is", a French dialogue
@@ -216,7 +217,7 @@ RULES: dict[str, str] = {
     "verbclass-unknown": "VerbClass is not a value this language uses",
     "auxiliary-unknown": "Auxiliary is not a value this language uses",
     "pronunciation-format": "Pronunciation is not IPA between slashes or brackets",
-    "icon-format": "Icon is neither one emoji nor a Tabler icon",
+    "icon-format": "Icon is neither one emoji nor a drawing",
     "icon-tabler-name": "Icon is a Tabler icon's name, not its path data",
     "pronunciation-castilian": "Spanish IPA with Castilian θ",
     "em-dash": "An em dash",
@@ -882,11 +883,11 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
     if drawing:
         add("icon-tabler-name", "Icon", "format", "Icon is stored as the Tabler icon's path data.", {"Icon": drawing})
     # Markup is a problem even where it strips to nothing: the field holds text only.
-    elif "<" in raw("Icon") or (icon and not is_emoji(icon) and tabler_name_of(icon) is None):
+    elif "<" in raw("Icon") or (icon and not is_emoji(icon) and not is_drawing(icon)):
         try_instead = similar_names(icon) if named else []
         add("icon-format", "Icon", "format",
             "Icon is one emoji that pictures exactly this thing, or a Tabler icon whose name is exactly this thing "
-            "(tabler:umbrella), or empty. A drawing of your own is not accepted, and no words or markup."
+            "(tabler:umbrella), or a drawing of it as SVG path data (d strings joined by |), or empty. No words or markup."
             + (f" Tabler has no icon of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
     ipa = txt("Pronunciation")
     if ipa and not re.fullmatch(r"/[^/]+/|\[[^\]]+\]", ipa):
@@ -1079,8 +1080,11 @@ Icon: a picture of the word, only for a thing that can be pictured. One emoji wh
   (ร่ม ☂️, ช้าง 🐘, กุญแจ 🔑). When none does, a Tabler icon whose name is exactly the word, written tabler:name
   (tabler:bike, tabler:bread). It has to be the thing itself: never an icon of a related thing, a place where it
   happens, a tool for it or a symbol of it (a stadium is not a running track, a ruler is not a mile, trees are
-  not a park), and never a drawing of your own. When neither fits exactly, leave it empty. Franki shows it with
-  the meaning on an answer side and first on the meaning-to-word card, the English behind a tap. Nothing for an
+  not a park). When neither fits exactly, you may draw it yourself if you are Claude Opus or Sonnet 5.6 or
+  newer, which earlier models didn't do well enough: at most 8 SVG path d strings joined by |, in a 24 by 24
+  box, drawn as round strokes 1.6 wide with no fill (M3 12h18|M12 3v18). Anyone should name the thing from it at a
+  glance. Show the user each drawing beside its word and write it only once they say yes. Otherwise leave it
+  empty. Franki shows it with the meaning on an answer side and first on the meaning-to-word card, the English behind a tap. Nothing for an
   action, a quality or an idea. Empty for most notes.
 Notes: at most two short lines of what helps use the word: what it takes ("Takes the dative."), a collocation
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +

@@ -1,0 +1,102 @@
+// What can be in a picture to describe (picture.ts), each with the words it's known by, what can be said about it and
+// what it holds. The server is given the same list (server/reader picture_catalog.json, `npm run catalog:picture`), so
+// the other person can only draw what the phone can. Pure data, tested.
+
+export type Color = 'red' | 'green' | 'yellow' | 'blue' | 'pink' | 'black' | 'white';
+export const COLORS: readonly Color[] = ['red', 'green', 'yellow', 'blue', 'pink', 'black', 'white'];
+
+/** Where one thing is by another. Beside isn't one: it's too rough to compare, so a thing beside another is on the floor. */
+export type Relation = 'on' | 'under' | 'in';
+export const RELATIONS: readonly Relation[] = ['on', 'under', 'in'];
+
+/** How a thing looks: only what it can be (`Thing.states`, `Thing.colored`). */
+export interface Look {
+  state?: string;
+  color?: Color;
+}
+
+/** Room for things on, under or in a thing, in its own drawing's units: they stand along `y`, spread over `half` each way. */
+interface Hold {
+  y: number;
+  half: number;
+}
+
+export interface Thing {
+  /** As a sentence names it: "cat", "flowers". */
+  english: string;
+  /** Named in the plural: "The shoes are under the bed." */
+  many?: true;
+  /** Other meanings a card for it may have. */
+  also?: readonly string[];
+  /** Its drawing's width and height, before `scale`. */
+  size: readonly [number, number];
+  /** Sizes that a state changes. */
+  sizes?: Readonly<Record<string, readonly [number, number]>>;
+  /** Its size in the room, where a glass is smaller than a table. */
+  scale: number;
+  /** Where it goes when nothing says: on the wall, against it, or on the floor in front. `x` is its place when that's free. */
+  stands: { on: 'wall' | 'back' | 'floor'; x: number; y: number };
+  /** What it can be, the one it's drawn as until something is said first; a person's face says nothing until then. */
+  states?: readonly string[];
+  /** It's drawn with a color, white until one is said. */
+  colored?: true;
+  holds?: Partial<Record<Relation, Hold>>;
+  /** Furniture and people: never on, under or in something else. */
+  fixed?: true;
+}
+
+const ANIMAL = { sizes: { sleeping: [76, 46], running: [104, 62] } as const, states: ['sitting', 'sleeping', 'running'] } as const;
+const PERSON = { size: [66, 146], scale: .98, fixed: true, states: ['smiling', 'surprised', 'sad'] } as const;
+const floor = (x: number) => ({ on: 'floor', x, y: 208 }) as const;
+const back = (x: number, y = 190) => ({ on: 'back', x, y }) as const;
+
+const LIST = {
+  table: { english: 'table', size: [134, 82], scale: 1, stands: back(268), fixed: true, holds: { on: { y: -73, half: 62 }, under: { y: -3, half: 46 } } },
+  bed: { english: 'bed', size: [156, 110], scale: 1, stands: back(254), fixed: true, holds: { on: { y: -67, half: 46 }, under: { y: -2, half: 56 } } },
+  chair: { english: 'chair', size: [62, 98], scale: 1, stands: back(124, 192), fixed: true, holds: { on: { y: -43, half: 20 }, under: { y: -2, half: 20 } } },
+  fridge: { english: 'refrigerator', also: ['fridge'], size: [62, 132], scale: .96, stands: back(116), fixed: true },
+  fan: { english: 'fan', also: ['electric fan'], size: [60, 108], scale: .9, stands: back(116), fixed: true },
+  door: { english: 'door', size: [64, 128], scale: 1, stands: { on: 'wall', x: 48, y: 154 }, fixed: true, states: ['closed', 'open'] },
+  window: { english: 'window', size: [92, 80], scale: .92, stands: { on: 'wall', x: 170, y: 92 }, fixed: true },
+  tv: { english: 'TV', also: ['television', 'tv set'], size: [90, 62], scale: .8, stands: { on: 'wall', x: 262, y: 84 } },
+  man: { english: 'man', ...PERSON, stands: back(114, 200) },
+  woman: { english: 'woman', also: ['lady'], ...PERSON, stands: back(114, 200) },
+  cat: { english: 'cat', size: [58, 68], scale: .86, stands: floor(196), ...ANIMAL },
+  dog: { english: 'dog', size: [58, 64], scale: .9, stands: floor(196), ...ANIMAL },
+  basket: { english: 'basket', size: [80, 76], scale: .74, stands: floor(178), holds: { in: { y: -20, half: 26 } } },
+  bowl: { english: 'bowl', size: [94, 58], scale: .56, stands: floor(178), holds: { in: { y: -28, half: 22 } } },
+  plate: { english: 'plate', also: ['dish'], size: [94, 36], scale: .58, stands: floor(178), holds: { on: { y: -14, half: 28 } } },
+  noodles: { english: 'noodles', many: true, also: ['noodle', 'noodle soup', 'rice noodles'], size: [94, 71], scale: .56, stands: floor(178) },
+  egg: { english: 'eggs', many: true, also: ['egg'], size: [74, 48], scale: .44, stands: floor(178) },
+  shrimp: { english: 'shrimp', also: ['prawn'], size: [78, 68], scale: .46, stands: floor(178) },
+  lime: { english: 'limes', many: true, also: ['lime'], size: [82, 42], scale: .46, stands: floor(178) },
+  banana: { english: 'bananas', many: true, also: ['banana'], size: [78, 50], scale: .52, stands: floor(178) },
+  mango: { english: 'mango', size: [76, 66], scale: .46, stands: floor(178) },
+  glass: { english: 'glass', also: ['drinking glass'], size: [46, 64], scale: .6, stands: floor(178) },
+  book: { english: 'book', size: [44, 58], scale: .68, stands: floor(178) },
+  flowers: { english: 'flowers', many: true, also: ['flower'], size: [54, 72], scale: .72, stands: floor(178) },
+  gift: { english: 'gift', also: ['present'], size: [58, 60], scale: .66, stands: floor(178) },
+  bag: { english: 'bag', also: ['paper bag', 'sack'], size: [52, 62], scale: .72, stands: floor(178) },
+  hat: { english: 'hat', also: ['cap'], size: [78, 40], scale: .68, stands: floor(178) },
+  shoes: { english: 'shoes', many: true, also: ['shoe', 'pair of shoes'], size: [70, 36], scale: .78, stands: floor(178), colored: true },
+  shirt: { english: 'shirt', also: ['t-shirt'], size: [70, 78], scale: .62, stands: floor(178), colored: true },
+  umbrella: { english: 'umbrella', size: [86, 86], scale: .84, stands: floor(178) },
+  pillow: { english: 'pillow', also: ['cushion'], size: [54, 28], scale: .9, stands: floor(178) },
+} as const satisfies Record<string, Thing>;
+
+export type ThingId = keyof typeof LIST;
+/** What has a drawing: every thing, and the halves drawn behind and in front of what's in it. */
+export type PartId = Exclude<ThingId, 'basket'> | 'bowlFront' | 'basketBack' | 'basketFront';
+
+export const THINGS: Record<ThingId, Thing> = LIST;
+export const THING_IDS = Object.keys(LIST) as ThingId[];
+export const isThing = (id: unknown): id is ThingId => typeof id === 'string' && Object.hasOwn(LIST, id);
+
+/** What the drawn things are named by on a card: their name here and the others it may have, in lower case. */
+export const namesOf = (id: ThingId): string[] => [THINGS[id].english, ...(THINGS[id].also ?? [])].map((n) => n.toLowerCase());
+
+/** Whether `thing` can be on, under or in `of`: it has the room, and nothing that holds things goes in another that isn't furniture, so nothing is ever inside itself. */
+export function canBe(thing: ThingId, relation: Relation, of: ThingId): boolean {
+  const it = THINGS[thing], holder = THINGS[of];
+  return !it.fixed && !!holder.holds?.[relation] && (!!holder.fixed || !it.holds);
+}

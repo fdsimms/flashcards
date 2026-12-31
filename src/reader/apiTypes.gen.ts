@@ -3596,6 +3596,35 @@ export interface components {
             /** Word */
             word: string;
         };
+        /**
+         * DrawnThing
+         * @description A thing in the friend's drawing, as the app drew it. One this server doesn't know is left out.
+         */
+        DrawnThing: {
+            /** Thing */
+            thing: string;
+            /**
+             * Place
+             * @default
+             * @enum {string}
+             */
+            place: "" | "on" | "under" | "in";
+            /**
+             * Of
+             * @default
+             */
+            of: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+            /**
+             * Color
+             * @default
+             */
+            color: string;
+        };
         /** DrillsIn */
         DrillsIn: {
             /** Points */
@@ -5312,6 +5341,7 @@ export interface components {
              * @default 0
              */
             check_from: number;
+            picture?: components["schemas"]["SituationPicture"] | null;
         };
         /** SituationLine */
         SituationLine: {
@@ -5360,6 +5390,21 @@ export interface components {
              * @default false
              */
             in_language: boolean;
+        };
+        /**
+         * SituationPicture
+         * @description A picture being described. A turn says how many things it has to tell about and what the friend
+         *     has drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong.
+         */
+        SituationPicture: {
+            /** Things */
+            things: number;
+            /** Drawing */
+            drawing?: components["schemas"]["DrawnThing"][];
+            /** Shows */
+            shows?: string[];
+            /** Off */
+            off?: string[];
         };
         /** SituationRoles */
         SituationRoles: {

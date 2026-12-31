@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Correction, SituationTurn } from '../../src/reader/api';
+import { drawingOf } from '../../src/reader/picture/picture';
 import {
-  bracketed, canFinish, canSend, conversationOf, lineParts, linesToCheck, needsSetup, openingText, startAgain, startedBy, titleOf, tryAgain, withSetup, yourOpening, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, withEarlier, withMine, withoutMine, withTheirs,
+  answered, bracketed, canFinish, canSend, conversationOf, finishedOf, lineParts, linesToCheck, needsSetup, openingText, readTurn, startAgain, startedBy, titleOf, tryAgain, withSetup, yourOpening, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, startPictureChat, withEarlier, withMine, withoutMine, withTheirs,
 } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
@@ -264,5 +265,62 @@ describe('Just talk', () => {
     expect(conversationOf(startFriendChat('pl', [], false))).toMatchObject({ partner: 'friend', remember: false });
     expect(conversationOf(startFriendChat('pl', [], false))).not.toHaveProperty('memory');
     expect(conversationOf(startChat('pl', 'x'))).not.toHaveProperty('partner');
+  });
+});
+
+describe('their lines heard only', () => {
+  const asked = withTheirs(startChat('th', 'x'), turn('เอาอะไรคะ'));
+
+  it('show their text once the learner has answered them', () => {
+    expect(answered(asked, 0)).toBe(false);
+    const replied = withMine(asked, 'เอาข้าว');
+    expect(answered(replied, 0)).toBe(true);
+    const next = withTheirs(replied, turn('เผ็ดไหมคะ'));
+    expect(answered(next, 0)).toBe(true);
+    expect(answered(next, 2)).toBe(false);
+  });
+
+  it('show the last one when the conversation is over, since nothing answers it', () => {
+    expect(answered(withTheirs(withMine(asked, 'เอาข้าว'), turn('ขอบคุณค่ะ', { done: true })), 2)).toBe(true);
+  });
+});
+
+describe('a picture described', () => {
+  const picture = { things: [{ thing: 'table' as const }, { thing: 'cat' as const, place: 'under' as const, of: 'table' as const, state: 'sleeping' as const }, { thing: 'dog' as const, state: 'sitting' as const }] };
+  const begun = withTheirs(startPictureChat('th', picture), turn('ในรูปมีอะไรบ้าง', { draw: [] }));
+  const told = withTheirs(withMine(begun, 'แมวนอนอยู่ใต้โต๊ะ'), turn('วาดแล้ว', { draw: [{ thing: 'table' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }] }));
+
+  it("is with the language's friend, who speaks first", () => {
+    expect(begun.roles?.name).toBe('Mali');
+    expect(titleOf(begun)).toBe('Tell Mali what you see');
+    expect(conversationOf(begun)).not.toHaveProperty('partner');
+    expect(conversationOf(startChat('th', 'x'))).not.toHaveProperty('picture');
+  });
+
+  it('never tells a turn what the picture shows, only how much there is and what has been drawn', () => {
+    const sent = conversationOf(told).picture!;
+    expect(sent.things).toBe(2);
+    expect(sent.drawing!.map((d) => d.thing)).toEqual(['table', 'cat']);
+    expect(sent).not.toHaveProperty('shows');
+    expect(sent).not.toHaveProperty('off');
+    expect(JSON.stringify(conversationOf(told))).not.toContain('dog');
+  });
+
+  it('tells the feedback what it shows and what the drawing has wrong', () => {
+    expect(finishedOf(told).picture).toMatchObject({ things: 2, shows: ['The cat is sleeping under the table.', 'The dog is sitting.'], off: ['The dog is sitting.'] });
+    expect(finishedOf(startChat('th', 'x'))).toEqual(conversationOf(startChat('th', 'x')));
+  });
+
+  it('keeps only what can be drawn from a turn, and refuses one from a server that has never heard of pictures', () => {
+    expect(readTurn(begun, turn('วาดแล้ว', { draw: [{ thing: 'table' }, { thing: 'spaceship' as never }] })).draw).toEqual([{ thing: 'table' }]);
+    expect(readTurn(begun, turn('ไม่เข้าใจ', { draw: [] })).draw).toEqual([]);
+    expect(() => readTurn(begun, turn('สวัสดี'))).toThrow(/hasn't been updated for this yet/);
+    const plain = turn('สวัสดี');
+    expect(readTurn(startChat('th', 'x'), plain)).toBe(plain);
+  });
+
+  it('takes the drawing back too when a line is tried again', () => {
+    expect(drawingOf(told)).toHaveLength(2);
+    expect(drawingOf(tryAgain(told, 1, null)!)).toEqual([]);
   });
 });

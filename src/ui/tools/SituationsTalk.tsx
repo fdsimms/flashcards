@@ -9,7 +9,7 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
-import { canFinish, canSend, conversationOf, linesToCheck, needsSetup, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
+import { answered, canFinish, canSend, conversationOf, finishedOf, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
@@ -37,6 +37,8 @@ import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
+import { PictureResult } from './PictureResult';
+import { PictureTalk } from './PictureTalk';
 import { FootButton } from './PracticeCard';
 import { SquareButton } from './SquareButton';
 import { HandsFreeBar } from './HandsFreeBar';
@@ -191,7 +193,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     setProblem(null);
     try {
       const said = conversationOf(from, await loadParticle());
-      const got = await keepTrying(() => api.situationTurn(said, prefs().situationsAzure), trying(mine));
+      const got = readTurn(from, await keepTrying(() => api.situationTurn(said, prefs().situationsAzure), trying(mine)));
       if (asking.current !== mine) return;
       onChat(withTheirs(from, got));
       byItself.wait(say(got));
@@ -316,7 +318,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     setRetrying(false);
     setProblem(null);
     try {
-      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(conversationOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
+      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(finishedOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
@@ -403,7 +405,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         lockGesture
         footer={(
           <View style={{ flexDirection: 'row', gap: space.s }}>
-            <FootButton variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
+            <FootButton variant="secondary" label={chat.picture ? 'New picture' : chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
             <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
           </View>
         )}
@@ -413,6 +415,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <SituationAsk api={api} chat={chat} feedback={feedback}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
+                  {chat.picture ? <PictureResult chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} /> : null}
                   <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
                   <SituationResult
                     chat={chat}
@@ -473,12 +476,19 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
+            {chat.picture ? <PictureTalk chat={chat} picture={chat.picture} keyboard={keyboard} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
-              onLayout={(e) => { sizes.current.view = e.nativeEvent.layout.height; land(); }}
+              onLayout={(e) => {
+                const { height } = e.nativeEvent.layout;
+                // Under a picture there's room for about one line, which what's being said would push out of sight.
+                if (chat.picture && height < sizes.current.view) toEnd();
+                sizes.current.view = height;
+                land();
+              }}
               onContentSizeChange={(_w, h) => { sizes.current.content = h; land(); }}
             >
-              <Text selectable style={{ ...type.sheetTitle, color: paper.text, textAlign: 'center' }}>{titleOf(chat)}</Text>
-              {chat.roles && !chat.friend ? (
+              {chat.picture ? null : <Text selectable style={{ ...type.sheetTitle, color: paper.text, textAlign: 'center' }}>{titleOf(chat)}</Text>}
+              {chat.roles && !chat.friend && !chat.picture ? (
                 <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
               ) : null}
               {chat.again ? <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>One thing is different this time.</Text> : null}
@@ -487,7 +497,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 <Fragment key={i}>
                   {chat.retry?.from === i ? retryNote : null}
                   {l.speaker === 'them'
-                    ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
+                    ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
                     : <MyLine text={l.text} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}
@@ -495,8 +505,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
-                    title={finishing ? 'Getting feedback' : chat.friend ? `Calling ${name}` : 'Setting the scene'}
-                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : chat.friend ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
+                    title={finishing ? 'Getting feedback' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
+                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : chat.friend || chat.picture ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
               ) : null}

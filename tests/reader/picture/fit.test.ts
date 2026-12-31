@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { besideAtEnd, fitInTalk, SHAPE } from '../../../src/reader/picture/fit';
+
+const at = (width: number, height: number, more: Partial<{ textScale: number; keyboard: number }> = {}) => fitInTalk({ width, height, textScale: 1, keyboard: 0, ...more });
+
+describe('the pictures over a conversation', () => {
+  it('are one over the other on a phone', () => {
+    for (const [w, h] of [[375, 812], [390, 844], [402, 874], [430, 932]] as const) expect(at(w, h).beside).toBe(false);
+  });
+
+  it('are side by side on a phone too small for that', () => {
+    expect(at(375, 667).beside).toBe(true);
+    expect(at(320, 693).beside).toBe(true);
+  });
+
+  it('are side by side while typing, and with large text', () => {
+    expect(at(390, 844, { keyboard: 336 }).beside).toBe(true);
+    expect(at(390, 844, { textScale: 1.35 }).beside).toBe(true);
+    expect(at(390, 844, { textScale: 1.2 }).beside).toBe(false);
+  });
+
+  it('are side by side on an iPad, and leave the lines most of the height', () => {
+    const wide = at(1366, 1024);
+    expect(wide.beside).toBe(true);
+    expect(wide.widest / SHAPE).toBeLessThan(1024 * 0.35);
+    expect(at(1366, 1024, { keyboard: 400 }).widest).toBeLessThan(wide.widest);
+  });
+
+  it('never have to be made narrower on a phone', () => {
+    expect(at(375, 667).widest).toBeGreaterThan(375 / 2);
+    expect(at(390, 844, { keyboard: 336 }).widest).toBeGreaterThan(390 / 2);
+  });
+});
+
+it('How it went has them side by side only in a wide window', () => {
+  expect(besideAtEnd(430)).toBe(false);
+  expect(besideAtEnd(768)).toBe(true);
+});

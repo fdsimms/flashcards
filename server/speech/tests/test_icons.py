@@ -1,10 +1,14 @@
-from franki_speech.icons import icon_drawing, normalize_name, similar_names, tabler_name_of
+import re
+from pathlib import Path
+
+from franki_speech import icons
+from franki_speech.icons import icon_drawing, is_drawing, normalize_name, similar_names
 
 
 def test_an_icon_is_looked_up_by_its_name() -> None:
     drawing = icon_drawing("umbrella")
     assert drawing and drawing.startswith("M")
-    assert tabler_name_of(drawing) == "umbrella"
+    assert is_drawing(drawing)
 
 
 def test_the_name_is_read_as_the_set_spells_it() -> None:
@@ -17,8 +21,20 @@ def test_an_unknown_name_is_no_icon() -> None:
     assert icon_drawing("") is None
 
 
-def test_only_the_sets_own_path_data_is_one_of_its_drawings() -> None:
-    assert tabler_name_of("M3 12a9 9 0 0 1 18 0z|M12 12v7a2 2 0 0 1-4 0") is None
+def test_a_drawing_is_path_data_and_nothing_else() -> None:
+    assert is_drawing("M3 12a9 9 0 0 1 18 0z | M12 12v7a2 2 0 0 1-4 0")
+    for bad in ("", "umbrella", "L3 4", "M0 0||M1 1", 'M0 0" onload="x', '<path d="M0 0"/>'):
+        assert not is_drawing(bad), bad
+    assert not is_drawing("|".join(["M0 0"] * (icons.MAX_PATHS + 1)))
+    assert not is_drawing("M0 0" + " 1" * icons.MAX_DRAWING_LENGTH)
+
+
+def test_what_is_a_drawing_here_is_what_the_app_draws() -> None:
+    app = (Path(__file__).resolve().parents[3] / "src" / "core" / "noteIcon.ts").read_text()
+    assert f"MAX_PATHS = {icons.MAX_PATHS};" in app
+    assert f"MAX_DRAWING_LENGTH = {icons.MAX_DRAWING_LENGTH};" in app
+    path = re.search(r"const PATH = /\^(.*)\$/;", app)
+    assert path and path.group(1) == icons._PATH.pattern
 
 
 def test_crossed_out_variants_are_not_in_the_set() -> None:
