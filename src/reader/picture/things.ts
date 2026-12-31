@@ -95,6 +95,9 @@ export const isThing = (id: unknown): id is ThingId => typeof id === 'string' &&
 /** What the drawn things are named by on a card: their name here and the others it may have, in lower case. */
 export const namesOf = (id: ThingId): string[] => [THINGS[id].english, ...(THINGS[id].also ?? [])].map((n) => n.toLowerCase());
 
+/** One meaning off a card as those names are written: without its number when the card lists several ("1. mountain"), or its article. */
+export const asName = (meaning: string): string => meaning.replace(/^\d+[.)]\s*/, '').replace(/^(?:an?|the)\s+/, '');
+
 /** Whether `thing` can be on, under or in `of`: it has the room, and nothing that holds things goes in another that isn't furniture, so nothing is ever inside itself. */
 export function canBe(thing: ThingId, relation: Relation, of: ThingId): boolean {
   const it = THINGS[thing], holder = THINGS[of];

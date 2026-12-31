@@ -19,6 +19,12 @@ describe('one picture for a thing in every language', () => {
     expect(picture(queued(), card('Español', 'sudadera', 'hoodie'), card('Deutsch', 'Kapuzenpulli', 'hoodie', MINE))).toBe(HOODIE);
   });
 
+  it('is found by the first of several numbered meanings', () => {
+    expect(picture(queued({}, MINE, '1. hoodie<br>2. sweatshirt'), card('Español', 'sudadera', 'hoodie'))).toBe(HOODIE);
+    expect(picture(queued(), card('Español', 'sudadera', '1. a hoodie<br>2. sweatshirt'))).toBe(HOODIE);
+    expect(picture(queued(), card('Español', 'chaqueta', '1. jacket<br>2. hoodie'))).toBeUndefined();
+  });
+
   it('goes by the word itself in English', () => {
     expect(picture(queued(), card('English', 'hoodie', 'a sweater with a hood'))).toBe(HOODIE);
     expect(picture(queued({ language: 'en', deck: 'Languages::English', entry: 'hoodie' }, MINE, 'a sweater with a hood'), card('Español', 'sudadera', 'hoodie'))).toBe(HOODIE);

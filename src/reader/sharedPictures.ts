@@ -7,6 +7,7 @@ import { parsePicture } from '../core/noteIcon';
 import type { Note } from '../core/types';
 import { languageOfDeck } from '../tools/skills';
 import type { NoteQueue, QueuedNote } from './api';
+import { asName } from './picture/things';
 
 /**
  * What a card stands for, to find another for the same thing: the first meaning it lists, with its bracket, so "glass
@@ -15,7 +16,7 @@ import type { NoteQueue, QueuedNote } from './api';
 function thingOf(language: string | undefined, entry: string, meaning: string): string {
   const said = htmlToText(language === 'en' ? entry : meaning).toLocaleLowerCase();
   const first = said.split(/[;,\n](?![^(]*\))/).map((s) => s.replace(/\s+/g, ' ').trim()).find(Boolean) ?? '';
-  return first.replace(/^(?:an?|the) /, '');
+  return asName(first);
 }
 
 const isDrawing = (icon: string | undefined): boolean => { const p = parsePicture(icon ?? ''); return !!p && 'paths' in p; };

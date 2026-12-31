@@ -14,6 +14,7 @@ describe('which things a picture can have because their words are known', () => 
     expect(known(note('a', 'ของขวัญ', 'a present; gift'))).toEqual(['gift']);
     expect(known(note('a', 'ตู้เย็น', 'fridge (kitchen)'))).toEqual(['fridge']);
     expect(known(note('a', 'ดอกไม้', 'flower'))).toEqual(['flowers']);
+    expect(known(note('a', 'โต๊ะ', '1. desk<br>2. table'))).toEqual(['table']);
   });
 
   it('is one drawing for the word in every language', () => {
