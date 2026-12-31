@@ -16,6 +16,8 @@ import type { MissAnswers } from './misses';
  */
 
 const NUMBERED = /^\d+[.)]\s+/;
+/** A sense without the number a Meaning with several gives it ("1. beef"). */
+export const withoutNumber = (sense: string): string => sense.trim().replace(NUMBERED, '').trim();
 const PREFIX = 'sense:';
 
 /**
@@ -26,7 +28,7 @@ const PREFIX = 'sense:';
 export function numberedSenses(meaning: string): string[] {
   const lines = meaning.split('\n').map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2 || !lines.every((l) => NUMBERED.test(l))) return [];
-  return lines.map((l) => l.replace(NUMBERED, '').trim());
+  return lines.map(withoutNumber);
 }
 
 /** Whether a review row's reason is a missed sense. Those are kept with any rating; other reasons only with Again. */

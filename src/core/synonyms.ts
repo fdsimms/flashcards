@@ -4,6 +4,7 @@ import { headword, withoutArticle } from './forms';
 import { htmlToText } from './html';
 import { sharesStem } from './answerMask';
 import { noteLanguage } from './lookalikes';
+import { withoutNumber } from './senseMarks';
 import { atOnce } from './slices';
 import type { Note } from './types';
 
@@ -23,13 +24,13 @@ const MAX_NAMED = 3;
 
 /**
  * A Meaning as the set of meanings it lists: markup stripped, lower case, split on ";", "," and
- * line breaks, each one trimmed with its spaces collapsed. A bracket that narrows a gloss ("to
+ * line breaks, each one trimmed with its spaces collapsed and without its number ("1. beef"). A bracket that narrows a gloss ("to
  * spend (time)") is left out, so it still matches the plain "to spend"; a part that is only a
  * bracket is kept as written.
  */
 export function meaningSet(meaning: string): Set<string> {
   const text = htmlToText(meaning).toLocaleLowerCase();
-  const split = (s: string) => s.split(/[;,\n]/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const split = (s: string) => s.split(/[;,\n]/).map((p) => withoutNumber(p.replace(/\s+/g, ' '))).filter(Boolean);
   const bare = split(text.replace(BRACKETS, ''));
   return new Set(bare.length ? bare : split(text));
 }

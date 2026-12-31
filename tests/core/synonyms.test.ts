@@ -15,6 +15,10 @@ describe('meaningSet / sameMeaning', () => {
     expect([...meaningSet(' To <b>Wait</b>;  to hope , to   expect ')]).toEqual(['to wait', 'to hope', 'to expect']);
     expect(meaningSet('<br>').size).toBe(0);
   });
+  it('reads numbered senses without their numbers', () => {
+    expect([...meaningSet('1. rice; cooked rice<br>2) meal<br>3. 24 hours')]).toEqual(['rice', 'cooked rice', 'meal', '24 hours']);
+    expect(sameMeaning(meaningSet('1. beef<br>2. meat'), meaningSet('meat'))).toBe(true);
+  });
   it('counts equal sets and one holding the other as the same, and an overlap as not', () => {
     expect(sameMeaning(meaningSet('to wait'), meaningSet('To wait'))).toBe(true);
     expect(sameMeaning(meaningSet('to wait'), meaningSet('to wait; to hope'))).toBe(true);
@@ -52,6 +56,11 @@ describe('synonymIndex', () => {
     expect(ids(index.get('a'))).toEqual(['b']);
     expect(ids(index.get('b'))).toEqual(['a']);
     expect(index.has('c')).toBe(false);
+  });
+  it('links a word with one of the senses another numbers', () => {
+    const index = synonymIndex([es('a', 'carne', '1. meat<br>2. flesh'), es('b', 'pulpa', 'flesh')]);
+    expect(ids(index.get('a'))).toEqual(['b']);
+    expect(ids(index.get('b'))).toEqual(['a']);
   });
   it('keeps languages apart, by Language field or else the deck', () => {
     const pt = { ...omniNote({ Entry: 'esperar', Meaning: 'to wait', Language: 'Portuguese' }), id: 'p' };

@@ -9,7 +9,7 @@ import type { Color, PartId, Look } from './things';
 
 /** Each color as its own and its shade. */
 const COLORS: Record<Color, readonly [string, string]> = {
-  red: ['#dd4b3e', '#b5362c'], green: ['#4fa35a', '#38814a'], yellow: ['#f5c63c', '#d9a21c'], blue: ['#76bfe6', '#4e9dcb'],
+  red: ['#dd4b3e', '#b5362c'], green: ['#4fa35a', '#38814a'], yellow: ['#f5c63c', '#d9a21c'], blue: ['#3a62b8', '#294a91'],
   pink: ['#f29ab8', '#d97497'], white: ['#fdfaf2', '#dcd5c4'], black: ['#4a4650', '#312e37'],
 };
 
