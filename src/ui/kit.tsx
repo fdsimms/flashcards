@@ -1510,12 +1510,15 @@ export function answerLook(c: Colors, state: AnswerState) {
  * with round ends wherever it appears. `value` is 0 to 1. A session's or a drill's progress is
  * `ProgressBar`. With `label`, VoiceOver reads it as a progress bar; leave it off where the
  * surrounding row already says the number. `track` is for a bar on a tinted surface, where the
- * usual fill wouldn't show.
+ * usual fill wouldn't show. `before` draws the start of the fill, up to that share, in its own color:
+ * what was already there, beside what `value` adds to it.
  */
-export function Meter({ value, color, width, track, label, style }: { value: number; color: string; width?: number; track?: string; label?: string; style?: StyleProp<ViewStyle> }) {
+export function Meter({ value, color, width, track, label, style, before }: { value: number; color: string; width?: number; track?: string; label?: string; style?: StyleProp<ViewStyle>; before?: { value: number; color: string } }) {
   const c = useTheme();
   // How far it is isn't known while it loads, so only the track shows.
-  const share = useUnread() ? 0 : Math.max(0, Math.min(1, value));
+  const unread = useUnread();
+  const share = unread ? 0 : Math.max(0, Math.min(1, value));
+  const start = unread || !before ? 0 : Math.max(0, Math.min(share, before.value));
   return (
     <View
       accessible={label ? true : undefined}
@@ -1525,6 +1528,7 @@ export function Meter({ value, color, width, track, label, style }: { value: num
       style={[{ height: 6, width, borderRadius: radius.pill, backgroundColor: track ?? c.fill, overflow: 'hidden' }, style]}
     >
       <View style={{ width: `${share * 100}%`, height: '100%', borderRadius: radius.pill, backgroundColor: color }} />
+      {start ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${start * 100}%`, backgroundColor: before?.color }} /> : null}
     </View>
   );
 }
