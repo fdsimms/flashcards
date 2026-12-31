@@ -29,6 +29,11 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
   const player = useRef<AudioPlayer | null>(null);
   const untrack = useRef<(() => void) | null>(null);
   const wake = useOutputWake();
+  // The word the phone's voice is reading for this hook (0: none). Leaving stops only that: every
+  // tappable sentence has one of these, and one going as the next question comes up cut off the
+  // sentence being said, even an idle stop able to take the audio session from a recording.
+  const reading = useRef(0);
+  const readings = useRef(0);
 
   useEffect(() => {
     notes.current = null;
@@ -36,8 +41,8 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
       notes.current = repo.listNotes();
       notes.current.catch(() => undefined);
     }
-    return () => { untrack.current?.(); untrack.current = null; player.current?.remove(); player.current = null; Speech.stop(); };
-  }, [repo, lazy]);
+    return () => { untrack.current?.(); untrack.current = null; player.current?.remove(); player.current = null; if (reading.current) phone.stop(); reading.current = 0; };
+  }, [repo, lazy, phone]);
 
   // `say`: what to speak in place of the word when there's no recording, e.g. a Japanese word's kana,
   // since a phone voice reads kanji one at a time (絶対 as ぜつ たい).
@@ -74,6 +79,7 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
       return;
     }
     const info = glossInfo(language);
-    phone.sayWord(say ?? what.text, info.voice ?? info.speech);
+    const mine = reading.current = ++readings.current;
+    void phone.sayWordToEnd(say ?? what.text, info.voice ?? info.speech).then(() => { if (reading.current === mine) reading.current = 0; });
   }, [phone, wake, lazy, repo]);
 }
