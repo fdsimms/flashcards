@@ -67,6 +67,8 @@ import { HeardWordsCard } from './HeardWordsCard';
 import { HeardWordsSheet } from './HeardWordsSheet';
 import { useHeardWords } from './useHeardWords';
 import { recordExtraRead } from '../../tools/extrasStorage';
+import { recordPlanItem } from '../../tools/planStorage';
+import { setVideoWatched } from './useWatchedVideos';
 
 /**
  * Watch (docs/read-and-listen/architecture.md, "Videos" and "Podcasts"): a text made from a YouTube
@@ -275,7 +277,13 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     media.current?.play();
   };
 
-  // Logged once: a video that played to its end in a playlist is read, and Finished afterwards only leaves.
+  // Listening isn't reading (the owner's choice, 31 December 2026): a video or an episode played to its end
+  // checks off Today's plan's Watch item and is never logged as read. Only Finished does that.
+  const playedThrough = () => {
+    const spoken = text && spokenLanguage(text.language);
+    if (spoken) recordPlanItem('watch', spoken);
+  };
+  // Logged once.
   const logged = useRef(false);
   const logFinished = async () => {
     if (!text || logged.current) return;
@@ -293,15 +301,13 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       logged.current = false;
       throw e;
     }
-    // Today's plan's Watch and Read items: a video or an episode finished counts as a text read.
+    // Today's plan's Watch and Read items: a video or an episode marked Finished counts as a text read.
     const read = spokenLanguage(text.language);
     if (read) recordExtraRead(read);
   };
-  // A failure to log it doesn't stop the next video: the Finished button is still there to try again.
-  const playlist = useWatchPlaylist({ api, videoId: text?.video?.id, language: text?.language, list, onSwitch, finished: () => { void logFinished().catch(() => undefined); } });
+  const playlist = useWatchPlaylist({ api, videoId: text?.video?.id, language: text?.language, list, onSwitch, finished: () => { if (text?.video) setVideoWatched(text.video.id, true); playedThrough(); } });
   playlistTime.current = playlist.onTime;
-  // An episode played to its end is read, as a playlist's video is, since the screen moves on to the next.
-  useFollowPlayer(episode, onFollow, () => { void logFinished().catch(() => undefined); });
+  useFollowPlayer(episode, onFollow, playedThrough);
 
   const finish = async () => {
     if (!text || finishing) return;

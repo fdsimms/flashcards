@@ -11,7 +11,7 @@ import { useWatchQueue, type WatchQueue } from './useWatchQueue';
  * video is playing, switches when a row of the list sheet is tapped, and goes on to the next one when the
  * video ends, stopping after the last. Whether or not it was opened from a list, the video counts as
  * watched once it plays into its last part (`reachedEnd`, src/reader/finished.ts): `finished` is then
- * called, once per video (it logs it as read, or marks it watched). Starting it is not enough, and the
+ * called, once per video (it marks it watched). Starting it is not enough, and the
  * player reporting an end far from the end isn't one. `bar` is what the playlist bar shows, null when
  * Watch wasn't opened from a list or its videos aren't known yet. `queue` is the whole of it, for Up next.
  */
@@ -21,7 +21,7 @@ export function useWatchPlaylist({ api, videoId, language, list, onSwitch, finis
   language: GlossLanguage | undefined;
   list: string | undefined;
   onSwitch: (item: QueueItem, autoplay: boolean) => void;
-  /** The video was watched to its last part: logs it as read, or marks it watched. A failure is the caller's to keep quiet. */
+  /** The video was watched to its last part: marks it watched. */
   finished: () => void;
   refresh?: number;
 }): {

@@ -2230,23 +2230,32 @@ def reading_seconds(conn: sqlite3.Connection, start: datetime, end: datetime) ->
     """Seconds spent reading and listening between two times (naive UTC, the engine's clock), in
     every language, as the app logged each session, videos and episodes played included (audio
     lessons aren't: `input_time` counts those)."""
-    return sum(reading_seconds_by_language(conn, start, end).values())
+    return int(
+        conn.execute(
+            """SELECT COALESCE(SUM(seconds), 0) FROM (
+                 SELECT MIN(seconds, ?) AS seconds, logged_at AS at FROM readings
+                 UNION ALL SELECT seconds, at FROM heard_media WHERE kind != 'lesson'
+               ) WHERE at >= ? AND at < ?""",
+            (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
+        ).fetchone()[0]
+    )
 
 
 def reading_seconds_by_language(
     conn: sqlite3.Connection, start: datetime, end: datetime
 ) -> dict[str, int]:
-    """`reading_seconds`, split by the language of the text each session was on (a language with
-    no time is left out), so another app can count one language's reading without the rest."""
+    """Seconds spent reading alone, by the language of the text each session was on (a language
+    with no time is left out), so another app can count one language's reading. Listening isn't
+    reading (the owner's choice, 31 December 2026): what played with the words hidden, and videos
+    and podcasts played, are left out, as `input_time` counts them."""
     return {
         language: int(seconds)
         for language, seconds in conn.execute(
-            """SELECT language, SUM(seconds) FROM (
-                 SELECT x.language, MIN(r.seconds, ?) AS seconds, r.logged_at AS at
-                   FROM readings r JOIN texts x ON x.id = r.text_id
-                 UNION ALL SELECT language, seconds, at FROM heard_media WHERE kind != 'lesson'
-               ) WHERE at >= ? AND at < ? GROUP BY language""",
-            (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
+            """SELECT x.language, SUM(CASE WHEN r.listen_only THEN 0 ELSE
+                          MIN(r.seconds, ?) - MIN(r.listened_seconds, r.seconds, ?) END)
+                 FROM readings r JOIN texts x ON x.id = r.text_id
+                WHERE r.logged_at >= ? AND r.logged_at < ? GROUP BY x.language""",
+            (MAX_SESSION_SECONDS, MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
         )
         if seconds
     }
@@ -2390,10 +2399,11 @@ def load_franki_crams(conn: sqlite3.Connection) -> FrankiCrams | None:
 
 
 def last_finished_reading(conn: sqlite3.Connection, language: Code) -> datetime | None:
-    """When a text in the language was last read to the end (naive UTC, the engine's clock), or None."""
+    """When a text in the language was last read to the end (naive UTC, the engine's clock), or None.
+    One only listened to isn't read (the owner's choice, 31 December 2026)."""
     row = conn.execute(
         """SELECT MAX(r.logged_at) FROM readings r JOIN texts x ON x.id = r.text_id
-           WHERE r.finished = 1 AND x.language = ?""",
+           WHERE r.finished = 1 AND r.listen_only = 0 AND x.language = ?""",
         (language,),
     ).fetchone()
     return datetime.fromisoformat(row[0]) if row and row[0] else None
@@ -2429,7 +2439,7 @@ class Progress:
 def progress(conn: sqlite3.Connection, since: datetime, language: Code = "th") -> Progress:
     rows = conn.execute(
         """SELECT x.coverage, r.rating, r.check_right, r.check_asked, r.tokens, r.known_tokens,
-                  r.looked_up_tokens, r.known_types, r.looked_up_types
+                  r.looked_up_tokens, r.known_types, r.looked_up_types, r.listen_only
            FROM readings r JOIN texts x ON x.id = r.text_id
            WHERE r.finished = 1 AND r.logged_at >= ? AND x.language = ?""",
         (since.isoformat(), language),
@@ -2440,9 +2450,10 @@ def progress(conn: sqlite3.Connection, since: datetime, language: Code = "th") -
     coverages = [row[0] for row in rows]
     median = statistics.median(coverages) if coverages else None
     checks = [(row[2], row[3]) for row in rows if row[3]]
-    kept = [row[4:] for row in rows if row[4] is not None]
+    kept = [row[4:9] for row in rows if row[4] is not None]
     return Progress(
-        len(rows),
+        # Texts read: one only listened to isn't counted, though its check still is.
+        sum(1 for row in rows if not row[9]),
         median,
         ratings,
         len(checks),
@@ -2490,7 +2501,7 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
             heard = whole if listen_only else min(int(listened), whole)
             entry[0] += whole - heard
             entry[1] += heard
-        if finished and (language not in last or at > last[language]):
+        if finished and not listen_only and (language not in last or at > last[language]):
             last[language] = at
     for language, seconds in conn.execute(
         """SELECT x.language, l.seconds FROM listens l JOIN texts x ON x.id = l.text_id

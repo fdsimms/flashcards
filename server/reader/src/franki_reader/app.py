@@ -16,7 +16,7 @@ Each route's code is in routes/, one module per area; create_app builds them her
                                       done}] (the languages that get a reading task today,
                                       chosen by read_plan.py),
                                       study_days: [{starts_at, cards, answer_seconds,
-                                      reading_seconds, reading_seconds_by_language: {code:
+                                      reading_seconds (and listening), reading_seconds_by_language (reading alone): {code:
                                       seconds}] (the last 7 study days, today last),
                                       franki: {due, new, reported_at} or null (Franki's own deck
                                       list counts, progress gates included, when it reported
