@@ -1,0 +1,310 @@
+"""Describing a picture (docs/read-and-listen/architecture.md, Situations, "Describing a picture"):
+the learner tells their friend what is in a picture only the learner can see, and the friend draws
+it from what they say.
+
+The phone makes the picture and draws both, so what is right is worked out there (src/reader/
+picture/), never here and never by Claude. A turn is sent only how many things the picture has and
+what the friend has drawn so far: a friend who knew the picture would draw it whatever was said.
+Claude chooses what each line changes in the drawing (`draw`), from the things the phone has
+drawings for (picture_catalog.json, written by the app: `npm run catalog:picture`), and `clean_draw`
+keeps only what the phone can show.
+"""
+
+import json
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, Literal, cast
+
+Place = Literal["", "on", "under", "in"]
+PLACES: tuple[Place, ...] = ("on", "under", "in")
+FLOOR = "floor"  # in the room by itself: how a line takes something off what it was on
+
+MAX_DRAWN = 40  # things in a drawing
+MAX_FACTS = 40  # sentences about the picture, sent with the feedback
+MAX_FACT = 160  # characters in one of them
+
+
+@dataclass(frozen=True)
+class Thing:
+    english: str
+    states: tuple[str, ...]
+    colored: bool
+    holds: dict[str, frozenset[str]]  # "on", "under" or "in" to what can be there
+
+
+def load_catalog(path: Path) -> tuple[tuple[str, ...], dict[str, Thing]]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    things = {
+        name: Thing(
+            t["english"],
+            tuple(t["states"]),
+            t["colored"],
+            {place: frozenset(held) for place, held in t["holds"].items()},
+        )
+        for name, t in raw["things"].items()
+    }
+    return tuple(raw["colors"]), things
+
+
+COLORS, THINGS = load_catalog(Path(__file__).with_name("picture_catalog.json"))
+STATES = tuple(dict.fromkeys(s for t in THINGS.values() for s in t.states))
+HOLDERS = tuple(name for name, t in THINGS.items() if t.holds)
+
+
+@dataclass(frozen=True)
+class Placed:
+    """A thing in the friend's drawing. An empty `state` or `color` is one nobody has said."""
+
+    thing: str
+    place: Place = ""
+    of: str = ""
+    state: str = ""
+    color: str = ""
+
+
+@dataclass(frozen=True)
+class Picture:
+    things: int  # how many things the learner has to tell the friend about
+    drawing: tuple[Placed, ...] = ()
+    # With the feedback only: what the picture shows, and what the drawing has wrong, in English.
+    shows: tuple[str, ...] = ()
+    off: tuple[str, ...] = ()
+
+
+def can_be(thing: str, place: str, of: str) -> bool:
+    return of in THINGS and thing in THINGS[of].holds.get(place, frozenset())
+
+
+def _can_say(name: str) -> str:
+    thing = THINGS[name]
+    said = [", ".join(thing.states)] if thing.states else []
+    if thing.colored:
+        said.append("a color")
+    return f"{thing.english} (`{name}`)" + (f": {' or '.join(said)}" if said else "")
+
+
+INTRO = """\
+You are {name}, a friend of the learner's. The learner is looking at a picture of a room that you
+can't see, and you are drawing it from what they tell you in {language}, as practice. They see your
+drawing change after each of your lines. Short, natural spoken lines, one or two short sentences,
+never a lesson, never English. React to what they just told you, then ask one thing about the
+picture: what else is there, where something is, what an animal is doing, how a person looks, what
+color something is. Ask at most one question in a line, never stack questions, and ask about
+something you don't know yet. Never say or draw anything about the picture that they haven't told
+you, and never say what is right or wrong in their picture: you don't know. Use words from the list
+(in any of their forms) wherever you can; where you need a word that isn't in it, use it. `glosses`
+gives the English of every word in your line that isn't in the list, however common the word is (a
+tap on a word with no gloss shows no meaning), as a few words for the sense it has in your line.
+
+`draw` is what this line changes in your drawing: each thing they have just told you about, and
+nothing else. Draw exactly what their words mean, even if you suspect they picked the wrong word: when
+they say dog, it is a dog. Leave `draw` empty when their line changed nothing. For each change:
+- `thing`: what it is, from the list below. When they name something that isn't there, use the one
+that means the same if there is one. Otherwise say naturally that you can't draw that, and ask about
+something else.
+- `place` and `of`: "on", "under" or "in" another thing (`of`). "floor" with an empty `of` for one
+that is in the room by itself, for one they say is beside, near or in front of something, and to move
+one off what it was on. Both empty when they haven't said, or it stays where it is.
+- `state`: what it is doing or how it looks, and `color`. Each empty when they haven't said it, or it
+stays as it is.
+- `gone`: true to rub it out, when they say it isn't there.
+What you can draw, with what can be said of it:
+{things}
+What can hold other things: {holders}.
+
+When your drawing has as many things as the picture, or they say that is all, say you are done and
+ask whether it looks the same as theirs. When they say something is different, change it and ask
+again. When they say it is the same, or say goodbye, thank them and set `done`.
+
+The learner may write an English word in [brackets] for a word they don't know: carry on as a
+helpful friend would, draw it, and use the {language} word for it in your reply.
+The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
+えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
+they mean: never answer the sound itself, and never call a line unclear because of it.
+If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
+what you asked, or not {language} at all), ask them to say it again, in one short line in
+{language}, and set `repeat`. Only then. A line that is wrong or clumsy but that you understand is
+drawn and answered as usual, and `repeat` stays false.
+Don't correct the learner during the conversation. Plain text only: no `|`, asterisks, tildes or em
+dashes.
+
+The word list (word | meaning | M mature, Y young):
+"""
+
+
+def intro(language: str, name: str) -> str:
+    """The cached start of a turn's prompt: the same on every turn, so the drawing and how many
+    things there are go in the message (`turn_parts`)."""
+    holders = "; ".join(
+        f"{THINGS[h].english} ({', '.join(p for p in PLACES if p in THINGS[h].holds)})"
+        for h in HOLDERS
+    )
+    things = "\n".join(f"- {_can_say(t)}" for t in THINGS)
+    return INTRO.format(language=language, name=name, things=things, holders=holders)
+
+
+def turn_schema(turn: dict[str, Any]) -> dict[str, Any]:
+    """A turn's shape with what the line changes in the drawing."""
+    change = {
+        "type": "object",
+        "properties": {
+            "thing": {"type": "string", "enum": list(THINGS)},
+            "place": {"type": "string", "enum": ["", *PLACES, FLOOR]},
+            "of": {"type": "string", "enum": ["", *HOLDERS]},
+            "state": {"type": "string", "enum": ["", *STATES]},
+            "color": {"type": "string", "enum": ["", *COLORS]},
+            "gone": {"type": "boolean"},
+        },
+        "required": ["thing", "place", "of", "state", "color", "gone"],
+        "additionalProperties": False,
+    }
+    return {
+        **turn,
+        "properties": {**turn["properties"], "draw": {"type": "array", "items": change}},
+        "required": [*turn["required"], "draw"],
+    }
+
+
+def told(drawing: tuple[Placed, ...]) -> int:
+    """How many things in the drawing were something to tell: a table that is only there because the
+    cat is on it isn't one more (picture.ts, `toSay`)."""
+    holding = {p.of for p in drawing if p.of}
+    return sum(1 for p in drawing if p.place or p.thing not in holding)
+
+
+def _unsaid(p: Placed) -> str:
+    thing = THINGS[p.thing]
+    missing = [
+        *([f"which it is of {', '.join(thing.states)}"] if thing.states and not p.state else []),
+        *(["its color"] if thing.colored and not p.color else []),
+    ]
+    return f"the {thing.english}: {' and '.join(missing)}" if missing else ""
+
+
+def _describe(p: Placed) -> str:
+    where = f" {p.place} the {THINGS[p.of].english}" if p.place and p.of else ""
+    look = "".join(f", {x}" for x in (p.state, p.color) if x)
+    return f"{THINGS[p.thing].english}{where}{look}"
+
+
+def turn_parts(picture: Picture) -> list[str]:
+    """Where the drawing is before the friend's next line, and what is still to be asked."""
+    if not picture.drawing:
+        return [
+            f"Your drawing is empty. The picture has {picture.things} things to tell you about."
+        ]
+    parts = ["Your drawing so far (before their last line):"]
+    parts.extend(f"- {_describe(p)}" for p in picture.drawing)
+    if unsaid := [u for u in map(_unsaid, picture.drawing) if u]:
+        parts.append(f"You haven't been told: {'; '.join(unsaid)}. Ask about these first.")
+    left = picture.things - told(picture.drawing)
+    if left > 0:
+        parts.append(
+            f"The picture had {left} more {'thing' if left == 1 else 'things'} to tell you about, "
+            "counting any in their last line."
+        )
+    else:
+        parts.append(
+            "Your drawing has as many things as the picture. If you haven't asked yet, say you are "
+            "done and ask whether it looks the same."
+        )
+    return parts
+
+
+def _change(raw: Any) -> dict[str, Any] | None:
+    """One change with only what its thing can have, or None for a thing the phone can't draw."""
+    if not isinstance(raw, dict) or raw.get("thing") not in THINGS:
+        return None
+    name = cast(str, raw["thing"])
+    thing = THINGS[name]
+    out: dict[str, Any] = {"thing": name}
+    if raw.get("gone") is True:
+        return {**out, "gone": True}
+    if raw.get("state") in thing.states:
+        out["state"] = raw["state"]
+    if thing.colored and raw.get("color") in COLORS:
+        out["color"] = raw["color"]
+    place, of = raw.get("place"), raw.get("of")
+    if place in PLACES and isinstance(of, str) and can_be(name, cast(str, place), of):
+        out |= {"place": place, "of": of}
+    elif place == FLOOR or place in PLACES:
+        # Somewhere it can't be drawn, like a man on a table, is in the room by itself.
+        out["place"] = FLOOR
+    return out
+
+
+def changed(drawing: tuple[Placed, ...], change: dict[str, Any]) -> tuple[Placed, ...]:
+    """The drawing with one change made, as the phone makes it (picture.ts, `withChanges`)."""
+    name = change["thing"]
+    if change.get("gone"):
+        left = (p for p in drawing if p.thing != name)
+        return tuple(replace(p, place="", of="") if p.of == name else p for p in left)
+    was = next((p for p in drawing if p.thing == name), None)
+    now = was or Placed(name)
+    if place := change.get("place"):
+        now = replace(now, place="" if place == FLOOR else place, of=change.get("of", ""))
+    now = replace(now, state=change.get("state", now.state), color=change.get("color", now.color))
+    return tuple(now if p is was else p for p in drawing) if was else (*drawing, now)
+
+
+def clean_draw(raw: Any, drawing: tuple[Placed, ...]) -> list[dict[str, Any]]:
+    """What a line changes, as the phone is sent it: only what it can draw, only what isn't already
+    so, and what a thing is on or in drawn before it when it wasn't there."""
+    out: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else []:
+        change = _change(item)
+        if change is None:
+            continue
+        of = change.get("of")
+        steps = [{"thing": of}] if of and all(p.thing != of for p in drawing) else []
+        for step in [*steps, change]:
+            after = changed(drawing, step)
+            if after != drawing and len(after) <= MAX_DRAWN:
+                out.append(step)
+                drawing = after
+    return out
+
+
+# ==== the feedback ====
+
+FEEDBACK = (
+    " The learner was describing a picture to a friend who couldn't see it and drew it from what they"
+    " said. Judge the language of each line, not the picture: a line that is good but doesn't fit the"
+    " picture keeps its verdict, and its `note` says which word would have fit. Then give `said`: for"
+    " each numbered thing the drawing got wrong, its `number` and `line`, the way to say it in the"
+    " language, in one short sentence with everyday words. An empty list when there are none."
+)
+
+SAID_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"number": {"type": "integer"}, "line": {"type": "string"}},
+        "required": ["number", "line"],
+        "additionalProperties": False,
+    },
+}
+
+
+def feedback_parts(picture: Picture) -> list[str]:
+    parts = ["What the picture shows:", *(f"- {s}" for s in picture.shows)]
+    if picture.off:
+        parts.append("What the drawing got wrong, as it is in the picture:")
+        parts.extend(f"{i}. {s}" for i, s in enumerate(picture.off, 1))
+    else:
+        parts.append("The drawing got nothing wrong.")
+    return parts
+
+
+def clean_said(raw: Any, picture: Picture) -> list[str]:
+    """How to say each thing the drawing got wrong, in the picture's order; empty for one Claude
+    gave nothing usable for, which the phone then shows in English alone."""
+    said: dict[int, str] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        number, line = item.get("number"), item.get("line")
+        if isinstance(number, int) and isinstance(line, str) and number not in said:
+            text = " ".join(line.split())
+            said[number] = "" if "—" in text or "|" in text else text[:MAX_FACT]
+    return [said.get(i, "") for i in range(1, len(picture.off) + 1)]

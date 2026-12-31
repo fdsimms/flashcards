@@ -13,6 +13,9 @@ Just talk (`friend`) is the same conversation with no scene: the app's friend fo
 who is sent what they remember about the learner (kept on the phone) and whose feedback says what to
 remember next.
 
+Describing a picture (`picture`, describing.py) is another: the learner tells the same friend what's
+in a picture only they can see, and each of the friend's lines says what it changes in the drawing.
+
 Generate, then verify: each line of the other person's is re-segmented with the texts' writing
 lexicon (words due today and not yet reviewed count as unknown, so a line before their review
 doesn't prime them) and sent back once, naming the words, if it uses more than `MAX_UNKNOWN`
@@ -28,7 +31,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import speaker
+from franki_reader import describing, speaker
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -262,6 +265,8 @@ def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
     extra: dict[str, Any] = {}
     if conversation.friend and conversation.remember:
         extra["remember"] = {"type": "array", "items": {"type": "string"}}
+    if conversation.picture is not None:
+        extra["said"] = describing.SAID_SCHEMA
     if conversation.earlier:
         extra["earlier"] = {
             "type": "array",
@@ -376,6 +381,9 @@ class Conversation:
     # The learner's lines before this one were checked in an earlier try at the conversation, which
     # was picked up again from here: they are read, never judged again.
     check_from: int = 0
+    # Set when the learner is describing a picture to the friend, who is drawing it. Its roles come
+    # from the app, as Just talk's do.
+    picture: describing.Picture | None = None
 
 
 # One of their lines as Claude wrote it: {line, english, glosses, done}, plus the roles on the
@@ -401,7 +409,9 @@ def play_intro(conversation: Conversation) -> str:
     """The cached start of a turn's system prompt: the role, the scene and, when the owner is
     practicing a structure or rehearsing words, a sentence asking the other person to work them in."""
     language = LANGUAGES[conversation.language].name
-    if conversation.friend and conversation.roles is not None:
+    if conversation.picture is not None and conversation.roles is not None:
+        intro = describing.intro(language, conversation.roles.name)
+    elif conversation.friend and conversation.roles is not None:
         intro = _CHAT.format(language=language, name=conversation.roles.name)
     else:
         intro = _PLAY.format(language=language, scene=conversation.scene)
@@ -531,6 +541,8 @@ def feedback_system(conversation: Conversation) -> str:
         text += f" {judged}"
     if conversation.friend and conversation.remember:
         text += _REMEMBER
+    if conversation.picture is not None:
+        text += describing.FEEDBACK
     if any(ln.speaker == "you" for ln in conversation.lines[: conversation.check_from]):
         text += (
             f" The learner went back to a point in this conversation and carried on from there. A line"
@@ -672,6 +684,13 @@ def conversation_message(conversation: Conversation) -> str:
             f"Start the conversation: say {roles.name}'s first line, a friendly greeting and one "
             "question, asking how the learner is or about something you remember."
         )
+    elif conversation.picture is not None and not conversation.lines:
+        parts.append(_parts_line(roles, language))
+        parts.extend(describing.turn_parts(conversation.picture))
+        parts.append(
+            f"Start the conversation: say {roles.name}'s first line, a word of greeting and one "
+            "question asking what the learner sees."
+        )
     elif conversation.again is not None and chooses_change(conversation):
         parts.append(_parts_line(roles, language))
         parts.extend(_told_parts(conversation))
@@ -689,6 +708,8 @@ def conversation_message(conversation: Conversation) -> str:
         for line in conversation.lines:
             who = roles.name if line.speaker == "them" else "Learner"
             parts.append(f"{who}: {line.text}")
+        if conversation.picture is not None:
+            parts.extend(describing.turn_parts(conversation.picture))
         if not may_ask_to_repeat(conversation):
             parts.append(
                 "Don't ask the learner to say it again this time: answer what you made of their "
@@ -740,6 +761,8 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
     changed = answer.get("changed")
     if isinstance(changed, str) and changed.strip():
         out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
+    if "draw" in answer:
+        out["draw"] = answer["draw"]  # as Claude gave it: `next_line` cleans the one it keeps
     return out
 
 
@@ -752,6 +775,11 @@ async def next_line(
     line, unknown, used = await _next_line(play, entries, conversation, checker)
     if line["repeat"] and not may_ask_to_repeat(conversation):
         line = {**line, "repeat": False}
+    drawn = line.pop("draw", None)
+    if conversation.picture is not None:
+        # A line that asks for theirs again understood nothing to draw.
+        raw = [] if line["repeat"] else drawn
+        line["draw"] = describing.clean_draw(raw, conversation.picture.drawing)
     return line, unknown, used
 
 
@@ -898,7 +926,9 @@ def feedback_message(conversation: Conversation) -> str:
     roles = conversation.roles
     parts = [
         f"Language: {LANGUAGES[conversation.language].name}",
-        f"Situation: {conversation.scene}",
+        "Situation: the learner described a picture and their partner drew it"
+        if conversation.picture is not None
+        else f"Situation: {conversation.scene}",
     ]
     if roles is not None:
         parts.append(f"The learner was {roles.you}; their partner was {roles.them}, {roles.name}.")
@@ -914,6 +944,8 @@ def feedback_message(conversation: Conversation) -> str:
         else:
             who = roles.name if roles else "Partner"
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
+    if conversation.picture is not None:
+        parts.extend(describing.feedback_parts(conversation.picture))
     return "\n".join(parts)
 
 
@@ -998,6 +1030,8 @@ def clean_feedback(
     }
     if conversation.friend and conversation.remember:
         out["remember"] = clean_remember(answer.get("remember"), conversation.memory)
+    if conversation.picture is not None:
+        out["said"] = describing.clean_said(answer.get("said"), conversation.picture)
     if conversation.earlier:
         out["earlier"] = [
             {"id": i, "outcome": outcome}
@@ -1115,6 +1149,8 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
             schema = START_SCHEMA
         elif chooses_change(conversation):
             schema = AGAIN_SCHEMA
+        elif conversation.picture is not None:
+            schema = describing.turn_schema(TURN_SCHEMA)
         else:
             schema = TURN_SCHEMA
         return await ask_claude(client, system, messages, schema, MAX_TOKENS)

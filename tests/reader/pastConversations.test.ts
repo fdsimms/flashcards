@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../src/reader/api';
 import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, parsePastConversations, pastConversation, withConversation, type PastConversation } from '../../src/reader/pastConversations';
-import { startAgain, startChat, startFriendChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
+import { startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
 const turn = (line: string, over: Partial<SituationTurn> = {}): SituationTurn => ({ line, english: 'x', words: [], unknown: [], done: false, audio: 'key', ...over });
@@ -22,6 +22,13 @@ describe('a conversation kept', () => {
     expect(pastConversation(friend, feedback('right'), false, 1).chat.friend).toEqual({ memory: [], remember: true });
     const again = startAgain({ language: 'th', scene: 'x', roles, last: [{ speaker: 'you', text: 'a' }], before: ['It rained.'] });
     expect(pastConversation(again, feedback(), false, 1).chat.again).toEqual({ last: [], before: ['It rained.'] });
+  });
+
+  it('keeps a picture described with what was drawn, and leaves out one with something this app has no drawing for', () => {
+    const described = withMine(withTheirs(startPictureChat('th', { things: [{ thing: 'cat', state: 'sleeping' }] }), turn('a', { draw: [{ thing: 'cat', gone: true }] })), 'b');
+    const one = pastConversation(described, { ...feedback('right'), said: ['c'] }, true, 1);
+    expect(parsePastConversations(JSON.parse(JSON.stringify([one])))).toEqual([one]);
+    expect(parsePastConversations([{ ...one, chat: { ...one.chat, picture: { things: [{ thing: 'lamp' }] } } }])).toEqual([]);
   });
 
   it('keeps a try again as its own, with what was said the time before', () => {

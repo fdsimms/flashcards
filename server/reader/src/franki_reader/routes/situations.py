@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from franki_reader import clips as clips_module
 from franki_reader import (
     corrections,
+    describing,
     situations,
     store,
 )
@@ -64,6 +65,36 @@ class SituationAgain(BaseModel):
         )
 
 
+class DrawnThing(BaseModel):
+    """A thing in the friend's drawing, as the app drew it. One this server doesn't know is left out."""
+
+    thing: str = Field(max_length=40)
+    place: describing.Place = ""
+    of: str = Field(default="", max_length=40)
+    state: str = Field(default="", max_length=40)
+    color: str = Field(default="", max_length=40)
+
+
+Fact = Annotated[str, StringConstraints(min_length=1, max_length=describing.MAX_FACT)]
+
+
+class SituationPicture(BaseModel):
+    """A picture being described. A turn says how many things it has to tell about and what the friend
+    has drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong."""
+
+    things: int = Field(ge=1, le=describing.MAX_DRAWN)
+    drawing: list[DrawnThing] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    shows: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
+    off: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
+
+    def model(self) -> describing.Picture:
+        drawing: tuple[describing.Placed, ...] = ()
+        for d in self.drawing:
+            for change in describing.clean_draw([d.model_dump()], drawing):
+                drawing = describing.changed(drawing, change)
+        return describing.Picture(self.things, drawing, tuple(self.shows), tuple(self.off))
+
+
 class SituationIn(BaseModel):
     language: Code
     scene: str = Field(min_length=1, max_length=200)
@@ -109,6 +140,9 @@ class SituationIn(BaseModel):
     # The learner went back to a point in a conversation whose feedback they had: their lines before
     # this one were checked then, so the feedback leaves them out.
     check_from: int = Field(default=0, ge=0, le=situations.MAX_LINES)
+    # The learner is describing a picture to the language's friend, whose `roles` the app sets from the
+    # first turn. Each turn's answer says what the friend's line changes in the drawing (`draw`).
+    picture: SituationPicture | None = None
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
@@ -149,9 +183,12 @@ class SituationIn(BaseModel):
             friend,
             tuple(m for m in memory if m),
             friend and self.remember,
-            again=self.again.model() if self.again and self.partner is None else None,
+            again=self.again.model()
+            if self.again and self.partner is None and not self.picture
+            else None,
             opening=" ".join(self.opening.split()),
             check_from=self.check_from,
+            picture=self.picture.model() if self.picture and self.partner is None else None,
         )
 
 
@@ -305,6 +342,8 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(422, "Just talk needs its `roles`: the friend's name and gender.")
         if conversation.again is not None and conversation.roles is None:
             raise HTTPException(422, "A scene done again needs its `roles`: the same person.")
+        if conversation.picture is not None and conversation.roles is None:
+            raise HTTPException(422, "Describing a picture needs its `roles`: who is drawing it.")
         if conversation.lines and conversation.lines[-1].speaker != "you":
             raise HTTPException(422, "It's the learner's turn: the last line should be theirs.")
         language = body.language
@@ -342,6 +381,8 @@ def router(ctx: AppContext) -> APIRouter:
             out["roles"] = line["roles"]
         if situations.chooses_change(conversation) and "changed" in line:
             out["changed"] = line["changed"]
+        if "draw" in line:
+            out["draw"] = line["draw"]
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)

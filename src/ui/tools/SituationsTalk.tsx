@@ -9,7 +9,7 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
-import { canFinish, canSend, conversationOf, linesToCheck, needsSetup, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
+import { canFinish, canSend, conversationOf, finishedOf, linesToCheck, needsSetup, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
@@ -316,7 +316,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     setRetrying(false);
     setProblem(null);
     try {
-      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(conversationOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
+      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(finishedOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);

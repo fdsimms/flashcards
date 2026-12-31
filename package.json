@@ -69,6 +69,7 @@
     "catalog:skills": "UPDATE_SKILL_CATALOG=1 vitest run tests/tools/skillCatalog.test.ts",
     "catalog:frames": "UPDATE_FRAMES_CATALOG=1 vitest run tests/tools/framesCatalog.test.ts",
     "catalog:week": "UPDATE_WEEK_CATALOG=1 vitest run tests/core/weekCatalog.test.ts",
+    "catalog:picture": "UPDATE_PICTURE_CATALOG=1 vitest run tests/reader/picture/catalog.test.ts",
     "api:types": "cd server/reader && uv run python -m franki_reader.openapi && cd ../.. && node scripts/api-types.mjs",
     "postinstall": "node scripts/apply-patches.cjs",
     "prepare": "git config core.hooksPath .githooks || true"

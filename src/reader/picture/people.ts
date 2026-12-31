@@ -1,0 +1,49 @@
+// The people in a picture: one drawing with parts of its own (hair, clothes, face), so how somebody feels can change
+// without drawing them again. See parts.ts for who may draw.
+import { E, F, G, INK, L, P } from './ink';
+
+const SKIN = '#e6ae82', SKIN_SHADE = '#cf9265', HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852';
+type Who = 'man' | 'woman';
+
+/** `mood` is a person's state (things.ts); with none said yet, the mouth is a straight line. */
+function face(mood: string | undefined): string {
+  const wide = mood === 'surprised';
+  const eyes = E(-8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(-7.5, -2.5, 1.1, 1.3, '#fff', 0) + E(9.5, -2.5, 1.1, 1.3, '#fff', 0);
+  const brows = wide ? L('M-13,-10 C-11,-12.5 -7,-12.5 -5,-11 M13,-10 C11,-12.5 7,-12.5 5,-11')
+    : mood === 'sad' ? L('M-13.5,-6.5 L-5.5,-10.5 M13.5,-6.5 L5.5,-10.5')
+    : L('M-12.5,-8 C-10.5,-10 -7.5,-10 -5.5,-8.5 M12.5,-8 C10.5,-10 7.5,-10 5.5,-8.5');
+  const mouth = wide ? E(0, 11, 3.6, 4.6, '#a13c3c', 1.8)
+    : mood === 'sad' ? L('M-6.5,13 C-3.5,8.5 3.5,8.5 6.5,13', INK, 2.4) + P('M12.5,5.5 C15.5,9.5 15.5,12.5 12.5,12.5 C9.5,12.5 9.5,9.5 12.5,5.5Z', '#8fd3f0', 1.4)
+    : mood === 'smiling' ? P('M-8,7 H8 C8,16 -8,16 -8,7Z', '#a13c3c', 1.8) + F('M-6.6,8 H6.6 L6,10 H-6Z', '#fff')
+    : L('M-4.5,10.5 H4.5', INK, 2.2);
+  const cheeks = E(-14.5, 5.5, 3.6, 2.4, '#ef8f78', 0) + E(14.5, 5.5, 3.6, 2.4, '#ef8f78', 0);
+  return cheeks + brows + eyes + L('M0,2 C1.5,3.5 1.5,5 -.5,5', SKIN_SHADE) + mouth;
+}
+
+function head(who: Who, mood: string | undefined): string {
+  const woman = who === 'woman';
+  const back = woman ? E(0, -31, 11, 10, HAIR) + P('M-25,-4 C-29,-30 -12,-35 0,-35 C12,-35 29,-30 25,-4 C25,8 20,14 14,16 H-14 C-20,14 -25,8 -25,-4Z', HAIR) + P('M-7,-27.5 C-3,-25.5 3,-25.5 7,-27.5 L6,-23.5 C3,-22 -3,-22 -6,-23.5Z', '#e4574a', 1.8) : '';
+  const ears = E(-22, 1, 4.6, 5.6, SKIN, 2.2) + E(22, 1, 4.6, 5.6, SKIN, 2.2);
+  const skull = P('M-21.5,-6 C-21.5,-24 21.5,-24 21.5,-6 C22,10 13,20.5 0,20.5 C-13,20.5 -22,10 -21.5,-6Z', SKIN) + F('M8,18 C17,13 21,5 20.3,-6 C17,4 11,12 0,16 C2,18.5 5,19 8,18Z', SKIN_SHADE);
+  const fringe = woman ? P('M-23,-2 C-26,-24 -12,-31 1,-30 C15,-31 26,-23 23,-2 C20,-6 18,-11 16,-16 C6,-12 -6,-13 -12,-18 C-14,-11 -19,-6 -23,-2Z', HAIR, 2.2) + L('M-14,-23 C-9,-27 -3,-28 3,-27.5', HAIR_LIGHT, 2.4)
+    : P('M-23,-3 C-26,-20 -20,-30 -8,-30 C-4,-35 8,-34 12,-30 C22,-30 26,-18 23,-3 C20,-6 19,-9 18,-13 C12,-11 8,-14 6,-17 C0,-12 -10,-12 -16,-15 C-18,-10 -20,-6 -23,-3Z', HAIR, 2.2) + L('M-15,-22 C-11,-26 -6,-27 -2,-26.5', HAIR_LIGHT, 2.4);
+  return back + ears + skull + face(mood) + fringe;
+}
+
+const CLOTHES: Record<Who, { top: string; shade: string }> = { man: { top: '#6aa86a', shade: '#4e8a50' }, woman: { top: '#e9a63f', shade: '#c78325' } };
+
+/** Standing, seen from the front, hands empty: something they held would be one more thing to describe. */
+export function standing(who: Who, mood: string | undefined): string {
+  const { top, shade } = CLOTHES[who];
+  const legs = who === 'man'
+    ? P('M-15,-46 H15 L14,-7 H3 L0,-32 L-3,-7 H-14Z', '#4d6796')
+    : P('M-11,-24 H-3 V-5 H-11Z M3,-24 H11 V-5 H3Z', SKIN, 2.2) + P('M-16,-48 H16 L23,-19 C12,-15.5 -12,-15.5 -23,-19Z', '#3f7f8f') + F('M10,-47 H15.4 L22,-20 L13,-18Z', '#2f6674');
+  const shoes = P('M-17,-8 H-2 V-2 Q-2,0 -5,0 H-20 C-21,-5 -20,-8 -17,-8Z M17,-8 H2 V-2 Q2,0 5,0 H20 C21,-5 20,-8 17,-8Z', '#5b4a44', 2.2);
+  const body = P('M-8,-88 C-20,-86 -24,-78 -23,-66 L-17,-43 H17 L23,-66 C24,-78 20,-86 8,-88Z', top) + F('M8,-44 H16 L22,-66 C23,-76 20,-83 14,-86 C16,-72 13,-58 8,-44Z', shade);
+  const neck = P('M-6.5,-94 H6.5 V-86 C4,-81.5 -4,-81.5 -6.5,-86Z', SKIN, 2.2);
+  const arm = (d: string, x: number, y: number) => L(d, INK, 11.5) + L(d, top, 7) + E(x, y, 5, 5, SKIN, 2.2);
+  const up = mood === 'surprised';
+  const arms = (up ? arm('M-20,-78 C-31,-80 -33,-90 -25,-98', -23, -101) : arm('M-20,-78 C-27,-70 -28,-60 -26,-52', -26, -48))
+    + (up ? arm('M20,-78 C31,-80 33,-90 25,-98', 23, -101) : arm('M20,-78 C27,-70 28,-60 26,-52', 26, -48));
+  return legs + shoes + body + neck + arms + G('translate(0,-110) scale(.94)', head(who, mood));
+}

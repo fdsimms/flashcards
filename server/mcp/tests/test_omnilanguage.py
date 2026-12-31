@@ -462,7 +462,7 @@ def test_an_update_that_leaves_sense_and_meaning_alone_does_not_repeat_the_warni
     assert len(o.prepare({"Sense": "part or portion, or as for"}, existing=stored).review) == 1
 
 
-def test_an_icon_is_one_emoji_a_tabler_icon_or_nothing():
+def test_an_icon_is_one_emoji_a_tabler_icon_a_drawing_or_nothing():
     umbrella = icon_drawing("umbrella")
     assert "icon-format" not in rules({**GERMAN_NOUN, "Icon": "☂️"})
     assert "icon-format" not in rules({**GERMAN_NOUN, "Icon": ""})
@@ -475,9 +475,9 @@ def test_an_icon_is_one_emoji_a_tabler_icon_or_nothing():
     assert "icon-tabler-name" in rules({**GERMAN_NOUN, "Icon": "tabler:umbrella"})
     assert "icon-tabler-name" in o.FIXABLE
     assert o.fix({**GERMAN_NOUN, "Icon": "Tabler:Umbrella"}).fields["Icon"] == umbrella
-    # A drawing of any other kind is refused, a freehand one included (the old ones in the decks).
-    assert "icon-format" in rules({**GERMAN_NOUN, "Icon": "M3 12a9 9 0 0 1 18 0z|M12 12v7a2 2 0 0 1-4 0"})
-    assert "icon-format" in rules({**GERMAN_NOUN, "Icon": "M3 12a5 5 0 0 1 5-5h8a5 5 0 0 1 0 10H8a5 5 0 0 1-5-5z"})
+    # A drawing Claude made is path data as well, and more than the app draws is refused.
+    assert "icon-format" not in rules({**GERMAN_NOUN, "Icon": "M3 12a9 9 0 0 1 18 0z|M12 12v7a2 2 0 0 1-4 0"})
+    assert "icon-format" in rules({**GERMAN_NOUN, "Icon": "|".join(["M3 12h18"] * 9)})
     # An icon the set doesn't have says what to try instead of only that it is wrong.
     missing = [p for p in problems({**GERMAN_NOUN, "Icon": "tabler:running-track"}) if p.rule == "icon-format"]
     assert missing and "Names that contain it" in missing[0].message and "track" in missing[0].message

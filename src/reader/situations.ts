@@ -6,6 +6,7 @@ import type { Correction, Language, SituationConversation, SituationFeedback, Si
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
+import { drawingOf, pictureAnswer, pictureScene, pictureSent, type ChatPicture } from './picture/picture';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
 /** Lines in a conversation; the server takes no more. The screen offers to finish before it's reached. */
@@ -39,6 +40,8 @@ export interface Chat {
   friend?: { memory: string[]; remember: boolean };
   /** A scene done before (sceneHistory.ts), with the same person: how it went last time, what was different the times before, and what is this time, which the first turn says. Never shown: it's for the owner to find out. */
   again?: { last: SituationLine[]; before: string[]; changed?: string };
+  /** The learner is describing this picture to the language's friend, who can't see it and draws it (picture/picture.ts). */
+  picture?: ChatPicture;
   /** The learner says the first line; unset, the other person does. */
   starts?: 'you';
   /** Where the learner is and why, in English, which the server writes for a scene the learner starts (`withSetup`). Kept when the scene is done again, so it has the same reason to speak. */
@@ -79,6 +82,11 @@ export function startFriendChat(language: Chat['language'], memory: string[], re
   return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
 }
 
+/** A picture described to the language's friend, who asks about it first and draws what they're told. */
+export function startPictureChat(language: Chat['language'], picture: ChatPicture): Chat {
+  return { ...startChat(language, pictureScene(language)), roles: friendRoles(language), picture };
+}
+
 /** A scene done again with the person it was last done with, who is in the same place with one thing different. */
 export function startAgain(past: { language: Chat['language']; scene: string; roles: SituationRoles; last: SituationLine[]; before: string[]; opening?: string }, like?: Pick<Chat, 'focus' | 'words' | 'register'>): Chat {
   return { ...startChat(past.language, past.scene, like?.focus, like?.words, like?.register), roles: past.roles, again: { last: past.last, before: past.before }, ...(past.opening ? { opening: past.opening } : {}) };
@@ -112,12 +120,21 @@ export function openingText(chat: Chat): string {
 /** What a conversation is called on its screen and in Past conversations. */
 export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language'>): string => (chat.friend ? `Just talk with ${FRIENDS[chat.language].name}` : chat.scene);
 
-/** What goes to the server: the scene, the parts, and every line as text. Thai also sends the learner's polite ending, so their own lines are judged as a man's or a woman's. */
+/**
+ * What goes to the server with each turn: the scene, the parts, and every line as text. Thai also sends the learner's
+ * polite ending, so their own lines are judged as a man's or a woman's. Never what a picture being described shows.
+ */
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
   const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: pictureSent(chat.picture, drawingOf(chat)) } : {}) };
+}
+
+/** What goes to the server for the feedback: the same, and what a picture described shows with what the friend's drawing of it has wrong. */
+export function finishedOf(chat: Chat, particle?: Particle): SituationConversation {
+  const sent = conversationOf(chat, particle);
+  return chat.picture && sent.picture ? { ...sent, picture: { ...sent.picture, ...pictureAnswer(chat.picture, drawingOf(chat)) } } : sent;
 }
 
 /** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */

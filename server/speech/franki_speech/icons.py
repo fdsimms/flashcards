@@ -1,31 +1,37 @@
-"""Pictures for a note's Icon field that are a Tabler icon (MIT, tabler_icons.json), never a drawing
-Claude made up.
+"""Pictures for a note's Icon field that aren't an emoji: a Tabler icon (MIT, tabler_icons.json), or
+a drawing Claude made.
 
-A picture has to show exactly the thing, and a freehand drawing never did (a stadium ring for a
-running track). So an Icon is one emoji that shows exactly it, or an icon from this set whose own
-name is the thing (`umbrella`, `key`, `bike`), or empty. The icon is stored as its path data, which
-is what src/core/noteIcon.ts draws, so the app needs nothing from this module. The set is built by
-scripts/build_tabler_icons.py; TABLER_LICENSE is Tabler's license, kept beside the data.
+A picture has to show exactly the thing. So an Icon is one emoji that shows exactly it, or an icon
+from this set whose own name is the thing (`umbrella`, `key`, `bike`), or a drawing of it, or empty.
+A drawing has to come from Opus or Sonnet 5.6 or newer, and the owner sees each one before it's
+written (the owner's choice, 31 December 2026, in place of no drawing by Claude at all, which was for
+earlier models: they drew a stadium ring for a running track). Which model drew it can't be read off
+the path data, so that's in what each caller asks for: the MCP's guide says it, and the note queue,
+whose model is older, isn't asked for one.
 
-Shared by the MCP and Read & Listen, which both check an Icon the same way.
+Either is stored as its path data, which is what src/core/noteIcon.ts draws, so the app needs nothing
+from this module. The set is built by scripts/build_tabler_icons.py; TABLER_LICENSE is Tabler's
+license, kept beside the data.
 """
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
 _DATA = Path(__file__).with_name("tabler_icons.json")
+
+# What src/core/noteIcon.ts draws, whose limits these are (test_icons.py reads them there): paths
+# joined by `|`, each starting with a move and holding only SVG's path commands and numbers.
+MAX_PATHS = 8
+MAX_DRAWING_LENGTH = 1200
+_PATH = re.compile(r"[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.+\-eE]*")
 
 
 @lru_cache(maxsize=1)
 def _icons() -> dict[str, str]:
     data: dict[str, str] = json.loads(_DATA.read_text())
     return data
-
-
-@lru_cache(maxsize=1)
-def _names_by_drawing() -> dict[str, str]:
-    return {drawing: name for name, drawing in _icons().items()}
 
 
 def normalize_name(name: str) -> str:
@@ -40,10 +46,14 @@ def icon_drawing(name: str) -> str | None:
     return _icons().get(normalize_name(name))
 
 
-def tabler_name_of(drawing: str) -> str | None:
-    """The name of the Tabler icon whose path data is exactly `drawing`, or None when it is any
-    other drawing."""
-    return _names_by_drawing().get(drawing.strip())
+def is_drawing(value: str) -> bool:
+    """Whether `value` is path data the app draws, and nothing else."""
+    paths = [p.strip() for p in value.split("|")]
+    return (
+        len(value) <= MAX_DRAWING_LENGTH
+        and len(paths) <= MAX_PATHS
+        and all(_PATH.fullmatch(p) for p in paths)
+    )
 
 
 def similar_names(name: str, limit: int = 8) -> list[str]:
