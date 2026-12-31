@@ -12,6 +12,7 @@ import { conversationsIn, type PastConversation } from '../../reader/pastConvers
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
+import type { ChatPicture } from '../../reader/picture/picture';
 import type { Starter } from '../../reader/situations';
 import { Form } from '../Ghost';
 import { ErrorNote, Group, NavRow, Text, TextInput } from '../kit';
@@ -20,6 +21,7 @@ import { footerGap, hairline, MIN_TAP, radius, smooth, space, type, usePaper, us
 import type { ToolScreenProps } from './index';
 import { HandsFreeStart } from './HandsFreeBar';
 import { JustTalkCard } from './JustTalkCard';
+import { PictureRow, PictureStart, PictureStartButtons } from './PictureStart';
 import { FootButton, PracticeCard } from './PracticeCard';
 import { FromLastTime } from './SituationEarlier';
 import { StarterChoice } from './SituationOpening';
@@ -29,16 +31,16 @@ import type { Api } from './SituationsTalk';
 import { ToolScreen } from './ToolScreen';
 
 /** As many of each kind as a language's list usually has. */
-const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n, i) => [{ name: ghostWords(n), trip: true }, { name: ghostWords(n + 8 + i), trip: false }]);
+const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) => [{ name: ghostWords(n), trip: true }, { name: ghostWords(n + 14), trip: false }]);
 
-/** What's open over the list: a scene's start screen (`fresh`: with someone new, though it's been done), or the field for one of your own. */
-type Open = { scene: string; fresh?: boolean } | 'own' | null;
+/** What's open over the list: a scene's start screen (`fresh`: with someone new, though it's been done), the field for one of your own, or a picture's start screen. */
+type Open = { scene: string; fresh?: boolean } | 'own' | 'picture' | null;
 
 /**
- * Where a Situation is picked: Just talk on top, then the scenes (SituationScenes.tsx). A tap opens the scene's
- * start screen over the list, and Back returns to the list.
+ * Where a Situation is picked: Just talk on top, then a picture to describe, then the scenes (SituationScenes.tsx). A tap
+ * opens the start screen over the list, and Back returns to the list.
  */
-export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk }: {
+export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, onPicture }: {
   tool: ToolScreenProps['tool'];
   repo: ToolScreenProps['repo'];
   api: Api;
@@ -56,6 +58,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   onStart: (scene: string, handsFree: boolean, past?: PastScene) => void;
   /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
   onJustTalk?: (handsFree: boolean) => void;
+  /** Describing a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
+  onPicture?: (picture: ChatPicture, spoken: boolean) => void;
 }) {
   const c = usePaper();
   const table = useTheme();
@@ -93,11 +97,12 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   const speech = LANGUAGES[language].speech;
   const now = new Date();
   const list = scenes && scenes.language === language ? scenes.list : null;
-  const done = open && open !== 'own' ? pastScene(history ?? [], language, open.scene) : undefined;
-  const past = open && open !== 'own' && !open.fresh ? done : undefined;
+  const scene = typeof open === 'object' ? open : null;
+  const done = scene ? pastScene(history ?? [], language, scene.scene) : undefined;
+  const past = scene?.fresh ? undefined : done;
   const choose = (l: Language) => { setOpen(null); onLanguage(l); };
   const start = (handsFree: boolean) => {
-    if (open === 'own') { if (own.trim()) onStart(own, handsFree); } else if (open) onStart(open.scene, handsFree, past);
+    if (open === 'own') { if (own.trim()) onStart(own, handsFree); } else if (scene) onStart(scene.scene, handsFree, past);
   };
   const cannot = open === 'own' && !own.trim();
 
@@ -123,10 +128,10 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       />
       <FromLastTime language={language} earlier={earlier} />
     </View>
-  ) : open ? (
-    <SituationStart scene={open.scene} past={past} focus={focus} language={language} earlier={earlier} now={now} dayStartsAtHour={dayStartsAtHour} onFresh={() => setOpen({ scene: open.scene, fresh: true })} />
+  ) : open === 'picture' ? <PictureStart language={language} /> : scene ? (
+    <SituationStart scene={scene.scene} past={past} focus={focus} language={language} earlier={earlier} now={now} dayStartsAtHour={dayStartsAtHour} onFresh={() => setOpen({ scene: scene.scene, fresh: true })} />
   ) : null;
-  const card = open === 'own' ? 'own' : open ? `${open.scene}${past ? ' again' : ''}` : '';
+  const card = typeof open === 'string' ? open : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
 
   return (
     <ToolScreen
@@ -138,7 +143,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       onShow={() => undefined}
       onMark={() => undefined}
       fill={open !== null}
-      footer={open !== null ? (
+      footer={open === 'picture' && onPicture ? <PictureStartButtons repo={repo} language={language} onStart={onPicture} /> : open !== null ? (
         <View style={{ gap: footerGap(table) }}>
           <StarterChoice starter={starter} onStarter={onStarter} />
           <FootButton label="Start" onPress={() => start(false)} disabled={cannot} />
@@ -146,7 +151,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         </View>
       ) : false}
       top={onJustTalk ? <JustTalkCard language={language} memory={memory} starter={starter} onStarter={onStarter} onStart={onJustTalk} /> : undefined}
-      menu={[(
+      // Before a picture the two buttons ask this instead.
+      menu={open === 'picture' ? undefined : [(
         <Stack.Toolbar.Menu key="lines" inline title="Their lines">
           <Stack.Toolbar.MenuAction isOn={!heardOnly} onPress={() => onHeardOnly(false)}>Read and heard</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction isOn={heardOnly} onPress={() => onHeardOnly(true)}>Heard only</Stack.Toolbar.MenuAction>
@@ -157,6 +163,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
+          {onPicture ? <PictureRow language={language} onPress={() => setOpen('picture')} /> : null}
           {!focus && conversationsIn(talks, language).length ? (
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
           ) : null}

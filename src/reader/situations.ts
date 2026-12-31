@@ -3,10 +3,12 @@
 // each turn. What's worth keeping in it, and what a line the owner wrote holds. Pure, so it's tested; nothing
 // here grades a card or writes a note.
 import type { Correction, Language, SituationConversation, SituationFeedback, SituationFocus, SituationLine, SituationRoles, SituationSetup, SituationTurn } from './api';
+import { Refusal } from '../core/failure';
+import { serverOutdated } from '../core/serverCopy';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
-import { drawingOf, pictureAnswer, pictureScene, pictureSent, type ChatPicture } from './picture/picture';
+import { drawingOf, pictureAnswer, pictureScene, pictureSent, readChanges, type ChatPicture } from './picture/picture';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
 /** Lines in a conversation; the server takes no more. The screen offers to finish before it's reached. */
@@ -136,6 +138,22 @@ export function finishedOf(chat: Chat, particle?: Particle): SituationConversati
   const sent = conversationOf(chat, particle);
   return chat.picture && sent.picture ? { ...sent, picture: { ...sent.picture, ...pictureAnswer(chat.picture, drawingOf(chat)) } } : sent;
 }
+
+/**
+ * A turn as the server sent it, ready to keep. One about a picture always says what it draws, if only nothing, so without that
+ * the server is older than pictures and the turn is refused; anything it draws that this app can't is left out.
+ */
+export function readTurn(chat: Pick<Chat, 'picture'>, turn: SituationTurn): SituationTurn {
+  if (!chat.picture) return turn;
+  if (!turn.draw) throw new Refusal(serverOutdated('try again then'));
+  return { ...turn, draw: readChanges(turn.draw) };
+}
+
+/**
+ * Whether the text of their line at `index` shows by itself when their lines are heard only: once the learner has
+ * answered it, or the conversation is over. The owner's choice, 31 December 2026, over only when it's asked for.
+ */
+export const answered = (chat: Pick<Chat, 'lines' | 'done'>, index: number): boolean => chat.done || chat.lines.slice(index + 1).some((l) => l.speaker === 'you');
 
 /** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */
 export function withTheirs(chat: Chat, turn: SituationTurn): Chat {

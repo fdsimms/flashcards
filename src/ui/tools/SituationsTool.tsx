@@ -3,18 +3,20 @@ import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
 import type { RegisterLevel } from '../../reader/registerLevel';
-import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, tryAgain, withEarlier, type Chat, type Partner, type Starter } from '../../reader/situations';
+import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, startPictureChat, tryAgain, withEarlier, type Chat, type Partner, type Starter } from '../../reader/situations';
 import type { Language } from '../../reader/api';
 import { pastOf } from '../../reader/sceneHistory';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
+import type { ChatPicture } from '../../reader/picture/picture';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Loading, Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
+import { newPicture } from './newPicture';
 import { keepConversation } from './keepConversation';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
@@ -91,6 +93,20 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     setHandsFree(hands);
     start(startFriendChat(l, memorySent(memory, l), memory.on));
   };
+  // A picture to describe: the friend asks about it first, and mistakes from other conversations aren't brought back.
+  const describe = (l: Language, picture: ChatPicture, spoken: boolean) => {
+    setHandsFree(spoken);
+    setFeedback(null);
+    setBefore(null);
+    begin(startPictureChat(l, picture));
+  };
+  const describeNew = async (l: Language) => {
+    if (going.current) return;
+    going.current = true;
+    const picture = await newPicture(repo, l);
+    going.current = false;
+    describe(l, picture, handsFree);
+  };
   // Back to just before a line of How it went's. A friend is sent what they remember as it is now.
   const tryFrom = async (index: number) => {
     const next = chat && feedback ? tryAgain(chat, index, feedback) : null;
@@ -146,6 +162,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         onStart={(scene, hands, past) => { setHandsFree(hands); start(past ? startAgain(past, { focus }) : startChat(language, scene, focus)); }}
         earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
+        onPicture={focus ? undefined : (picture, spoken) => describe(language, picture, spoken)}
       />
     );
   }
@@ -156,13 +173,15 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       repo={repo}
       chat={chat}
       onChat={setChatState}
-      heardOnly={heardOnly}
+      // A picture's start screen asks for the two together: heard before it's read, and answered out loud.
+      heardOnly={chat.picture ? handsFree : heardOnly}
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
       onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); }}
       onTryAgain={(index) => void tryFrom(index)}
       onAgain={() => {
+        if (chat.picture) { void describeNew(chat.language); return; }
         if (chat.friend) { void callFriend(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
         const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;

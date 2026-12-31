@@ -13,19 +13,23 @@ import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
 import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
 import { SituationWhole } from './SituationWhole';
+import { UnreadLine } from './UnreadLine';
 import { myBubble, theirBubble } from './bubble';
 
 /**
  * One of their lines in a Situation (SituationsTool.tsx): its words, a word outside the deck picked
  * out and glossed on a tap, a play button, and its English behind a tap. In "Heard only", the words
- * wait behind Show the text too.
+ * wait too: they show once the line is `answered`, or on Show the text where the learner may `peek`.
  */
-export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, loading, lookup }: {
+export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, onPlay, loading, lookup }: {
   turn: SituationTurn;
   name: string;
   look: TextLook;
   lang: string;
   heardOnly: boolean;
+  answered: boolean;
+  /** Whether the text can be asked for before then. */
+  peek: boolean;
   onPlay?: PlaySound;
   /** It plays by itself and its audio hasn't arrived (`useSoundWait`). */
   loading?: boolean;
@@ -35,7 +39,9 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, loading, 
   const c = useTheme();
   const button = useSoundingButton();
   const [english, setEnglish] = useState(false);
-  const [shown, setShown] = useState(!heardOnly);
+  const [shown, setShown] = useState(!heardOnly || answered);
+  // Kept once it has shown: a line that's sent back to say again takes nothing away.
+  if (answered && !shown) setShown(true);
   const [tapped, setTapped] = useState<number | null>(null);
   // Meanings looked up by word index: null while asked for, '' when none came back.
   const [looked, setLooked] = useState<Record<number, string | null>>({});
@@ -73,9 +79,9 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, loading, 
               </Text>
             ))) : turn.line}
           </Text>
-        ) : (
+        ) : peek ? (
           <TextButton label="Show the text" onPress={() => setShown(true)} style={{ flexShrink: 1 }} />
-        )}
+        ) : <UnreadLine height={look.lineHeight} />}
         {onPlay ? (
           <PlayDot label={`Play ${name}'s line`} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} />
         ) : null}
@@ -87,7 +93,7 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, loading, 
         </Text>
       ) : null}
       {word && lookingUp ? <WorkingLine text="Looking up the meaning" /> : null}
-      {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
+      {!shown && !peek ? null : english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
         <TextButton label="Show English" onPress={() => setEnglish(true)} style={{ alignSelf: 'flex-start' }} />
       )}
     </View>

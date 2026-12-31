@@ -776,7 +776,8 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   no clip (Azure's voices off, or a failed recording) is read by the phone, so its button always plays.
   Slow with Azure on is `POST /api/situations/slow` (`{language, gender, line}`), a clip of its own
   (`tts.SLOW_RATE`) recorded the first time and billed like any recording; if it can't be made, the
-  normal clip plays stretched to 0.65. "Heard only" hides their words behind Show the text.
+  normal clip plays stretched to 0.65. "Heard only" hides the text of each of their lines until the learner has
+  answered it (`answered`; the owner's choice, 31 December 2026, over only on a tap), or taps Show the text.
 - **The other person asks you to say it again when they can't tell what you meant** (4 December 2026, the
   owner: "the interlocutor should maybe ask you to repeat yourself if your response doesn't make very much
   sense"). The turn schema has `repeat`; the prompts (`_PLAY`, `_CHAT`) allow it only for a line too unclear
@@ -901,8 +902,19 @@ friend draws it from what they say, and at the end the two are side by side. It'
   `npm run catalog:picture`.
 - **How close it is is worked out in the app** (`compare`), not by Claude, and is about the drawing. The feedback is told what's
   different (`finishedOf`) only to say how each would be said in the language (`said`).
-- **Hands-free, each of their lines is heard before it's read**: its text shows once the learner has answered it (the owner's
-  choice, 31 December 2026, over text never shown at all).
+- **"Listen and speak" or "With the text"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of
+  their lines is heard before it's read: its text shows once the learner has answered it (the owner's choice, 31 December 2026,
+  over text never shown at all). There's no Show the text to tap before then. "Heard only" in the menu isn't read for a picture, and
+  isn't offered on its start screen.
+- **Both pictures stay above the lines while they scroll** (`PictureTalk.tsx`). The learner's own is the full width with the
+  friend's drawing under it, and the two go side by side where that would leave no room to read a line: a small phone, large
+  text, the keyboard up (`fitInTalk`).
+- **How it went starts with the two pictures**, what's different ringed. Its button is New picture, not Play it again, since the
+  answers have just been shown.
+- **Corrections from other conversations aren't brought back before one**, as they are before a scene: there's no plan to
+  follow, only what's in the picture.
+- **A server from before pictures answers as if there were none**, so a turn with no `draw` is refused with the update message
+  (`readTurn`).
 
 **Planned, a scene the learner is in** (a stall to order at, with the picture following what's said), with the same hands-free. A
 picture can't show what isn't there: noodles with no chili look like noodles (the owner, 31 December 2026, from its mock). So
