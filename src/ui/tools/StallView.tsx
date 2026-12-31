@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, useColorScheme, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useColorScheme, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SHAPE } from '../../reader/picture/fit';
 import type { SellerMood } from '../../reader/picture/people';
 import { outlineAround, svg } from '../../reader/picture/room';
