@@ -2273,3 +2273,19 @@ def test_glosses_split_a_headword_into_its_parts_and_ask_for_the_meaning_of_each
         "/api/glosses", json={"language": "th", "sentences": [{"text": "ความคิด"}]}, headers=AUTH
     ).json()
     assert [w["text"] for w in whole["sentences"][0]] == ["ความคิด"]
+
+
+def test_a_text_only_listened_to_is_not_a_text_read() -> None:
+    c = status_client()
+    topic = c.post("/api/topics", json={"name": "Food stall"}, headers=AUTH).json()
+    text = next_text(c, topic["id"]).json()
+    body = {"finished": True, "listen_only": True, "seconds": 300}
+    c.post(f"/api/texts/{text['id']}/reading", json=body, headers=AUTH)
+
+    status = c.get("/api/status", headers=STATUS_KEY).json()
+
+    assert status["study_days"][-1]["reading_seconds_by_language"] == {}
+    assert status["study_days"][-1]["reading_seconds"] == 300
+    assert status["read_and_listen"]["last_read_at"] is None
+    assert not any(e["done"] for e in status["read_and_listen_today"])
+    assert c.get("/api/progress", headers=AUTH).json()["finished"] == 0

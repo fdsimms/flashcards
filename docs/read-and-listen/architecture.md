@@ -3524,8 +3524,10 @@ in the current language, with when one was last read to the end. What's been add
 - **Study time** (`study_days`): the last 7 study days, each with the cards answered on it on every
   device and the time Anki logged for them (the review log's `time`, capped by each preset's
   maximum answer seconds), and the seconds spent in Read & Listen (`readings.seconds`), every
-  language, plus the same split by language (`reading_seconds_by_language`), so a per-language
-  task can count its own language's reading. A study day is the 24 hours before a cutoff, as Anki's own statistics count them.
+  language, plus reading alone split by language (`reading_seconds_by_language`), so a per-language
+  task can count its own language's reading. Listening isn't reading (the owner's choice, 31
+  December 2026): the split leaves out what played with the words hidden, and videos and podcasts
+  played. A study day is the 24 hours before a cutoff, as Anki's own statistics count them.
 - **Franki's own counts** (`franki`): Anki can't count new cards the way Franki does, so the app
   sends its deck list's totals (`deckListTotals`, the header's numbers) after each recount while
   its "Share today's counts and crams" setting is on (`useCountsReport`, off by default), to
@@ -3788,7 +3790,12 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
 - **A text played to its end from Up Next is logged** (the owner's choice): a shelf text as read by
   listening (`listen_only`, nothing looked up), a past text as heard again (`logListen`). One the
   reader already logged, or an episode that ends on a choice (which only the reader can make), isn't.
-  Skipped items aren't logged. Never a rating.
+  Skipped items aren't logged. Never a rating. **It leaves the shelf, and doesn't count as a text
+  read** (the owner's choice, 31 December 2026: listening isn't reading): a `listen_only` reading
+  doesn't mark the day's reading task done, count in the progress card's texts read or move "Last
+  read", and doesn't check off Today's plan's Read item. A video or a podcast episode played to its
+  end isn't logged as a reading at all: it checks off the plan's Watch item and marks a video
+  watched, and only Finished logs it as read.
 - **Controls**: the tab bar's player shows whenever something is playing or paused in the queue,
   with Play and the next item; a tap opens Now Playing (the line playing, in the language and in English; previous and next item, previous and next
   line or 15 seconds, Normal or Slow for a text, a sleep timer of 15 to 60 minutes or the end of the

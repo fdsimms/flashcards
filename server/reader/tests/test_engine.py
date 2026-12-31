@@ -1139,8 +1139,9 @@ def test_input_time_counts_no_more_than_an_hour_for_one_reading() -> None:
         store.InputTime("th", store.MAX_SESSION_SECONDS, 2 * store.MAX_SESSION_SECONDS, NOW)
     ]
     assert store.reading_seconds(e.conn, since, until) == 2 * store.MAX_SESSION_SECONDS
+    # The second was heard with the words hidden, so only the first is reading.
     assert store.reading_seconds_by_language(e.conn, since, until) == {
-        "th": 2 * store.MAX_SESSION_SECONDS
+        "th": store.MAX_SESSION_SECONDS
     }
     week = week_store.week_time(e.conn, "th", since, until)
     assert (week.reading_seconds, week.listening_seconds) == (

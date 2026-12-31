@@ -240,8 +240,9 @@ export function useTodayPlan() {
     switch (item.kind) {
       case 'reviews': return deck.due === 0;
       case 'new': return newWordsDone(item, deck.fresh);
-      case 'read':
-      case 'watch': return (extraState?.reads[language] ?? 0) >= since;
+      case 'read': return (extraState?.reads[language] ?? 0) >= since;
+      // Also done by a video or an episode played to its end, which isn't a text read.
+      case 'watch': return recorded() || (extraState?.reads[language] ?? 0) >= since;
       case 'drill':
         // The week's focus counts as done once its drill is opened today: its drills keep no count of their own here.
         if (item.ref === FOCUS_REF) return (plan?.state.done[`focus|${language}`] ?? 0) >= since;

@@ -185,7 +185,7 @@ def test_time_a_video_or_an_episode_played_counts_as_listening() -> None:
     week = c.get("/api/week", params={"language": "pl", "start": start}, headers=AUTH).json()
     assert week["listening_seconds"] == 720 and week["reading_seconds"] == 0
     day = NOW.replace(hour=0)
-    assert store.reading_seconds_by_language(conn, day, day + timedelta(days=1)) == {"pl": 720}
+    assert store.reading_seconds_by_language(conn, day, day + timedelta(days=1)) == {}
     assert store.reading_seconds(conn, day, day + timedelta(days=1)) == 720
 
 

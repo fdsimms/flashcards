@@ -307,7 +307,7 @@ export function markDone(item: PlanItem, done: boolean): PlanItem {
 export const plannedMinutes = (items: readonly PlanItem[]): number => items.reduce((sum, i) => sum + (i.skipped ? 0 : i.minutes), 0);
 
 /** The items whose doing is recorded here, having no count of their own elsewhere. */
-export type RecordedKind = 'ear' | 'listen' | 'speak' | 'write' | 'focus';
+export type RecordedKind = 'ear' | 'listen' | 'speak' | 'write' | 'focus' | 'watch';
 
 /** `state` with a lesson or an easy text heard, a scene played or an entry written at `now`. */
 export function recordPlanDone(state: PlanState, kind: RecordedKind, language: Language, now: number): PlanState {

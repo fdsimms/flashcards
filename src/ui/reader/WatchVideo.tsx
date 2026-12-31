@@ -6,7 +6,7 @@ import type { MediaRate } from '../../reader/playbackRate';
 import { prefs, savePrefs } from '../../reader/storage';
 import { videoLength, youtubeLink } from '../../reader/video';
 import { isReadable, videoStatus, type QueueItem } from '../../reader/watchPlaylist';
-import { recordExtraRead } from '../../tools/extrasStorage';
+import { recordPlanItem } from '../../tools/planStorage';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Button, ErrorNote, Screen, SectionTitle, Text } from '../kit';
@@ -98,9 +98,9 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
 
   const finished = () => {
     setVideoWatched(videoId, true);
-    // Today's plan's Watch and Read items, as a video with its lines finished counts for them (ReadWatch.tsx).
+    // Today's plan's Watch item. Not a text read: watching isn't reading (ReadWatch.tsx).
     const spoken = spokenLanguage(language);
-    if (spoken) recordExtraRead(spoken);
+    if (spoken) recordPlanItem('watch', spoken);
   };
   const playlist = useWatchPlaylist({ api, videoId, language, list, onSwitch, finished, refresh: asked });
   const queue = playlist.queue?.queue ?? [];

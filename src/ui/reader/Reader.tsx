@@ -556,7 +556,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         await api.logReading(text.id, toLog(session, Date.now(), true, checkPicks ? loggedScore(check, checkPicks) : null, byEar.result));
         // Counts toward Today's plan's Read item for this language (extras.ts), which Toki Pona has none of.
         const read = spokenLanguage(text.language ?? 'th');
-        if (read) recordExtraRead(read);
+        // One only listened to isn't a text read (the owner's choice, 31 December 2026).
+        if (read && !session.listenOnly) recordExtraRead(read);
         if (read && earText) recordPlanItem('ear', read);
       } catch {
         // The reading is lost, not your place: carry on either way.
