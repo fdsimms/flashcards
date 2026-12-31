@@ -36,7 +36,7 @@ const toolInksDark: typeof toolInksLight = {
 const numberBlock = { 1: '#ffa647', 2: '#ee8bff', 3: '#6aa0ff', 4: '#ffa3c4', 5: '#a285ff', 6: '#ff7059', 7: '#afb9cb' };
 const numberLineLight = { 1: '#b05c00', 2: '#a630c0', 3: '#2465d6', 4: '#c93a73', 5: '#6a45e0', 6: '#cf3a22', 7: '#4a5568' };
 
-/** A tense's or a case's color (`formHue`): the fill of its band, the same in both themes, with `onFormBand` on it. */
+/** A tense's or a case's color (`formHue`): the fill of its box (`FormBand`), the same in both themes, with `onFormBand` on it. */
 const formBands: Record<FormHue, string> = {
   slate: '#4c5a72',
   orange: '#a84a0c',

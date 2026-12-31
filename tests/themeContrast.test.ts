@@ -144,7 +144,7 @@ describe.each([['table', 'light'], ['table', 'dark'], ['paper', 'light'], ['pape
   });
 
   if (look === 'paper') {
-    it("reads a form's name on its band, and shows its blank on the card at 3:1", () => {
+    it("reads a form's name in its box, and shows its blank on the card at 3:1", () => {
       const bands = Object.entries(tokens('formBands'));
       expect(bands.length).toBeGreaterThan(5);
       const inks = tokens(mode === 'light' ? 'formBands' : 'formInksDark');

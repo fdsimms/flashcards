@@ -283,7 +283,6 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
 
   if (!prompt) return null;
   const last = index === prompts.length - 1;
-  const band = formBand(languageOf(prompt), prompt.group, prompt.label);
   const footer = (
     <PickFooter
       answered={!!current}
@@ -333,7 +332,6 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         questionKey={String(index)}
         cardKey={`${index}|${current ? 'answered' : 'open'}`}
         swipe={false}
-        band={band ? <FormBand band={band} /> : undefined}
         motion={motion}
         onMark={() => {}}
         onPlay={current && prompt.say ? () => play(prompt) : undefined}
@@ -375,7 +373,7 @@ function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: strin
   const sentenceLanguage = languageOf(prompt);
   // Which kind of form, then which one of it ("present", "yo (I)"): a pill each.
   const pills = formPills(sentenceLanguage, prompt);
-  // The card's band already names the tense or case, so its pill is left out; the blank takes its color.
+  // The box over the word already names the tense or case, so its pill is left out; the blank takes its color.
   const band = formBand(sentenceLanguage, prompt.group, prompt.label);
   const asked = band && pills[0] === taughtName(sentenceLanguage, prompt.group, prompt.label) ? pills.slice(1) : pills;
   const blank = band ? c.formInks[band.hue] : c.accent;
@@ -384,6 +382,7 @@ function Question({ prompt, reveal, note }: { prompt: FormPrompt; reveal?: strin
   const [showMeaning, setShowMeaning] = useState(false);
   return (
     <View style={{ alignItems: 'center', gap: space.s }}>
+      {band ? <FormBand band={band} /> : null}
       {prompt.gap ? (
         <Text
           accessibilityLabel={`${reveal ? reveal : 'blank'} ${prompt.headword}`}
