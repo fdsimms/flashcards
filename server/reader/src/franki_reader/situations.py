@@ -15,7 +15,8 @@ remember next.
 
 The games with a picture (`picture`, picture_games.py) are others, with the same friend: the learner
 tells them what's in a picture only they can see, says where the things they carry go, or finds what is
-different in the friend's own. Each of the friend's lines says what it changes, or tells, of the picture.
+different in the friend's own. In one more they buy something from a stall's seller. Each of the other
+person's lines says what it changes, or tells, of the picture.
 
 Generate, then verify: each line of the other person's is re-segmented with the texts' writing
 lexicon (words due today and not yet reviewed count as unknown, so a line before their review
@@ -32,7 +33,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import describing, speaker
+from franki_reader import describing, selling, speaker
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -49,7 +50,7 @@ from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.picture_games import rules_of
+from franki_reader.picture_games import rules_of, shown_as, turn_schema
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
 from franki_reader.speaker import voice_of
@@ -283,6 +284,8 @@ def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
         extra["said"] = describing.SAID_SCHEMA
         if shown_things(conversation):
             extra["called"] = describing.CALLED_SCHEMA
+            if conversation.picture.stall:
+                extra["named"] = selling.NAMED_SCHEMA
     if conversation.earlier:
         extra["earlier"] = {
             "type": "array",
@@ -616,10 +619,17 @@ def may_ask_to_repeat(conversation: Conversation) -> bool:
     return sum(ln.repeat for ln in theirs) < MAX_REPEATS
 
 
-def _parts_line(roles: Roles, language: Code) -> str:
-    """Who is who, once the parts are set."""
+def _named(conversation: Conversation) -> str:
+    """The other person as a sentence says them, once the parts are set."""
+    roles, picture = conversation.roles, conversation.picture
+    stranger = rules_of(picture).partner if picture else ""
+    return stranger or (roles.name if roles else "")
+
+
+def _parts_line(roles: Roles, language: Code, stranger: bool = False) -> str:
+    """Who is who, once the parts are set. A `stranger` is someone whose name nobody gives."""
     return (
-        f"The learner is {roles.you}. You are {roles.them}, {roles.name}, "
+        f"The learner is {roles.you}. You are {roles.them}, {'' if stranger else roles.name + ', '}"
         f"{'a woman' if roles.gender == 'female' else 'a man'}."
         + (_THAI_FIT[roles.gender] if language == "th" and roles.gender in _THAI_FIT else "")
     )
@@ -678,7 +688,7 @@ def _again_parts(again: Again, roles: Roles, lines: tuple[Line, ...]) -> list[st
 def _shown(line: Line, conversation: Conversation, to: str = "you") -> str:
     """The thing in the picture a line of the learner's was said with, after their name."""
     picture = conversation.picture
-    return describing.shown_as(line.about, rules_of(picture).shown, to) if picture else ""
+    return shown_as(line.about, picture, to) if picture else ""
 
 
 def conversation_message(conversation: Conversation) -> str:
@@ -710,16 +720,17 @@ def conversation_message(conversation: Conversation) -> str:
             "question, asking how the learner is or about something you remember."
         )
     elif conversation.picture is not None and not conversation.lines:
-        parts.append(_parts_line(roles, language))
         rules = rules_of(conversation.picture)
+        parts.append(_parts_line(roles, language, bool(rules.partner)))
         parts.extend(rules.turn_parts(conversation.picture))
-        parts.append(f"Start the conversation: say {roles.name}'s first line, {rules.first}.")
+        first = rules.first(conversation.picture)
+        parts.append(f"Start the conversation: say {_named(conversation)}'s first line, {first}.")
     elif conversation.again is not None and chooses_change(conversation):
         parts.append(_parts_line(roles, language))
         parts.extend(_told_parts(conversation))
         parts.extend(_again_parts(conversation.again, roles, conversation.lines))
     else:
-        parts.append(_parts_line(roles, language))
+        parts.append(_parts_line(roles, language, _named(conversation) != roles.name))
         parts.extend(_told_parts(conversation))
         if conversation.again is not None and conversation.again.changed:
             parts.append(f"What is different this time: {conversation.again.changed}")
@@ -738,7 +749,7 @@ def conversation_message(conversation: Conversation) -> str:
                 "Don't ask the learner to say it again this time: answer what you made of their "
                 "line as well as you can, and keep `repeat` false."
             )
-        parts.append(f"Say {roles.name}'s next line.")
+        parts.append(f"Say {_named(conversation)}'s next line.")
     return "\n".join(parts)
 
 
@@ -784,8 +795,9 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
     changed = answer.get("changed")
     if isinstance(changed, str) and changed.strip():
         out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
-    if "draw" in answer:
-        out["draw"] = answer["draw"]  # as Claude gave it: `next_line` cleans the one it keeps
+    for did in ("draw", "did"):
+        if did in answer:
+            out[did] = answer[did]  # as Claude gave it: `next_line` cleans the one it keeps
     return out
 
 
@@ -798,12 +810,12 @@ async def next_line(
     line, unknown, used = await _next_line(play, entries, conversation, checker)
     if line["repeat"] and not may_ask_to_repeat(conversation):
         line = {**line, "repeat": False}
-    drawn = line.pop("draw", None)
     if conversation.picture is not None:
         # A line that asks for theirs again understood nothing to act on.
         rules = rules_of(conversation.picture)
-        line["draw"] = rules.clean([] if line["repeat"] else drawn, conversation.picture)
-        line["done"] = line["done"] or rules.over(line["draw"], conversation.picture)
+        did = rules.clean(None if line["repeat"] else line.get(rules.did), conversation.picture)
+        line = {**line, rules.did: did}
+        line["done"] = line["done"] or rules.over(did, conversation.picture)
     return line, unknown, used
 
 
@@ -886,7 +898,8 @@ def _picture_problem(conversation: Conversation, line: dict[str, Any]) -> str:
     """What a line says of a picture that can't be so, in a game with one; "" when it all can."""
     if conversation.picture is None or line["repeat"]:
         return ""
-    return rules_of(conversation.picture).problem(line.get("draw"), conversation.picture)
+    rules = rules_of(conversation.picture)
+    return rules.problem(line.get(rules.did), conversation.picture)
 
 
 async def _fit_picture(
@@ -988,7 +1001,8 @@ def feedback_message(conversation: Conversation) -> str:
         else f"Situation: {conversation.scene}",
     ]
     if roles is not None:
-        parts.append(f"The learner was {roles.you}; their partner was {roles.them}, {roles.name}.")
+        name = f", {roles.name}" if _named(conversation) == roles.name else ""
+        parts.append(f"The learner was {roles.you}; their partner was {roles.them}{name}.")
     if conversation.opening:
         parts.append(f"What the learner was told before speaking first: {conversation.opening}")
     if conversation.friend and conversation.remember and conversation.memory:
@@ -1003,8 +1017,10 @@ def feedback_message(conversation: Conversation) -> str:
             who = roles.name if roles else "Partner"
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
     if conversation.picture is not None:
-        parts.extend(describing.called_parts(shown_things(conversation)))
-        parts.extend(rules_of(conversation.picture).feedback_parts(conversation.picture))
+        picture, rules = conversation.picture, rules_of(conversation.picture)
+        shown = shown_things(conversation)
+        parts.extend(describing.called_parts(tuple(rules.word_of(t, picture) for t in shown)))
+        parts.extend(rules.feedback_parts(picture))
     return "\n".join(parts)
 
 
@@ -1100,6 +1116,9 @@ def clean_feedback(
     if conversation.picture is not None:
         out["said"] = describing.clean_said(answer.get("said"), conversation.picture)
         out["called"] = called
+        if conversation.picture.stall:
+            pointed = {i: ln.text for i in yours if (ln := conversation.lines[i]).about}
+            out["named"] = selling.clean_named(answer.get("named"), pointed)
     if conversation.earlier:
         out["earlier"] = [
             {"id": i, "outcome": outcome}
@@ -1218,7 +1237,7 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
         elif chooses_change(conversation):
             schema = AGAIN_SCHEMA
         elif conversation.picture is not None:
-            schema = describing.turn_schema(TURN_SCHEMA)
+            schema = turn_schema(TURN_SCHEMA, conversation.picture)
         else:
             schema = TURN_SCHEMA
         return await ask_claude(client, system, messages, schema, MAX_TOKENS)

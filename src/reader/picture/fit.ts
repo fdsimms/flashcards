@@ -17,6 +17,12 @@ const LARGE_TEXT = 1.3;
 /** The most of the height a picture takes when they're side by side. */
 const TALLEST = 0.34;
 
+/** What a stall takes with the keyboard up and what could be said showing: the header, the picture, those lines and the box. */
+const TYPING = 450;
+
+/** Whether what could be said at a stall fits over the keyboard with the picture still in view. On a small phone it doesn't. */
+export const linesOverKeyboard = (height: number, keyboard: number): boolean => height - keyboard >= TYPING;
+
 /** Whether How it went has its two pictures side by side. */
 export const besideAtEnd = (width: number): boolean => width >= WIDE;
 

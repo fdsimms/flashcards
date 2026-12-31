@@ -9,8 +9,8 @@ Claude chooses what each line changes in the drawing (`draw`), from the things t
 drawings for (picture_catalog.json, written by the app: `npm run catalog:picture`), and `clean_draw`
 keeps only what the phone can show.
 
-The other games with a picture, moving.py and differing.py, are built from what's here, and
-picture_games.py says which is which.
+The other games with a picture, moving.py, differing.py and selling.py, are built from what's here,
+and picture_games.py says which is which.
 """
 
 import json
@@ -18,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, cast
+
+from franki_reader.stall import Stall
 
 Place = Literal["", "on", "under", "in"]
 PLACES: tuple[Place, ...] = ("on", "under", "in")
@@ -67,7 +69,7 @@ class Placed:
     color: str = ""
 
 
-Game = Literal["tell", "move", "differ"]
+Game = Literal["tell", "move", "differ", "shop"]
 
 
 @dataclass(frozen=True)
@@ -89,6 +91,8 @@ class Picture:
     cat: bool = False
     # Spot the difference: what the learner has found.
     found: tuple[str, ...] = ()
+    # At a stall: what is on it, what the learner is buying and what is on the counter (selling.py).
+    stall: Stall | None = None
 
 
 @dataclass(frozen=True)
@@ -97,15 +101,23 @@ class Rules:
 
     intro: Callable[[str, str], str]  # the cached start of a turn's prompt: language, friend's name
     turn_parts: Callable[[Picture], list[str]]
-    first: str  # what the friend's first line does
+    first: Callable[[Picture], str]  # what the friend's first line does
     shown: str  # after the learner's name, on a line said with one thing picked in the picture
-    # What is wrong with a line's `draw`, for the friend to say the line again; "" when nothing is.
+    # What is wrong with what a line did, for the friend to say the line again; "" when nothing is.
     problem: Callable[[Any, Picture], str]
-    clean: Callable[[Any, Picture], list[dict[str, Any]]]
-    over: Callable[[list[dict[str, Any]], Picture], bool]  # whether what a line did ends it
+    clean: Callable[[Any, Picture], Any]
+    over: Callable[[Any, Picture], bool]  # whether what a line did ends it
     situation: str
     feedback: str
     feedback_parts: Callable[[Picture], list[str]]
+    # What a line did in the picture: the key it's given and sent under, and its shape.
+    did: Literal["draw", "did"] = "draw"
+    did_schema: Callable[[Picture], dict[str, Any]] = lambda picture: DRAW_SCHEMA
+    # What something the learner picked is, and the word that asks for.
+    name_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
+    word_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
+    # Who the learner is talking with, when it's someone whose name they don't know.
+    partner: str = ""
 
 
 def can_be(thing: str, place: str, of: str) -> bool:
@@ -204,9 +216,10 @@ def intro(language: str, name: str) -> str:
     )
 
 
-def turn_schema(turn: dict[str, Any]) -> dict[str, Any]:
-    """A turn's shape with what the line changes in the drawing."""
-    change = {
+# What a line changes in the drawing.
+DRAW_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
         "type": "object",
         "properties": {
             "thing": {"type": "string", "enum": list(THINGS)},
@@ -218,12 +231,8 @@ def turn_schema(turn: dict[str, Any]) -> dict[str, Any]:
         },
         "required": ["thing", "place", "of", "state", "color", "gone"],
         "additionalProperties": False,
-    }
-    return {
-        **turn,
-        "properties": {**turn["properties"], "draw": {"type": "array", "items": change}},
-        "required": [*turn["required"], "draw"],
-    }
+    },
+}
 
 
 def told(drawing: tuple[Placed, ...]) -> int:
@@ -381,16 +390,14 @@ CALLED_SCHEMA: dict[str, Any] = {
 }
 
 
-def shown_as(about: str, shown: str, to: str = "you") -> str:
-    """What goes after the learner's name on a line said with one thing picked (`Rules.shown`)."""
-    return shown.format(to=to, thing=THINGS[about].english) if about else ""
-
-
 def called_parts(shown: tuple[str, ...]) -> list[str]:
+    """`shown`: the English of each thing the learner picked."""
     if not shown:
         return []
-    named = (f"{i}. {THINGS[t].english}" for i, t in enumerate(shown, 1))
-    return ["What the learner showed their partner:", *named]
+    return [
+        "What the learner showed their partner:",
+        *(f"{i}. {t}" for i, t in enumerate(shown, 1)),
+    ]
 
 
 def clean_called(raw: Any, shown: tuple[str, ...]) -> list[dict[str, str]]:
@@ -434,7 +441,7 @@ def clean_said(raw: Any, picture: Picture) -> list[str]:
 RULES = Rules(
     intro=intro,
     turn_parts=turn_parts,
-    first="a word of greeting and one question asking what the learner sees",
+    first=lambda picture: "a word of greeting and one question asking what the learner sees",
     shown=" (showing {to} the {thing})",
     problem=lambda raw, picture: "",
     clean=lambda raw, picture: clean_draw(raw, picture.drawing),

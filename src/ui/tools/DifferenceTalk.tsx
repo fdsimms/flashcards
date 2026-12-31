@@ -5,7 +5,7 @@ import { differencesIn, foundBy, type Differences } from '../../reader/picture/d
 import { fitInTalk } from '../../reader/picture/fit';
 import { layOut } from '../../reader/picture/layout';
 import { RING } from '../../reader/picture/room';
-import type { ThingId } from '../../reader/picture/things';
+import type { Point } from '../../reader/picture/stalls';
 import type { Chat } from '../../reader/situations';
 import { Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
@@ -29,7 +29,7 @@ export function DifferenceTalk({ chat, pictures, keyboard, pointing, busy, note 
   const { found, of } = useMemo(() => ({ found: new Set(foundBy({ lines: chat.lines }, pictures)), of: differencesIn(pictures).length }), [chat.lines, pictures]);
   const all = found.size === of;
   // The keyboard goes, or what there is to do with the thing would leave no room for the picture on a small phone.
-  const picking = { ...pointing, pick: (id: ThingId) => { Keyboard.dismiss(); pointing.pick(id); } };
+  const picking = { ...pointing, pick: (id: Point) => { Keyboard.dismiss(); pointing.pick(id); } };
   const edge = { borderColor: c.cards?.edge ?? c.border } as const;
   return (
     <View style={[{ ...edge, borderBottomWidth: hairline }, beside ? { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.m, padding: space.m } : null]}>

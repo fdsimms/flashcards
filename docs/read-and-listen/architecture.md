@@ -983,12 +983,32 @@ aren't the same, and the learner asks about the friend's to find which (`game` i
 answers with the `game` it took the turn for, so one that doesn't know it is refused with the update message (`answersGame`). A picture
 to describe has no `game`, as in conversations kept from before there were others.
 
-**Planned, a scene the learner is in** (a stall to order at, with the picture following what's said), with the same hands-free. A
-picture can't show what isn't there: noodles with no chili look like noodles (the owner, 31 December 2026, from its mock). So
-where the point is something missing, a line in English says so ("You asked for no chili."), and a drawing leaves out whatever
-could be taken for the missing thing, such as green onion that looks like chili. Each thing they ask has to follow from what's
-been said: in the mock the cook asked about ice before any drink was ordered, and the owner took it for an odd way to offer water
-(31 December 2026). A drink is asked about first (น้ำอะไรดีคะ), then the ice.
+### At a stall
+
+31 December 2026, the owner, from a mock: a stall the learner is standing at, and a seller who sees all of it too. There are three
+(noodles and a drink, clothes, fruit), listed as tiles since more can be added. Also a Situations conversation with a `picture`, whose
+`game` is `shop` and whose `stall` says which (`src/reader/picture/stalls.ts`, `selling.ts`; `stall.py`, `selling.py`).
+
+- **Pointing and saying "I'll have this" is enough** (the owner, 31 December 2026, over a seller who won't take an order without the
+  thing's name: it's useful to practice). The seller says the name back, and How it went has each line said pointing beside the same one
+  with the name in it (the feedback's `named`). Moving day is the one where a thing has to be named.
+- **The seller sees the whole stall**, so what's tapped is what "this" means, in any line: to order, to ask the price or what it's called.
+- **"What can I say?" waits behind a button**, as "How do I ask?" does, with a few lines about the thing pointed at, each heard
+  (`stallLines.ts`, written out for every language, with each one's own word for "this").
+- **One line in English under the picture says what the picture can't** (`stageNote`; the owner, 31 December 2026, from the mock). Noodles
+  with no chili look like noodles, so it says "You asked for no chili." A drawing leaves out whatever could be taken for the missing
+  thing, such as green onion that looks like chili.
+- **The first bowl of noodles comes wrong**, with chili when none was asked for or the other way round. The phone does that (`after`), and
+  Claude hears of it on the next turn as something the seller hasn't noticed. The picture shows it, the line under it says what was asked
+  for, and the learner has to say so. Paid for as it is, How it went says how to say it.
+- **Each thing the seller asks follows from what's been said.** In the mock they asked about ice before any drink was ordered, and the
+  owner took it for an odd way to offer water (31 December 2026). A drink is asked about first (น้ำอะไรดีคะ), then the ice.
+- **The app decides what's on the counter, what it costs and whether it's paid for; Claude only says it.** Its reply has what the line did
+  (`did`: ordered, lowered, put right, paid), and one that doesn't fit is sent back once (`problem`), then left out (`clean`). Prices are in
+  the money of where the language is spoken, and each one at the clothes stall can be lowered once.
+- **A thing that isn't sold there** is answered as a real seller would, and offered nothing for. Something that makes no sense is asked about.
+- **A new stall needs nothing on the server**: the phone sends what's on it, how it's sold and what to know about it. It takes its things in
+  `stalls.ts`, their drawings in `stallParts.ts`, and a line for its start screen in `StallStart.tsx`. The types and tests ask for the rest.
 
 ## One-minute talk
 

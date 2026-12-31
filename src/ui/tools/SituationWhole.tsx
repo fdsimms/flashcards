@@ -37,7 +37,7 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
         const result = judged.get(i);
         return (
           <View key={i} style={{ ...myBubble(c), width: '88%' }}>
-            {l.about ? <ThingPicture thing={inPicture(chat, l.about)} /> : null}
+            {l.about ? <ThingPicture thing={inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} /> : null}
             {result ? <SituationLineResult line={result} own={l.text} retry={chat.retry} {...line} /> : <SaidLine index={i} text={l.text} {...line} />}
             <TextButton label="Try again from here" disabled={waits} onPress={() => onTryAgain(i)} style={{ alignSelf: 'flex-start' }} />
           </View>

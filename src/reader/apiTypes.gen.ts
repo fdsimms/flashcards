@@ -5414,8 +5414,8 @@ export interface components {
          * @description A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
          *     being described, how many things it has to tell about and what the friend has drawn; of a room
          *     being moved into, all of it, and what is still to be carried in; to spot the difference, the
-         *     friend's own picture and what has been found. The feedback adds `shows`, what the picture shows,
-         *     and `off`, what the learner could have said.
+         *     friend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds
+         *     `shows`, what the picture shows, and `off`, what the learner could have said.
          */
         SituationPicture: {
             /**
@@ -5423,7 +5423,7 @@ export interface components {
              * @default tell
              * @enum {string}
              */
-            game: "tell" | "move" | "differ";
+            game: "tell" | "move" | "differ" | "shop";
             /** Things */
             things: number;
             /**
@@ -5448,6 +5448,7 @@ export interface components {
             cat: boolean;
             /** Found */
             found?: string[];
+            stall?: components["schemas"]["SituationStall"] | null;
         };
         /** SituationRoles */
         SituationRoles: {
@@ -5462,6 +5463,30 @@ export interface components {
              * @enum {string}
              */
             gender: "male" | "female";
+        };
+        /**
+         * SituationStall
+         * @description A stall and where things stand at it, before the seller's next line.
+         */
+        SituationStall: {
+            /** Place */
+            place: string;
+            /** First */
+            first: string;
+            /** Courses */
+            courses?: string[];
+            /** Rules */
+            rules?: string[];
+            /** Money */
+            money: string;
+            /** Most */
+            most: number;
+            /** Wares */
+            wares: components["schemas"]["StallWare"][];
+            /** Order */
+            order?: components["schemas"]["StallOrder"][];
+            /** Counter */
+            counter?: components["schemas"]["StallHanded"][];
         };
         /** SlowClipIn */
         SlowClipIn: {
@@ -5512,6 +5537,82 @@ export interface components {
             reading?: string | null;
             /** Ipa */
             ipa?: string | null;
+        };
+        /** StallHanded */
+        StallHanded: {
+            /** Id */
+            id: string;
+            /** Thing */
+            thing: string;
+            /**
+             * Option
+             * @default
+             * @enum {string}
+             */
+            option: "" | "yes" | "no";
+        };
+        /** StallOrder */
+        StallOrder: {
+            /** Thing */
+            thing: string;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /**
+             * Option
+             * @default
+             * @enum {string}
+             */
+            option: "" | "yes" | "no";
+        };
+        /**
+         * StallWare
+         * @description Something on a stall (stall.py), all of it from the app.
+         */
+        StallWare: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Many
+             * @default false
+             */
+            many: boolean;
+            /** Sold */
+            sold: string;
+            /** Word */
+            word: string;
+            /**
+             * Price
+             * @default 0
+             */
+            price: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Per
+             * @default
+             * @enum {string}
+             */
+            per: "" | "kilo" | "bunch" | "piece";
+            /**
+             * Option
+             * @default
+             */
+            option: string;
+            /**
+             * Handed
+             * @default false
+             */
+            handed: boolean;
+            /** Facts */
+            facts?: string[];
         };
         /** StoryIn */
         StoryIn: {

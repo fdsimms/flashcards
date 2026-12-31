@@ -2,9 +2,10 @@
 // it was, what it was doing or its color, tallied like a tool's patterns (marks.ts). Pure, so it's tested; nothing here
 // grades a card.
 import { differencesIn, foundBy, makeDifferences } from '../reader/picture/differing';
-import type { ChatPicture, Game } from '../reader/picture/games';
+import type { ChatPicture, FriendGame } from '../reader/picture/games';
 import { makeRoom, PLACE_WORDS, wordsUsed } from '../reader/picture/moving';
 import { compare, drawingOf, makePicture, toSay, type Placed, type ToldPicture } from '../reader/picture/picture';
+import { isWare, WARES } from '../reader/picture/stalls';
 import { canBe, namesOf, RELATIONS, THING_IDS, THINGS, type ThingId } from '../reader/picture/things';
 import { bracketed, type Chat } from '../reader/situations';
 import type { Language } from '../reader/api';
@@ -34,7 +35,9 @@ export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>, called: re
   if (!picture) return { missed: [], right: [] };
   if (!picture.game) return toldResults(chat, picture);
   const brackets = inBrackets(chat);
-  const asked = THING_IDS.filter((id) => called.includes(id) || namesOf(id).some((n) => brackets.has(n))).map((id) => `thing:${id}`);
+  // What a stall sells is in the other pictures too, by another name. Buying by pointing says nothing of the word, so nothing's right.
+  const names = picture.game === 'shop' ? called.flatMap((id) => (isWare(id) ? [WARES[id].thing] : [])) : called;
+  const asked = THING_IDS.filter((id) => names.includes(id) || namesOf(id).some((n) => brackets.has(n))).map((id) => `thing:${id}`);
   const words = PLACE_WORDS.filter((w) => brackets.has(w)).map((w) => `place:${w}`);
   // Moving day is for the place words, and Spot the difference for asking about each thing.
   const used = picture.game === 'move' ? wordsUsed(chat) : null, found = picture.game === 'differ' ? foundBy(chat, picture) : [];
@@ -104,7 +107,7 @@ function neededFor(pattern: string, known: ReadonlySet<ThingId>): ThingId[] {
 const owedIn = (tallies: Record<string, Tally> | undefined, now: number) => Object.keys(tallies ?? {}).filter((p) => weightOf(tallies, [p], now) > 1);
 
 /** A new picture for a game, with what was missed lately in it where it fits. */
-export function pictureFor(game: Game, known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, random: () => number = Math.random): ChatPicture {
+export function pictureFor(game: FriendGame, known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, random: () => number = Math.random): ChatPicture {
   if (game === 'move') return makeRoom(known, new Set(owedIn(tallies, now).flatMap((p) => (p.startsWith('thing:') ? [p.slice('thing:'.length) as ThingId] : []))), random);
   const make = () => pictureWithMissed(known, tallies, now, random);
   return game === 'differ' ? makeDifferences(make, random) : { things: make() };

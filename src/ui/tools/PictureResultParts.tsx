@@ -20,8 +20,8 @@ export function Score({ n, of, what, before }: { n: number; of: number; what: st
   );
 }
 
-/** How to say something the learner could have said: the line to hear and read, with its English under it. */
-export function Said({ line, english, language, look, lang, voice }: Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'> & { line: string; english: string }) {
+/** How to say something the learner could have said: the line to hear and read, with its English under it, or `plain` where that's known. */
+export function Said({ line, english, plain, language, look, lang, voice }: Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'> & { line: string; english: string; plain?: boolean }) {
   const c = useTheme();
   const { playing, loading, tap } = useSoundingButton();
   // The voice stops itself when another line takes the turn; there's nothing of this one's own to stop.
@@ -33,10 +33,10 @@ export function Said({ line, english, language, look, lang, voice }: Pick<LineLo
         <TapSentence language={language} english={english} style={{ ...look, color: c.text }} segments={[{ text: line, marked: false }]}>
           <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{line}</Text>
         </TapSentence>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{english}</Text>
+        {plain ? null : <Text style={{ ...type.subhead, color: c.textSecondary }}>{english}</Text>}
       </View>
       <View pointerEvents={waits ? 'none' : 'auto'} accessibilityElementsHidden={waits} style={{ opacity: waits ? 0.45 : 1 }}>
-        <PlayDot label={`Play how to say: ${english}`} playing={playing} loading={loading} onPress={() => tap(() => { voice.claim(stop); return voice.play(line); })} />
+        <PlayDot label={plain ? `Play ${line}` : `Play how to say: ${english}`} playing={playing} loading={loading} onPress={() => tap(() => { voice.claim(stop); return voice.play(line); })} />
       </View>
     </View>
   );

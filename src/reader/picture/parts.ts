@@ -66,7 +66,8 @@ function bowl(): string {
     + E(0, -42, 46, 13.5, '#fdfaf2') + E(0, -41, 39.5, 10.2, '#e6ddca', 1.8);
 }
 // Long strands heaped above the rim and running down over it, so it can't be taken for soup or a stew.
-function noodleBowl(): string {
+/** `on`: what's on them. `plain`: without the green onion, which could be taken for chili where that's the point. */
+export function noodleBowl({ on = 'pork', plain = false }: { on?: 'pork' | 'shrimp'; plain?: boolean } = {}): string {
   const N = '#ffe39a', D = '#cf9632';
   const back = E(0, -42, 46, 13.5, '#fdfaf2') + E(0, -41, 39.5, 10.2, '#c9793a', 1.8);
   const body = P('M-17,-7 L-15,0 L15,0 L17,-7Z', '#e6ddca') + PARTS.bowlFront({});
@@ -75,9 +76,9 @@ function noodleBowl(): string {
   const hang = [['M-29,-39 C-31,-33 -31,-28 -30,-20', 'M-29,-46 C-31,-36 -31,-28 -30,-20'], ['M-21,-37 C-23,-30 -23,-22 -22,-12.5', 'M-21,-46 C-23,-33 -23,-22 -22,-12.5'], ['M-13,-36 C-15,-30 -15,-26 -14,-19', 'M-13,-46 C-15,-34 -15,-26 -14,-19']];
   const strands = hang.map(([o]) => L(o, INK, 9.4)).join('') + hang.map(([, i]) => L(i, N, 5)).join('');
   const lines = ['M-33,-41 C-33,-54 -20,-63 -5,-62 C3,-61 8,-57 9,-52', 'M-25,-40 C-26,-51 -15,-57 -5,-56 C0,-55.5 3,-53 3.5,-49', 'M-17,-40 C-17,-47 -11,-51 -5,-50 C-2.5,-49.5 -1,-48 -1,-46', 'M-9,-38 C-9,-41 -7,-43.5 -4,-44', 'M4,-63 C15,-65 23,-60 25,-53', 'M12,-59 C17,-58.5 20,-56 21,-52', 'M4,-39 C10,-41 14,-45 15,-49', 'M-3,-38.5 C4,-41 8,-44 9.5,-48', 'M31,-42 C31,-46 30,-49 28,-51'].map((d) => L(d, D, 2)).join('');
-  const main = P('M10,-48 C15,-56 32,-54 34,-46 C29,-40 15,-41 10,-48Z', '#d98a78', 1.8) + P('M17,-42 C23,-48 37,-44 37,-37 C31,-32.5 19,-35 17,-42Z', '#e7a18f', 1.8);
-  const top = main + [[-12, -60], [1, -58], [-20, -52], [17, -62]].map(([x, y]) => E(x, y, 3, 2.1, '#5fae43', 1)).join('');
-  return back + body + heap + strands + lines + top;
+  const main = on === 'shrimp' ? G('translate(20,-36) scale(.46)', shrimp()) : P('M10,-48 C15,-56 32,-54 34,-46 C29,-40 15,-41 10,-48Z', '#d98a78', 1.8) + P('M17,-42 C23,-48 37,-44 37,-37 C31,-32.5 19,-35 17,-42Z', '#e7a18f', 1.8);
+  const onion = plain ? '' : [[-12, -60], [1, -58], [-20, -52], [17, -62]].map(([x, y]) => E(x, y, 3, 2.1, '#5fae43', 1)).join('');
+  return back + body + heap + strands + lines + main + onion;
 }
 function shrimp(): string {
   // Circles along an arc: all the outlines first, then all the fills, so they read as one body.

@@ -10,20 +10,24 @@ import { MovingResult } from './MovingResult';
 import { PictureButtons, PictureResult } from './PictureResult';
 import { FootButton } from './PracticeCard';
 import type { LineLook } from './SituationLineResult';
+import { StallResult } from './StallResult';
 
 /** How it went for a conversation with a picture, over how its lines went, by which game it was. */
 export function PictureEnd({ picture, ...rest }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; picture: ChatPicture; feedback: SituationFeedback }) {
   if (picture.game === 'move') return <MovingResult day={picture} {...rest} />;
+  if (picture.game === 'shop') return <StallResult shop={picture} {...rest} />;
   if (picture.game === 'differ') return <DifferenceResult pictures={picture} {...rest} />;
   return <PictureResult picture={picture} {...rest} />;
 }
+
+const AGAIN = { move: 'Move in again', differ: 'New pictures', shop: 'Go again' } as const;
 
 /** The buttons under it. A picture described can be told again; the others start on new ones. */
 export function PictureEndButtons({ picture, onNew, onDone, ...rest }: { chat: Chat; picture: ChatPicture; feedback: SituationFeedback; onSame: () => void; onNew: () => void; onDone: () => void }) {
   if (!picture.game) return <PictureButtons picture={picture} onNew={onNew} onDone={onDone} {...rest} />;
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      <FootButton variant="secondary" label={picture.game === 'move' ? 'Move in again' : 'New pictures'} style={{ flex: 1 }} onPress={onNew} />
+      <FootButton variant="secondary" label={AGAIN[picture.game]} style={{ flex: 1 }} onPress={onNew} />
       <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
     </View>
   );

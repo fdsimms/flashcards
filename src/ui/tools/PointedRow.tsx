@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { askAbout, askHowToSay, EXAMPLE_WORD } from '../../reader/askWord';
 import type { Language } from '../../reader/api';
 import { inPicture } from '../../reader/picture/games';
-import type { ThingId } from '../../reader/picture/things';
+import { isStallPoint } from '../../reader/picture/selling';
+import { isThing, type ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { Button, CloseButton, Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
@@ -12,40 +13,47 @@ import { useParticle } from '../useParticle';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { ThingPicture } from './PictureView';
 import type { TextLook } from './SituationLineResult';
+import { StallPointed } from './StallPointed';
 import type { Pointing } from './usePointing';
 
-interface Asking {
+export interface Asking {
   look: TextLook;
   lang: string;
-  /** The keyboard is up, which leaves little room. */
-  typing: boolean;
+  /** How tall the keyboard is, 0 while it's away: with it up there's little room. */
+  keyboard: number;
   /** Says a question aloud. */
   onPlay: (question: string) => ReturnType<PlaySound>;
 }
 
-/** A question to say, read and heard. */
-function Question({ question, look, lang, typing, onPlay }: Asking & { question: string }) {
+/** A question to say, or another line, read and heard, with its `english` under it; `small` for one of several. */
+export function Question({ question, english, small, look, lang, keyboard, onPlay }: Asking & { question: string; english?: string; small?: boolean }) {
   const c = useTheme();
   const { playing, loading, tap } = useSoundingButton();
-  const size = typing ? Math.min(type.callout.fontSize, look.fontSize) : look.fontSize;
+  const least = Math.min(type.callout.fontSize, look.fontSize);
+  const size = keyboard ? least : small ? Math.max(least, look.fontSize * 0.8) : look.fontSize;
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-      <Text accessibilityLanguage={lang} style={{ ...look, fontSize: size, lineHeight: size * (look.lineHeight / look.fontSize), color: c.text, flex: 1 }}>{question}</Text>
-      <PlayDot label="Play the question" playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />
+      <View style={{ flex: 1 }}>
+        <Text accessibilityLanguage={lang} style={{ ...look, fontSize: size, lineHeight: size * (look.lineHeight / look.fontSize), color: c.text }}>{question}</Text>
+        {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{english}</Text> : null}
+      </View>
+      <PlayDot label={english ? `Play how to say: ${english}` : 'Play the question'} playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />
     </View>
   );
 }
 
 /**
- * Over the microphone while a thing in the picture is picked: the thing, and what to do with it. The question is the
+ * Over the microphone while a thing in the picture is picked: the thing, and what to do with it (at a stall, StallPointed.tsx). The question is the
  * learner's to say, so it waits behind How do I ask? `differs`: says it's different in the friend's picture
  * (useSpotting.ts), which is `name`'s.
  */
 export function PointedRow({ chat, pointing, name, differs, ...asking }: Asking & { chat: Chat; pointing: Pointing; name: string; differs?: () => void }) {
-  if (!pointing.thing) return null;
+  const { thing } = pointing, { picture } = chat;
+  if (picture?.game === 'shop') return isStallPoint(thing) ? <StallPointed key={thing} chat={chat} shop={picture} point={thing} onClose={pointing.clear} {...asking} /> : null;
+  if (!isThing(thing)) return null;
   return (
     <>
-      <Pointed key={pointing.thing} chat={chat} thing={pointing.thing} onClose={pointing.clear} {...asking} />
+      <Pointed key={thing} chat={chat} thing={thing} onClose={pointing.clear} {...asking} />
       {differs ? <Button variant="secondary" label={`It's different in ${name}'s picture`} onPress={differs} /> : null}
     </>
   );
@@ -77,12 +85,12 @@ function Pointed({ chat, thing, onClose, ...asking }: Asking & { chat: Chat; thi
 export function AskHow({ language, pointing: { how, setHow }, ...asking }: Asking & { language: Language; pointing: Pointing }) {
   const c = useTheme();
   const question = askHowToSay(language, EXAMPLE_WORD, useParticle());
-  if (!question || (asking.typing && !how)) return null;
+  if (!question || (asking.keyboard && !how)) return null;
   return (
     <View style={{ gap: space.xs }}>
-      {asking.typing ? null : <TextButton small label="How do I ask for a word?" chevron={how ? 'up' : 'down'} accessibilityState={{ expanded: how }} onPress={() => setHow(!how)} style={{ alignSelf: 'flex-start' }} />}
+      {asking.keyboard ? null : <TextButton small label="How do I ask for a word?" chevron={how ? 'up' : 'down'} accessibilityState={{ expanded: how }} onPress={() => setHow(!how)} style={{ alignSelf: 'flex-start' }} />}
       {how ? <View style={{ flexDirection: 'row' }}><Question question={question} {...asking} /></View> : null}
-      {how && !asking.typing ? <Text style={{ ...type.caption, color: c.textSecondary }}>{`Say the word you need in place of “${EXAMPLE_WORD}”.`}</Text> : null}
+      {how && !asking.keyboard ? <Text style={{ ...type.caption, color: c.textSecondary }}>{`Say the word you need in place of “${EXAMPLE_WORD}”.`}</Text> : null}
     </View>
   );
 }

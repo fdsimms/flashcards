@@ -17142,7 +17142,8 @@
             "enum": [
               "tell",
               "move",
-              "differ"
+              "differ",
+              "shop"
             ],
             "title": "Game",
             "default": "tell"
@@ -17215,6 +17216,16 @@
             "type": "array",
             "maxItems": 40,
             "title": "Found"
+          },
+          "stall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationStall"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17222,7 +17233,7 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found. The feedback adds `shows`, what the picture shows,\nand `off`, what the learner could have said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds\n`shows`, what the picture shows, and `off`, what the learner could have said."
       },
       "SituationRoles": {
         "properties": {
@@ -17261,6 +17272,89 @@
           "gender"
         ],
         "title": "SituationRoles"
+      },
+      "SituationStall": {
+        "properties": {
+          "place": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Place"
+          },
+          "first": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "First"
+          },
+          "courses": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Courses"
+          },
+          "rules": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Rules"
+          },
+          "money": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Money"
+          },
+          "most": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Most"
+          },
+          "wares": {
+            "items": {
+              "$ref": "#/components/schemas/StallWare"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Wares"
+          },
+          "order": {
+            "items": {
+              "$ref": "#/components/schemas/StallOrder"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Order"
+          },
+          "counter": {
+            "items": {
+              "$ref": "#/components/schemas/StallHanded"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Counter"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "first",
+          "money",
+          "most",
+          "wares"
+        ],
+        "title": "SituationStall",
+        "description": "A stall and where things stand at it, before the seller's next line."
       },
       "SlowClipIn": {
         "properties": {
@@ -17420,6 +17514,158 @@
           "voice"
         ],
         "title": "SpeechIn"
+      },
+      "StallHanded": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "thing": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Thing"
+          },
+          "option": {
+            "type": "string",
+            "enum": [
+              "",
+              "yes",
+              "no"
+            ],
+            "title": "Option",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thing"
+        ],
+        "title": "StallHanded"
+      },
+      "StallOrder": {
+        "properties": {
+          "thing": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Thing"
+          },
+          "count": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Count",
+            "default": 0
+          },
+          "option": {
+            "type": "string",
+            "enum": [
+              "",
+              "yes",
+              "no"
+            ],
+            "title": "Option",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing"
+        ],
+        "title": "StallOrder"
+      },
+      "StallWare": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "many": {
+            "type": "boolean",
+            "title": "Many",
+            "default": false
+          },
+          "sold": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Sold"
+          },
+          "word": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Word"
+          },
+          "price": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price",
+            "default": 0
+          },
+          "low": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Low",
+            "default": 0
+          },
+          "per": {
+            "type": "string",
+            "enum": [
+              "",
+              "kilo",
+              "bunch",
+              "piece"
+            ],
+            "title": "Per",
+            "default": ""
+          },
+          "option": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Option",
+            "default": ""
+          },
+          "handed": {
+            "type": "boolean",
+            "title": "Handed",
+            "default": false
+          },
+          "facts": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sold",
+          "word"
+        ],
+        "title": "StallWare",
+        "description": "Something on a stall (stall.py), all of it from the app."
       },
       "StoryIn": {
         "properties": {

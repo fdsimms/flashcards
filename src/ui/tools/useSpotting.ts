@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { friendRoles } from '../../reader/justTalk';
 import { claim, differencesIn, foundBy } from '../../reader/picture/differing';
-import type { ThingId } from '../../reader/picture/things';
+import { isThing, type ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
 import type { Pointing } from './usePointing';
@@ -20,7 +20,7 @@ export function useSpotting({ chat, onChat, pointing }: { chat: Chat; onChat: (c
   // It's about the thing picked then, as things stood then: another picked or a new line takes it away.
   const note = said && said.at === chat.lines.length && (!thing || thing === said.thing) ? said.note : null;
   const foundAll = found.length === differencesIn(picture).length;
-  if (!thing || chat.done || found.includes(thing)) return { note, foundAll };
+  if (!isThing(thing) || chat.done || found.includes(thing)) return { note, foundAll };
   return {
     note,
     foundAll,

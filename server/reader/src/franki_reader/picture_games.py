@@ -1,15 +1,43 @@
-"""The Situations with a picture, each a game with the language's friend: telling them what is in one
-(describing.py), saying where things go (moving.py) and finding what is different (differing.py)."""
+"""The Situations with a picture: three games with the language's friend, telling them what is in one
+(describing.py), saying where things go (moving.py) and finding what is different (differing.py), and
+the stalls to buy something at (selling.py)."""
 
-from franki_reader import describing, differing, moving
+from typing import Any
+
+from franki_reader import describing, differing, moving, selling
 from franki_reader.describing import Game, Picture, Rules
 
 RULES: dict[Game, Rules] = {
     "tell": describing.RULES,
     "move": moving.RULES,
     "differ": differing.RULES,
+    "shop": selling.RULES,
 }
 
 
 def rules_of(picture: Picture) -> Rules:
     return RULES[picture.game]
+
+
+def turn_schema(turn: dict[str, Any], picture: Picture) -> dict[str, Any]:
+    """A turn's shape with what the line did in the picture."""
+    rules = rules_of(picture)
+    return {
+        **turn,
+        "properties": {**turn["properties"], rules.did: rules.did_schema(picture)},
+        "required": [*turn["required"], rules.did],
+    }
+
+
+def shown_as(about: str, picture: Picture, to: str = "you") -> str:
+    """What goes after the learner's name on a line said with one thing picked (`Rules.shown`)."""
+    rules = rules_of(picture)
+    name = rules.name_of(about, picture) if about else ""
+    return rules.shown.format(to=to, thing=name) if name else ""
+
+
+def can_pick(about: str, picture: Picture) -> bool:
+    """Whether it's something the learner can have picked in this picture."""
+    if picture.stall is None:
+        return about in describing.THINGS
+    return bool(selling.name_of(about, picture))

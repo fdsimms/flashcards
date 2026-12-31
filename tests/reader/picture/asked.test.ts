@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { askedWords } from '../../../src/reader/picture/asked';
-import type { ThingId } from '../../../src/reader/picture/things';
+import { makeStall } from '../../../src/reader/picture/selling';
+import type { Point } from '../../../src/reader/picture/stalls';
 import type { ChatLine } from '../../../src/reader/situations';
 
-const them: ChatLine = { speaker: 'them', turn: { line: 'x', english: '', words: [], unknown: [], done: false, audio: null } satisfies SituationTurn };
-const you = (text: string, about?: ThingId): ChatLine => ({ speaker: 'you', text, ...(about ? { about } : {}) });
+const them = { speaker: 'them', turn: { line: 'x', english: '', words: [], unknown: [], done: false, audio: null } satisfies SituationTurn } satisfies ChatLine;
+const you = (text: string, about?: Point): ChatLine => ({ speaker: 'you', text, ...(about ? { about } : {}) });
 const picture = { things: [{ thing: 'table' as const }, { thing: 'shoes' as const, place: 'under' as const, of: 'table' as const, color: 'red' as const }] };
 const used = (word: string, ...after: string[]) => askedWords({ picture, lines: [them, you('?', 'basket'), ...after.flatMap((t) => [them, you(t)])] }, { called: [{ thing: 'basket', word }] })[0]?.used;
 
 describe('the words asked for in a picture', () => {
   it('have the thing as it looks in the picture', () => {
-    expect(askedWords({ picture, lines: [you('?', 'shoes')] }, { called: [{ thing: 'shoes', word: 'รองเท้า' }] })).toEqual([{ thing: picture.things[1], word: 'รองเท้า', meaning: 'shoe', used: null }]);
+    expect(askedWords({ picture, lines: [you('?', 'shoes')] }, { called: [{ thing: 'shoes', word: 'รองเท้า' }] })).toEqual([{ seen: picture.things[1], word: 'รองเท้า', meaning: 'shoe', used: null, comesBack: true }]);
   });
 
   it('say where they were used', () => {
@@ -26,6 +27,15 @@ describe('the words asked for in a picture', () => {
     expect(used('der Korb', 'Im Korb ist eine Katze.')).toBe('next');
     expect(used("l'umbrella", 'umbrella')).toBe('next');
     expect(used('Hut', 'Das ist gut.')).toBeNull();
+  });
+
+  it('at a stall are what was pointed at then, and only some can come back', () => {
+    const did = { order: [{ thing: 'pork' as const, option: false }], lowered: [] };
+    const lines: ChatLine[] = [them, you('?', 'redShirt'), them, you('?', 'bowl'), { ...them, turn: { ...them.turn, did } } as ChatLine, you('?', 'bowl')];
+    const called = [{ thing: 'redShirt', word: 'เสื้อ' }, { thing: 'cat', word: 'แมว' }, { thing: 'chili', word: 'พริก' }];
+    expect(askedWords({ picture: makeStall('clothes', 'th'), lines }, { called })).toEqual([{ seen: { ware: 'redShirt' }, word: 'เสื้อ', meaning: 'shirt', used: null, comesBack: true }]);
+    const bowl = askedWords({ picture: makeStall('noodles', 'th'), lines: lines.slice(4) }, { called: [{ thing: 'bowl', word: 'ก๋วยเตี๋ยวหมู' }] });
+    expect(bowl).toMatchObject([{ seen: { ware: 'pork', served: { option: true } }, meaning: 'pork noodles', comesBack: false }]);
   });
 
   it('leave out what the server, a newer one or an older one, gave no use for', () => {

@@ -13,6 +13,7 @@ import { answered, canFinish, canSend, conversationOf, finishedOf, linesToCheck,
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { inPicture } from '../../reader/picture/games';
+import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
@@ -379,6 +380,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   };
 
   const name = chat.roles?.name ?? 'Them';
+  const stall = chat.picture?.game === 'shop' ? chat.picture : null;
+  // Said under the picture already.
+  const paid = !!stall && saleNow(chat, stall).paid;
   const opening = yourOpening(chat);
   const reply = `${opening ? 'Your first line' : 'Your reply'}, in ${info.name}`;
   // The box to type a line in, with Send: the footer when not holding to talk, and hands-free's while a line is fixed.
@@ -468,7 +472,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
         ) : (
           <View style={{ gap: space.s }}>
-            <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} typing={keyboard > 0} look={look} lang={info.speech} onPlay={sayLine} />
+            <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (
@@ -484,7 +488,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 <Text style={{ ...type.caption, color: c.textSecondary }}>Hold to talk, let go to send. To write a word in [brackets], type instead.</Text>
               </>
             ) : typingBox}
-            {chat.picture ? null : <AskHow language={chat.language} pointing={pointing} typing={keyboard > 0} look={look} lang={info.speech} onPlay={sayLine} />}
+            {chat.picture ? null : <AskHow language={chat.language} pointing={pointing} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />}
           </View>
         )}
       >
@@ -512,14 +516,14 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                   {chat.retry?.from === i ? retryNote : null}
                   {l.speaker === 'them'
                     ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
-                    : <MyLine text={l.text} about={l.about && inPicture(chat, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
+                    : <MyLine text={l.text} about={l.about && inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}
               {chat.retry?.from === chat.lines.length ? retryNote : null}
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
-                    title={finishing ? 'Getting feedback' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
+                    title={finishing ? 'Getting feedback' : stall ? 'Walking up to the stall' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
                     detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : chat.friend || chat.picture ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
@@ -527,7 +531,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && !finishing && chat.lines.length ? (
                 <WorkingLine text={retrying ? TRYING_AGAIN : `${name} is answering`} />
               ) : null}
-              {chat.done && !waiting ? <Help>{spotting.foundAll ? "You found everything that's different." : `${name} ended the conversation.`}</Help> : null}
+              {chat.done && !waiting && !paid ? <Help>{spotting.foundAll ? "You found everything that's different." : `${name} ended the conversation.`}</Help> : null}
               {problem ? <ErrorNote centered={!chat.lines.length} message={problem.message} onRetry={problem.retry} /> : null}
               {chat.lines.length >= 30 && !chat.done ? <Help>This conversation is getting long. Finish when you're ready to see how it went.</Help> : null}
             </ScrollView>

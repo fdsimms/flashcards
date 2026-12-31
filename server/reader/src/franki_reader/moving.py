@@ -231,7 +231,7 @@ def feedback_parts(picture: Picture) -> list[str]:
 RULES = Rules(
     intro=intro,
     turn_parts=turn_parts,
-    first=(
+    first=lambda picture: (
         "a word of greeting, that you are here to help them move in, and a question asking what "
         "to bring in first and where it goes, never naming anything that is waiting"
     ),

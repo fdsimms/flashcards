@@ -8,9 +8,10 @@ import { serverOutdated } from '../core/serverCopy';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
-import { answerOf, answersGame, gameOf, gameTitle, pictureAt, sentOf, type ChatPicture } from './picture/games';
+import { answerOf, answersGame, gameOf, gameTitle, pictureAt, rolesIn, sentOf, type ChatPicture } from './picture/games';
 import { readChanges } from './picture/picture';
-import type { ThingId } from './picture/things';
+import { readDid } from './picture/selling';
+import type { Point } from './picture/stalls';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
 /** Lines in a conversation; the server takes no more. The screen offers to finish before it's reached. */
@@ -19,7 +20,7 @@ export const MAX_LINES = 40;
 export const MAX_LINE = 400;
 
 /** A line of theirs as the screen keeps it: the turn the server sent. A line of the owner's is its text, and the thing in the picture they picked with it. */
-export type ChatLine = { speaker: 'them'; turn: SituationTurn } | { speaker: 'you'; text: string; about?: ThingId };
+export type ChatLine = { speaker: 'them'; turn: SituationTurn } | { speaker: 'you'; text: string; about?: Point };
 
 export interface Chat {
   language: SituationConversation['language'];
@@ -86,9 +87,9 @@ export function startFriendChat(language: Chat['language'], memory: string[], re
   return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
 }
 
-/** A game with a picture and the language's friend, who says the first line. */
+/** A game with a picture: the language's friend, or a stall's seller, says the first line. */
 export function startPictureChat(language: Chat['language'], picture: ChatPicture): Chat {
-  return { ...startChat(language, gameTitle(gameOf(picture), language)), roles: friendRoles(language), picture };
+  return { ...startChat(language, gameTitle(gameOf(picture), language)), roles: rolesIn(picture, language), picture };
 }
 
 /** A scene done again with the person it was last done with, who is in the same place with one thing different. */
@@ -148,7 +149,7 @@ export function finishedOf(chat: Chat, particle?: Particle): SituationConversati
 export function readTurn(chat: Pick<Chat, 'picture'>, turn: SituationTurn): SituationTurn {
   if (!chat.picture) return turn;
   if (!answersGame(chat.picture, turn)) throw new Refusal(serverOutdated('try again then'));
-  return { ...turn, draw: readChanges(turn.draw) };
+  return chat.picture.game === 'shop' ? { ...turn, did: readDid(turn.did) } : { ...turn, draw: readChanges(turn.draw) };
 }
 
 /**
@@ -164,12 +165,12 @@ export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
 }
 
 /** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. */
-export function withMine(chat: Chat, text: string, about?: ThingId): Chat {
+export function withMine(chat: Chat, text: string, about?: Point): Chat {
   return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}) }] };
 }
 
 /** Takes back the owner's last line, when the turn it asked for failed, so it can be sent again. */
-export function withoutMine(chat: Chat): { chat: Chat; text: string; about?: ThingId } | null {
+export function withoutMine(chat: Chat): { chat: Chat; text: string; about?: Point } | null {
   const last = chat.lines[chat.lines.length - 1];
   if (!last || last.speaker !== 'you') return null;
   return { chat: { ...chat, lines: chat.lines.slice(0, -1) }, text: last.text, ...(last.about ? { about: last.about } : {}) };

@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
 import { needsMeaning } from '../../reader/languages';
-import type { Placed } from '../../reader/picture/picture';
+import type { Seen } from '../../reader/picture/games';
+import { nameAt } from '../../reader/picture/selling';
 import { THINGS } from '../../reader/picture/things';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
@@ -104,14 +105,14 @@ export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, o
   );
 }
 
-/** One of the owner's lines, an English word asked for in [brackets] set apart, with the thing in their picture it asks about. A tap offers to go back to it (`tryAgain`). */
-export function MyLine({ text, about, look, lang, onPress }: { text: string; about?: Placed; look: TextLook; lang: string; onPress: () => void }) {
+/** One of the owner's lines, an English word asked for in [brackets] set apart, with the thing in their picture it asks about or points at. A tap offers to go back to it (`tryAgain`). */
+export function MyLine({ text, about, look, lang, onPress }: { text: string; about?: Seen; look: TextLook; lang: string; onPress: () => void }) {
   const c = useTheme();
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
-      accessibilityLabel={about ? `${text}. About the ${THINGS[about.thing].english}` : text}
+      accessibilityLabel={about ? `${text}. ${'ware' in about ? `Pointing at the ${nameAt(about)}` : `About the ${THINGS[about.thing].english}`}` : text}
       accessibilityHint="Goes back to this line to say it again"
       scaleTo={0.99}
       style={about ? { ...myBubble(c), flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s, paddingRight: space.m } : myBubble(c)}

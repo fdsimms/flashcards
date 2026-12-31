@@ -58,7 +58,7 @@ describe('where a finger picks a thing', () => {
       const hit = new Map<string, number>();
       for (let x = 1; x < WIDTH; x += 2) for (let y = 1; y < HEIGHT; y += 2) {
         const at = places.filter(({ box: b }) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height).pop();
-        if (at) hit.set(at.thing, (hit.get(at.thing) ?? 0) + 4);
+        if (at) hit.set(at.id, (hit.get(at.id) ?? 0) + 4);
       }
       // What's left of each once the ones over it are taken off: enough to find with a finger.
       for (const s of spots) expect(hit.get(s.thing) ?? 0, `${s.thing} in ${spots.map((x) => x.thing).join(' ')}`).toBeGreaterThan(350);
@@ -71,7 +71,7 @@ describe('where a finger picks a thing', () => {
   });
 
   it('puts the small thing over the big one it is on', () => {
-    const order = placesToTap(layOut(ROOM)).map((p) => p.thing);
+    const order = placesToTap(layOut(ROOM)).map((p) => p.id);
     expect(order[0]).toBe('table');
     expect(order.indexOf('shrimp')).toBeGreaterThan(order.indexOf('plate'));
   });

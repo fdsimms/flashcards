@@ -38,18 +38,26 @@ const REACH = 4, LEAST = 38;
  * Where a finger picks each thing, in the picture's own units: the biggest first, so a small thing in front of or on a big
  * one is over it, where a tap finds it.
  */
-export function placesToTap(spots: readonly Spot[]): { thing: ThingId; box: Box }[] {
+export const placesToTap = (spots: readonly Spot[]): Place<ThingId>[] => placesOver(spots.map((s) => ({ id: s.thing, box: boxOf(s) })));
+
+/** Somewhere to tap, and what it picks. */
+export interface Place<Id extends string> {
+  id: Id;
+  box: Box;
+}
+
+/** The same for anything drawn there. */
+export function placesOver<Id extends string>(drawn: readonly Place<Id>[]): Place<Id>[] {
   const reach = (from: number, size: number, end: number) => {
     const half = Math.max(size / 2 + REACH, LEAST / 2), middle = from + size / 2;
     const lo = Math.max(0, middle - half);
     return [lo, Math.min(end, middle + half) - lo] as const;
   };
-  return spots
-    .map((s) => ({ thing: s.thing, b: boxOf(s) }))
-    .sort((a, b) => b.b.width * b.b.height - a.b.width * a.b.height)
-    .map(({ thing, b }) => {
+  return [...drawn]
+    .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height)
+    .map(({ id, box: b }) => {
       const [x, width] = reach(b.x, b.width, WIDTH), [y, height] = reach(b.y, b.height, HEIGHT);
-      return { thing, box: { x, y, width, height } };
+      return { id, box: { x, y, width, height } };
     });
 }
 

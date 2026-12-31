@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { parsePastConversations, pastConversation } from '../../../src/reader/pastConversations';
 import type { Differences } from '../../../src/reader/picture/differing';
-import { answersGame, GAMES, gameOf, gameTitle, inPicture, readPicture, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
+import { answersGame, FRIEND_GAMES, gameOf, gameTitle, GAMES, inPicture, readPicture, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
 import type { MovingDay } from '../../../src/reader/picture/moving';
 import type { Change } from '../../../src/reader/picture/picture';
+import { makeStall } from '../../../src/reader/picture/selling';
+import { STALL_IDS } from '../../../src/reader/picture/stalls';
 import { conversationOf, finishedOf, readTurn, startPictureChat, tryAgain, withMine, withTheirs } from '../../../src/reader/situations';
 
 const TOLD: ChatPicture = { things: [{ thing: 'cat', state: 'sleeping' }] };
@@ -14,9 +16,9 @@ const turn = (draw?: Change[], game?: string): SituationTurn => ({ line: 'x', en
 
 describe('a game with a picture', () => {
   it('is told apart by its picture, and an older one is one being described', () => {
-    expect([TOLD, MOVE, DIFFER].map(gameOf)).toEqual(GAMES);
-    expect(GAMES.map((g) => gameTitle(g, 'th'))).toEqual(['Tell Mali what you see', 'Moving day', 'Spot the difference']);
-    expect(GAMES.map((g, i) => startPictureChat('es', [TOLD, MOVE, DIFFER][i]!).scene)).toEqual(['Tell Diego what you see', 'Moving day', 'Spot the difference']);
+    expect([TOLD, MOVE, DIFFER].map(gameOf)).toEqual(FRIEND_GAMES);
+    expect(FRIEND_GAMES.map((g) => gameTitle(g, 'th'))).toEqual(['Tell Mali what you see', 'Moving day', 'Spot the difference']);
+    expect(FRIEND_GAMES.map((g, i) => startPictureChat('es', [TOLD, MOVE, DIFFER][i]!).scene)).toEqual(['Tell Diego what you see', 'Moving day', 'Spot the difference']);
   });
 
   it('is refused from a server that takes it for something else', () => {
@@ -41,7 +43,7 @@ describe('a game with a picture', () => {
   it('shows a thing as it looks there', () => {
     const chat = withTheirs(startPictureChat('th', MOVE), turn([{ thing: 'cat', place: 'on', of: 'bed', state: 'sleeping' }], 'move'));
     expect(inPicture(chat, 'shoes')).toEqual({ thing: 'shoes', color: 'red' });
-    expect(inPicture(chat, 'cat').state).toBe('sleeping');
+    expect(inPicture(chat, 'cat')).toMatchObject({ state: 'sleeping' });
     expect(inPicture(chat, 'gift')).toEqual({ thing: 'gift' });
     expect(inPicture({ lines: [] }, 'cat')).toEqual({ thing: 'cat' });
   });
@@ -62,5 +64,24 @@ describe('a game with a picture', () => {
       expect(read?.chat.picture).toEqual(picture);
     }
     expect(readPicture({ ...MOVE, game: 'bake' })).toBeUndefined();
+  });
+
+  it('is with a seller at each stall, who needs a server that knows what a stall is', () => {
+    const chats = STALL_IDS.map((s) => startPictureChat('th', makeStall(s, 'th')));
+    expect(chats.map((c) => [gameOf(c.picture!), c.scene])).toEqual([['noodles', 'Street food'], ['clothes', 'Clothes stall'], ['fruit', 'Fruit stall']]);
+    const [shop] = chats as [ReturnType<typeof startPictureChat>];
+    expect(shop.roles).toEqual({ you: 'a customer', them: 'the seller at a street food stall that sells noodles', name: 'The seller', gender: 'female' });
+    expect(GAMES).toEqual([...FRIEND_GAMES, ...STALL_IDS]);
+    expect(conversationOf(shop).picture).toMatchObject({ game: 'shop', things: 6, stall: { place: 'a street food stall that sells noodles', order: [] } });
+    expect(finishedOf(shop).picture).toMatchObject({ game: 'shop', shows: [], off: [] });
+    const did = { order: [{ thing: 'shrimp' as const }, { thing: 'sofa' }], lowered: [] };
+    expect(() => readTurn(shop, turn([], 'shop'))).toThrow();
+    expect(() => readTurn(shop, { ...turn(), did } as SituationTurn)).toThrow();
+    const said = readTurn(shop, { ...turn(undefined, 'shop'), did } as SituationTurn);
+    expect(said.did).toEqual({ order: [{ thing: 'shrimp' }], lowered: [] });
+    const chat = withMine(withTheirs(shop, said), 'เอาอันนี้ครับ', 'shrimp');
+    expect(inPicture(chat, 'shrimp')).toEqual({ ware: 'shrimp' });
+    const [read] = parsePastConversations(JSON.parse(JSON.stringify([pastConversation(chat, { lines: [], words: [] }, false, 5)])));
+    expect(read?.chat).toMatchObject({ picture: shop.picture, lines: [{ turn: { did: said.did } }, { about: 'shrimp' }] });
   });
 });

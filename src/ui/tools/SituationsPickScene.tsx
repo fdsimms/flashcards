@@ -12,7 +12,7 @@ import { conversationsIn, type PastConversation } from '../../reader/pastConvers
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
-import { GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
+import { FRIEND_GAMES, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
 import type { Starter } from '../../reader/situations';
 import { Form } from '../Ghost';
 import { ErrorNote, Group, NavRow, Section, Text, TextInput } from '../kit';
@@ -28,6 +28,7 @@ import { StarterChoice } from './SituationOpening';
 import { SituationScenes } from './SituationScenes';
 import { SituationStart } from './SituationStart';
 import type { Api } from './SituationsTalk';
+import { StallTiles } from './StallStart';
 import { ToolScreen } from './ToolScreen';
 
 /** As many of each kind as a language's list usually has. */
@@ -37,7 +38,7 @@ const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) =>
 type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
 
 /**
- * Where a Situation is picked: Just talk on top, then the ones with a picture, then the scenes (SituationScenes.tsx). A tap
+ * Where a Situation is picked: Just talk on top, then the ones with a picture and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
 export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, onPicture }: {
@@ -164,7 +165,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
-          {onPicture ? <Section title="With a picture">{GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}</Section> : null}
+          {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}</Section> : null}
+          {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
           {!focus && conversationsIn(talks, language).length ? (
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
           ) : null}

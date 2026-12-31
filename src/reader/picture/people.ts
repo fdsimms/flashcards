@@ -2,19 +2,28 @@
 // without drawing them again. See parts.ts for who may draw.
 import { E, F, G, INK, L, P } from './ink';
 
-const SKIN = '#e6ae82', SKIN_SHADE = '#cf9265', HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852';
+/** Hands on a counter are drawn with it too (stallParts.ts). */
+export const SKIN = '#e6ae82';
+const SKIN_SHADE = '#cf9265', HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852';
 type Who = 'man' | 'woman';
 
-/** `mood` is a person's state (things.ts); with none said yet, the mouth is a straight line. */
+/** How the seller at a stall looks (stallParts.ts), which isn't something to say of a person in a room. */
+export type SellerMood = 'talking' | 'happy' | 'sorry';
+
+/** `mood` is a person's state (things.ts) or a seller's; with none said yet, the mouth is a straight line. */
 function face(mood: string | undefined): string {
-  const wide = mood === 'surprised';
-  const eyes = E(-8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(-7.5, -2.5, 1.1, 1.3, '#fff', 0) + E(9.5, -2.5, 1.1, 1.3, '#fff', 0);
+  const wide = mood === 'surprised', sad = mood === 'sad' || mood === 'sorry';
+  const eyes = mood === 'happy' ? L('M-12,-1 C-10.5,-4.5 -6.5,-4.5 -5,-1 M5,-1 C6.5,-4.5 10.5,-4.5 12,-1', INK, 2.4)
+    : E(-8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(-7.5, -2.5, 1.1, 1.3, '#fff', 0) + E(9.5, -2.5, 1.1, 1.3, '#fff', 0);
   const brows = wide ? L('M-13,-10 C-11,-12.5 -7,-12.5 -5,-11 M13,-10 C11,-12.5 7,-12.5 5,-11')
-    : mood === 'sad' ? L('M-13.5,-6.5 L-5.5,-10.5 M13.5,-6.5 L5.5,-10.5')
+    : sad ? L('M-13.5,-6.5 L-5.5,-10.5 M13.5,-6.5 L5.5,-10.5')
     : L('M-12.5,-8 C-10.5,-10 -7.5,-10 -5.5,-8.5 M12.5,-8 C10.5,-10 7.5,-10 5.5,-8.5');
   const mouth = wide ? E(0, 11, 3.6, 4.6, '#a13c3c', 1.8)
     : mood === 'sad' ? L('M-6.5,13 C-3.5,8.5 3.5,8.5 6.5,13', INK, 2.4) + P('M12.5,5.5 C15.5,9.5 15.5,12.5 12.5,12.5 C9.5,12.5 9.5,9.5 12.5,5.5Z', '#8fd3f0', 1.4)
+    : mood === 'sorry' ? L('M-4.5,11.5 C-2,9.5 2,9.5 4.5,11.5', INK, 2.2)
     : mood === 'smiling' ? P('M-8,7 H8 C8,16 -8,16 -8,7Z', '#a13c3c', 1.8) + F('M-6.6,8 H6.6 L6,10 H-6Z', '#fff')
+    : mood === 'talking' ? P('M-6,8 H6 C6,15 -6,15 -6,8Z', '#a13c3c', 1.8) + F('M-3.5,12.5 C-1.5,11 1.5,11 3.5,12.5 C2,14 -2,14 -3.5,12.5Z', '#f08a86')
+    : mood === 'happy' ? L('M-6,8.5 C-3.5,12.5 3.5,12.5 6,8.5', INK, 2.2)
     : L('M-4.5,10.5 H4.5', INK, 2.2);
   const cheeks = E(-14.5, 5.5, 3.6, 2.4, '#ef8f78', 0) + E(14.5, 5.5, 3.6, 2.4, '#ef8f78', 0);
   return cheeks + brows + eyes + L('M0,2 C1.5,3.5 1.5,5 -.5,5', SKIN_SHADE) + mouth;
@@ -46,4 +55,13 @@ export function standing(who: Who, mood: string | undefined): string {
   const arms = (up ? arm('M-20,-78 C-31,-80 -33,-90 -25,-98', -23, -101) : arm('M-20,-78 C-27,-70 -28,-60 -26,-52', -26, -48))
     + (up ? arm('M20,-78 C31,-80 33,-90 25,-98', 23, -101) : arm('M20,-78 C27,-70 28,-60 26,-52', 26, -48));
   return legs + shoes + body + neck + arms + G('translate(0,-110) scale(.94)', head(who, mood));
+}
+
+/** Behind a counter, with the hands to go on it (stallParts.ts); nothing below it is drawn. */
+export function seller(mood: SellerMood): string {
+  const strap = 'M-19,-30 L-12,-47 M19,-30 L12,-47';
+  return P('M-38,0 C-40,-30 -32,-44 -13,-48 L13,-48 C32,-44 40,-30 38,0Z', '#f7f0df') + F('M24,-1 H37 C38,-22 33,-38 22,-44 C27,-30 27,-14 24,-1Z', '#e0d5bd') + P('M-7.5,-54 H7.5 V-46 C5,-40.5 -5,-40.5 -7.5,-46Z', SKIN, 2.2)
+    + P('M-20,-30 C-8,-26.5 8,-26.5 20,-30 L24,0 H-24Z', '#d2503f') + L(strap, INK, 6) + L(strap, '#d2503f', 3) + P('M-9,-18 H9 V-8 C5,-5 -5,-5 -9,-8Z', '#b23f30', 1.8)
+    + P('M-37,-22 C-43,-14 -44,-7 -42,-2 L-30,0 C-29,-6 -29,-13 -28,-18Z', '#f7f0df', 2.2) + P('M37,-22 C43,-14 44,-7 42,-2 L30,0 C29,-6 29,-13 28,-18Z', '#f7f0df', 2.2)
+    + G('translate(0,-72)', head('woman', mood));
 }

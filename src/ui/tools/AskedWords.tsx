@@ -13,18 +13,19 @@ import type { LineLook } from './SituationLineResult';
 export function AskedWords({ words, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { words: readonly AskedWord[] }) {
   const c = useTheme();
   if (!words.length) return null;
+  const back = words.filter((w) => w.comesBack).length;
   const small = { ...type.footnote, color: c.textSecondary } as const;
   return (
     <View style={{ gap: space.m }}>
       <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>Words you asked for</Text>
-      {words.map((w, i) => <Asked key={w.thing.thing} asked={w} first={!i} look={look} lang={lang} voice={voice} {...adding} />)}
-      <Text style={small}>What you asked for comes up more in your next pictures.</Text>
+      {words.map((w, i) => <Asked key={`${i} ${w.word}`} asked={w} first={!i} look={look} lang={lang} voice={voice} {...adding} />)}
+      {back ? <Text style={small}>{back === words.length ? 'What you asked for comes up more in your next pictures.' : 'Some of these come up more in your next pictures.'}</Text> : null}
       {adding.onAdd && words.some((w) => !adding.inDeck(w.word)) ? <Text style={small}>{ADD_NOTE}</Text> : null}
     </View>
   );
 }
 
-function Asked({ asked: { thing, word, meaning, used }, first, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { asked: AskedWord; first: boolean }) {
+function Asked({ asked: { seen, word, meaning, used }, first, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { asked: AskedWord; first: boolean }) {
   const c = useTheme();
   const { playing, loading, tap } = useSoundingButton();
   // The voice stops itself when another line takes the turn; there's nothing of this one's own to stop.
@@ -32,7 +33,7 @@ function Asked({ asked: { thing, word, meaning, used }, first, look, lang, voice
   const waits = voice.recordingLine !== null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m, borderTopWidth: first ? 0 : hairline, borderTopColor: c.border, paddingTop: first ? 0 : space.m }}>
-      <ThingPicture thing={thing} />
+      <ThingPicture thing={seen} />
       <View style={{ flex: 1, gap: space.xs, alignItems: 'flex-start' }}>
         <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{word}</Text>
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text>

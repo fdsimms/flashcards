@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Language } from '../../reader/api';
 import { friendRoles } from '../../reader/justTalk';
 import { LANGUAGES } from '../../reader/languages';
-import { gameTitle, type ChatPicture, type Game } from '../../reader/picture/games';
+import { gameTitle, type ChatPicture, type FriendGame, type Game } from '../../reader/picture/games';
 import { layOut, type Spot } from '../../reader/picture/layout';
 import { DIFFER_SAMPLE, DIFFER_THEIRS, MOVE_SAMPLE, ROW_SAMPLE, START_DRAWING, START_SAMPLE } from '../../reader/picture/samples';
+import { isStall } from '../../reader/picture/stalls';
 import type { ThingId } from '../../reader/picture/things';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
@@ -16,6 +17,7 @@ import type { ToolScreenProps } from './index';
 import { newPicture } from './newPicture';
 import { PictureView } from './PictureView';
 import { FootButton } from './PracticeCard';
+import { StallExample, stallHow } from './StallStart';
 
 const NOTHING = () => undefined;
 /** The friend, as a sentence says them. */
@@ -29,7 +31,7 @@ const friendIn = (language: Language): Friend => {
   return gender === 'female' ? { name, they: 'she', their: 'her' } : { name, they: 'he', their: 'his' };
 };
 
-/** What each game's row and start screen show, and the words on them. */
+/** What the row and start screen of each game with the friend show, and the words on them. */
 interface Shown {
   row: { spots: readonly Spot[]; rings?: ReadonlySet<ThingId> };
   /** On the start screen: the learner's picture, and beside it the friend's where there's one. */
@@ -41,7 +43,7 @@ interface Shown {
 }
 
 const TOLD = layOut(START_SAMPLE), MOVED = layOut(MOVE_SAMPLE), DIFFERENT = layOut(DIFFER_SAMPLE), SHIRT: ReadonlySet<ThingId> = new Set(['shirt']);
-const SHOWN: Record<Game, Shown> = {
+const SHOWN: Record<FriendGame, Shown> = {
   tell: {
     row: { spots: layOut(ROW_SAMPLE) },
     mine: TOLD,
@@ -77,8 +79,8 @@ const SHOWN: Record<Game, Shown> = {
   },
 };
 
-/** One of the games with a picture, in Situations' list: opens its start screen. */
-export function PictureRow({ game, language, onPress }: { game: Game; language: Language; onPress: () => void }) {
+/** One of them in Situations' list: opens its start screen. The stalls are tiles under these (StallStart.tsx). */
+export function PictureRow({ game, language, onPress }: { game: FriendGame; language: Language; onPress: () => void }) {
   const c = useTheme();
   const { row, about } = SHOWN[game];
   const edge = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, ...smooth } as const;
@@ -99,27 +101,34 @@ export function PictureRow({ game, language, onPress }: { game: Game; language: 
   );
 }
 
-/** Its start screen, as the front of a card: an example, and what will happen. */
+/** A game's start screen, as the front of a card: an example, and what will happen. */
 export function PictureStart({ game, language }: { game: Game; language: Language }) {
   const c = useTheme();
-  const { mine, theirs, rings, how } = SHOWN[game];
   const framed = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth } as const;
   return (
     <View style={{ gap: space.m, alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.m, alignSelf: 'stretch', paddingBottom: space.s }}>
-        <View style={{ flex: 1, maxWidth: theirs ? undefined : 260 }}><PictureView spots={mine} mine rings={rings} style={framed} /></View>
-        {theirs ? <View style={{ flex: 1 }}><PictureView spots={theirs.spots} mine={!theirs.drawn} rings={rings} style={framed} /></View> : null}
+        {isStall(game) ? <View style={{ flex: 1, maxWidth: 260 }}><StallExample stall={game} style={framed} /></View> : <Example {...SHOWN[game]} framed={framed} />}
       </View>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{gameTitle(game, language)}</Text>
-      {how(friendIn(language)).map((line) => (
+      {(isStall(game) ? stallHow(game) : SHOWN[game].how(friendIn(language))).map((line) => (
         <Text key={line} style={{ ...type.body, color: c.textSecondary, textAlign: 'center', maxWidth: 340 }}>{line}</Text>
       ))}
     </View>
   );
 }
 
+function Example({ mine, theirs, rings, framed }: Pick<Shown, 'mine' | 'theirs' | 'rings'> & { framed: StyleProp<ViewStyle> }) {
+  return (
+    <>
+      <View style={{ flex: 1, maxWidth: theirs ? undefined : 260 }}><PictureView spots={mine} mine rings={rings} style={framed} /></View>
+      {theirs ? <View style={{ flex: 1 }}><PictureView spots={theirs.spots} mine={!theirs.drawn} rings={rings} style={framed} /></View> : null}
+    </>
+  );
+}
+
 /**
- * Its two ways to start: talking hands-free, with each of the friend's lines heard before its text shows, or with the
+ * Its two ways to start: talking hands-free, with each of the other person's lines heard before its text shows, or with the
  * text there from the start. The first needs Answer by speaking for the language, and opens where that's turned on while it's off.
  */
 export function PictureStartButtons({ repo, game, language, onStart }: {
