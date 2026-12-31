@@ -36,6 +36,7 @@
     "plugins": [
       "expo-router",
       ["expo-screen-orientation", { "initialOrientation": "PORTRAIT_UP" }],
+      "./plugins/withBackgroundStart",
       "./plugins/withListeningActivity",
       "./plugins/withAppGroup",
       "./plugins/withShareExtension",

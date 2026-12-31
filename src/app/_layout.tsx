@@ -10,8 +10,6 @@ import { HeldWork } from '../ui/HeldWork';
 import '../ui/launchSplash';
 import { ShelfDownloads } from '../ui/reader/ShelfDownloads';
 import { EpisodeAutoDownloads } from '../ui/reader/EpisodeAutoDownloads';
-// Defines the podcast download task, which iOS can start the app for with no screen open.
-import '../ui/reader/episodeBackgroundTask';
 import { ReaderPlayerProvider } from '../ui/useReaderPlayer';
 import { AudioQueueProvider } from '../ui/useAudioQueue';
 import { useStackScreenOptions } from '../ui/stackOptions';

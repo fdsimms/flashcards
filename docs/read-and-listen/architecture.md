@@ -2971,6 +2971,10 @@ background as well as with Franki open (the owner's choice, over open-only, for 
   Keychain), the server's address is in `episode-background.json`, and the passphrase is re-saved
   readable after the first unlock since starting up (`allowPassphraseInBackground`) while a show
   downloads its new episodes. Without that the Keychain refuses it until the phone is unlocked.
+- **iOS starts Franki for the task with no window**, and Expo starts JavaScript only for a window, so
+  `plugins/withBackgroundStart.js` starts it when none comes, and `index.ts` defines the task. None of the
+  app's screens or state load then. They must not: with the phone locked the app would read its Keychain
+  settings as the defaults, find Podcasts off and unregister the task.
 
 ## Following channels and playlists
 

@@ -58,6 +58,7 @@ jobs:
             bundle:
               - 'package.json'
               - 'package-lock.json'
+              - 'index.ts'
               - 'app.json'
               - 'eas.json'
               - 'src/app/**'
