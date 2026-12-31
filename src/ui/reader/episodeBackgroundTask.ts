@@ -13,8 +13,8 @@ import { runEpisodeDownloads } from './episodeDownloadRun';
  * Downloading podcast episodes with Franki closed (docs/read-and-listen/architecture.md, "Downloading
  * episodes"): an iOS background task that runs the same pass as the app (episodeDownloadRun.ts) when
  * iOS chooses, usually overnight on power and a network. It's registered only while a show downloads
- * its new episodes (EpisodeAutoDownloads.tsx). Defined when this file is first imported, which the
- * root layout does, since iOS can start the app for it with no screen open.
+ * its new episodes (EpisodeAutoDownloads.tsx). Defined when this file is first imported, which index.ts
+ * does, since iOS starts Franki for it with no window and none of its screens (plugins/withBackgroundStart.js).
  *
  * It needs Read & Listen's address and passphrase with nothing on screen and the phone locked: the
  * address is in a file the app writes beside the downloads (`setBackgroundAddress`), and the
