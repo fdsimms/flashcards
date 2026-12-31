@@ -107,6 +107,8 @@ that is in the room by itself, for one they say is beside, near or in front of s
 one off what it was on. Both empty when they haven't said, or it stays where it is.
 - `state`: what it is doing or how it looks, and `color`. Each empty when they haven't said it, or it
 stays as it is.
+When they say something of it that you can't draw (a dog that is eating, a cat on the man's head), draw
+it without that, and say naturally which part you can't draw. Never let them think it's in the drawing.
 - `gone`: true to rub it out, when they say it isn't there.
 What you can draw, with what can be said of it:
 {things}

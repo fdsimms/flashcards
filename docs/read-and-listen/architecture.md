@@ -899,7 +899,8 @@ friend draws it from what they say, and at the end the two are side by side. It'
 - **The friend is never told what the picture shows** (`pictureSent`, `Picture.shows` in `describing.py`): a turn has how many things
   there are to say and what has been drawn, or Claude would draw what's there whatever was said. Each reply comes with what it
   changed in the drawing (`draw`), held to what the app can draw: `picture_catalog.json`, made from the app's own list by
-  `npm run catalog:picture`.
+  `npm run catalog:picture`. The friend says so when
+  something can't be drawn, a thing or what's said of one (a dog that is eating), and asks to hear a line again that makes no sense.
 - **How close it is is worked out in the app** (`compare`), not by Claude, and is about the drawing. The feedback is told what's
   different (`finishedOf`) only to say how each would be said in the language (`said`).
 - **"Listen and speak" or "With the text"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of
@@ -919,7 +920,9 @@ friend draws it from what they say, and at the end the two are side by side. It'
 **Planned, a scene the learner is in** (a stall to order at, with the picture following what's said), with the same hands-free. A
 picture can't show what isn't there: noodles with no chili look like noodles (the owner, 31 December 2026, from its mock). So
 where the point is something missing, a line in English says so ("You asked for no chili."), and a drawing leaves out whatever
-could be taken for the missing thing, such as green onion that looks like chili.
+could be taken for the missing thing, such as green onion that looks like chili. Each thing they ask has to follow from what's
+been said: in the mock the cook asked about ice before any drink was ordered, and the owner took it for an odd way to offer water
+(31 December 2026). A drink is asked about first (น้ำอะไรดีคะ), then the ice.
 
 ## One-minute talk
 
