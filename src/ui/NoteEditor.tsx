@@ -18,7 +18,7 @@ import { addDraftChanged, asEdited, checksDuplicate, deleteNoteWarning, duplicat
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
 import { CARD_SWITCHES, hasCardSwitches, SWITCH_FIELDS, switchOn, withSwitch } from '../core/noteSwitches';
-import { parsePicture } from '../core/noteIcon';
+import { notePicture } from '../core/noteIcon';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult } from './AppContext';
 import type { RecordDeps, Recording } from '../anki/recordService';
@@ -343,8 +343,9 @@ export function NoteEditor(props: {
     />
   ) : null;
   // A picture the note came with is at the top. One typed into its field since shows there instead, so the form doesn't jump.
-  const cameWith = parsePicture(editing ? original?.fields.Icon ?? '' : ('fields' in props.target && props.target.fields?.Icon) || '');
-  const pictureNow = loaded ? parsePicture(fields.Icon ?? '') : cameWith;
+  const pictureOf = (f: Record<string, string> | undefined) => notePicture(f?.Icon ?? '', f?.PartOfSpeech ?? '');
+  const cameWith = pictureOf(editing ? original?.fields : 'fields' in props.target ? props.target.fields : undefined);
+  const pictureNow = loaded ? pictureOf(fields) : cameWith;
   const pictureOnTop = !!cameWith && !pictureTaken && (!loaded || fieldNames.includes('Icon'));
   const removePicture = () => { setPictureTaken(true); setFields((f) => ({ ...f, Icon: '' })); setError(undefined); };
   const shown = loaded ? fields : ('fields' in props.target && props.target.fields) || {};
@@ -387,7 +388,7 @@ export function NoteEditor(props: {
             )}
             {fieldNames.map((name) => {
               if (showSwitches && SWITCH_FIELDS.includes(name)) return null;
-              const picture = name === 'Icon' ? parsePicture(fields.Icon ?? '') : null;
+              const picture = name === 'Icon' ? pictureOf(fields) : null;
               // A picture the card can draw is shown as that picture, with a way to clear it. A value that isn't one stays a text field, so it can be fixed or removed.
               if (picture && pictureOnTop) return null;
               if (picture) {
@@ -396,9 +397,7 @@ export function NoteEditor(props: {
                     <Divider inset={0} end={0} />
                     <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Picture</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
-                      <View style={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-                        <NoteIcon picture={picture} size="field" label="The note's picture" />
-                      </View>
+                      <NoteIcon picture={picture} size="field" label="The note's picture" box={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill }} />
                       <TextButton label="Remove picture" onPress={removePicture} />
                     </View>
                     {'fieldNotes' in props.target && props.target.fieldNotes?.[name] ? (

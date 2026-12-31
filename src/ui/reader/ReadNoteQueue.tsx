@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Alert, LayoutAnimation, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { ghostWords, nothing } from '../../core/ghost';
-import { parsePicture } from '../../core/noteIcon';
+import { notePicture } from '../../core/noteIcon';
 import { noClaudeKey } from '../../core/serverCopy';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
@@ -87,7 +87,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
   // A word typed the way it sounds shows how it's really written beside it.
   const word = note.spelling ? `${note.entry} → ${note.spelling}` : note.entry;
   // Approve all saves a note without opening it, so its picture has to be seen here.
-  const picture = parsePicture(note.fields.Icon ?? '');
+  const picture = notePicture(note.fields.Icon ?? '', note.fields.PartOfSpeech ?? '');
   // A ready note's section already says so. "Added" takes the deck's place, so no row grows during an approval.
   const status = unwanted || label === STATUS.ready.label ? null : (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -112,11 +112,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
             {added ? null : <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} (WaniKani)` : note.deck}</Text>}
             {status}
           </View>
-          {picture ? (
-            <View style={{ width: 76, height: 76, borderRadius: radius.l, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <NoteIcon picture={picture} size="row" label="Its picture" />
-            </View>
-          ) : null}
+          {picture ? <NoteIcon picture={picture} size="row" label="Its picture" box={{ width: 76, height: 76, borderRadius: radius.l, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface }} /> : null}
         </Tappable>
         <CloseButton label={`Remove ${note.entry} from the queue`} onPress={onRemove} disabled={locked} busy={pending} />
       </View>

@@ -1,6 +1,6 @@
 import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText, nounForms, nounPrefixText } from './nounAnswer';
 import { maskMeaning, maskWord } from './answerMask';
-import { parsePicture } from './noteIcon';
+import { notePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
 import { genderArticle, genderOf, pluralGender, pluralWord, spokenEntry, verbMarker } from './gender';
 import { fieldSegments } from './highlight';
@@ -433,7 +433,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   // The note's picture (the Icon field: a drawing or an emoji, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
   // Never on a front that asks for the meaning: it would give the answer.
-  const picture = parsePicture(t(note, 'Icon'));
+  const picture = notePicture(t(note, 'Icon'), t(note, 'PartOfSpeech'));
   const pushPicture = (blocks: Block[]) => { if (picture) blocks.push({ text: 'Picture of the word', role: 'picture', picture }); };
 
   // What the word takes (a case, a preposition), from KeyForms' takes line: a pill under the word on an answer, seen at a glance.

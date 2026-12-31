@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutOut, drawingPaths, drawingShapes, INK, isEmoji, MAX_DRAWING_LENGTH, MAX_PATHS, MAX_SHAPES, MAX_SHAPES_LENGTH, parsePicture } from '../../src/core/noteIcon';
+import { cutOut, drawingPaths, drawingShapes, INK, isEmoji, MAX_DRAWING_LENGTH, MAX_PATHS, MAX_SHAPES, MAX_SHAPES_LENGTH, notePicture, parsePicture, SHAPES_BOX, SIGN_BOX, SIGNS } from '../../src/core/noteIcon';
 
 describe('isEmoji', () => {
   it('takes one emoji, built of one code point or several', () => {
@@ -54,5 +54,40 @@ describe('parsePicture', () => {
     expect(parsePicture(' #fff M0,0H9Z ')).toEqual({ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] });
     expect(parsePicture('elephant')).toBeNull();
     expect(parsePicture('')).toBeNull();
+  });
+});
+
+describe('notePicture', () => {
+  const shapes = [{ d: 'M0,0H9Z', fill: '#fff' }];
+
+  it("puts a verb's drawing on an arrow and an adjective's on a tag, and any other word's on nothing", () => {
+    expect(notePicture('#fff M0,0H9Z', 'verb')).toEqual({ shapes, sign: 'verb' });
+    expect(notePicture('#fff M0,0H9Z', ' Adjective ')).toEqual({ shapes, sign: 'adjective' });
+    for (const kind of ['noun', 'adverb', 'phrase', '']) expect(notePicture('#fff M0,0H9Z', kind), kind).toEqual({ shapes });
+  });
+
+  it('leaves an emoji and a line drawing as they are', () => {
+    expect(notePicture('🏊', 'verb')).toEqual({ emoji: '🏊' });
+    expect(notePicture('M3 12h18', 'verb')).toEqual({ paths: ['M3 12h18'] });
+    expect(notePicture('', 'verb')).toBeNull();
+  });
+
+  it('draws each sign inside its box, around the drawing', () => {
+    const [left, top, width, height] = SIGN_BOX;
+    for (const [name, { shape }] of Object.entries(SIGNS)) {
+      // Where the outline goes, without the hole in the tag.
+      const xs: number[] = [], ys: number[] = [];
+      for (const [, letter, list] of shape.d.split('Z')[0]!.matchAll(/([A-Z])([^A-Z]*)/g)) {
+        const n = list!.trim().split(/[\s,]+/).map(Number);
+        if (letter === 'V') ys.push(...n); else if (letter === 'H') xs.push(...n); else n.forEach((x, i) => (i % 2 ? ys : xs).push(x));
+      }
+      const edge = shape.line!.width / 2;
+      expect(Math.min(...xs) - edge, name).toBeGreaterThanOrEqual(left);
+      expect(Math.max(...xs) + edge, name).toBeLessThanOrEqual(left + width);
+      expect(Math.min(...ys) - edge, name).toBeGreaterThanOrEqual(top);
+      expect(Math.max(...ys) + edge, name).toBeLessThanOrEqual(top + height);
+      expect(Math.min(...ys) + edge, name).toBeLessThan(0);
+      expect(Math.max(...ys) - edge, name).toBeGreaterThan(SHAPES_BOX);
+    }
   });
 });
