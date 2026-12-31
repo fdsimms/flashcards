@@ -321,6 +321,11 @@ def test_the_english_deck_keeps_its_definitions():
     word = {"Entry": "plangent", "Meaning": "Loud and resonant, with a mournful tone.", "Language": "english", "Register": "literary",
             "PartOfSpeech": "adjective", "Context": "The <b>plangent</b> toll of the bell carried across the square."}  # fmt: skip
     assert problems(word) == []
+    hidden = {**word, "Notes": "In music it means a dying fall."}
+    assert "notes-other-sense" in rules(hidden)
+    # Numbered definitions are kept as written, each with its own example.
+    two = {**word, "Meaning": "1. Loud and resonant, with a mournful tone.<br>2. In music, falling in pitch."}
+    assert rules(two) == {"meaning-examples"}
 
 
 def test_the_guide_gives_a_languages_rules_values_and_a_finished_note():
