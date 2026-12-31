@@ -54,6 +54,12 @@ describe('the word sets', () => {
     }
   });
 
+  it('gives a Japanese voice no kanji on its own, which it could read another way', () => {
+    for (const w of allWords(HEARING.ja!).filter((w) => w.say)) {
+      expect(w.say!.match(/\p{Script=Han}/gu)?.length ?? 0, w.say).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('gives a Russian word to the voice without its stress mark, and shows it with one', () => {
     for (const set of HEARING.ru!.sets) {
       for (const w of set.words) {
@@ -204,10 +210,10 @@ describe('the voices', () => {
   });
 
   it("names a recording by what's said, the voice and the reading", () => {
-    const [snow] = HEARING.ja!.sets.find((s) => s.words.some((w) => w.word === 'ゆき'))!.words;
-    expect(clipName(snow, 'ja-JP-NanamiNeural')).toBe(clipName(snow, 'ja-JP-NanamiNeural'));
-    expect(clipName(snow, 'ja-JP-NanamiNeural')).not.toBe(clipName({ ...snow, reading: undefined }, 'ja-JP-NanamiNeural'));
-    expect(clipName(snow, 'ja-JP-NanamiNeural')).not.toBe(clipName(snow, 'ja-JP-KeitaNeural'));
+    const courage = HEARING.ja!.sets.flatMap((s) => s.words).find((w) => w.say === '勇気')!;
+    expect(clipName(courage, 'ja-JP-NanamiNeural')).toBe(clipName(courage, 'ja-JP-NanamiNeural'));
+    expect(clipName(courage, 'ja-JP-NanamiNeural')).not.toBe(clipName({ ...courage, reading: undefined }, 'ja-JP-NanamiNeural'));
+    expect(clipName(courage, 'ja-JP-NanamiNeural')).not.toBe(clipName(courage, 'ja-JP-KeitaNeural'));
   });
 
   it('records each word once, however many sets it is in', () => {
