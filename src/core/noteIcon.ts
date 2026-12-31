@@ -23,7 +23,10 @@
 /** One shape of a drawing: its path, what it's filled with, and its line. It has at least one of the two. */
 export interface Shape { d: string; fill?: string; line?: { color: string; width: number } }
 
-export type Picture = { emoji: string } | { paths: string[] } | { shapes: Shape[] };
+/** What a drawing is on when its word isn't a noun: an arrow for something done, a tag for what something is like. */
+export type Sign = 'verb' | 'adjective';
+
+export type Picture = { emoji: string } | { paths: string[] } | { shapes: Shape[]; /** Unless it's a noun's, or a word's of another kind. */ sign?: Sign };
 
 /** The box a line drawing's path data is written for. */
 export const PICTURE_BOX = 24;
@@ -84,6 +87,25 @@ export function parsePicture(raw: string): Picture | null {
   const shapes = drawingShapes(value);
   return shapes ? { shapes } : null;
 }
+
+/**
+ * The picture a note's cards show, from its Icon and PartOfSpeech. A verb's drawing is on a blue arrow and an adjective's
+ * on a purple tag, so `to sleep` isn't taken for the bed, or `tall` for the man (the owner's choice, 31 December 2026,
+ * over the word "verb" or "adjective" under the picture, and over a small symbol in its corner). A noun's is on nothing.
+ */
+export function notePicture(icon: string, partOfSpeech: string): Picture | null {
+  const picture = parsePicture(icon), kind = partOfSpeech.trim().toLowerCase();
+  return picture && 'shapes' in picture && (kind === 'verb' || kind === 'adjective') ? { ...picture, sign: kind } : picture;
+}
+
+/** The part of a drawing's plane that its sign takes up: left, top, width, height. The drawing's own box is 0 to `SHAPES_BOX`. */
+export const SIGN_BOX = [-30, -20, 180, 160] as const;
+
+/** Each sign, and how VoiceOver says it. The tag's hole is a hole: its circle goes round the other way, so it isn't filled. */
+export const SIGNS: Record<Sign, { shape: Shape; said: string }> = {
+  verb: { said: 'a verb', shape: { d: 'M-9,-14H121L147,60 121,134H-9Q-17,134 -17,126V-6Q-17,-14 -9,-14Z', fill: '#dcebfb', line: { color: '#2f7fd0', width: 5 } } },
+  adjective: { said: 'an adjective', shape: { d: 'M132,-14H4L-26,18V102L4,134H132Q140,134 140,126V-6Q140,-14 132,-14ZM-17,60A6,6 0 1 1 -5,60 6,6 0 1 1 -17,60Z', fill: '#eadffa', line: { color: '#7b55b8', width: 5 } } },
+};
 
 /**
  * The paper a drawing is cut out of, to lay under it on a dark card: its filled shapes as one path, and its lines as one

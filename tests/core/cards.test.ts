@@ -130,6 +130,9 @@ describe('cards', () => {
     // A drawing is a picture too.
     const drawn = renderCard({ ...note, fields: { ...note.fields, Icon: 'M3 12a9 9 0 0 1 18 0z|M12 12v7' } }, 'reverse').front.blocks[0];
     expect(drawn.picture).toEqual({ paths: ['M3 12a9 9 0 0 1 18 0z', 'M12 12v7'] });
+    // A verb's drawing says it's a verb's on every card, so the picture isn't taken for the thing in it.
+    const verb = { ...note, fields: { ...note.fields, PartOfSpeech: 'verb', Icon: '#fff M0,0H9Z' } };
+    for (const side of [renderCard(verb, 'reverse').front, renderCard(verb, 'forward').back]) expect(side.blocks.find((b) => b.role === 'picture')?.picture).toEqual({ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }], sign: 'verb' });
     // With no picture, or a value that is neither, the meaning is the headline, as before.
     for (const icon of ['', 'umbrella', '<svg onload="x">']) {
       const plain = renderCard({ ...note, fields: { ...note.fields, Icon: icon } }, 'reverse').front.blocks[0];
