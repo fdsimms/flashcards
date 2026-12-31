@@ -9,9 +9,11 @@ import { HOME } from './home';
 import type { Drawings } from './kit';
 import { LIVING } from './living';
 import { NATURE } from './nature';
+import { PEOPLE } from './people';
 import { PLACES } from './places';
+import { THINGS } from './things';
 
-const GROUPS: readonly Drawings[] = [PLACES, HOME, CLOTHES, FOOD, NATURE, LIVING];
+const GROUPS: readonly Drawings[] = [PLACES, HOME, CLOTHES, FOOD, NATURE, LIVING, PEOPLE, THINGS];
 
 /** Every drawing's name and what a card keeps for it, by name. */
 export function allDrawings(): Record<string, string> {

@@ -12,3 +12,9 @@ export const place = (sky: string, ground: string, at: number, body: string, lin
   + F(`M-56,${at} H56 V-6 Q56,6 44,6 H-44 Q-56,6 -56,-6Z`, ground) + (line ? L(`M-55,${at} H55`, INK, 1.6) : '') + body + L(EDGE, INK, 2.6);
 
 export const steam = (xs: readonly number[], y: number): string => xs.map((x) => L(`M${x},${y} C${x - 6},${y - 6} ${x + 6},${y - 11} ${x},${y - 18}`, '#b9b2a6', 3)).join('');
+
+/** A star's path, `r` from its middle to a point. */
+export const star = (x: number, y: number, r: number): string => `M${Array.from({ length: 10 }, (_, i) => {
+  const a = (Math.PI / 5) * i - Math.PI / 2, q = i % 2 ? r * 0.45 : r;
+  return `${(x + q * Math.cos(a)).toFixed(1)},${(y + q * Math.sin(a)).toFixed(1)}`;
+}).join(' L')}Z`;
