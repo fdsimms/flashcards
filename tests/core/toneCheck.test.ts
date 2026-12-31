@@ -21,7 +21,7 @@ function line(parts: number[][], gaps = true): PitchLine {
   });
   const span = raw.length - 1;
   const points: PitchPoint[] = raw.map((st, i) => (st === null ? null : { t: i / span, semitones: st }));
-  return { points, seconds: raw.length / 100 };
+  return { points, start: 0, seconds: raw.length / 100 };
 }
 
 describe('tone check', () => {

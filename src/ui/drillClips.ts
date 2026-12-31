@@ -1,8 +1,10 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import type { WordTimes } from '../core/pitchWords';
 import { recordingName, RECORDING_RATE } from '../core/recording';
 import { languageKey } from '../core/voices';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
+import { forgetRecordingLine } from './pitchLines';
 
 /**
  * What a screen says that no card has a recording of (a skill drill's answer, a number in Practice, a
@@ -51,6 +53,41 @@ export async function voiceClip(api: Api | null, text: string, voice: string, sp
       making.set(file.uri, made);
     }
     return await made;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `drillClip` for a line, with when each of `words` is said in it (src/core/pitchWords.ts), kept beside its recording.
+ * One already recorded without them is recorded again. `times` is null from an older server, and where Azure gave none.
+ */
+export async function timedClip(repo: Repo, api: Api, text: string, words: string[], speech: string): Promise<{ uri: string; times: WordTimes | null } | undefined> {
+  try {
+    const voice = (await repo.voiceSettings())[languageKey(speech)]?.azureVoice;
+    if (!voice) return undefined;
+    const name = recordingName(text, voice);
+    const file = new File(folder(false), name);
+    const kept = new File(folder(false), `${name}.json`);
+    const spelled = words.join('|');
+    if (file.exists && kept.exists) {
+      const was = JSON.parse(await kept.text()) as { spelled: string; times: WordTimes };
+      if (was.spelled === spelled) return { uri: file.uri, times: was.times };
+    }
+    try {
+      const { audio, times } = await api.speechTimed(text, words, voice, RECORDING_RATE, speech);
+      folder(false).create({ idempotent: true, intermediates: true });
+      file.create({ overwrite: true });
+      file.write(audio);
+      forgetRecordingLine(file.uri);
+      if (times) {
+        kept.create({ overwrite: true });
+        kept.write(JSON.stringify({ spelled, times }));
+      } else if (kept.exists) kept.delete();
+      return { uri: file.uri, times };
+    } catch {
+      return file.exists ? { uri: file.uri, times: null } : undefined;
+    }
   } catch {
     return undefined;
   }

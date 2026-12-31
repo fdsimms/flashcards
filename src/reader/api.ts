@@ -12,6 +12,7 @@ import type { Speaker } from '../core/speaker';
 import { Refusal } from '../core/failure';
 import type { DrillQuestionIn, GrammarAnswer } from '../core/grammarDrills';
 import type { LessonWordCandidate } from '../core/lessonWords';
+import { parseWordTimes } from '../core/pitchWords';
 import type { WaniKaniReport } from '../wanikani/stats';
 import type { components } from './apiTypes.gen';
 import { genreChoice, type Genre } from './genre';
@@ -1243,6 +1244,11 @@ export function createApi(
       new Uint8Array(await (await send('GET', `/api/native/audio?title=${encodeURIComponent(title)}`)).arrayBuffer()),
     speech: async (text: string, voice: string, rate = 1, language?: string, reading?: string, ipa?: string) =>
       new Uint8Array(await (await send('POST', '/api/speech', { text, voice, rate, language, reading, ipa })).arrayBuffer()),
+    // `speech` for a line, with when each of `words` (its words, spaces and punctuation, in order) is said in it.
+    speechTimed: async (text: string, words: string[], voice: string, rate: number, language: string) => {
+      const answer = await send('POST', '/api/speech', { text, voice, rate, language, words });
+      return { audio: new Uint8Array(await answer.arrayBuffer()), times: parseWordTimes(answer.headers.get('X-Word-Times'), words.length) };
+    },
     // One line a story character might say, spoken in `voice` at `pitch` (a percent change), as MP3
     // bytes: the Story characters screen's way to hear a choice. Thai's line has a man's ending or a woman's.
     castSample: async (language: Language, voice: string, pitch: number, gender: 'male' | 'female') =>

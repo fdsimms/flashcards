@@ -9,7 +9,7 @@ function line(levels: number[], per = 10): PitchLine {
     for (let k = 0; k < per; k++) points.push({ t: 0, semitones: levels[i] + ((levels[i + 1] - levels[i]) * k) / per });
   }
   points.push({ t: 0, semitones: levels[levels.length - 1] });
-  return { seconds: points.length / 100, points: points.map((p, i) => ({ ...p, t: i / (points.length - 1) })) };
+  return { start: 0, seconds: points.length / 100, points: points.map((p, i) => ({ ...p, t: i / (points.length - 1) })) };
 }
 
 // Tone 2 (bønner, beans): high on bøn-, falling, then rising on -ner.

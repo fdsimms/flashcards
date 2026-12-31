@@ -1,5 +1,6 @@
 import { CONSONANTS } from '../tools/thai/letters';
 import { toneOf, toneOfRoman, type Tone, type ToneClass, type ToneMark } from '../tools/thai/script';
+import type { ToneSpan } from './toneColors';
 
 /**
  * Thai consonant classes for coloring a word on a card's answer: the consonant that starts each
@@ -145,12 +146,14 @@ function romanSyllables(roman: string): string[] | undefined {
   return text.split(/[\s-]+/).filter(Boolean);
 }
 
-/**
- * A Thai word split into pieces, each consonant that starts a syllable with its class, or undefined
- * when the word can't be read with certainty from its letters and its romanization (see above).
- * The pieces join back into exactly `entry`.
- */
-export function thaiClassSpans(entry: string, roman: string): ClassSpan[] | undefined {
+/** One way to cut a word into its syllables: the letters that start each, in their class, and where each ends. */
+interface Split {
+  colors: Map<number, ToneClass>;
+  ends: number[];
+}
+
+/** Every way of cutting `entry` into syllables with the sounds and tones of `roman`'s. Undefined with none, or too many to look at. */
+function splitsOf(entry: string, roman: string): { chars: string[]; tones: Tone[]; found: Split[] } | undefined {
   const romans = romanSyllables(roman);
   const tones = romans?.map(toneOfRoman);
   const word = entry.normalize('NFC');
@@ -160,12 +163,12 @@ export function thaiClassSpans(entry: string, roman: string): ClassSpan[] | unde
   const chars = [...word];
   chars.forEach((c, k) => { if (/\s/.test(c)) breaks.add(k); });
 
-  const found: Map<number, ToneClass>[] = [];
-  const walk = (at: number, k: number, before: ToneClass | undefined, colors: Map<number, ToneClass>): void => {
+  const found: Split[] = [];
+  const walk = (at: number, k: number, before: ToneClass | undefined, colors: Map<number, ToneClass>, ends: number[]): void => {
     if (found.length >= MAX_SPLITS) return;
     while (breaks.has(at)) { at++; before = undefined; }
     if (at >= chars.length || k >= tones.length) {
-      if (at >= chars.length && k === tones.length) found.push(colors);
+      if (at >= chars.length && k === tones.length) found.push({ colors, ends });
       return;
     }
     for (let end = at + 1; end <= Math.min(chars.length, at + MAX_SYLLABLE); end++) {
@@ -176,16 +179,27 @@ export function thaiClassSpans(entry: string, roman: string): ClassSpan[] | unde
       for (const r of plain.length ? plain : readings) {
         const next = new Map(colors);
         r.colored.forEach((c) => next.set(at + c, r.cls));
-        walk(end, k + 1, r.lone ? r.cls : undefined, next);
+        walk(end, k + 1, r.lone ? r.cls : undefined, next, [...ends, end]);
       }
     }
   };
-  walk(0, 0, undefined, new Map());
-  if (!found.length || found.length >= MAX_SPLITS) return undefined;
-  const key = (m: Map<number, ToneClass>) => [...m].sort((a, b) => a[0] - b[0]).map(([k, c]) => `${k}${c}`).join(',');
-  if (found.some((m) => key(m) !== key(found[0]))) return undefined;
+  walk(0, 0, undefined, new Map(), []);
+  return found.length && found.length < MAX_SPLITS ? { chars, tones, found } : undefined;
+}
 
-  const colors = found[0];
+/**
+ * A Thai word split into pieces, each consonant that starts a syllable with its class, or undefined
+ * when the word can't be read with certainty from its letters and its romanization (see above).
+ * The pieces join back into exactly `entry`.
+ */
+export function thaiClassSpans(entry: string, roman: string): ClassSpan[] | undefined {
+  const splits = splitsOf(entry, roman);
+  if (!splits) return undefined;
+  const { chars, found } = splits;
+  const key = (m: Map<number, ToneClass>) => [...m].sort((a, b) => a[0] - b[0]).map(([k, c]) => `${k}${c}`).join(',');
+  if (found.some((s) => key(s.colors) !== key(found[0].colors))) return undefined;
+
+  const { colors } = found[0];
   const spans: ClassSpan[] = [];
   chars.forEach((c, k) => {
     const cls = colors.get(k);
@@ -194,6 +208,19 @@ export function thaiClassSpans(entry: string, roman: string): ClassSpan[] | unde
     else spans.push(cls ? { text: c, cls } : { text: c });
   });
   return spans;
+}
+
+/** A Thai word split into its syllables, each with its tone, or undefined when it isn't certain where one ends. */
+export function thaiToneSpans(entry: string, roman: string): ToneSpan[] | undefined {
+  const splits = splitsOf(entry, roman);
+  if (!splits) return undefined;
+  const { chars, tones, found: [{ ends }, ...others] } = splits;
+  if (others.some((s) => s.ends.join() !== ends.join())) return undefined;
+  return ends.map((end, k) => {
+    const text = chars.slice(k ? ends[k - 1] : 0, end).join('');
+    const tone = tones[k];
+    return tone === 'mid' ? { text } : { text, tone };
+  });
 }
 
 /**

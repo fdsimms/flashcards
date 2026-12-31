@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classSpansBetween, thaiClassSpans } from '../../src/core/thaiClass';
+import { classSpansBetween, thaiClassSpans, thaiToneSpans } from '../../src/core/thaiClass';
 
 /** The spans as text: a colored piece in brackets with its class's first letter (m, h, l). */
 const shown = (entry: string, roman: string) => thaiClassSpans(entry, roman)?.map((s) => (s.cls ? `[${s.text}:${s.cls[0]}]` : s.text)).join('');
@@ -72,5 +72,16 @@ describe('classSpansBetween', () => {
     expect(classSpansBetween(spans, 4, 11)).toEqual([{ text: 'ผ', cls: 'high' }, { text: 'ู้' }, { text: 'หญ', cls: 'high' }, { text: 'ิง' }]);
     // A cut inside a colored run keeps both halves colored.
     expect(classSpansBetween(spans, 7, 8)).toEqual([{ text: 'ห', cls: 'high' }]);
+  });
+});
+
+describe('thaiToneSpans', () => {
+  it('cuts a word into its syllables, each with its tone', () => {
+    expect(thaiToneSpans('เด็กผู้หญิง', 'dèk-phûu-yǐng')).toEqual([{ text: 'เด็ก', tone: 'low' }, { text: 'ผู้', tone: 'falling' }, { text: 'หญิง', tone: 'rising' }]);
+    expect(thaiToneSpans('ก๋วยเตี๋ยว', 'gǔai-dtǐao')?.map((s) => s.text)).toEqual(['ก๋วย', 'เตี๋ยว']);
+  });
+
+  it('gives nothing for a word it can’t read with certainty', () => {
+    expect(thaiToneSpans('ดอลลาร์', 'daawn-lâa')).toBeUndefined();
   });
 });

@@ -9,7 +9,7 @@ import { leadingArticle, withArticle, type Gender } from '../core/gender';
 import { splitForm } from '../core/nounAnswer';
 import type { Segment } from '../core/highlight';
 import { DEFAULT_THAI_TEXT_SIZE, hasCyrillic, hasThai,japaneseFont, thaiTextStyle, withThaiLineHeight, type ThaiTextSize } from '../core/script';
-import { toneSpans, type Tone } from '../core/toneColors';
+import { toneSpans } from '../core/toneColors';
 import type { ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
 import { headwordSize, keptOnOneLine, ONE_LINE_MIN_SCALE } from '../core/headwordSize';
@@ -19,6 +19,7 @@ import { COUNTS_ITSELF } from '../core/thaiCounting';
 import { READABLE_WIDTH } from '../core/wide';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
+import { toneColor } from './toneColor';
 import { MIN_TAP, aspectColor, aspectFill, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { WordTarget, type CardJump } from './useCardJump';
 import { useCardTextScale, useFont } from './AppFont';
@@ -82,7 +83,6 @@ function GenderMark({ gender, c }: { gender: Gender; c: Colors }) {
   if (gender === 'n') return <View style={{ width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: color }} />;
   return <View style={{ width: 8, height: 8, borderRadius: gender === 'f' ? radius.pill : 1.5, backgroundColor: color }} />;
 }
-const toneColor = (c: Colors, t: Tone) => (t === 'low' ? c.toneLow : t === 'falling' ? c.toneFalling : t === 'high' ? c.toneHigh : c.toneRising);
 
 /** A Thai romanization with each syllable colored by its tone; mid tone keeps the text's own color. The tone marks stay, so color is never the only signal. */
 function ToneSpans({ text, c }: { text: string; c: Colors }) {

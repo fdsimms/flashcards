@@ -18,7 +18,7 @@ import type { ToolScreenProps } from './index';
  * Voices, recorded the first time a line is played (`drillClipSoon`), else in the phone's voice. One sound at a
  * time across the lines: a line about to play or record claims the turn, which stops whichever had it.
  */
-export function useCorrectedVoice({ repo, readerApi, language }: Pick<ToolScreenProps, 'repo' | 'readerApi'> & { language: Language }) {
+export function useCorrectedVoice({ repo, readerApi, language, keep = false }: Pick<ToolScreenProps, 'repo' | 'readerApi'> & { language: Language; /** Keeps what it says for offline use (`drillClip`), for a short fixed list. */ keep?: boolean }) {
   const speech = LANGUAGES[language].speech;
   const player = useAudioPlayer(null, { keepAudioSessionActive: true });
   useTrackedPlayer(player);
@@ -38,7 +38,7 @@ export function useCorrectedVoice({ repo, readerApi, language }: Pick<ToolScreen
     void stopSpeechIfRunning();
   }, [player, phone]);
   const slowNow = useCallback(() => isSlow(speedFor(prefs(), language)), [language]);
-  const clipOf = useCallback((text: string) => drillClipSoon(repo, readerApi, text, speech), [repo, readerApi, speech]);
+  const clipOf = useCallback((text: string) => drillClipSoon(repo, readerApi, text, speech, { keep }), [repo, readerApi, speech, keep]);
 
   return useMemo(() => ({
     recordingLine,

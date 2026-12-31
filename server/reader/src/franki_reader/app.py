@@ -252,11 +252,13 @@ marked words, ideas) is in the current language, the `language` setting.
                                       choice before making it
     POST  /api/cast/scene             {language} a short scene read by the narrator, a girl and a
                                       woman in the voices a story would give them now, as one MP3
-    POST  /api/speech                 {text, voice, rate?, language?} the text spoken by an Azure
+    POST  /api/speech                 {text, voice, rate?, language?, words?} the text spoken by an Azure
                                       voice, as MP3: the app records a card's audio with it and
                                       keeps the file, so each recording is asked for once. The
                                       language (th-TH, or th) tells a Multilingual voice what to read
-                                      the text as
+                                      the text as. With `words` (the text split into its words, spaces
+                                      and punctuation), the header X-Word-Times says when each is said,
+                                      [start, end] in milliseconds or null, where Azure says
     POST  /api/texts/{id}/lines/{n}/explain   {simple?, in_language?} the line's grammar and vocabulary explained in
                                       English by Claude: {points: [{phrase, note}]}. Asked on the
                                       owner's tap and kept per line (and per simple version).

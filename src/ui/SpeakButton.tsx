@@ -107,16 +107,31 @@ export function ListeningNote({ spoken, language }: { spoken: Spoken; language: 
  * hook's `onHeard`.
  */
 export function HoldToTalk({ spoken, disabled, onRelease }: { spoken: Spoken; disabled: boolean; onRelease: () => void }) {
-  const c = useTheme();
   if (!spoken.available) return null;
   return (
+    <HoldButton
+      active={spoken.listening}
+      disabled={disabled}
+      activeLabel="Let go to send"
+      hint="Hold, speak, and let go to send what was heard"
+      onHold={() => void spoken.start()}
+      onRelease={() => { spoken.stop(); onRelease(); }}
+    />
+  );
+}
+
+/** The violet Hold to talk button by itself, red while it's `active`: `onHold` as it's pressed and `onRelease` as it's let go, whatever listens or records in between. */
+export function HoldButton({ active, disabled, activeLabel, hint, onHold, onRelease }: { active: boolean; disabled: boolean; activeLabel: string; hint: string; onHold: () => void; onRelease: () => void }) {
+  const c = useTheme();
+  const label = active ? activeLabel : 'Hold to talk';
+  return (
     <Tappable
-      onPressIn={() => { if (!disabled) void spoken.start(); }}
-      onPressOut={() => { haptic.tap(); spoken.stop(); onRelease(); }}
+      onPressIn={() => { if (!disabled) onHold(); }}
+      onPressOut={() => { haptic.tap(); onRelease(); }}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={spoken.listening ? 'Let go to send' : 'Hold to talk'}
-      accessibilityHint="Hold, speak, and let go to send what was heard"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
       restOpacity={disabled ? 0.45 : 1}
       scaleTo={0.98}
       style={{
@@ -124,9 +139,9 @@ export function HoldToTalk({ spoken, disabled, onRelease }: { spoken: Spoken; di
         ...buttonShape(c), paddingHorizontal: space.l,
       }}
     >
-      <Backing round={buttonShape(c).borderRadius} color={spoken.listening ? c.again : c.speak} edges={ledge(spoken.listening ? c.cards?.againEdge : c.cards && c.speakEdge)} />
-      <Icon name="mic.fill" size={20} color={spoken.listening ? c.onRating : c.onSpeak} />
-      <Text style={{ ...type.headline, color: spoken.listening ? c.onRating : c.onSpeak }}>{spoken.listening ? 'Let go to send' : 'Hold to talk'}</Text>
+      <Backing round={buttonShape(c).borderRadius} color={active ? c.again : c.speak} edges={ledge(active ? c.cards?.againEdge : c.cards && c.speakEdge)} />
+      <Icon name="mic.fill" size={20} color={active ? c.onRating : c.onSpeak} />
+      <Text style={{ ...type.headline, color: active ? c.onRating : c.onSpeak }}>{label}</Text>
     </Tappable>
   );
 }
