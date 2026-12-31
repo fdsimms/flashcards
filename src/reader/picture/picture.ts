@@ -2,7 +2,7 @@
 // the learner sees it, and the language's friend draws it from what they're told. A picture is a list of things and
 // where they are, so what's right about the friend's drawing is worked out here, never by Claude. Pure, so it's
 // tested; nothing here grades a card.
-import type { Language } from '../api';
+import type { Language, SituationFeedback } from '../api';
 import { friendRoles } from '../justTalk';
 import type { Chat } from '../situations';
 import { canBe, COLORS, isThing, RELATIONS, THINGS, type Look, type Relation, type ThingId } from './things';
@@ -29,6 +29,17 @@ export interface Change extends Look {
 /** What a chat keeps of its picture; the drawing is worked out from the friend's lines, so going back a line takes it back too. */
 export interface ChatPicture {
   things: Placed[];
+  /** Set when it's told again (`pictureAgain`): how it went the time before. */
+  last?: LastTime;
+}
+
+/** How a picture went, for the next try at it: the things the same, the learner's lines that were right, and what the drawing had wrong. */
+export interface LastTime {
+  same: number;
+  of: number;
+  right: number;
+  lines: number;
+  off: ThingId[];
 }
 
 /** As many things to say as a picture has, about: enough for a conversation, few enough to finish. */
@@ -170,6 +181,30 @@ export function compare(picture: readonly Placed[], drawing: readonly Placed[]):
   return { same, of: say.length, off: [...off, ...extra.map((d): Off => ({ thing: d.thing, what: 'extra', said: THINGS[d.thing].many ? `There aren't any ${THINGS[d.thing].english}.` : `There isn't ${an(THINGS[d.thing].english)}.` }))] };
 }
 
+// ==== telling it again ====
+
+const linesRight = (feedback: Pick<SituationFeedback, 'lines'>) => feedback.lines.filter((l) => l.verdict === 'right').length;
+
+/** How a finished conversation about a picture went: the drawing, and the learner's lines. Two scores, since words alone can get a drawing right. */
+export function howItWent(chat: Pick<Chat, 'lines'>, picture: ChatPicture, feedback: Pick<SituationFeedback, 'lines'>) {
+  return { ...compare(picture.things, drawingOf(chat)), right: linesRight(feedback), lines: feedback.lines.length };
+}
+
+/** Whether there's something to put right by telling the picture again. */
+export const worthAnother = (how: { off: readonly Off[]; right: number; lines: number }): boolean => how.off.length > 0 || how.right < how.lines;
+
+/** The same picture to tell again from the start, knowing how it went this time. */
+export function pictureAgain(chat: Pick<Chat, 'lines'>, picture: ChatPicture, feedback: Pick<SituationFeedback, 'lines'>): ChatPicture {
+  const { off, ...how } = howItWent(chat, picture, feedback);
+  return { things: picture.things, last: { ...how, off: off.map((o) => o.thing) } };
+}
+
+/** What the drawing had wrong the time before and has right now, in the picture's order. */
+export function rightThisTime(picture: ChatPicture, off: readonly Off[]): Placed[] {
+  const before = new Set(picture.last?.off);
+  return toSay(picture.things).filter((p) => before.has(p.thing) && !off.some((o) => o.thing === p.thing));
+}
+
 // ==== the conversation it's described in ====
 
 /** Its name on the screen and in Past conversations. */
@@ -178,6 +213,7 @@ export const pictureScene = (language: Language): string => `Tell ${friendRoles(
 /** What a turn is sent of it: how much there is to say, and what the friend has drawn. A friend who knew the picture would draw it whatever was said. */
 export const pictureSent = (picture: ChatPicture, drawing: readonly Placed[]) => ({
   things: toSay(picture.things).length,
+  again: !!picture.last,
   drawing: drawing.map((p) => ({ thing: p.thing, place: p.place ?? ('' as const), of: p.of ?? '', state: p.state ?? '', color: p.color ?? '' })),
 });
 
@@ -211,5 +247,14 @@ export function readPicture(v: unknown): ChatPicture | undefined {
   if (!Array.isArray(things)) return undefined;
   const read = things.map(readThing);
   if (!read.length || read.some((p) => !p || p.gone || p.place === 'floor')) return undefined;
-  return { things: read as Placed[] };
+  const last = readLast((v as { last?: unknown }).last);
+  return { things: read as Placed[], ...(last ? { last } : {}) };
+}
+
+function readLast(v: unknown): LastTime | undefined {
+  const r = v as Partial<Record<keyof LastTime, unknown>> | null | undefined;
+  if (!r || !Array.isArray(r.off)) return undefined;
+  const { same, of, right, lines } = r;
+  if (![same, of, right, lines].every((n) => Number.isInteger(n) && (n as number) >= 0)) return undefined;
+  return { same: same as number, of: of as number, right: right as number, lines: lines as number, off: r.off.filter(isThing) };
 }

@@ -37,7 +37,7 @@ import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
-import { PictureResult } from './PictureResult';
+import { PictureButtons, PictureResult } from './PictureResult';
 import { PictureTalk } from './PictureTalk';
 import { FootButton } from './PracticeCard';
 import { SquareButton } from './SquareButton';
@@ -58,7 +58,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onTryAgain, onAgain, onNothing, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onTryAgain, onSamePicture, onAgain, onNothing, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -70,6 +70,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   onFeedback: (f: SituationFeedback, whole: Chat) => void;
   /** How it went: the conversation goes back to just before the owner's line at this index. */
   onTryAgain: (index: number) => void;
+  /** Tells the same picture again, from the start. */
+  onSamePicture: () => void;
   onAgain: () => void;
   /** Finish with nothing new said. */
   onNothing: () => void;
@@ -403,9 +405,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         largeTitle={false}
         // The swipe back would take a phrase being dragged from near the left edge (Reader.tsx).
         lockGesture
-        footer={(
+        footer={chat.picture ? <PictureButtons chat={chat} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
           <View style={{ flexDirection: 'row', gap: space.s }}>
-            <FootButton variant="secondary" label={chat.picture ? 'New picture' : chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
+            <FootButton variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
             <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
           </View>
         )}
@@ -415,7 +417,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <SituationAsk api={api} chat={chat} feedback={feedback}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
-                  {chat.picture ? <PictureResult chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} /> : null}
+                  {chat.picture ? <PictureResult chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} /> : null}
                   <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
                   <SituationResult
                     chat={chat}

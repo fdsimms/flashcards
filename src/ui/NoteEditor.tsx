@@ -26,6 +26,7 @@ import { headerDone } from './headerDone';
 import { Button, Chip, Divider, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Select, SwitchRow, Text, TextButton } from './kit';
 import { NoteEditorSkeleton } from './NoteEditorSkeleton';
 import { NoteIcon } from './NoteIcon';
+import { NotePicture } from './NotePicture';
 import { NativeAudioActions } from './NativeAudioActions';
 import { afterSave, RecordAudio, useVoiceSettings } from './RecordAudio';
 import { SHEET_PAD } from './TableSheet';
@@ -113,6 +114,8 @@ export function NoteEditor(props: {
   const [kept, setKept] = useState<Set<string>>(new Set());
   const [added, setAdded] = useState(0);
   const [tagsFocused, setTagsFocused] = useState(false);
+  // The picture the note came with was removed here.
+  const [pictureTaken, setPictureTaken] = useState(false);
 
   const format = (name: string, apply: (text: string, sel: Selection) => { text: string; selection: Selection }) => {
     const text = fields[name] ?? '';
@@ -339,6 +342,18 @@ export function NoteEditor(props: {
       onRemove={() => { stopAsking(); props.onClose({ dropped: true }); }}
     />
   ) : null;
+  // A picture the note came with is at the top. One typed into its field since shows there instead, so the form doesn't jump.
+  const cameWith = parsePicture(editing ? original?.fields.Icon ?? '' : ('fields' in props.target && props.target.fields?.Icon) || '');
+  const pictureNow = loaded ? parsePicture(fields.Icon ?? '') : cameWith;
+  const pictureOnTop = !!cameWith && !pictureTaken && (!loaded || fieldNames.includes('Icon'));
+  const removePicture = () => { setPictureTaken(true); setFields((f) => ({ ...f, Icon: '' })); setError(undefined); };
+  const shown = loaded ? fields : ('fields' in props.target && props.target.fields) || {};
+  const top = (
+    <>
+      {wordChoice}
+      {pictureOnTop && pictureNow ? <NotePicture picture={pictureNow} word={shown.Entry ?? ''} meaning={shown.Meaning ?? ''} check={'fieldNotes' in props.target ? props.target.fieldNotes?.Icon : undefined} onRemove={removePicture} /> : null}
+    </>
+  );
   return (
     <Screen
       title={editing ? 'Edit note' : 'Add note'}
@@ -346,7 +361,7 @@ export function NoteEditor(props: {
       lockGesture={changed}
       toolbar={toolbar}
     >
-      {!loaded ? loadError ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : <NoteEditorSkeleton deck={'deck' in props.target ? props.target.deck : undefined} top={wordChoice} /> : missing ? (
+      {!loaded ? loadError ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : <NoteEditorSkeleton deck={'deck' in props.target ? props.target.deck : undefined} top={top} /> : missing ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: SHEET_PAD }}>
           <Help>Couldn't find this note. It may have been deleted, here or in Anki.</Help>
         </ScrollView>
@@ -355,7 +370,7 @@ export function NoteEditor(props: {
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.l + bottomPadding + (focused ? FORMAT_BAR_HEIGHT : 0), gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
           {error ? <ErrorNote message={error} /> : null}
           {added ? <Help>Added {added === 1 ? '1 note' : `${added} notes`} to {untiered(deck)}.</Help> : null}
-          {wordChoice}
+          {top}
           {/* One form: the deck, the note type and every field, with a line between each and no boxes. */}
           <View>
             {/* A note in a frequency tier shows as its language's deck, and choosing that deck again leaves it where it is. */}
@@ -374,6 +389,7 @@ export function NoteEditor(props: {
               if (showSwitches && SWITCH_FIELDS.includes(name)) return null;
               const picture = name === 'Icon' ? parsePicture(fields.Icon ?? '') : null;
               // A picture the card can draw is shown as that picture, with a way to clear it. A value that isn't one stays a text field, so it can be fixed or removed.
+              if (picture && pictureOnTop) return null;
               if (picture) {
                 return (
                   <View key={name} style={{ gap: space.s, paddingVertical: space.s }}>
@@ -383,7 +399,7 @@ export function NoteEditor(props: {
                       <View style={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
                         <NoteIcon picture={picture} size={64} label="The note's picture" />
                       </View>
-                      <TextButton label="Remove picture" onPress={() => { setFields((f) => ({ ...f, Icon: '' })); setError(undefined); }} />
+                      <TextButton label="Remove picture" onPress={removePicture} />
                     </View>
                     {'fieldNotes' in props.target && props.target.fieldNotes?.[name] ? (
                       <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>

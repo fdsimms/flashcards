@@ -17111,6 +17111,11 @@
             "minimum": 1.0,
             "title": "Things"
           },
+          "again": {
+            "type": "boolean",
+            "title": "Again",
+            "default": false
+          },
           "drawing": {
             "items": {
               "$ref": "#/components/schemas/DrawnThing"

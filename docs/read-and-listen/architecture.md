@@ -910,8 +910,19 @@ friend draws it from what they say, and at the end the two are side by side. It'
 - **Both pictures stay above the lines while they scroll** (`PictureTalk.tsx`). The learner's own is the full width with the
   friend's drawing under it, and the two go side by side where that would leave no room to read a line: a small phone, large
   text, the keyboard up (`fitInTalk`).
-- **How it went starts with the two pictures**, what's different ringed. Its button is New picture, not Play it again, since the
-  answers have just been shown.
+- **How it went starts with two scores**, the drawing's and the learner's lines': "cat, table, sleep" can get a drawing right, so
+  the drawing's alone would teach that it's enough. Then the two pictures, what's different ringed, and how to say each of those,
+  with a button to hear it.
+- **The same picture again comes first while there's something to put right** (`pictureAgain`, `worthAnother`; the owner's choice,
+  31 December 2026, over only a new picture). The learner has just heard how it's said, and saying it themselves is what helps: a
+  review of 15 classroom studies found more from getting learners to put their own sentence right than from saying it right for
+  them (Lyster and Saito 2010, its abstract). It starts from an empty drawing, with nothing on screen of what was said before. Then
+  how it went has the last try's scores beside this one's, and what's right this time.
+- **What was missed comes back in the next pictures** (`src/tools/pictureMarks.ts`): the thing, where it was, its color or what it was
+  doing, and any word asked for in [brackets], tallied like a tool's patterns (`marks.ts`), so it fades and never touches a card. A
+  second try takes nothing off the tally, since saying it right a minute after hearing it says little.
+- **The friend says it back whole** when a line was only loose words or had a slip ("Ah, the cat is sleeping under the table"), and
+  never says that it was wrong. The feedback doesn't call such a line right, except a short answer a speaker would give.
 - **Corrections from other conversations aren't brought back before one**, as they are before a scene: there's no plan to
   follow, only what's in the picture.
 - **A server from before pictures answers as if there were none**, so a turn with no `draw` is refused with the update message
@@ -3977,6 +3988,16 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   exactly right 62% of the time (69% at 40), so more questions buy little. Not tried on a real
   learner.
 
+- **A new note's picture is easy to see before it's saved** (31 December 2026, the owner, now that the queue can draw one). It's on
+  each row of the note queue, since Approve all saves notes without opening them, and large at the top of the note editor, with the
+  word and meaning under it and Remove picture (`NotePicture.tsx`; the owner's pick, over the picture with no words). A row no
+  longer says Ready, which its section's heading says.
+- **A thing has one picture in every language** (31 December 2026, the owner: "a way to map a single picture to multiple words across
+  languages"). A queued word whose picture had to be drawn takes the one already on a card with the same first meaning, whatever
+  its language (`sharedPictures.ts`, looked up on the phone when the word turns ready, with the check for a duplicate), so the
+  drawing the owner approved once is the one used again. A word Claude gave an emoji keeps it, the same in every language anyway,
+  and one it gave no picture gets none: "orange" the color shares its meaning with the fruit. The things in a picture to describe
+  work the same way, by the English meaning (`pictureWords.ts`): one drawing of a cat for แมว, γάτα and gato.
 - **The note queue fills in notes from a typed word** (`server/reader/.../note_queue.py`,
   `src/reader/noteQueue.ts`; 13 November 2026, the owner's idea: "I'm never gonna fill these fields out
   by hand"). Quick add takes words, one per line (with the owner's own meaning after a spaced dash), and

@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import type { SituationTurn } from '../../src/reader/api';
+import { toSay, type Change, type Placed } from '../../src/reader/picture/picture';
+import { COLORS, THING_IDS, THINGS, type ThingId } from '../../src/reader/picture/things';
+import { startPictureChat, type Chat, type ChatLine } from '../../src/reader/situations';
+import { FADE_DAYS, type Marks } from '../../src/tools/marks';
+import { MAX_KEPT, pictureList, pictureResults, pictureWithMissed, recordPicture } from '../../src/tools/pictureMarks';
+import { randomFrom } from '../support/randomFrom';
+
+const NOW = new Date(2026, 11, 31, 12).getTime();
+const DAY = 24 * 60 * 60 * 1000;
+const LIST = pictureList('th');
+const ROOM: Placed[] = [{ thing: 'table' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'man', state: 'sad' }, { thing: 'shoes', place: 'on', of: 'table', color: 'red' }];
+const theirs = (draw: Change[]): ChatLine => ({ speaker: 'them', turn: { line: 'x', english: '', words: [], unknown: [], done: false, audio: null, draw } satisfies SituationTurn });
+const chat = (draw: Change[], over: Partial<Chat> = {}, ...said: string[]): Chat => ({ ...startPictureChat('th', { things: ROOM }), lines: [...said.map((text): ChatLine => ({ speaker: 'you', text })), theirs(draw)], ...over });
+const with_ = (...changed: Placed[]): Placed[] => ROOM.map((p) => changed.find((x) => x.thing === p.thing) ?? p);
+
+describe('what a picture missed', () => {
+  it('is nothing when the drawing is right', () => {
+    expect(pictureResults(chat(ROOM))).toEqual({ missed: [], right: ['thing:cat', 'place:under', 'thing:table', 'state:sleeping', 'thing:man', 'state:sad', 'thing:shoes', 'place:on', 'color:red'] });
+  });
+
+  it('is the part that was wrong, not the whole thing', () => {
+    expect(pictureResults(chat(with_({ thing: 'cat', place: 'on', of: 'table', state: 'sleeping' }))).missed).toEqual(['place:under']);
+    expect(pictureResults(chat(with_({ thing: 'shoes', place: 'on', of: 'table', color: 'blue' }))).missed).toEqual(['color:red']);
+    expect(pictureResults(chat(with_({ thing: 'man' }))).missed).toEqual(['state:sad']);
+    // On the wrong thing, though in the right way.
+    expect(pictureResults(chat([{ thing: 'chair' }, ...with_({ thing: 'shoes', place: 'on', of: 'chair', color: 'red' })])).missed).toEqual(['thing:table']);
+    // In the room by itself, and said to be on something.
+    expect(pictureResults({ ...chat([{ thing: 'chair' }, { thing: 'cat', place: 'on', of: 'chair', state: 'sleeping' }]), picture: { things: [{ thing: 'cat', state: 'sleeping' }] } }).missed).toEqual(['place:on']);
+  });
+
+  it('is only the thing when it was never drawn', () => {
+    const { missed, right } = pictureResults(chat(ROOM.filter((p) => p.thing !== 'cat')));
+    expect(missed).toEqual(['thing:cat']);
+    expect(right).not.toContain('state:sleeping');
+  });
+
+  it('is a word asked for in brackets, though the friend drew it', () => {
+    const { missed, right } = pictureResults(chat(ROOM, {}, 'แมว[sleeping]อยู่ใต้โต๊ะ', 'มี [the red shoes]'));
+    expect(missed.sort()).toEqual(['color:red', 'state:sleeping', 'thing:shoes']);
+    expect(right).toContain('thing:cat');
+  });
+});
+
+describe('keeping it', () => {
+  const missedCat = chat(ROOM.filter((p) => p.thing !== 'cat'));
+
+  it('is taken off again by saying it right in another picture', () => {
+    const once = recordPicture({}, missedCat, NOW);
+    expect(once[LIST]).toEqual({ 'thing:cat': { misses: 1, at: NOW } });
+    expect(recordPicture(once, chat(ROOM), NOW + DAY)).toEqual({});
+  });
+
+  it('is not taken off by a second try at the same one, which can still add to it', () => {
+    const once = recordPicture({}, missedCat, NOW);
+    const last = { same: 2, of: 3, right: 1, lines: 1, off: ['cat' as const] };
+    expect(recordPicture(once, chat(ROOM, { picture: { things: ROOM, last } }), NOW)).toEqual(once);
+    expect(recordPicture(once, { ...missedCat, picture: { things: ROOM, last } }, NOW)[LIST]!['thing:cat']!.misses).toBe(2);
+  });
+
+  it('counts a conversation once when a line of it is tried again, and leaves other conversations alone', () => {
+    expect(recordPicture({}, { ...missedCat, checkFrom: 1 }, NOW)).toEqual({});
+    const { picture: _, ...other } = missedCat;
+    expect(recordPicture({}, other, NOW)).toEqual({});
+  });
+
+  it('keeps the newest ones, so it stays small', () => {
+    const others = THING_IDS.filter((id) => !ROOM.some((p) => p.thing === id));
+    const full: Marks = { [LIST]: Object.fromEntries(Array.from({ length: MAX_KEPT }, (_, i) => [`thing:${others[i]}`, { misses: 1, at: NOW - (i + 1) * 1000 }])) };
+    const after = recordPicture(full, chat([{ thing: 'table' }]), NOW)[LIST]!;
+    expect(Object.keys(after)).toHaveLength(MAX_KEPT);
+    expect(after).toHaveProperty('thing:cat');
+    expect(after).not.toHaveProperty(`thing:${others[MAX_KEPT - 1]}`);
+  });
+});
+
+describe('the next picture', () => {
+  const share = (pattern: string, has: (p: Placed) => boolean, at = NOW) => {
+    const random = randomFrom(9);
+    const all = Array.from({ length: 40 }, () => pictureWithMissed(new Set<ThingId>(['cat', 'table', 'book', 'man']), { [pattern]: { misses: 1, at } }, NOW, random));
+    return all.filter((things) => toSay(things).some(has)).length / all.length;
+  };
+
+  it('has what was missed in nearly every one, known word or not', () => {
+    for (const id of THING_IDS) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id), id).toBeGreaterThan(.8);
+    for (const place of ['on', 'under', 'in'] as const) expect(share(`place:${place}`, (p) => p.place === place), place).toBeGreaterThan(.8);
+    for (const state of new Set(THING_IDS.flatMap((id) => THINGS[id].states ?? []))) expect(share(`state:${state}`, (p) => p.state === state), state).toBeGreaterThan(.8);
+    for (const color of COLORS.filter((x) => x !== 'white')) expect(share(`color:${color}`, (p) => p.color === color), color).toBeGreaterThan(.8);
+  });
+
+  it('is any picture once that has faded, or when nothing was missed', () => {
+    expect(share('thing:shirt', (p) => p.thing === 'shirt', NOW - (FADE_DAYS + 1) * DAY)).toBeLessThan(.6);
+    expect(toSay(pictureWithMissed(new Set(), undefined, NOW, randomFrom(2)))).toHaveLength(6);
+  });
+});

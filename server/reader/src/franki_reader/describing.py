@@ -69,6 +69,7 @@ class Picture:
     # With the feedback only: what the picture shows, and what the drawing has wrong, in English.
     shows: tuple[str, ...] = ()
     off: tuple[str, ...] = ()
+    again: bool = False  # the same picture a second time, after hearing how the first went
 
 
 def can_be(thing: str, place: str, of: str) -> bool:
@@ -90,7 +91,9 @@ drawing change after each of your lines. Short, natural spoken lines, one or two
 never a lesson, never English. React to what they just told you, then ask one thing about the
 picture: what else is there, where something is, what an animal is doing, how a person looks, what
 color something is. Ask at most one question in a line, never stack questions, and ask about
-something you don't know yet. Never say or draw anything about the picture that they haven't told
+something you don't know yet. When their line was only loose words, or had a slip, say back what you
+drew in one natural, whole sentence before you ask ("Ah, the cat is sleeping under the table"), so
+they hear it said well, and never point out that theirs was different. Never say or draw anything about the picture that they haven't told
 you, and never say what is right or wrong in their picture: you don't know. Use words from the list
 (in any of their forms) wherever you can; where you need a word that isn't in it, use it. `glosses`
 gives the English of every word in your line that isn't in the list, however common the word is (a
@@ -193,7 +196,18 @@ def turn_parts(picture: Picture) -> list[str]:
     """Where the drawing is before the friend's next line, and what is still to be asked."""
     if not picture.drawing:
         return [
-            f"Your drawing is empty. The picture has {picture.things} things to tell you about."
+            f"Your drawing is empty. The picture has {picture.things} things to tell you about.",
+            *(
+                [
+                    (
+                        "The learner has told you about this picture once and wants to tell it "
+                        "again, better. You don't remember what was in it. In your first line, say "
+                        "you have a new sheet of paper and will draw it again from the start."
+                    )
+                ]
+                if picture.again
+                else []
+            ),
         ]
     parts = ["Your drawing so far (before their last line):"]
     parts.extend(f"- {_describe(p)}" for p in picture.drawing)
@@ -272,7 +286,11 @@ def clean_draw(raw: Any, drawing: tuple[Placed, ...]) -> list[dict[str, Any]]:
 FEEDBACK = (
     " The learner was describing a picture to a friend who couldn't see it and drew it from what they"
     " said. Judge the language of each line, not the picture: a line that is good but doesn't fit the"
-    " picture keeps its verdict, and its `note` says which word would have fit. Then give `said`: for"
+    " picture keeps its verdict, and its `note` says which word would have fit. The drawing can come"
+    ' out right from words put side by side (cat, table, sleep), so such a line is not "right" where'
+    " a speaker would say a sentence: `corrected` is that sentence. A short answer a speaker would give"
+    " to the question (the color alone, or only where it is) is right, and so is leaving out what the"
+    " language leaves out in everyday speech. Then give `said`: for"
     " each numbered thing the drawing got wrong, its `number` and `line`, the way to say it in the"
     " language, in one short sentence with everyday words. An empty list when there are none."
 )

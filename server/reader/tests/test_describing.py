@@ -134,6 +134,13 @@ def test_the_first_line_asks_what_the_learner_sees() -> None:
     assert "asking what the learner sees" in first and "Mali" in first
 
 
+def test_a_second_try_starts_on_a_new_sheet() -> None:
+    first, again = (conversation_message(picture_talk(Picture(6, again=a))) for a in (False, True))
+    assert "again from the start" in again and "again from the start" not in first
+    # Only before anything is drawn: after that it's a conversation like any other.
+    assert turn_parts(Picture(6, DRAWN, again=True)) == turn_parts(Picture(6, DRAWN))
+
+
 def test_claude_can_only_choose_what_the_phone_can_draw() -> None:
     fake = FakeClient(response("end_turn", json.dumps({**TURN, "draw": []})))
     finish(claude_play(fake)(ENTRIES, picture_talk(Picture(6)), ""))  # type: ignore[arg-type]

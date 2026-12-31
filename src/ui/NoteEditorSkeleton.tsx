@@ -17,7 +17,7 @@ const FILLED: Record<string, number> = { Entry: 8, Meaning: 16, Audio: 26, Conte
  * The note editor's form while the note is read. Which fields it has depends on its note type, so their names are gray
  * too. `deck` is the one a new note was asked for in; without one it's a note already there, whose fields are filled in.
  */
-export function NoteEditorSkeleton({ deck, top }: { deck?: string | null; /** What comes over the form and needs no note (WordChoiceCard). */ top?: React.ReactNode }) {
+export function NoteEditorSkeleton({ deck, top }: { deck?: string | null; /** What comes over the form and needs no note (WordChoiceCard, NotePicture). */ top?: React.ReactNode }) {
   const row = <Select first label="Deck" options={[]} value={deck ? untiered(deck) : ghostWords(12)} onChange={nothing} />;
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, gap: space.m }}>
