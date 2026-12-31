@@ -16,7 +16,7 @@ export function NotePicture({ picture, word, meaning, check, onRemove }: { pictu
   const said = { word: htmlToLine(word), meaning: htmlToLine(meaning) };
   return (
     <View style={{ alignItems: 'center', gap: space.m, padding: space.l, borderRadius: radius.xl, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface }}>
-      <NoteIcon picture={picture} size={150} label="The note's picture" />
+      <NoteIcon picture={picture} size="check" label="The note's picture" />
       <View style={{ gap: 2 }}>
         {said.word ? <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{said.word}</Text> : null}
         {said.meaning ? <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{said.meaning}</Text> : null}

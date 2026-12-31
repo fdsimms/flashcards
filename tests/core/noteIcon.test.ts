@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawingPaths, isEmoji, MAX_DRAWING_LENGTH, MAX_PATHS, parsePicture } from '../../src/core/noteIcon';
+import { cutOut, drawingPaths, drawingShapes, INK, isEmoji, MAX_DRAWING_LENGTH, MAX_PATHS, MAX_SHAPES, MAX_SHAPES_LENGTH, parsePicture } from '../../src/core/noteIcon';
 
 describe('isEmoji', () => {
   it('takes one emoji, built of one code point or several', () => {
@@ -22,10 +22,36 @@ describe('drawingPaths', () => {
   });
 });
 
+describe('drawingShapes', () => {
+  it('reads each shape as its fill, its line and its path', () => {
+    expect(drawingShapes('#dd4b3e~2.4 M1,1H9Z|#fff M1,1H9Z | ~3 M0,0L4,4|~3.2#fff M0,0L4,4|#fff~2#123456 M0,0Z')).toEqual([
+      { d: 'M1,1H9Z', fill: '#dd4b3e', line: { color: INK, width: 2.4 } },
+      { d: 'M1,1H9Z', fill: '#fff' },
+      { d: 'M0,0L4,4', line: { color: INK, width: 3 } },
+      { d: 'M0,0L4,4', line: { color: '#fff', width: 3.2 } },
+      { d: 'M0,0Z', fill: '#fff', line: { color: '#123456', width: 2 } },
+    ]);
+  });
+  it('refuses a shape with no paint, one that starts from the last, and anything else', () => {
+    for (const bad of ['', '#dd4b3e', ' M0,0', '#dd4b3e m0,0', 'red M0,0', '#dd4b3 M0,0', '#fff M0,0|M1,1', '#fff M0,0" onload="x', '#fff M0,0||#fff M0,0', 'url(#a) M0,0']) expect(drawingShapes(bad), bad).toBeNull();
+    expect(drawingShapes(Array.from({ length: MAX_SHAPES + 1 }, () => '#fff M0,0').join('|'))).toBeNull();
+    expect(drawingShapes(`#fff M0,0${' 1'.repeat(MAX_SHAPES_LENGTH)}`)).toBeNull();
+  });
+});
+
+describe('cutOut', () => {
+  it('is one path for what is filled and one for each width of line, each wider than what it goes around', () => {
+    const shapes = drawingShapes('#fff~2.4 M0,0H9Z|~3#fff M1,1L2,2|#000 M3,3H9Z|~13 M4,4L5,5|~3 M6,6L7,7')!;
+    expect(cutOut(shapes)).toEqual([{ d: 'M0,0H9Z M3,3H9Z', filled: true, width: 9.4 }, { d: 'M1,1L2,2 M6,6L7,7', filled: false, width: 10 }, { d: 'M4,4L5,5', filled: false, width: 20 }]);
+    expect(cutOut(drawingShapes('#fff M0,0H9Z')!)).toEqual([{ d: 'M0,0H9Z', filled: true, width: 7 }]);
+  });
+});
+
 describe('parsePicture', () => {
   it('reads an emoji or a drawing, and nothing else', () => {
     expect(parsePicture(' 🐘 ')).toEqual({ emoji: '🐘' });
     expect(parsePicture('M3 12h18')).toEqual({ paths: ['M3 12h18'] });
+    expect(parsePicture(' #fff M0,0H9Z ')).toEqual({ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] });
     expect(parsePicture('elephant')).toBeNull();
     expect(parsePicture('')).toBeNull();
   });

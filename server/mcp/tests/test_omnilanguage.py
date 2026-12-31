@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from franki_mcp import omnilanguage as o
-from franki_speech.icons import icon_drawing
+from franki_speech.icons import drawing_of, icon_drawing
 
 GERMAN_NOUN = {
     "Entry": "Einstellung", "Meaning": "setting; attitude", "Language": "german", "Register": "neutral",
@@ -472,12 +472,17 @@ def test_an_icon_is_one_emoji_a_tabler_icon_a_drawing_or_nothing():
     assert o.is_emoji("🐘") and o.is_emoji("👨‍⚕️") and o.is_emoji("🇹🇭")
     # A Tabler icon is stored as its path data; written as its name, a fix stores it that way.
     assert "icon-format" not in rules({**GERMAN_NOUN, "Icon": umbrella})
-    assert "icon-tabler-name" in rules({**GERMAN_NOUN, "Icon": "tabler:umbrella"})
-    assert "icon-tabler-name" in o.FIXABLE
+    assert "icon-name" in rules({**GERMAN_NOUN, "Icon": "tabler:umbrella"})
+    assert "icon-name" in o.FIXABLE
     assert o.fix({**GERMAN_NOUN, "Icon": "Tabler:Umbrella"}).fields["Icon"] == umbrella
     # A drawing Claude made is path data as well, and more than the app draws is refused.
     assert "icon-format" not in rules({**GERMAN_NOUN, "Icon": "M3 12a9 9 0 0 1 18 0z|M12 12v7a2 2 0 0 1-4 0"})
     assert "icon-format" in rules({**GERMAN_NOUN, "Icon": "|".join(["M3 12h18"] * 9)})
+    # One of Franki's own drawings too, and a name it doesn't have says so.
+    assert o.prepare({"Icon": "drawing:horse"}, existing=GERMAN_NOUN).fields["Icon"] == drawing_of("horse")
+    assert "icon-format" not in rules({**GERMAN_NOUN, "Icon": drawing_of("horse")})
+    unknown = o.prepare({"Icon": "drawing:frying"}, existing=GERMAN_NOUN).refused
+    assert len(unknown) == 1 and "Franki has no drawing of that name" in str(unknown[0]) and "frying-pan" in str(unknown[0])
     # An icon the set doesn't have says what to try instead of only that it is wrong.
     missing = [p for p in problems({**GERMAN_NOUN, "Icon": "tabler:running-track"}) if p.rule == "icon-format"]
     assert missing and "Names that contain it" in missing[0].message and "track" in missing[0].message

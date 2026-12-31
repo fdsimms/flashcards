@@ -30,6 +30,8 @@ from mcp.server.mcpserver.exceptions import ToolError  # its message reaches the
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from franki_speech import icons
+
 from . import native as native_module
 from . import fsrs, omnilanguage
 from .articles import article_for, marker_for, with_article
@@ -247,6 +249,16 @@ def _card_dict(col: Collection, card: Card) -> dict[str, Any]:
     }
 
 
+def _fields(note: Note) -> dict[str, str]:
+    """A note's fields to be read, with one of Franki's drawings by its name (`icons.named`): update_notes takes it back."""
+    return {k: icons.named(v) if k == "Icon" else v for k, v in note.items()}
+
+
+def _stored(fields: dict[str, str]) -> dict[str, str]:
+    """`fields` as they're written: a drawing's name, which `_fields` gives, is the drawing again."""
+    return {k: icons.unnamed(v) if k == "Icon" else v for k, v in fields.items()}
+
+
 def _note_dict(col: Collection, note: Note, full: bool = True, fields: list[str] | None = None) -> dict[str, Any]:
     nt = note.note_type()
     cards = note.cards()
@@ -257,13 +269,13 @@ def _note_dict(col: Collection, note: Note, full: bool = True, fields: list[str]
         "tags": note.tags,
     }
     if full and fields is not None:
-        have = dict(note.items())
+        have = _fields(note)
         unknown = [f for f in fields if f not in have]
         if unknown:
             raise ToolError(f"This note has no field {', '.join(unknown)}. Its fields are: {', '.join(have)}.")
         out["fields"] = {f: have[f] for f in fields}
     elif full:
-        out["fields"] = dict(note.items())
+        out["fields"] = _fields(note)
         out["cards"] = [_card_dict(col, c) for c in cards]
     else:
         out["preview"] = _text(col, note.fields[nt["sortf"]] if nt else note.fields[0])
@@ -664,7 +676,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     nt = _note_type(col, n.note_type)
                     _check_fields(nt, n.fields)
                     did = _deck_id(col, n.deck)
-                    fields, tags, said = dict(n.fields), list(n.tags), {}
+                    fields, tags, said = _stored(n.fields), list(n.tags), {}
                     if nt["name"] == omnilanguage.NOTE_TYPE and not allow_nonstandard:
                         ready = omnilanguage.prepare(fields, tags, field_names=[f["name"] for f in nt["flds"]])
                         if ready.refused:
@@ -790,7 +802,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     if u.fields:
                         nt = note.note_type()
                         _check_fields(nt, u.fields)
-                        fields = dict(u.fields)
+                        fields = _stored(u.fields)
                         if nt["name"] == omnilanguage.NOTE_TYPE and not allow_nonstandard:
                             ready = omnilanguage.prepare(fields, list(note.tags), existing=dict(note.items()),
                                                          field_names=[f["name"] for f in nt["flds"]])
@@ -958,7 +970,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 out.append({
                     "card_id": cid, "card_type": card.template()["name"], "reason": reasons[0] if reasons else None,
                     "note_from_user": _flag_note(note.tags), "audit_findings": findings.get(note.id, []),
-                    **_note_dict(col, note, full=False), "fields": dict(note.items()),
+                    **_note_dict(col, note, full=False), "fields": _fields(note),
                 })
             return {"total": len(ids), "cards": out}
 

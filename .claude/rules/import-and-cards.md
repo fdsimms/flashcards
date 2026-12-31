@@ -7,6 +7,9 @@ paths:
   - "src/core/html.ts"
   - "src/ui/CardWebView.tsx"
   - "src/ui/CardSide.tsx"
+  - "src/core/noteIcon.ts"
+  - "src/ui/NoteIcon.tsx"
+  - "drawings/**"
   - "src/reader/heardSentence.ts"
   - "src/ui/useHeardSentence.ts"
   - "src/ui/AnkiTransfer.tsx"
@@ -100,3 +103,15 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   **A word that sounds like another plays the word, then a sentence** (`wordFirst`; the owner's choice, 29 December 2026,
   over the sentence alone), at any interval: the word says which one is asked about, so any sentence with it will do, known
   words or not, and the front stays as it is.
+
+## A note's picture
+
+- **A drawing is of exactly the word's meaning, and the owner sees it before it goes on a card** (the owner's choice, 31 December
+  2026, over emoji and Tabler icons, whose picture is of whatever the set has). Words that mean the same thing share one, in every
+  language. A word that means something nearer or wider gets its own: a street in town isn't a road, and a bedroom isn't a bed.
+- **Drawings are written in `drawings/`**, with the helpers the pictures in practice use (`src/reader/picture/ink.ts`), and
+  `npm run catalog:drawings` writes the server's copy, which `tests/drawings.test.ts` checks is up to date. A note keeps the drawing
+  itself, so changing one here doesn't change the cards that already have it: say so, and write those notes again.
+- **What a picture may be is checked in the app and on the server** (`src/core/noteIcon.ts`, `server/speech/franki_speech/icons.py`):
+  the same pattern and limits, which `server/speech/tests/test_icons.py` compares. A picture the installed app can't read isn't shown at
+  all, so a new kind reaches cards only after the owner has a build that draws it.

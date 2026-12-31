@@ -397,7 +397,7 @@ export function NoteEditor(props: {
                     <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Picture</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
                       <View style={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-                        <NoteIcon picture={picture} size={64} label="The note's picture" />
+                        <NoteIcon picture={picture} size="field" label="The note's picture" />
                       </View>
                       <TextButton label="Remove picture" onPress={removePicture} />
                     </View>

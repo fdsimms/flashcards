@@ -136,6 +136,8 @@ jobs:
             reader:
               - 'server/reader/**'
               - 'server/speech/**'
+              # What a picture may be, which the shared client's tests check against the app's.
+              - 'src/core/noteIcon.ts'
               # tests/test_anki_version.py reads ANKI_VERSION from it.
               - 'server/docker-compose.yml'
               - '.github/workflows/test.yml'

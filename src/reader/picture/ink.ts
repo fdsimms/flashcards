@@ -1,7 +1,8 @@
 // How a picture's drawings are written: flat shapes with one ink outline, as SVG. Only path, ellipse, circle, rect
 // and g are used, which react-native-svg draws. Colors are the drawings' own, the same in light and dark.
 
-export const INK = '#2a1c0b';
+import { INK } from '../../core/noteIcon';
+export { INK };
 
 /** A filled shape with an outline. */
 export const P = (d: string, fill: string, width = 2.4) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;

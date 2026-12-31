@@ -2,7 +2,16 @@ import re
 from pathlib import Path
 
 from franki_speech import icons
-from franki_speech.icons import icon_drawing, is_drawing, may_draw, normalize_name, similar_names
+from franki_speech.icons import (
+    drawing_of,
+    icon_drawing,
+    is_drawing,
+    may_draw,
+    named,
+    normalize_name,
+    similar_names,
+    unnamed,
+)
 
 
 def test_an_icon_is_looked_up_by_its_name() -> None:
@@ -45,8 +54,43 @@ def test_what_is_a_drawing_here_is_what_the_app_draws() -> None:
     app = (Path(__file__).resolve().parents[3] / "src" / "core" / "noteIcon.ts").read_text()
     assert f"MAX_PATHS = {icons.MAX_PATHS};" in app
     assert f"MAX_DRAWING_LENGTH = {icons.MAX_DRAWING_LENGTH};" in app
+    assert f"MAX_SHAPES = {icons.MAX_SHAPES};" in app
+    assert f"MAX_SHAPES_LENGTH = {icons.MAX_SHAPES_LENGTH};" in app
     path = re.search(r"const PATH = /\^(.*)\$/;", app)
     assert path and path.group(1) == icons._PATH.pattern
+    shape = re.search(r"const SHAPE = /\^(.*)\$/;", app)
+    assert shape and shape.group(1) == icons._SHAPE.pattern
+
+
+def test_a_drawing_in_color_is_paint_and_path_data_and_nothing_else() -> None:
+    assert is_drawing("#dd4b3e~2.4 M1,1H9Z|#fff M1,1H9Z | ~3 M0,0L4,4|~3.2#fff M0,0L4,4")
+    for bad in (
+        "#dd4b3e",
+        "#dd4b3e m0,0",
+        "red M0,0",
+        "#DD4B3E M0,0",
+        "#dd4b3e M0,0|M1,1",
+        '#dd4b3e M0,0" onload="x',
+        "#dd4b3e~2.4 M0,0||#fff M0,0",
+    ):
+        assert not is_drawing(bad), bad
+    assert not is_drawing("|".join(["#fff M0,0"] * (icons.MAX_SHAPES + 1)))
+    assert not is_drawing("#fff M0,0" + " 1" * icons.MAX_SHAPES_LENGTH)
+
+
+def test_a_drawing_is_looked_up_by_its_name_and_read_back_as_it() -> None:
+    horse = drawing_of("drawing:horse")
+    assert horse and is_drawing(horse) and drawing_of(" Drawing:Horse ") == horse
+    assert drawing_of("drawing:Frying Pan") == drawing_of("frying-pan") is not None
+    assert named(horse) == "drawing:horse"
+    assert named("\U0001f434") == "\U0001f434" and named("M3 12h18") == "M3 12h18"
+    assert unnamed("drawing:horse") == horse
+    for as_is in ("horse", "drawing:unicorn", horse, "\U0001f434", ""):
+        assert unnamed(as_is) == as_is
+    assert drawing_of("drawing:unicorn") is None and drawing_of("") is None
+    assert all(is_drawing(d) for d in icons._drawings().values())
+    # Two names for one drawing would be read back as only one of them.
+    assert len(icons._drawing_names()) == len(icons._drawings())
 
 
 def test_crossed_out_variants_are_not_in_the_set() -> None:
@@ -56,4 +100,5 @@ def test_crossed_out_variants_are_not_in_the_set() -> None:
 def test_similar_names_point_at_what_to_try() -> None:
     names = similar_names("building")
     assert names and all("building" in n for n in names)
-    assert similar_names("") == []
+    assert similar_names("") == [] and similar_names("drawing:") == []
+    assert similar_names("drawing:pan") == ["frying-pan"]

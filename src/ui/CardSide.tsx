@@ -538,7 +538,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
             </Text>
           );
         }
-        if (b.role === 'picture' && b.picture) return <NoteIcon key={i} picture={b.picture} label={b.text} />;
+        if (b.role === 'picture' && b.picture) return <NoteIcon key={i} picture={b.picture} size={which === 'back' ? 'answer' : 'front'} label={b.text} />;
         if (b.role === 'soundAlikes') {
           return (
             <View key={i} style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.s, alignItems: 'center' }}>

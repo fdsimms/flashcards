@@ -114,7 +114,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
           </View>
           {picture ? (
             <View style={{ width: 76, height: 76, borderRadius: radius.l, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <NoteIcon picture={picture} size={54} label="Its picture" />
+              <NoteIcon picture={picture} size="row" label="Its picture" />
             </View>
           ) : null}
         </Tappable>
