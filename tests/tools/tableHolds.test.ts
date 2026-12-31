@@ -26,10 +26,12 @@ const holds = (done: string[], over: { cards?: Card[]; notes?: Map<string, Note>
   heldForTables(over.cards ?? cards, over.notes ?? notes, { done, days: over.days ?? {} }, over.at ?? now, 4);
 
 it('is worked out a word and a card at a time, so a tap waits for neither the whole of a tense nor every card', () => {
-  const steps = heldForLessonsSteps(cards, notes, { done: [], days: {} }, now, 4);
+  // Nothing else practices this, so no other test has left the deck's groups already read (`deckTeaching`).
+  const state = { done: ['read-here-first'], days: {} };
+  const steps = heldForLessonsSteps(cards, notes, state, now, 4);
   let stops = 0, step = steps.next();
   for (; !step.done; step = steps.next()) stops++;
-  expect(step.value).toEqual(heldForLessons(cards, notes, { done: [], days: {} }, now, 4));
+  expect(step.value).toEqual(heldForLessons(cards, notes, state, now, 4));
   // Two drill cards, each with a tense of two verbs to go through.
   expect(stops).toBeGreaterThanOrEqual(8);
 });
