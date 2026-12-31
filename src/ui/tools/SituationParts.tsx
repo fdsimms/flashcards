@@ -151,7 +151,8 @@ export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, 
   const switcher = (
     <Segments<'yours' | 'whole'> options={[{ value: 'yours', label: 'Your lines' }, { value: 'whole', label: 'Whole conversation' }]} value={view} onChange={setView} />
   );
-  const score = feedback.lines.length ? <RoundScore right={right} asked={feedback.lines.length} what="lines right" /> : null;
+  // A picture's own result has this score beside the drawing's (PictureResult.tsx).
+  const score = feedback.lines.length && !chat.picture ? <RoundScore right={right} asked={feedback.lines.length} what="lines right" /> : null;
   if (view === 'whole') {
     return (
       <View style={{ gap: space.l, width: '100%' }}>

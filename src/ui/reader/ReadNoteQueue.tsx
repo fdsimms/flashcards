@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Alert, LayoutAnimation, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { ghostWords, nothing } from '../../core/ghost';
+import { parsePicture } from '../../core/noteIcon';
 import { noClaudeKey } from '../../core/serverCopy';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
@@ -12,8 +13,9 @@ import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
 import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Screen, SectionTitle, Tappable, Text } from '../kit';
+import { NoteIcon } from '../NoteIcon';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
-import { MIN_TAP, radius, space, type, usePaper, useTheme } from '../theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 
 /** Time for one note editor to finish closing before the next opens over it. */
 const BETWEEN_EDITORS_MS = 400;
@@ -30,7 +32,7 @@ const RETRYING = { icon: 'clock', label: 'Trying again' } as const;
 /** A failed word whose note is written but for its romanization: the owner decides what to do with it. */
 const CHECK = { icon: 'exclamationmark.triangle.fill', label: 'Check romanization' } as const;
 
-/** A ready note the deck refused when it was approved (a duplicate): shown instead of "Ready". */
+/** A ready note the deck refused when it was approved (a duplicate): shown on its row. */
 const REFUSED = { icon: 'exclamationmark.triangle.fill', label: 'Not added' } as const;
 
 /** A ready word that could be more than one word: opened to choose, and left out of Approve all. */
@@ -84,6 +86,15 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
   const meaning = htmlToLine(note.fields.Meaning ?? note.meaning);
   // A word typed the way it sounds shows how it's really written beside it.
   const word = note.spelling ? `${note.entry} → ${note.spelling}` : note.entry;
+  // Approve all saves a note without opening it, so its picture has to be seen here.
+  const picture = parsePicture(note.fields.Icon ?? '');
+  // A ready note's section already says so. "Added" takes the deck's place, so no row grows during an approval.
+  const status = unwanted || label === STATUS.ready.label ? null : (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      <Icon name={icon} size={14} color={color} />
+      <Text style={{ ...type.footnote, color, flexShrink: 1 }}>{label}</Text>
+    </View>
+  );
   return (
     <View style={{ opacity: added ? 0.55 : 1 }}>
       {first ? null : <Divider inset={space.l} />}
@@ -98,14 +109,14 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={{ ...type.headline, color: c.text }}>{word}</Text>
             {meaning ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
-            <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} (WaniKani)` : note.deck}</Text>
+            {added ? null : <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} (WaniKani)` : note.deck}</Text>}
+            {status}
           </View>
-          {unwanted ? null : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <Icon name={icon} size={16} color={color} />
-              <Text style={{ ...type.footnote, color }}>{label}</Text>
+          {picture ? (
+            <View style={{ width: 76, height: 76, borderRadius: radius.l, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <NoteIcon picture={picture} size={54} label="Its picture" />
             </View>
-          )}
+          ) : null}
         </Tappable>
         <CloseButton label={`Remove ${note.entry} from the queue`} onPress={onRemove} disabled={locked} busy={pending} />
       </View>

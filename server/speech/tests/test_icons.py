@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 from franki_speech import icons
-from franki_speech.icons import icon_drawing, is_drawing, normalize_name, similar_names
+from franki_speech.icons import icon_drawing, is_drawing, may_draw, normalize_name, similar_names
 
 
 def test_an_icon_is_looked_up_by_its_name() -> None:
@@ -27,6 +27,18 @@ def test_a_drawing_is_path_data_and_nothing_else() -> None:
         assert not is_drawing(bad), bad
     assert not is_drawing("|".join(["M0 0"] * (icons.MAX_PATHS + 1)))
     assert not is_drawing("M0 0" + " 1" * icons.MAX_DRAWING_LENGTH)
+
+
+def test_only_the_models_the_owner_allowed_may_draw() -> None:
+    assert may_draw("claude-sonnet-5-6") and may_draw("claude-opus-5-6-20261201")
+    for older in (
+        "claude-sonnet-5-5",
+        "claude-sonnet-5",
+        "claude-haiku-5-5",
+        "claude-opus-5-5",
+        "",
+    ):
+        assert not may_draw(older), older
 
 
 def test_what_is_a_drawing_here_is_what_the_app_draws() -> None:

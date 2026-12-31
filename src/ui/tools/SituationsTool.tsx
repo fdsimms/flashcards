@@ -9,14 +9,14 @@ import { pastOf } from '../../reader/sceneHistory';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
-import type { ChatPicture } from '../../reader/picture/picture';
+import { pictureAgain, type ChatPicture } from '../../reader/picture/picture';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Loading, Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
-import { newPicture } from './newPicture';
+import { keepMissed, newPicture } from './newPicture';
 import { keepConversation } from './keepConversation';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
@@ -107,6 +107,12 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     going.current = false;
     describe(l, picture, handsFree);
   };
+  // The picture just finished, told again from the start. Finish with nothing said comes back to how it went.
+  const describeAgain = () => {
+    if (!chat?.picture || !feedback || going.current) return;
+    describe(chat.language, pictureAgain(chat, chat.picture, feedback), handsFree);
+    setBefore({ chat, feedback });
+  };
   // Back to just before a line of How it went's. A friend is sent what they remember as it is now.
   const tryFrom = async (index: number) => {
     const next = chat && feedback ? tryAgain(chat, index, feedback) : null;
@@ -178,8 +184,9 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); }}
+      onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); keepMissed(whole); }}
       onTryAgain={(index) => void tryFrom(index)}
+      onSamePicture={describeAgain}
       onAgain={() => {
         if (chat.picture) { void describeNew(chat.language); return; }
         if (chat.friend) { void callFriend(chat.language, handsFree); return; }

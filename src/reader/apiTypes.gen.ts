@@ -5399,6 +5399,11 @@ export interface components {
         SituationPicture: {
             /** Things */
             things: number;
+            /**
+             * Again
+             * @default false
+             */
+            again: boolean;
             /** Drawing */
             drawing?: components["schemas"]["DrawnThing"][];
             /** Shows */

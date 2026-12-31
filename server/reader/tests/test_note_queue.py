@@ -5,6 +5,7 @@ import json
 import random
 import sqlite3
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -22,6 +23,7 @@ from franki_reader.note_queue import (
     CATEGORIES,
     MAX_ALTERNATIVES,
     MAX_ATTEMPTS,
+    MODEL,
     RETRY_AFTER,
     SCHEMA,
     FillFailed,
@@ -162,6 +164,34 @@ def test_a_tabler_icon_is_kept_by_name_when_there_is_no_emoji() -> None:
         None,
     ):
         assert icon(icon="", icon_name=bad) is None
+
+
+def test_a_drawing_is_kept_when_there_is_no_emoji_or_tabler_icon() -> None:
+    def icon(**over: object) -> str | None:
+        got = check(filled("ricane", **over), {"ricane": ""}, "fr")
+        assert got is not None
+        return got[1].get("Icon")
+
+    ladle = "M3 14h11a5 5 0 0 1-11 0z|M14 14 17 5"
+    assert icon(icon="", icon_name="", drawing=f" {ladle} ") == ladle
+    # Asked for beside a name the set might not have, and used only when it hasn't.
+    assert icon(icon="", icon_name="running-track", drawing=ladle) == ladle
+    assert icon(icon="", icon_name="umbrella", drawing=ladle) == icon_drawing("umbrella")
+    assert icon(icon="☂️", icon_name="", drawing=ladle) == "☂️"
+    for bad in ('<svg><path d="M0 0"/></svg>', "a ladle", "L3 4", "", None):
+        assert icon(icon="", icon_name="", drawing=bad) is None
+
+
+@pytest.mark.parametrize(
+    ("model", "kept"),
+    [(MODEL, "M3 14h11"), ("claude-sonnet-5-5", "")],  # the second is who answers a refusal
+)
+def test_a_drawing_is_kept_only_from_a_model_that_may_draw(model: str, kept: str) -> None:
+    reply = json.dumps({"notes": [filled("ricane", drawing="M3 14h11")]})
+    fake = FakeClient(SimpleNamespace(**{**vars(response("end_turn", reply)), "model": model}))
+    notes, _ = finish(claude_notes(fake)("fr", [("ricane", "")], None))  # type: ignore[arg-type]
+    assert notes[0]["drawing"] == kept
+    assert fake.calls[0]["model"] == MODEL
 
 
 def test_the_owners_meaning_is_kept() -> None:

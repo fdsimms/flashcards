@@ -6,7 +6,7 @@ import { SKILL_TAG } from '../core/skillTag';
 import { meaningSet } from '../core/synonyms';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
-import { namesOf, THING_IDS, type ThingId } from '../reader/picture/things';
+import { asName, namesOf, THING_IDS, type ThingId } from '../reader/picture/things';
 import { languageOfDeck } from './skills';
 
 const BY_NAME: ReadonlyMap<string, ThingId> = new Map(THING_IDS.flatMap((id) => namesOf(id).map((name) => [name, id] as const)));
@@ -21,7 +21,7 @@ export function knownThings(language: Language, notes: Iterable<Note>, cards: It
     // An English deck's word is the name itself, and its meaning may be in another language.
     const said = language === 'en' ? headword(n) : n.fields.Meaning ?? '';
     for (const m of meaningSet(said)) {
-      const id = BY_NAME.get(m.replace(/^(?:an?|the)\s+/, ''));
+      const id = BY_NAME.get(asName(m));
       if (id) out.add(id);
     }
   }

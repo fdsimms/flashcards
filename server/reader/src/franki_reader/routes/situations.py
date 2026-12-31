@@ -83,6 +83,8 @@ class SituationPicture(BaseModel):
     has drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong."""
 
     things: int = Field(ge=1, le=describing.MAX_DRAWN)
+    # The same picture told again from the start, after its feedback.
+    again: bool = False
     drawing: list[DrawnThing] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
     shows: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
     off: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
@@ -92,7 +94,9 @@ class SituationPicture(BaseModel):
         for d in self.drawing:
             for change in describing.clean_draw([d.model_dump()], drawing):
                 drawing = describing.changed(drawing, change)
-        return describing.Picture(self.things, drawing, tuple(self.shows), tuple(self.off))
+        return describing.Picture(
+            self.things, drawing, tuple(self.shows), tuple(self.off), self.again
+        )
 
 
 class SituationIn(BaseModel):

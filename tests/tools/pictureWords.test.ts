@@ -14,6 +14,13 @@ describe('which things a picture can have because their words are known', () => 
     expect(known(note('a', 'ของขวัญ', 'a present; gift'))).toEqual(['gift']);
     expect(known(note('a', 'ตู้เย็น', 'fridge (kitchen)'))).toEqual(['fridge']);
     expect(known(note('a', 'ดอกไม้', 'flower'))).toEqual(['flowers']);
+    expect(known(note('a', 'โต๊ะ', '1. desk<br>2. table'))).toEqual(['table']);
+  });
+
+  it('is one drawing for the word in every language', () => {
+    const cats = [['th', 'ภาษาไทย', 'แมว', 'cat'], ['el', 'Ελληνικά', 'γάτα', 'cat'], ['es', 'Español', 'el gato', 'cat; jack (for a car)'], ['pl', 'Polski', 'kot', 'a cat'], ['ja', '日本語', '猫', 'Cat']] as const;
+    const notes = cats.map(([language, deck, Entry, Meaning]) => note(language, Entry, Meaning, { deck: `Languages::${deck}` }));
+    for (const [language] of cats) expect([...knownThings(language, notes, notes.map((n) => card(n.id)))], language).toEqual(['cat']);
   });
 
   it("isn't fooled by a longer meaning that has the word in it", () => {

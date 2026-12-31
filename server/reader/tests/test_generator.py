@@ -247,8 +247,8 @@ def test_usage_adds_up_across_attempts() -> None:
 
 
 def test_cost_uses_the_model_prices() -> None:
-    # 1M of each at Sonnet 5.5 prices: $2 in, $10 out, $0.20 cache read, $2.50 cache write.
-    assert Usage(1_000_000, 1_000_000, 1_000_000, 1_000_000).cost_usd() == pytest.approx(14.70)
+    # 1M of each at Sonnet 5.5 prices: $2 in, $10 out, $0.10 cache read, $2.50 cache write.
+    assert Usage(1_000_000, 1_000_000, 1_000_000, 1_000_000).cost_usd() == pytest.approx(14.60)
 
 
 def test_claude_ask_turns_an_api_error_into_generation_failed() -> None:

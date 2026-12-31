@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SituationTurn } from '../../../src/reader/api';
-import { compare, drawingOf, drawnBy, factOf, makePicture, pictureAnswer, pictureSent, readChanges, readPicture, TO_SAY, toSay, withChanges, type Change, type Placed } from '../../../src/reader/picture/picture';
+import type { SituationFeedback, SituationTurn } from '../../../src/reader/api';
+import { compare, drawingOf, drawnBy, factOf, howItWent, makePicture, pictureAgain, pictureAnswer, pictureSent, readChanges, readPicture, rightThisTime, TO_SAY, toSay, withChanges, worthAnother, type Change, type ChatPicture, type Placed } from '../../../src/reader/picture/picture';
 import { canBe, THINGS, THING_IDS, type ThingId } from '../../../src/reader/picture/things';
 import type { ChatLine } from '../../../src/reader/situations';
 import { randomFrom } from '../../support/randomFrom';
@@ -114,11 +114,48 @@ describe('comparing the two', () => {
   });
 });
 
+describe('telling the same one again', () => {
+  const verdicts = (...all: ('right' | 'almost')[]): Pick<SituationFeedback, 'lines'> => ({ lines: all.map((verdict, index) => ({ index, verdict, corrected: '', note: '' })) });
+  // The cat is on the table and the man was never said, then both are right and the shoes are gone.
+  const first = { lines: [theirs([{ thing: 'table' }, { ...CAT, place: 'on' }, { thing: 'door', state: 'open' }, { thing: 'shoes', place: 'on', of: 'table', color: 'red' }])] };
+  const second = { lines: [theirs([{ thing: 'table' }, CAT, { thing: 'door', state: 'open' }, { thing: 'man', state: 'sad' }])] };
+
+  it('has the same things, and how it went the time before', () => {
+    const again = pictureAgain(first, { things: ROOM }, verdicts('right', 'almost'));
+    expect(again).toEqual({ things: ROOM, last: { same: 2, of: 4, right: 1, lines: 2, off: ['cat', 'man'] } });
+    expect(pictureSent(again, []).again).toBe(true);
+    // A third time is about the second.
+    expect(pictureAgain(second, again, verdicts('right')).last).toEqual({ same: 3, of: 4, right: 1, lines: 1, off: ['shoes'] });
+  });
+
+  it('says what is right now and was wrong before', () => {
+    const again = pictureAgain(first, { things: ROOM }, verdicts('right'));
+    expect(rightThisTime(again, compare(ROOM, drawingOf(second)).off).map((p) => p.thing)).toEqual(['cat', 'man']);
+    expect(rightThisTime(again, compare(ROOM, drawingOf(first)).off)).toEqual([]);
+    expect(rightThisTime({ things: ROOM }, [])).toEqual([]);
+  });
+
+  it('is offered for a line to put right too, not only for the drawing', () => {
+    const drawn = { lines: [theirs(ROOM)] };
+    expect(worthAnother(howItWent(drawn, { things: ROOM }, verdicts('right', 'almost')))).toBe(true);
+    expect(worthAnother(howItWent(first, { things: ROOM }, verdicts('right')))).toBe(true);
+    expect(worthAnother(howItWent(drawn, { things: ROOM }, verdicts('right')))).toBe(false);
+  });
+
+  it('is kept with the picture, and only when it can be read', () => {
+    const again: ChatPicture = pictureAgain(first, { things: ROOM }, verdicts('right'));
+    expect(readPicture(JSON.parse(JSON.stringify(again)))).toEqual(again);
+    expect(readPicture({ things: ROOM, last: { ...again.last, off: ['cat', 'lamp'] } })?.last?.off).toEqual(['cat']);
+    expect(readPicture({ things: ROOM, last: { same: 'x', of: 4, right: 1, lines: 1, off: [] } })).toEqual({ things: ROOM });
+  });
+});
+
 describe('what the server is sent', () => {
   it('is how much there is and what is drawn on each turn, and what it shows only at the end', () => {
     const drawing: Placed[] = [{ thing: 'table' }, CAT];
     expect(pictureSent({ things: ROOM }, drawing)).toEqual({
       things: 4,
+      again: false,
       drawing: [{ thing: 'table', place: '', of: '', state: '', color: '' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping', color: '' }],
     });
     expect(pictureAnswer({ things: ROOM }, drawing)).toEqual({

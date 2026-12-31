@@ -11,9 +11,9 @@
  * A drawing is `|`-separated SVG path `d` strings for a 24 by 24 box, drawn as round strokes with no
  * fill. Only path data is kept, never markup, so there is nothing to sanitize and nothing a card
  * could run: a value that is neither one emoji nor path data is no picture at all. This is what the
- * card draws, whatever wrote it. The MCP checks a drawing by the same rule (`is_drawing`,
- * server/speech/franki_speech/icons.py). Who drew it can't be told from the value, so that part is
- * in what the MCP tells Claude. Pure, so it's tested.
+ * card draws, whatever wrote it. The MCP and the note queue check a drawing by the same rule (`is_drawing`,
+ * server/speech/franki_speech/icons.py). Who drew it can't be told from the value, so the MCP tells
+ * Claude who may, and the note queue goes by the model that answered (`may_draw`). Pure, so it's tested.
  */
 
 export type Picture = { emoji: string } | { paths: string[] };

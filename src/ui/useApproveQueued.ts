@@ -27,7 +27,7 @@ export type Approval = { saved: number; refused: { id: number; entry: string; re
  * notes will be added, and that tap is the approval (the way `usePairFollowUps` links an aspect pair).
  * `onProgress` hears after each note is dealt with, so the screen can show how far along it is.
  * A note the deck refuses as a duplicate is taken off the queue and said so on the screen, as the look
- * that finds one on arrival does (`dropDuplicates`); any other refusal stays queued with its reason.
+ * that finds one on arrival does (`checkAgainstDeck`); any other refusal stays queued with its reason.
  * The rest are still saved.
  * New notes are recorded afterward one at a time, in the background, with one alert if any fail, and a
  * word heard in a text then gets its line's clip the same way (src/reader/heardLine.ts). A word from

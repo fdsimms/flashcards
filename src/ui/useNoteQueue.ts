@@ -10,6 +10,7 @@ import { holdWords } from '../reader/heldNotes';
 import { loadParticle } from './speakerPref';
 import { noteQueueStore, type DroppedWord } from '../reader/noteQueueStore';
 import { alreadyInDeck, isWorking, reviewTarget } from '../reader/noteQueue';
+import { sharedPictures } from '../reader/sharedPictures';
 import { useApp } from './AppContext';
 import { connection } from './connection';
 import { deckShortName } from './deckShortName';
@@ -56,17 +57,21 @@ function schedule() {
  * refuse them by) and returns the queue without them, recording each for the queue screen to say so.
  * Words typed the way they sound, and words tapped in Practice or a cram that the deck has as a new,
  * unstudied card, both reach the queue this way. A word that can't be read against the deck or taken
- * off stays, and Approve all refuses it with the reason, as before.
+ * off stays, and Approve all refuses it with the reason, as before. One that stays and has a drawing takes the picture a card
+ * for the same thing already has (`sharedPictures`).
  */
-async function dropDuplicates(api: Api, repo: Repo, queue: NoteQueue): Promise<NoteQueue> {
-  // A word from WaniKani the deck already has stays: saving it adopts that note instead (adoptionFor).
-  const fresh = queue.items.filter((n) => n.state === 'ready' && !checked.has(n.id) && !n.wanikani_id);
+async function checkAgainstDeck(api: Api, repo: Repo, queue: NoteQueue): Promise<NoteQueue> {
+  const fresh = queue.items.filter((n) => n.state === 'ready' && !checked.has(n.id));
   if (!fresh.length) return queue;
   let found: ReturnType<typeof alreadyInDeck>;
   try {
     await reviewWrites.idle();
     const [all, cards, types] = await Promise.all([repo.listNotes(), repo.listCards(), repo.listNoteTypes()]);
-    found = alreadyInDeck(fresh, notesStillThere(all, cards), types);
+    const there = notesStillThere(all, cards);
+    // A word from WaniKani the deck already has stays: saving it adopts that note instead (adoptionFor).
+    found = alreadyInDeck(fresh.filter((n) => !n.wanikani_id), there, types);
+    const pictures = sharedPictures(fresh, there);
+    if (pictures.size) noteQueueStore.set({ pictures: new Map([...noteQueueStore.get().pictures, ...pictures]) });
   } catch {
     return queue;
   }
@@ -94,7 +99,7 @@ async function look() {
     const answer = await api.noteQueue();
     // Another sign-in, or everyone left, while the answer was on its way.
     if (token !== poll.token) return;
-    const queue = repo ? await dropDuplicates(api, repo, answer) : answer;
+    const queue = repo ? await checkAgainstDeck(api, repo, answer) : answer;
     if (token !== poll.token) return;
     noteQueueStore.set({ queue, error: null });
   } catch (e) {
