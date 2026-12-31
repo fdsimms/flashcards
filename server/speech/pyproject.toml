@@ -17,6 +17,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["franki_speech"]
 
+# Read & Listen's tests run on an installed copy of this. uv makes a new one only when pyproject.toml changes unless told
+# what else to watch, so they passed on the copy from before a change here.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "franki_speech/**/*" }]
+
 # Checked with Read & Listen's tools (server/reader): cd ../reader && uv run ruff check ../speech
 [tool.ruff]
 line-length = 100

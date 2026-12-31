@@ -121,13 +121,14 @@ def _is_line_drawing(value: str) -> bool:
 
 
 def similar_names(name: str, limit: int = 8) -> list[str]:
-    """Names in the set `name` is of (Franki's drawings, or Tabler's icons) that contain it as a word, or the
-    other way round, for an error that says what to try instead of only that the name is unknown."""
+    """Names in the set `name` is of (Franki's drawings, or Tabler's icons) that share a word with it, for an error
+    that says what to try instead of only that the name is unknown. Only when none does, names with it inside a
+    longer word: a pan is a frying pan, not pants."""
     drawing = name.strip().lower().startswith(DRAWING_PREFIX)
     wanted = normalize_name(name.strip().lower().removeprefix(DRAWING_PREFIX))
     if not wanted:
         return []
     words = set(wanted.split("-"))
     names = _drawings() if drawing else _icons()
-    found = [n for n in names if words & set(n.split("-")) or wanted in n]
+    found = [n for n in names if words & set(n.split("-"))] or [n for n in names if wanted in n]
     return sorted(found, key=lambda n: (len(n), n))[:limit]
