@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WaniKaniApi, WaniKaniUser } from '../wanikani/api';
 import type { Assignment } from '../wanikani/subjects';
-import { FORECAST_HOURS, hourlyForecast, levelProgress, waniKaniReport, type WaniKaniStats } from '../wanikani/stats';
+import { FORECAST_HOURS, hourlyForecast, levelProgress, waniKaniReport, type WaniKaniReport, type WaniKaniStats } from '../wanikani/stats';
 import { loadStats, saveStats } from '../wanikani/storage';
 
 /** The stats are read again at most this often, unless a screen asks for them. */
@@ -19,6 +19,9 @@ export const FORCED_AGAIN_MS = 30_000;
  */
 export function useWaniKaniStats(api: WaniKaniApi | null) {
   const [stats, setStats] = useState<WaniKaniStats | null>(null);
+  // The report of a read made since launch, the only one dundundun is sent (useWaniKaniReport). The saved
+  // stats hold one too, but the server dates a report by when it arrives, so an old one would pass for now.
+  const [readNow, setReadNow] = useState<WaniKaniReport | null>(null);
   const last = useRef(0);
   const reading = useRef(false);
   // The api a read began with: one begun before sign-out or a new token must not write what it read.
@@ -26,6 +29,7 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
   current.current = api;
 
   useEffect(() => {
+    setReadNow(null);
     if (!api) {
       setStats(null);
       last.current = 0;
@@ -60,6 +64,7 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
         report: waniKaniReport(kept, now, lessons.available, lessons.started, apprentice),
       };
       setStats(next);
+      setReadNow(next.report ?? null);
       saveStats(next);
     } catch {
       // Not reached: the last read stays, and the next refresh tries again.
@@ -69,5 +74,5 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
     }
   }, [api]);
 
-  return { stats, readStats: read };
+  return { stats, readNow, readStats: read };
 }
