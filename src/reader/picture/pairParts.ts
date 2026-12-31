@@ -2,7 +2,7 @@
 // Each is one word's alone, so what's drawn says which of two words was heard.
 import { E, F, G, INK, L, P, R } from './ink';
 import { HEIGHT, WIDTH } from './layout';
-import { PARTS } from './parts';
+import { PARTS, sitting } from './parts';
 import { PAPER } from './room';
 import type { PairWord } from './tonePairs';
 
@@ -15,12 +15,10 @@ const tigerFace = (): string => E(-15, -13, 7, 7, FUR, 2.2) + E(15, -13, 7, 7, F
   + F('M-3.6,4 H3.6 L0,7.8Z', '#e0705e') + L('M0,7.8 C0,11 -5,11.5 -6.5,9 M0,7.8 C0,11 5,11.5 6.5,9', INK, 1.8);
 
 function tiger(): string {
-  const tail = 'M16,-7 C38,-1 42,-24 31,-36';
-  return L(tail, INK, 12.5) + L(tail, FUR, 7.8) + L('M37.5,-14 L32,-12.5 M38.5,-23 L32.5,-24', STRIPE, 3) + L('M33,-32 L31,-36', STRIPE, 7.8)
-    + P('M-20,0 C-28,-16 -19,-42 0,-42 C19,-42 28,-16 20,0Z', FUR) + F('M0,-35 C8,-35 10,-25 8,-16 C5,-10 -5,-10 -8,-16 C-10,-25 -8,-35 0,-35Z', CREAM)
-    + L('M-22.5,-13 L-15,-12 M-22,-20.5 L-14.5,-18.5 M-19.5,-28 L-13,-25 M22.5,-13 L15,-12 M22,-20.5 L14.5,-18.5 M19.5,-28 L13,-25', STRIPE, 3)
-    + P('M-12,0 C-13,-9 -11,-16 -7,-16 C-3.5,-16 -1.5,-9 -1.5,0Z M12,0 C13,-9 11,-16 7,-16 C3.5,-16 1.5,-9 1.5,0Z', FUR, 2.2)
-    + L('M-9,-1 V-4 M-5.5,-1 V-4 M9,-1 V-4 M5.5,-1 V-4', INK, 1.4) + G('translate(0,-50)', tigerFace());
+  const tail = 'M27,-6 C48,0 51,-23 40,-36';
+  return G('translate(-9,0)', L(tail, INK, 12.4) + L(tail, FUR, 8) + L('M46.4,-14 L41,-12.5 M47.6,-23 L41.6,-24', STRIPE, 3) + L('M42,-32 L40,-36', STRIPE, 8)
+    + sitting(FUR, CREAM, L('M12.8,-38 L10.6,-32 M20.4,-33.6 L17,-28.2', STRIPE, 3), L('M29.6,-19.4 L23.6,-17.4 M30.6,-11.6 L24.4,-11.2', STRIPE, 3), F('M-6,-36 C1,-36 4.4,-29 2.4,-23 C-1,-18.6 -9,-18.6 -12.6,-23 C-15,-29 -12,-36 -6,-36Z', CREAM))
+    + L('M1,-13.6 H-3.6 M-19.4,-13.6 H-15', STRIPE, 2.6) + G('translate(-6,-51)', tigerFace()));
 }
 
 const rice = (): string => P('M-40,-41 C-38,-60 -24,-72 0,-73 C24,-72 38,-60 40,-41Z', '#fffefa')
