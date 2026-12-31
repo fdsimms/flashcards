@@ -388,6 +388,8 @@ marked words, ideas) is in the current language, the `language` setting.
                                       use, without explaining it. The other person's
                                       person's next line, written by Claude from the deck's words:
                                       {line, english, words: [word], unknown, done, roles?, audio}.
+                                      With a `picture`, a learner's line can have `about`, the thing
+                                      in it they showed the other person to ask what it's called.
                                       The first turn (no lines) also sets `roles` {you, them, name,
                                       gender}, which the app sends back on every turn after. `audio`
                                       is a clip's key, or null. Nothing is kept: the app holds the
@@ -400,7 +402,8 @@ marked words, ideas) is in the current language, the `language` setting.
                                       words worth adding {word, english, why: asked | heard}. With
                                       `focus`, the notes say how their lines used that structure.
                                       `check_from`: the lines before it were checked in an earlier
-                                      try, so they are only read
+                                      try, so they are only read. With a `picture`, `called` [{thing,
+                                      word}] is what each thing shown and asked about is called
     POST  /api/situations/phrase      {language, scene, name, lines, index, corrected?, phrase, simple?,
                                       in_language?} a phrase in a line of a finished conversation, or
                                       in its correction, explained as a text's is. Nothing is kept

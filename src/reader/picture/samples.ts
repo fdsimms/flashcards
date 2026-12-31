@@ -1,8 +1,8 @@
-// The pictures that stand for describing one before it begins: on its row in Situations and on its start screen. Always
+// The pictures that stand for each game before it begins: on its row in Situations and on its start screen. Always
 // the same, so what a new one will show isn't given away.
 import type { Placed } from './picture';
 
-/** On its row in Situations. */
+/** Describing a picture, on its row in Situations. */
 export const ROW_SAMPLE: readonly Placed[] = [
   { thing: 'table' }, { thing: 'mango', place: 'on', of: 'table' }, { thing: 'hat', place: 'on', of: 'table' },
   { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door', state: 'open' }, { thing: 'man', state: 'sad' }, { thing: 'window' },
@@ -13,3 +13,15 @@ export const START_SAMPLE: readonly Placed[] = [
   { thing: 'table' }, { thing: 'cat', place: 'on', of: 'table', state: 'sitting' }, { thing: 'dog', state: 'sleeping' }, { thing: 'door' },
 ];
 export const START_DRAWING: readonly Placed[] = START_SAMPLE.filter((p) => p.thing !== 'dog');
+
+/** Moving day, with everything put away. */
+export const MOVE_SAMPLE: readonly Placed[] = [
+  { thing: 'bed' }, { thing: 'table' }, { thing: 'window' }, { thing: 'basket' }, { thing: 'pillow', place: 'on', of: 'bed' },
+  { thing: 'shoes', place: 'under', of: 'bed', color: 'red' }, { thing: 'flowers', place: 'on', of: 'table' }, { thing: 'book', place: 'in', of: 'basket' },
+];
+
+/** Spot the difference: the learner's, and the friend's with another color of shirt. */
+export const DIFFER_SAMPLE: readonly Placed[] = [
+  { thing: 'table' }, { thing: 'shirt', place: 'on', of: 'table', color: 'red' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door' },
+];
+export const DIFFER_THEIRS: readonly Placed[] = DIFFER_SAMPLE.map((p) => (p.thing === 'shirt' ? { ...p, color: 'green' } : p));

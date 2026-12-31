@@ -5,13 +5,15 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from franki_reader import clips as clips_module
 from franki_reader import (
     corrections,
     describing,
+    picture_games,
     situations,
+    stall,
     store,
 )
 from franki_reader.languages import (
@@ -37,6 +39,9 @@ class SituationLine(BaseModel):
     text: str = Field(min_length=1, max_length=situations.MAX_LINE)
     # One of theirs that asked the learner to say the line before it again.
     repeat: bool = False
+    # The thing in a picture the learner showed them or pointed at with it. One this server doesn't know
+    # is left out.
+    about: str = Field(default="", max_length=40)
 
 
 class SituationFocus(BaseModel):
@@ -66,7 +71,7 @@ class SituationAgain(BaseModel):
 
 
 class DrawnThing(BaseModel):
-    """A thing in the friend's drawing, as the app drew it. One this server doesn't know is left out."""
+    """A thing in a picture, as the app drew it. One this server doesn't know is left out."""
 
     thing: str = Field(max_length=40)
     place: describing.Place = ""
@@ -78,24 +83,127 @@ class DrawnThing(BaseModel):
 Fact = Annotated[str, StringConstraints(min_length=1, max_length=describing.MAX_FACT)]
 
 
-class SituationPicture(BaseModel):
-    """A picture being described. A turn says how many things it has to tell about and what the friend
-    has drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong."""
+class PictureSpot(BaseModel):
+    """A place in a picture: on, under or in a thing."""
 
+    place: describing.Place
+    of: str = Field(max_length=40)
+
+
+def things_in(drawn: list[DrawnThing]) -> tuple[describing.Placed, ...]:
+    things: tuple[describing.Placed, ...] = ()
+    for d in drawn:
+        for change in describing.clean_draw([d.model_dump()], things):
+            things = describing.changed(things, change)
+    return things
+
+
+Word = Annotated[str, StringConstraints(min_length=1, max_length=40)]
+
+
+class StallWare(BaseModel):
+    """Something on a stall (stall.py), all of it from the app."""
+
+    id: Word
+    name: Word
+    many: bool = False
+    sold: Word
+    word: Word
+    price: int = Field(default=0, ge=0, le=1_000_000)
+    low: int = Field(default=0, ge=0, le=1_000_000)
+    per: stall.Per = ""
+    option: str = Field(default="", max_length=40)
+    handed: bool = False
+    facts: list[Fact] = Field(default_factory=list, max_length=10)
+
+
+class StallOrder(BaseModel):
+    thing: Word
+    # How much of it, for what is sold by the kilo, the bunch or the piece; 0 until they say.
+    count: float = Field(default=0, ge=0, le=1000)
+    option: stall.Choice = ""
+
+
+class StallHanded(BaseModel):
+    id: Word
+    thing: Word
+    option: stall.Choice = ""
+
+
+class SituationStall(BaseModel):
+    """A stall and where things stand at it, before the seller's next line."""
+
+    place: str = Field(min_length=1, max_length=80)
+    first: Fact
+    courses: list[Fact] = Field(default_factory=list, max_length=10)
+    rules: list[Fact] = Field(default_factory=list, max_length=10)
+    money: Word
+    most: int = Field(ge=1, le=1000)
+    wares: list[StallWare] = Field(min_length=1, max_length=describing.MAX_DRAWN)
+    order: list[StallOrder] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    counter: list[StallHanded] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+
+    def model(self) -> stall.Stall:
+        return stall.Stall(
+            self.place,
+            self.first,
+            tuple(self.courses),
+            tuple(self.rules),
+            self.money,
+            self.most,
+            tuple(
+                stall.Ware(**{**w.model_dump(exclude={"facts"}), "facts": tuple(w.facts)})
+                for w in self.wares
+            ),
+            tuple(stall.Ordered(**o.model_dump()) for o in self.order),
+            tuple(stall.Handed(**h.model_dump()) for h in self.counter),
+        )
+
+
+class SituationPicture(BaseModel):
+    """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
+    being described, how many things it has to tell about and what the friend has drawn; of a room
+    being moved into, all of it, and what is still to be carried in; to spot the difference, the
+    friend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds
+    `shows`, what the picture shows, and `off`, what the learner could have said."""
+
+    game: describing.Game = "tell"
     things: int = Field(ge=1, le=describing.MAX_DRAWN)
     # The same picture told again from the start, after its feedback.
     again: bool = False
     drawing: list[DrawnThing] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
     shows: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
     off: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
+    # Moving day: what isn't in the room yet; the places with no room for some of that; and whether
+    # the cat is asleep somewhere it hasn't been seen.
+    carrying: list[DrawnThing] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    full: list[PictureSpot] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    cat: bool = False
+    # Spot the difference: what the learner has found.
+    found: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
+        default_factory=list, max_length=describing.MAX_DRAWN
+    )
+    stall: SituationStall | None = None
+
+    @model_validator(mode="after")
+    def has_its_stall(self) -> "SituationPicture":
+        if (self.game == "shop") != (self.stall is not None):
+            raise ValueError("a stall goes with the game at one, and with no other")
+        return self
 
     def model(self) -> describing.Picture:
-        drawing: tuple[describing.Placed, ...] = ()
-        for d in self.drawing:
-            for change in describing.clean_draw([d.model_dump()], drawing):
-                drawing = describing.changed(drawing, change)
         return describing.Picture(
-            self.things, drawing, tuple(self.shows), tuple(self.off), self.again
+            self.things,
+            things_in(self.drawing),
+            tuple(self.shows),
+            tuple(self.off),
+            self.again,
+            self.game,
+            things_in(self.carrying),
+            tuple((s.place, s.of) for s in self.full if s.place and s.of in describing.THINGS),
+            self.cat,
+            tuple(t for t in self.found if t in describing.THINGS),
+            self.stall.model() if self.stall else None,
         )
 
 
@@ -144,15 +252,22 @@ class SituationIn(BaseModel):
     # The learner went back to a point in a conversation whose feedback they had: their lines before
     # this one were checked then, so the feedback leaves them out.
     check_from: int = Field(default=0, ge=0, le=situations.MAX_LINES)
-    # The learner is describing a picture to the language's friend, whose `roles` the app sets from the
-    # first turn. Each turn's answer says what the friend's line changes in the drawing (`draw`).
+    # A game with a picture and the language's friend, or a stall's seller, whose `roles` the app sets from
+    # the first turn. Each turn's answer says what their line changes or tells of the picture (`draw`, or at
+    # a stall `did`), and which game it was (`game`), which a server that doesn't know the game leaves out.
     picture: SituationPicture | None = None
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
+        picture = self.picture.model() if self.picture else None
         lines = tuple(
             situations.Line(
-                ln.speaker, " ".join(ln.text.split()), ln.repeat and ln.speaker == "them"
+                ln.speaker,
+                " ".join(ln.text.split()),
+                ln.repeat and ln.speaker == "them",
+                ln.about
+                if ln.speaker == "you" and picture and picture_games.can_pick(ln.about, picture)
+                else "",
             )
             for ln in self.lines
         )
@@ -192,7 +307,7 @@ class SituationIn(BaseModel):
             else None,
             opening=" ".join(self.opening.split()),
             check_from=self.check_from,
-            picture=self.picture.model() if self.picture and self.partner is None else None,
+            picture=picture if self.partner is None else None,
         )
 
 
@@ -347,7 +462,7 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.again is not None and conversation.roles is None:
             raise HTTPException(422, "A scene done again needs its `roles`: the same person.")
         if conversation.picture is not None and conversation.roles is None:
-            raise HTTPException(422, "Describing a picture needs its `roles`: who is drawing it.")
+            raise HTTPException(422, "A picture needs its `roles`: the friend's name and gender.")
         if conversation.lines and conversation.lines[-1].speaker != "you":
             raise HTTPException(422, "It's the learner's turn: the last line should be theirs.")
         language = body.language
@@ -385,8 +500,9 @@ def router(ctx: AppContext) -> APIRouter:
             out["roles"] = line["roles"]
         if situations.chooses_change(conversation) and "changed" in line:
             out["changed"] = line["changed"]
-        if "draw" in line:
-            out["draw"] = line["draw"]
+        if conversation.picture is not None:
+            did = picture_games.rules_of(conversation.picture).did
+            out |= {did: line[did], "game": conversation.picture.game}
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)

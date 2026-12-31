@@ -16,6 +16,7 @@ import type { WaniKaniReport } from '../wanikani/stats';
 import type { components } from './apiTypes.gen';
 import { genreChoice, type Genre } from './genre';
 import type { Change } from './picture/picture';
+import type { Did } from './picture/selling';
 import { isKnownLanguage, knownLanguagesOf, splitDecks } from './languages';
 import type { VideoCaptions } from './youtubeCaptions';
 import { registerChoice, type RegisterLevel } from './registerLevel';
@@ -304,13 +305,13 @@ export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
 // and sends it with each turn; the server keeps only the lines that needed a fix (`Correction`). `roles` come with the first turn and go back with every
 // one after it.
 export type SituationRoles = { you: string; them: string; name: string; gender: 'male' | 'female' };
-export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean };
+export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean; /* the thing in a picture (picture/things.ts) the learner showed them or pointed at with it */ about?: string };
 // `focus`: a grammar topic the scene practices (Your topics), so the other person uses it and the feedback comments on it.
 export type SituationFocus = { title: string; lead: string };
-export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* corrections brought back in this conversation, by id (`Correction`) */ earlier?: number[]; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha'; /* a scene done before, with the same person and one thing different: how it went last time (the first turn only), the earlier differences, and this time's once the first turn has said it */ again?: { last: SituationLine[]; before: string[]; changed: string }; /* where a learner who speaks first is and why, as `situationSetup` told them */ opening?: string; /* the learner's lines before this one were checked in an earlier try */ check_from?: number; /* a picture the learner is describing (reader/picture): how much there is to say, what the friend has drawn, and with the feedback only, what it shows and what the drawing has wrong */ picture?: Schemas['SituationPicture'] };
+export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* corrections brought back in this conversation, by id (`Correction`) */ earlier?: number[]; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha'; /* a scene done before, with the same person and one thing different: how it went last time (the first turn only), the earlier differences, and this time's once the first turn has said it */ again?: { last: SituationLine[]; before: string[]; changed: string }; /* where a learner who speaks first is and why, as `situationSetup` told them */ opening?: string; /* the learner's lines before this one were checked in an earlier try */ check_from?: number; /* a game with a picture (reader/picture/games.ts): only what the friend may know, and with the feedback, what it shows and what the learner could have said */ picture?: Schemas['SituationPicture'] };
 // One of their lines: its words split and glossed as a text's are, the words that count as unknown, whether it
 // ends the scene, and its recording's key (null without one).
-export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; /* they asked the learner to say the last line again: they couldn't make out what it meant */ repeat?: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles; /* what is different this time, with the first turn of a scene done again */ changed?: string; /* a picture being described: what this line changed in their drawing (reader/picture); absent from a server that can't draw */ draw?: Change[] };
+export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; /* they asked the learner to say the last line again: they couldn't make out what it meant */ repeat?: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles; /* what is different this time, with the first turn of a scene done again */ changed?: string; /* a game with a picture: what this line did in it (reader/picture), and which game it is; absent from a server that doesn't know it */ draw?: Change[]; /* or at a stall, what it did there (picture/selling.ts) */ did?: Did; game?: string };
 /** Who is who and why the learner is there, for a scene the learner starts. */
 export type SituationSetup = Schemas['SetupOut'];
 /** A phrase picked in a finished conversation, with all of it (reader/saidPhrase.ts). */
@@ -340,8 +341,12 @@ export type SituationFeedback = {
   kept?: number;
   /** Just talk with its memory on: what the friend will remember from this conversation, each a sentence to the learner. */
   remember?: string[];
-  /** A picture described: how to say each thing the drawing has wrong, in the order it was sent (`picture.off`); '' for one Claude gave nothing for. */
+  /** A game with a picture: how to say each thing the learner could have said, in the order it was sent (`picture.off`); '' for one Claude gave nothing for. */
   said?: string[];
+  /** What each thing in the picture that the learner asked the name of is called (`about`), in the order they asked; missing from an older server. */
+  called?: { thing: string; word: string }[];
+  /** At a stall: a line said pointing at something, by its index, as it goes with the thing's name in it. */
+  named?: { index: number; line: string }[];
 };
 
 

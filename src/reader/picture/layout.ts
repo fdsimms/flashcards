@@ -31,6 +31,36 @@ export function boxOf(s: Spot): Box {
   return { x: s.x - (w * s.scale) / 2, y: s.y - h * s.scale, width: w * s.scale, height: h * s.scale };
 }
 
+/** How much more than a thing its place to tap covers, and the least one is: about 44 points across a phone. */
+const REACH = 4, LEAST = 38;
+
+/**
+ * Where a finger picks each thing, in the picture's own units: the biggest first, so a small thing in front of or on a big
+ * one is over it, where a tap finds it.
+ */
+export const placesToTap = (spots: readonly Spot[]): Place<ThingId>[] => placesOver(spots.map((s) => ({ id: s.thing, box: boxOf(s) })));
+
+/** Somewhere to tap, and what it picks. */
+export interface Place<Id extends string> {
+  id: Id;
+  box: Box;
+}
+
+/** The same for anything drawn there. */
+export function placesOver<Id extends string>(drawn: readonly Place<Id>[]): Place<Id>[] {
+  const reach = (from: number, size: number, end: number) => {
+    const half = Math.max(size / 2 + REACH, LEAST / 2), middle = from + size / 2;
+    const lo = Math.max(0, middle - half);
+    return [lo, Math.min(end, middle + half) - lo] as const;
+  };
+  return [...drawn]
+    .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height)
+    .map(({ id, box: b }) => {
+      const [x, width] = reach(b.x, b.width, WIDTH), [y, height] = reach(b.y, b.height, HEIGHT);
+      return { id, box: { x, y, width, height } };
+    });
+}
+
 const LAST = { wall: 1, back: 2, floor: 3 } as const;
 const turn = (id: ThingId) => (THINGS[id].fixed && THINGS[id].holds ? 0 : LAST[THINGS[id].stands.on]);
 

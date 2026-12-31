@@ -4,7 +4,9 @@
 // nothing here grades a card.
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
-import { readChanges, readPicture } from './picture/picture';
+import { isPoint, readPicture, type ChatPicture } from './picture/games';
+import { readChanges } from './picture/picture';
+import { readDid } from './picture/selling';
 import { rightShort } from './sceneHistory';
 import { titleOf, type Chat, type ChatLine } from './situations';
 
@@ -62,13 +64,13 @@ function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles 
   return r && isText(r.you) && isText(r.them) && isText(r.name) && (r.gender === 'male' || r.gender === 'female') ? { you: r.you, them: r.them, name: r.name, gender: r.gender } : null;
 }
 
-function lineOf(l: unknown): ChatLine | null {
-  const v = l as { speaker?: unknown; text?: unknown; turn?: Partial<SituationTurn> } | null;
-  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text };
+function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
+  const v = l as { speaker?: unknown; text?: unknown; about?: unknown; turn?: Partial<SituationTurn> } | null;
+  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}) };
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
 }
 
 /** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */
@@ -80,8 +82,8 @@ export function parsePastConversations(value: unknown): PastConversation[] {
     const feedback = p?.feedback;
     if (!p || !isText(p.id) || typeof p.at !== 'number' || !chat || !isText(chat.language) || !isText(chat.scene) || !Array.isArray(chat.lines)) return [];
     const roles = rolesOf(chat.roles);
-    const lines = chat.lines.map(lineOf);
     const picture = chat.picture && readPicture(chat.picture);
+    const lines = chat.lines.map((l) => lineOf(l, picture));
     if (chat.picture && !picture) return [];
     if (!roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return [];
     if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return [];

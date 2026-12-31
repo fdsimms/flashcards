@@ -4,6 +4,7 @@
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
 import { parsePicture } from '../core/noteIcon';
+import { withoutNumber } from '../core/senseMarks';
 import type { Note } from '../core/types';
 import { languageOfDeck } from '../tools/skills';
 import type { NoteQueue, QueuedNote } from './api';
@@ -15,7 +16,7 @@ import { asName } from './picture/things';
  */
 function thingOf(language: string | undefined, entry: string, meaning: string): string {
   const said = htmlToText(language === 'en' ? entry : meaning).toLocaleLowerCase();
-  const first = said.split(/[;,\n](?![^(]*\))/).map((s) => s.replace(/\s+/g, ' ').trim()).find(Boolean) ?? '';
+  const first = said.split(/[;,\n](?![^(]*\))/).map((s) => withoutNumber(s.replace(/\s+/g, ' '))).find(Boolean) ?? '';
   return asName(first);
 }
 

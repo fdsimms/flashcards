@@ -9,7 +9,8 @@ import { pastOf } from '../../reader/sceneHistory';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
-import { pictureAgain, type ChatPicture } from '../../reader/picture/picture';
+import { gameOf, type ChatPicture, type Game } from '../../reader/picture/games';
+import { pictureAgain } from '../../reader/picture/picture';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Loading, Screen } from '../kit';
@@ -93,24 +94,24 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     setHandsFree(hands);
     start(startFriendChat(l, memorySent(memory, l), memory.on));
   };
-  // A picture to describe: the friend asks about it first, and mistakes from other conversations aren't brought back.
-  const describe = (l: Language, picture: ChatPicture, spoken: boolean) => {
+  // A game with a picture: the friend says the first line, and mistakes from other conversations aren't brought back.
+  const play = (l: Language, picture: ChatPicture, spoken: boolean) => {
     setHandsFree(spoken);
     setFeedback(null);
     setBefore(null);
     begin(startPictureChat(l, picture));
   };
-  const describeNew = async (l: Language) => {
+  const playNew = async (l: Language, game: Game) => {
     if (going.current) return;
     going.current = true;
-    const picture = await newPicture(repo, l);
+    const picture = await newPicture(repo, l, game);
     going.current = false;
-    describe(l, picture, handsFree);
+    play(l, picture, handsFree);
   };
-  // The picture just finished, told again from the start. Finish with nothing said comes back to how it went.
+  // The picture just described, told again from the start. Finish with nothing said comes back to how it went.
   const describeAgain = () => {
-    if (!chat?.picture || !feedback || going.current) return;
-    describe(chat.language, pictureAgain(chat, chat.picture, feedback), handsFree);
+    if (!chat?.picture || chat.picture.game || !feedback || going.current) return;
+    play(chat.language, pictureAgain(chat, chat.picture, feedback), handsFree);
     setBefore({ chat, feedback });
   };
   // Back to just before a line of How it went's. A friend is sent what they remember as it is now.
@@ -168,7 +169,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         onStart={(scene, hands, past) => { setHandsFree(hands); start(past ? startAgain(past, { focus }) : startChat(language, scene, focus)); }}
         earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
-        onPicture={focus ? undefined : (picture, spoken) => describe(language, picture, spoken)}
+        onPicture={focus ? undefined : (picture, spoken) => play(language, picture, spoken)}
       />
     );
   }
@@ -184,11 +185,11 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); keepMissed(whole); }}
+      onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); keepMissed(whole, f); }}
       onTryAgain={(index) => void tryFrom(index)}
       onSamePicture={describeAgain}
       onAgain={() => {
-        if (chat.picture) { void describeNew(chat.language); return; }
+        if (chat.picture) { void playNew(chat.language, gameOf(chat.picture)); return; }
         if (chat.friend) { void callFriend(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
         const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;

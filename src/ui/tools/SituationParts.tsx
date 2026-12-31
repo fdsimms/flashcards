@@ -3,14 +3,19 @@ import { View } from 'react-native';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
 import { needsMeaning } from '../../reader/languages';
+import type { Seen } from '../../reader/picture/games';
+import { nameAt } from '../../reader/picture/selling';
+import { THINGS } from '../../reader/picture/things';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, Segments, Tappable, Text, TextButton } from '../kit';
+import { Segments, Tappable, Text, TextButton } from '../kit';
 import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
+import { ADD_NOTE, AddWord, type AddingWords } from './AddWord';
+import { ThingPicture } from './PictureView';
 import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
 import { SituationWhole } from './SituationWhole';
 import { UnreadLine } from './UnreadLine';
@@ -100,19 +105,20 @@ export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, o
   );
 }
 
-/** One of the owner's lines, an English word asked for in [brackets] set apart. A tap offers to go back to it (`tryAgain`). */
-export function MyLine({ text, look, lang, onPress }: { text: string; look: TextLook; lang: string; onPress: () => void }) {
+/** One of the owner's lines, an English word asked for in [brackets] set apart, with the thing in their picture it asks about or points at. A tap offers to go back to it (`tryAgain`). */
+export function MyLine({ text, about, look, lang, onPress }: { text: string; about?: Seen; look: TextLook; lang: string; onPress: () => void }) {
   const c = useTheme();
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
-      accessibilityLabel={text}
+      accessibilityLabel={about ? `${text}. ${'ware' in about ? `Pointing at the ${nameAt(about)}` : `About the ${THINGS[about.thing].english}`}` : text}
       accessibilityHint="Goes back to this line to say it again"
       scaleTo={0.99}
-      style={myBubble(c)}
+      style={about ? { ...myBubble(c), flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s, paddingRight: space.m } : myBubble(c)}
     >
-      <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>
+      {about ? <ThingPicture thing={about} /> : null}
+      <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flexShrink: 1 }}>
         {lineParts(text).map((p, i) => (p.asked
           ? <Text key={i} style={{ ...type.callout, color: c.textSecondary, fontStyle: 'italic' }}>{p.text}</Text>
           : p.text))}
@@ -127,17 +133,11 @@ export function MyLine({ text, look, lang, onPress }: { text: string; look: Text
  * Under the owner's lines come the words worth adding, each with Add (to the note queue, filled in there and
  * saved in the note editor: nothing reaches the deck until it's saved).
  */
-export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, onPlay, onTryAgain, ...line }: LineLook & {
+export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, onPlay, onTryAgain, ...line }: LineLook & AddingWords & {
   chat: Chat;
   feedback: SituationFeedback;
   /** What to do with the corrected lines, under them (SituationLesson.tsx). */
   lesson?: React.ReactNode;
-  /** Words already put in the queue (or being put there), and any that failed. */
-  added: Record<string, 'adding' | 'added' | 'failed'>;
-  /** Whether the deck already has a word (a new card not studied yet), so it isn't offered (`useWordInDeck`). */
-  inDeck: (word: string) => boolean;
-  /** Null when there's no deck to add to (an older server). */
-  onAdd: ((word: { word: string; english: string }) => void) | null;
   /** Plays one of their lines. */
   onPlay: (turn: SituationTurn) => ReturnType<PlaySound>;
   /** Goes back to just before the owner's line at this index, to say it again. */
@@ -184,27 +184,17 @@ export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, 
       {feedback.words.length ? (
         <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>Words to add</Text>
-          {feedback.words.map((w) => {
-            const state = added[w.word];
-            return (
-              <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}>
-                <View style={{ flex: 1, gap: space.xs }}>
-                  <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{w.word}</Text>
-                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{w.english}</Text>
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{w.why === 'asked' ? 'You asked for it' : 'You heard it'}</Text>
-                </View>
-                {onAdd ? (
-                  state === 'added' ? <Text style={{ ...type.subhead, color: c.countDue }}>Added</Text>
-                  : !state && inDeck(w.word) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>In your deck</Text> : (
-                    <Button variant="secondary" label={state === 'failed' ? 'Try again' : 'Add'} busy={state === 'adding'} onPress={() => onAdd(w)} style={{ minHeight: MIN_TAP, paddingVertical: space.xs }} />
-                  )
-                ) : null}
+          {feedback.words.map((w) => (
+            <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}>
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{w.word}</Text>
+                <Text style={{ ...type.subhead, color: c.textSecondary }}>{w.english}</Text>
+                <Text style={{ ...type.footnote, color: c.textSecondary }}>{w.why === 'asked' ? 'You asked for it' : 'You heard it'}</Text>
               </View>
-            );
-          })}
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>
-            Add has Claude fill in the word. Save it in the note editor.
-          </Text>
+              <AddWord word={w.word} english={w.english} added={added} inDeck={inDeck} onAdd={onAdd} />
+            </View>
+          ))}
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{ADD_NOTE}</Text>
         </View>
       ) : null}
     </View>

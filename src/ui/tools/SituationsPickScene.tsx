@@ -12,10 +12,10 @@ import { conversationsIn, type PastConversation } from '../../reader/pastConvers
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
-import type { ChatPicture } from '../../reader/picture/picture';
+import { FRIEND_GAMES, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
 import type { Starter } from '../../reader/situations';
 import { Form } from '../Ghost';
-import { ErrorNote, Group, NavRow, Text, TextInput } from '../kit';
+import { ErrorNote, Group, NavRow, Section, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { footerGap, hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -28,16 +28,17 @@ import { StarterChoice } from './SituationOpening';
 import { SituationScenes } from './SituationScenes';
 import { SituationStart } from './SituationStart';
 import type { Api } from './SituationsTalk';
+import { StallTiles } from './StallStart';
 import { ToolScreen } from './ToolScreen';
 
 /** As many of each kind as a language's list usually has. */
 const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) => [{ name: ghostWords(n), trip: true }, { name: ghostWords(n + 14), trip: false }]);
 
-/** What's open over the list: a scene's start screen (`fresh`: with someone new, though it's been done), the field for one of your own, or a picture's start screen. */
-type Open = { scene: string; fresh?: boolean } | 'own' | 'picture' | null;
+/** What's open over the list: a scene's start screen (`fresh`: with someone new, though it's been done), the field for one of your own, or the start screen of a game with a picture. */
+type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
 
 /**
- * Where a Situation is picked: Just talk on top, then a picture to describe, then the scenes (SituationScenes.tsx). A tap
+ * Where a Situation is picked: Just talk on top, then the ones with a picture and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
 export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, onPicture }: {
@@ -58,7 +59,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   onStart: (scene: string, handsFree: boolean, past?: PastScene) => void;
   /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
   onJustTalk?: (handsFree: boolean) => void;
-  /** Describing a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
+  /** The games with a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
   onPicture?: (picture: ChatPicture, spoken: boolean) => void;
 }) {
   const c = usePaper();
@@ -98,6 +99,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   const now = new Date();
   const list = scenes && scenes.language === language ? scenes.list : null;
   const scene = typeof open === 'object' ? open : null;
+  const game = GAMES.find((g) => g === open);
   const done = scene ? pastScene(history ?? [], language, scene.scene) : undefined;
   const past = scene?.fresh ? undefined : done;
   const choose = (l: Language) => { setOpen(null); onLanguage(l); };
@@ -128,7 +130,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       />
       <FromLastTime language={language} earlier={earlier} />
     </View>
-  ) : open === 'picture' ? <PictureStart language={language} /> : scene ? (
+  ) : game ? <PictureStart game={game} language={language} /> : scene ? (
     <SituationStart scene={scene.scene} past={past} focus={focus} language={language} earlier={earlier} now={now} dayStartsAtHour={dayStartsAtHour} onFresh={() => setOpen({ scene: scene.scene, fresh: true })} />
   ) : null;
   const card = typeof open === 'string' ? open : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
@@ -143,7 +145,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       onShow={() => undefined}
       onMark={() => undefined}
       fill={open !== null}
-      footer={open === 'picture' && onPicture ? <PictureStartButtons repo={repo} language={language} onStart={onPicture} /> : open !== null ? (
+      footer={game && onPicture ? <PictureStartButtons repo={repo} game={game} language={language} onStart={onPicture} /> : open !== null ? (
         <View style={{ gap: footerGap(table) }}>
           <StarterChoice starter={starter} onStarter={onStarter} />
           <FootButton label="Start" onPress={() => start(false)} disabled={cannot} />
@@ -152,7 +154,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       ) : false}
       top={onJustTalk ? <JustTalkCard language={language} memory={memory} starter={starter} onStarter={onStarter} onStart={onJustTalk} /> : undefined}
       // Before a picture the two buttons ask this instead.
-      menu={open === 'picture' ? undefined : [(
+      menu={game ? undefined : [(
         <Stack.Toolbar.Menu key="lines" inline title="Their lines">
           <Stack.Toolbar.MenuAction isOn={!heardOnly} onPress={() => onHeardOnly(false)}>Read and heard</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction isOn={heardOnly} onPress={() => onHeardOnly(true)}>Heard only</Stack.Toolbar.MenuAction>
@@ -163,7 +165,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
-          {onPicture ? <PictureRow language={language} onPress={() => setOpen('picture')} /> : null}
+          {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}</Section> : null}
+          {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
           {!focus && conversationsIn(talks, language).length ? (
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
           ) : null}

@@ -3598,7 +3598,7 @@ export interface components {
         };
         /**
          * DrawnThing
-         * @description A thing in the friend's drawing, as the app drew it. One this server doesn't know is left out.
+         * @description A thing in a picture, as the app drew it. One this server doesn't know is left out.
          */
         DrawnThing: {
             /** Thing */
@@ -4737,6 +4737,19 @@ export interface components {
             /** Phrases */
             phrases: components["schemas"]["PhraseOut"][];
         };
+        /**
+         * PictureSpot
+         * @description A place in a picture: on, under or in a thing.
+         */
+        PictureSpot: {
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "" | "on" | "under" | "in";
+            /** Of */
+            of: string;
+        };
         /** PodcastAddedOut */
         PodcastAddedOut: {
             /** Id */
@@ -5357,6 +5370,11 @@ export interface components {
              * @default false
              */
             repeat: boolean;
+            /**
+             * About
+             * @default
+             */
+            about: string;
         };
         /** SituationPhraseIn */
         SituationPhraseIn: {
@@ -5393,10 +5411,19 @@ export interface components {
         };
         /**
          * SituationPicture
-         * @description A picture being described. A turn says how many things it has to tell about and what the friend
-         *     has drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong.
+         * @description A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
+         *     being described, how many things it has to tell about and what the friend has drawn; of a room
+         *     being moved into, all of it, and what is still to be carried in; to spot the difference, the
+         *     friend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds
+         *     `shows`, what the picture shows, and `off`, what the learner could have said.
          */
         SituationPicture: {
+            /**
+             * Game
+             * @default tell
+             * @enum {string}
+             */
+            game: "tell" | "move" | "differ" | "shop";
             /** Things */
             things: number;
             /**
@@ -5410,6 +5437,18 @@ export interface components {
             shows?: string[];
             /** Off */
             off?: string[];
+            /** Carrying */
+            carrying?: components["schemas"]["DrawnThing"][];
+            /** Full */
+            full?: components["schemas"]["PictureSpot"][];
+            /**
+             * Cat
+             * @default false
+             */
+            cat: boolean;
+            /** Found */
+            found?: string[];
+            stall?: components["schemas"]["SituationStall"] | null;
         };
         /** SituationRoles */
         SituationRoles: {
@@ -5424,6 +5463,30 @@ export interface components {
              * @enum {string}
              */
             gender: "male" | "female";
+        };
+        /**
+         * SituationStall
+         * @description A stall and where things stand at it, before the seller's next line.
+         */
+        SituationStall: {
+            /** Place */
+            place: string;
+            /** First */
+            first: string;
+            /** Courses */
+            courses?: string[];
+            /** Rules */
+            rules?: string[];
+            /** Money */
+            money: string;
+            /** Most */
+            most: number;
+            /** Wares */
+            wares: components["schemas"]["StallWare"][];
+            /** Order */
+            order?: components["schemas"]["StallOrder"][];
+            /** Counter */
+            counter?: components["schemas"]["StallHanded"][];
         };
         /** SlowClipIn */
         SlowClipIn: {
@@ -5474,6 +5537,82 @@ export interface components {
             reading?: string | null;
             /** Ipa */
             ipa?: string | null;
+        };
+        /** StallHanded */
+        StallHanded: {
+            /** Id */
+            id: string;
+            /** Thing */
+            thing: string;
+            /**
+             * Option
+             * @default
+             * @enum {string}
+             */
+            option: "" | "yes" | "no";
+        };
+        /** StallOrder */
+        StallOrder: {
+            /** Thing */
+            thing: string;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /**
+             * Option
+             * @default
+             * @enum {string}
+             */
+            option: "" | "yes" | "no";
+        };
+        /**
+         * StallWare
+         * @description Something on a stall (stall.py), all of it from the app.
+         */
+        StallWare: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Many
+             * @default false
+             */
+            many: boolean;
+            /** Sold */
+            sold: string;
+            /** Word */
+            word: string;
+            /**
+             * Price
+             * @default 0
+             */
+            price: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Per
+             * @default
+             * @enum {string}
+             */
+            per: "" | "kilo" | "bunch" | "piece";
+            /**
+             * Option
+             * @default
+             */
+            option: string;
+            /**
+             * Handed
+             * @default false
+             */
+            handed: boolean;
+            /** Facts */
+            facts?: string[];
         };
         /** StoryIn */
         StoryIn: {

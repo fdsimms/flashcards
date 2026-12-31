@@ -3,10 +3,14 @@ import { Easing, StyleSheet, useColorScheme, View, type StyleProp, type ViewStyl
 import { SvgXml } from 'react-native-svg';
 import { SHAPE } from '../../reader/picture/fit';
 import type { Spot } from '../../reader/picture/layout';
+import type { Seen } from '../../reader/picture/games';
 import { factOf, toSay, type Placed } from '../../reader/picture/picture';
-import { backdrop, layersOf, ringsOn, svg } from '../../reader/picture/room';
-import type { ThingId } from '../../reader/picture/things';
+import { alone, backdrop, layersOf, outlineOn, ringsOn, svg } from '../../reader/picture/room';
+import { stoodAlone } from '../../reader/picture/stallParts';
+import type { Point } from '../../reader/picture/stalls';
+import { isThing, type ThingId } from '../../reader/picture/things';
 import { Reveal } from '../motion';
+import { hairline, radius, smooth, useTheme } from '../theme';
 
 const NONE: ReadonlySet<ThingId> = new Set();
 /** How far a new thing falls into the drawing, how long it takes, and the bounce it lands with. */
@@ -16,21 +20,23 @@ const LAND = Easing.bezier(0.3, 1.5, 0.5, 1);
 
 /**
  * One picture of a conversation about one (src/reader/picture/room.ts), as wide as what it's in: the learner's, or the
- * friend's drawing with the things in `fresh` falling into place, and a ring around each of `rings`. `label` is what
+ * friend's drawing with the things in `fresh` falling into place, a ring around each of `rings` and an outline around the
+ * one `picked`. `label` is what
  * VoiceOver says before what's in it; without one the picture is only an example, and is passed over.
  */
-export function PictureView({ spots, mine, fresh = NONE, rings = NONE, label, style }: {
+export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, label, style }: {
   spots: readonly Spot[];
   mine: boolean;
   fresh?: ReadonlySet<ThingId>;
   rings?: ReadonlySet<ThingId>;
+  picked?: Point;
   label?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const night = useColorScheme() === 'dark';
   const back = useMemo(() => backdrop(mine, night), [mine, night]);
   const layers = useMemo(() => layersOf(spots, fresh, night), [spots, fresh, night]);
-  const ringed = useMemo(() => (rings.size ? svg(ringsOn(spots, rings)) : null), [spots, rings]);
+  const marked = useMemo(() => (rings.size || picked ? svg(ringsOn(spots, rings) + (isThing(picked) ? outlineOn(spots, picked) : '')) : null), [spots, rings, picked]);
   return (
     <View
       accessible={!!label}
@@ -41,15 +47,32 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, label, st
     >
       <Layer xml={back} />
       {layers.map((l, i) => (l.fresh
-        ? <Reveal key={`${i} ${[...fresh].join(' ')}`} rise={-FALL} duration={FALL_MS} easing={LAND} style={StyleSheet.absoluteFill}><Layer xml={l.svg} /></Reveal>
+        ? <Falling key={`${i} ${[...fresh].join(' ')}`} xml={l.svg} />
         : <Layer key={i} xml={l.svg} />))}
-      {ringed ? <Layer xml={ringed} /> : null}
+      {marked ? <Layer xml={marked} /> : null}
+    </View>
+  );
+}
+
+/** One thing from a picture by itself, as it looks there: beside a line about it, and its word. Whatever it's beside says what it is. */
+export function ThingPicture({ thing, size = 44 }: { thing: Seen; size?: number }) {
+  const c = useTheme();
+  const night = useColorScheme() === 'dark';
+  const xml = useMemo(() => ('ware' in thing ? stoodAlone(thing) : alone(thing, night)), [thing, night]);
+  return (
+    <View accessibilityElementsHidden style={{ width: size, height: size, borderRadius: radius.s, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, overflow: 'hidden' }}>
+      <SvgXml xml={xml} width="100%" height="100%" />
     </View>
   );
 }
 
 const spoken = (things: readonly Placed[]) => toSay(things).map(factOf).join(' ') || "There's nothing in it yet.";
 
-function Layer({ xml }: { xml: string }) {
+/** Something new in a picture, falling into place. */
+export function Falling({ xml }: { xml: string }) {
+  return <Reveal rise={-FALL} duration={FALL_MS} easing={LAND} style={StyleSheet.absoluteFill}><Layer xml={xml} /></Reveal>;
+}
+
+export function Layer({ xml }: { xml: string }) {
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}><SvgXml xml={xml} width="100%" height="100%" /></View>;
 }

@@ -8,6 +8,7 @@ import { htmlToText } from './html';
 import { toHiragana } from './kana';
 import { morae } from './pitchAccent';
 import { allReadings } from './readings';
+import { withoutNumber } from './senseMarks';
 import { atOnce } from './slices';
 import type { Note, RenderedCard } from './types';
 
@@ -74,7 +75,7 @@ export function soundAlikesOf(index: ReadonlyMap<string, readonly Note[]>, note:
 
 /** A Meaning on one line: its senses without their numbers. */
 function oneLine(meaning: string): string {
-  return htmlToText(meaning).split('\n').map((l) => l.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean).join('; ');
+  return htmlToText(meaning).split('\n').map(withoutNumber).filter(Boolean).join('; ');
 }
 
 /** A listening card with the words its own sounds like named on its answer, under the meaning. Any other card as it is. */

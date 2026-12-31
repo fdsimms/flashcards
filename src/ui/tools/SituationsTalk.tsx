@@ -12,6 +12,8 @@ import { useSpeakingTime } from '../useSpeakingTime';
 import { answered, canFinish, canSend, conversationOf, finishedOf, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
+import { inPicture } from '../../reader/picture/games';
+import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
@@ -37,13 +39,16 @@ import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
-import { PictureButtons, PictureResult } from './PictureResult';
-import { PictureTalk } from './PictureTalk';
+import { PictureEnd, PictureEndButtons } from './PictureEnd';
+import { PictureTop } from './PictureTop';
+import { AskHow, PointedRow } from './PointedRow';
 import { FootButton } from './PracticeCard';
 import { SquareButton } from './SquareButton';
 import { HandsFreeBar } from './HandsFreeBar';
 import { LineBox } from './LineBox';
 import { useHandsFree } from './useHandsFree';
+import { usePointing } from './usePointing';
+import { useSpotting } from './useSpotting';
 import { useSituationTakes } from './useSituationTakes';
 import { useCorrectedVoice } from './useCorrectedVoice';
 import { SituationAsk } from './SituationAsk';
@@ -98,12 +103,15 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const heardNow = useRef('');
   const spoken = useSpokenAnswer(info.speech, {
     continuous: true,
-    onBeforeListen: () => { player.pause(); phone.stop(); setDraft(''); heardNow.current = ''; },
+    onBeforeListen: () => { hush(); setDraft(''); heardNow.current = ''; },
     onHeard: (heard) => { setDraft(heard); heardNow.current = heard; },
     keepTake: true,
     onTake: (uri) => takes.heard(uri, heardNow.current),
   });
   const holding = spoken.available && !typingMode;
+  // A thing in the picture the owner has picked, which goes with their next line.
+  const pointing = usePointing();
+  const spotting = useSpotting({ chat, onChat, pointing });
   const [waiting, setWaiting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   // The server isn't answering, and the request is being made again (keepTrying).
@@ -140,9 +148,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // recording, and falls back to stretching the normal one if there isn't one. Settles once it's heard,
   // for the play button's spinner.
   const say = async (line: SituationTurn) => {
+    hush();
     const mine = ++saying.current;
-    player.pause();
-    phone.stop();
     const slow = isSlow(speedFor(prefs(), chat.language));
     if (!line.audio) { phone.sayLine(line.line, info.speech, slow); return; }
     let key = line.audio;
@@ -168,8 +175,10 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   };
   // The other person's newest line plays by itself as it arrives, and its audio can take a moment to follow.
   const byItself = useSoundWait();
-  // On How it went, a corrected line about to play stops theirs (useCorrectedVoice's `claim`).
+  // A corrected line about to play stops theirs (useCorrectedVoice's `claim`).
   const stopSaying = useCallback(() => { saying.current++; player.pause(); phone.stop(); }, [player, phone]);
+  // Whatever is being said stops, theirs or a question.
+  const hush = () => { correctedVoice.claim(stopSaying); stopSaying(); };
   const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
   const insets = useSafeAreaInsets();
   // The cards sit in a fixed layout, which the native header would otherwise cover (see useHeaderInset).
@@ -208,6 +217,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (back) {
         onChat(back.chat);
         setDraft(back.text);
+        pointing.setThing(back.about);
         takes.back(back.chat.lines.length);
         setProblem({ message: failureText(e, { what: "Couldn't get the next line.", next: 'Your line is back in the box: send it again.' }) });
         hands.failed();
@@ -268,12 +278,12 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     const next = finishing ? null : tryAgain(chatRef.current, index, null);
     if (!next) return;
     asking.current++;
-    player.pause();
-    phone.stop();
+    hush();
     setWaiting(false);
     setRetrying(false);
     setProblem(null);
     setDraft('');
+    pointing.clear();
     takes.keepOnly([...linesToCheck(next).keys()]);
     hands.handOver();
     onChat(next);
@@ -298,7 +308,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const sendText = (text: string): boolean => {
     if (!canSend(chat, text) || waiting) return false;
     haptic.tap();
-    const next = withMine(chat, text);
+    const next = withMine(chat, text, pointing.thing);
+    pointing.clear();
     takes.sent(chat.lines.length, text);
     setDraft('');
     hands.sent();
@@ -309,11 +320,10 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const finish = async () => {
     // Hands-free, a line said just before Finish is still waiting out its quiet: it counts as said.
     const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
-    const whole = unsent ? withMine(chat, unsent) : chat;
+    const whole = unsent ? withMine(chat, unsent, pointing.thing) : chat;
     if (!canFinish(whole)) { onNothing(); return; }
     const mine = ++asking.current;
-    player.pause();
-    phone.stop();
+    hush();
     Keyboard.dismiss();
     setWaiting(true);
     setFinishing(true);
@@ -370,6 +380,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   };
 
   const name = chat.roles?.name ?? 'Them';
+  const stall = chat.picture?.game === 'shop' ? chat.picture : null;
+  // Said under the picture already.
+  const paid = !!stall && saleNow(chat, stall).paid;
   const opening = yourOpening(chat);
   const reply = `${opening ? 'Your first line' : 'Your reply'}, in ${info.name}`;
   // The box to type a line in, with Send: the footer when not holding to talk, and hands-free's while a line is fixed.
@@ -385,9 +398,12 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               autoFocus={handsFree}
               onSpeak={spoken.available && !handsFree ? () => { haptic.select(); setTypingMode(false); } : undefined}
             />
-            <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>
+            {keyboard && (pointing.thing || pointing.how) ? null : <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>}
             </>
   );
+  // A question or a corrected line, said over whatever of theirs is playing.
+  const sayLine = (text: string) => { stopSaying(); return correctedVoice.play(text); };
+  const adding = { added, inDeck: (word: string) => wordInDeck(deck ?? undefined, word), onAdd: deck ? (w: { word: string; english: string }) => void add(w) : null };
   const retryNote = chat.retry ? (
     <SituationRetry
       key={`retry-${chat.retry.from}`}
@@ -395,7 +411,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       waiting={chat.retry.from === chat.lines.length}
       look={look}
       lang={info.speech}
-      onPlay={(text) => { stopSaying(); return correctedVoice.play(text); }}
+      onPlay={sayLine}
     />
   ) : null;
   if (feedback) {
@@ -405,7 +421,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         largeTitle={false}
         // The swipe back would take a phrase being dragged from near the left edge (Reader.tsx).
         lockGesture
-        footer={chat.picture ? <PictureButtons chat={chat} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
+        footer={chat.picture ? <PictureEndButtons chat={chat} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
           <View style={{ flexDirection: 'row', gap: space.s }}>
             <FootButton variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
             <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
@@ -417,7 +433,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <SituationAsk api={api} chat={chat} feedback={feedback}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
-                  {chat.picture ? <PictureResult chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} /> : null}
+                  {chat.picture ? <PictureEnd chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} {...adding} /> : null}
                   <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
                   <SituationResult
                     chat={chat}
@@ -428,10 +444,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                     voice={correctedVoice}
                     takeOf={takes.of}
                     lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, linesToCheck(chat))} />}
-                    added={added}
-                    inDeck={(word) => wordInDeck(deck ?? undefined, word)}
-                    onAdd={deck ? (w) => void add(w) : null}
-                    onPlay={(line) => { correctedVoice.claim(stopSaying); return say(line); }}
+                    {...adding}
+                    onPlay={say}
                     onTryAgain={onTryAgain}
                   />
                   {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
@@ -446,7 +460,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   return (
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
       <Screen
-        title="Conversation"
+        title={chat.picture?.game ? chat.scene : 'Conversation'}
         largeTitle={false}
         lockGesture={chat.lines.some((l) => l.speaker === 'you')}
         toolbar={(
@@ -458,6 +472,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
         ) : (
           <View style={{ gap: space.s }}>
+            <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (
@@ -473,12 +488,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 <Text style={{ ...type.caption, color: c.textSecondary }}>Hold to talk, let go to send. To write a word in [brackets], type instead.</Text>
               </>
             ) : typingBox}
+            {chat.picture ? null : <AskHow language={chat.language} pointing={pointing} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />}
           </View>
         )}
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
-            {chat.picture ? <PictureTalk chat={chat} picture={chat.picture} keyboard={keyboard} /> : null}
+            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done} note={spotting.note} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               onLayout={(e) => {
                 const { height } = e.nativeEvent.layout;
@@ -500,14 +516,14 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                   {chat.retry?.from === i ? retryNote : null}
                   {l.speaker === 'them'
                     ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
-                    : <MyLine text={l.text} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
+                    : <MyLine text={l.text} about={l.about && inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}
               {chat.retry?.from === chat.lines.length ? retryNote : null}
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
-                    title={finishing ? 'Getting feedback' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
+                    title={finishing ? 'Getting feedback' : stall ? 'Walking up to the stall' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
                     detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : chat.friend || chat.picture ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
@@ -515,7 +531,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && !finishing && chat.lines.length ? (
                 <WorkingLine text={retrying ? TRYING_AGAIN : `${name} is answering`} />
               ) : null}
-              {chat.done && !waiting ? <Help>{`${name} ended the conversation.`}</Help> : null}
+              {chat.done && !waiting && !paid ? <Help>{spotting.foundAll ? "You found everything that's different." : `${name} ended the conversation.`}</Help> : null}
               {problem ? <ErrorNote centered={!chat.lines.length} message={problem.message} onRetry={problem.retry} /> : null}
               {chat.lines.length >= 30 && !chat.done ? <Help>This conversation is getting long. Finish when you're ready to see how it went.</Help> : null}
             </ScrollView>

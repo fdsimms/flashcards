@@ -8,12 +8,18 @@ what the friend has drawn so far: a friend who knew the picture would draw it wh
 Claude chooses what each line changes in the drawing (`draw`), from the things the phone has
 drawings for (picture_catalog.json, written by the app: `npm run catalog:picture`), and `clean_draw`
 keeps only what the phone can show.
+
+The other games with a picture, moving.py, differing.py and selling.py, are built from what's here,
+and picture_games.py says which is which.
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, cast
+
+from franki_reader.stall import Stall
 
 Place = Literal["", "on", "under", "in"]
 PLACES: tuple[Place, ...] = ("on", "under", "in")
@@ -22,6 +28,7 @@ FLOOR = "floor"  # in the room by itself: how a line takes something off what it
 MAX_DRAWN = 40  # things in a drawing
 MAX_FACTS = 40  # sentences about the picture, sent with the feedback
 MAX_FACT = 160  # characters in one of them
+MAX_CALLED = 80  # characters in what a thing the learner asked about is called
 
 
 @dataclass(frozen=True)
@@ -62,14 +69,55 @@ class Placed:
     color: str = ""
 
 
+Game = Literal["tell", "move", "differ", "shop"]
+
+
 @dataclass(frozen=True)
 class Picture:
-    things: int  # how many things the learner has to tell the friend about
+    # How many things the learner has to tell the friend about, to say the place of, or to find.
+    things: int
+    # What the friend has drawn; the room the two are in (moving.py); the friend's own picture
+    # (differing.py).
     drawing: tuple[Placed, ...] = ()
     # With the feedback only: what the picture shows, and what the drawing has wrong, in English.
     shows: tuple[str, ...] = ()
     off: tuple[str, ...] = ()
     again: bool = False  # the same picture a second time, after hearing how the first went
+    game: Game = "tell"
+    # Moving day: what isn't in the room yet; the places with no room for some of that; and whether
+    # the cat is asleep somewhere nobody has seen yet.
+    carrying: tuple[Placed, ...] = ()
+    full: tuple[tuple[Place, str], ...] = ()
+    cat: bool = False
+    # Spot the difference: what the learner has found.
+    found: tuple[str, ...] = ()
+    # At a stall: what is on it, what the learner is buying and what is on the counter (selling.py).
+    stall: Stall | None = None
+
+
+@dataclass(frozen=True)
+class Rules:
+    """What a game with a picture tells Claude and takes from it."""
+
+    intro: Callable[[str, str], str]  # the cached start of a turn's prompt: language, friend's name
+    turn_parts: Callable[[Picture], list[str]]
+    first: Callable[[Picture], str]  # what the friend's first line does
+    shown: str  # after the learner's name, on a line said with one thing picked in the picture
+    # What is wrong with what a line did, for the friend to say the line again; "" when nothing is.
+    problem: Callable[[Any, Picture], str]
+    clean: Callable[[Any, Picture], Any]
+    over: Callable[[Any, Picture], bool]  # whether what a line did ends it
+    situation: str
+    feedback: str
+    feedback_parts: Callable[[Picture], list[str]]
+    # What a line did in the picture: the key it's given and sent under, and its shape.
+    did: Literal["draw", "did"] = "draw"
+    did_schema: Callable[[Picture], dict[str, Any]] = lambda picture: DRAW_SCHEMA
+    # What something the learner picked is, and the word that asks for.
+    name_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
+    word_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
+    # Who the learner is talking with, when it's someone whose name they don't know.
+    partner: str = ""
 
 
 def can_be(thing: str, place: str, of: str) -> bool:
@@ -82,6 +130,21 @@ def _can_say(name: str) -> str:
     if thing.colored:
         said.append("a color")
     return f"{thing.english} (`{name}`)" + (f": {' or '.join(said)}" if said else "")
+
+
+SPOKEN = """\
+The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
+えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
+they mean: never answer the sound itself, and never call a line unclear because of it.
+If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
+what you asked, or not {language} at all), ask them to say it again, in one short line in
+{language}, and set `repeat`. Only then. A line that is wrong or clumsy but that you understand is
+answered as usual, and `repeat` stays false.
+Don't correct the learner during the conversation. Plain text only: no `|`, asterisks, tildes or em
+dashes.
+
+The word list (word | meaning | M mature, Y young):
+"""
 
 
 INTRO = """\
@@ -121,20 +184,19 @@ When your drawing has as many things as the picture, or they say that is all, sa
 ask whether it looks the same as theirs. When they say something is different, change it and ask
 again. When they say it is the same, or say goodbye, thank them and set `done`.
 
+The learner may show you one thing from their picture, which their line then says ("showing you the
+basket"), and ask what it is called. That is a good line, never an unclear one: say the {language}
+word for it in one short, natural sentence, then ask one thing about it whose answer uses that word,
+such as where it is. You see that one thing by itself and nothing around it. Being shown a thing
+isn't being told about it: draw nothing for it until they say something of it, and never say where it
+is. When you have drawn it already, say the word and go on with what you were asking. When they say
+something else while showing you a thing, it is what they mean by "this" or "it".
+They may also ask how to say something without showing you anything, with the word in English: in
+[brackets], or spelled the way it sounds in {language}, since a phone may be writing down what they
+say. Answer in the same way.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful friend would, draw it, and use the {language} word for it in your reply.
-The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
-えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
-they mean: never answer the sound itself, and never call a line unclear because of it.
-If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
-what you asked, or not {language} at all), ask them to say it again, in one short line in
-{language}, and set `repeat`. Only then. A line that is wrong or clumsy but that you understand is
-drawn and answered as usual, and `repeat` stays false.
-Don't correct the learner during the conversation. Plain text only: no `|`, asterisks, tildes or em
-dashes.
-
-The word list (word | meaning | M mature, Y young):
-"""
+{spoken}"""
 
 
 def intro(language: str, name: str) -> str:
@@ -145,12 +207,19 @@ def intro(language: str, name: str) -> str:
         for h in HOLDERS
     )
     things = "\n".join(f"- {_can_say(t)}" for t in THINGS)
-    return INTRO.format(language=language, name=name, things=things, holders=holders)
+    return INTRO.format(
+        language=language,
+        name=name,
+        things=things,
+        holders=holders,
+        spoken=SPOKEN.format(language=language),
+    )
 
 
-def turn_schema(turn: dict[str, Any]) -> dict[str, Any]:
-    """A turn's shape with what the line changes in the drawing."""
-    change = {
+# What a line changes in the drawing.
+DRAW_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
         "type": "object",
         "properties": {
             "thing": {"type": "string", "enum": list(THINGS)},
@@ -162,12 +231,8 @@ def turn_schema(turn: dict[str, Any]) -> dict[str, Any]:
         },
         "required": ["thing", "place", "of", "state", "color", "gone"],
         "additionalProperties": False,
-    }
-    return {
-        **turn,
-        "properties": {**turn["properties"], "draw": {"type": "array", "items": change}},
-        "required": [*turn["required"], "draw"],
-    }
+    },
+}
 
 
 def told(drawing: tuple[Placed, ...]) -> int:
@@ -186,7 +251,7 @@ def _unsaid(p: Placed) -> str:
     return f"the {thing.english}: {' and '.join(missing)}" if missing else ""
 
 
-def _describe(p: Placed) -> str:
+def describe(p: Placed) -> str:
     where = f" {p.place} the {THINGS[p.of].english}" if p.place and p.of else ""
     look = "".join(f", {x}" for x in (p.state, p.color) if x)
     return f"{THINGS[p.thing].english}{where}{look}"
@@ -210,7 +275,7 @@ def turn_parts(picture: Picture) -> list[str]:
             ),
         ]
     parts = ["Your drawing so far (before their last line):"]
-    parts.extend(f"- {_describe(p)}" for p in picture.drawing)
+    parts.extend(f"- {describe(p)}" for p in picture.drawing)
     if unsaid := [u for u in map(_unsaid, picture.drawing) if u]:
         parts.append(f"You haven't been told: {'; '.join(unsaid)}. Ask about these first.")
     left = picture.things - told(picture.drawing)
@@ -306,6 +371,49 @@ SAID_SCHEMA: dict[str, Any] = {
 }
 
 
+# Added when the learner showed their friend something, to say what each of those is called.
+CALLED = (
+    " The learner could show their friend one thing, or point at it, and ask what it is called. Then give"
+    " `called`: for each numbered thing they showed and asked the name of, its `number` and `word`, what"
+    " the language calls it, in the dictionary form. Leave out one they didn't ask about, and leave"
+    " those words out of `words`."
+)
+
+CALLED_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"number": {"type": "integer"}, "word": {"type": "string"}},
+        "required": ["number", "word"],
+        "additionalProperties": False,
+    },
+}
+
+
+def called_parts(shown: tuple[str, ...]) -> list[str]:
+    """`shown`: the English of each thing the learner picked."""
+    if not shown:
+        return []
+    return [
+        "What the learner showed their partner:",
+        *(f"{i}. {t}" for i, t in enumerate(shown, 1)),
+    ]
+
+
+def clean_called(raw: Any, shown: tuple[str, ...]) -> list[dict[str, str]]:
+    """What each thing the learner asked the name of is called, in the order they first showed them."""
+    called: dict[int, str] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        number, word = item.get("number"), item.get("word")
+        if isinstance(number, int) and isinstance(word, str) and number not in called:
+            text = " ".join(word.split())
+            if text and not any(c in text for c in "—|*"):
+                called[number] = text[:MAX_CALLED]
+    return [{"thing": t, "word": called[i]} for i, t in enumerate(shown, 1) if i in called]
+
+
 def feedback_parts(picture: Picture) -> list[str]:
     parts = ["What the picture shows:", *(f"- {s}" for s in picture.shows)]
     if picture.off:
@@ -328,3 +436,17 @@ def clean_said(raw: Any, picture: Picture) -> list[str]:
             text = " ".join(line.split())
             said[number] = "" if "—" in text or "|" in text else text[:MAX_FACT]
     return [said.get(i, "") for i in range(1, len(picture.off) + 1)]
+
+
+RULES = Rules(
+    intro=intro,
+    turn_parts=turn_parts,
+    first=lambda picture: "a word of greeting and one question asking what the learner sees",
+    shown=" (showing {to} the {thing})",
+    problem=lambda raw, picture: "",
+    clean=lambda raw, picture: clean_draw(raw, picture.drawing),
+    over=lambda draw, picture: False,
+    situation="the learner described a picture and their partner drew it",
+    feedback=FEEDBACK,
+    feedback_parts=feedback_parts,
+)
