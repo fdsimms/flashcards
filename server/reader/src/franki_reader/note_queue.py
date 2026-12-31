@@ -39,7 +39,7 @@ from typing import Any, Protocol, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
-from franki_speech.icons import icon_drawing
+from franki_speech.icons import icon_drawing, is_drawing, may_draw
 from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     THAI_SCHEME,
@@ -51,7 +51,7 @@ from franki_speech.thai_romanization import (
 
 from franki_reader import store
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
-from franki_reader.generator import MODEL, Usage, usage_of
+from franki_reader.generator import Usage, usage_of
 from franki_reader.kana_ipa import first_reading, ipa_of_reading
 from franki_reader.languages import LANGUAGES, Code, Gender, citation_form
 from franki_reader.speaker import says_note
@@ -62,7 +62,10 @@ MAX_QUEUED = 50  # words one Quick add can queue, and the most suggested from ea
 BATCH = 10  # words in one call to Claude
 MAX_ATTEMPTS = 3  # tries a word gets before it stays failed until the owner asks again
 RETRY_AFTER = timedelta(minutes=10)  # between one try of a word and the next
-MAX_TOKENS = 6000
+# Newer than `generator.MODEL`, at the same price, because it may draw a word's picture (`may_draw`).
+MODEL = "claude-sonnet-5-6"
+# Its thinking counts toward this, and ten words can each have a drawing.
+MAX_TOKENS = 16000
 # Other words a romanized or misspelled entry could be, at most.
 MAX_ALTERNATIVES = 3
 MAX_MEANING = 80  # characters
@@ -417,11 +420,18 @@ bike, bread). It has to be the thing itself. An icon of a related thing, a place
 a tool for it or a symbol of it is wrong (a stadium is not a running track, a ruler is not a mile, \
 trees are not a park). An empty string when no icon is exactly it, for an action, a quality or an \
 idea, and when `icon` has an emoji. A name that is not a Tabler icon is dropped
+- drawing: only when `icon` is empty, the entry is a thing that can be pictured, and you gave no \
+`icon_name` or aren't sure the set has it: draw the thing yourself. At most 8 SVG path d strings joined \
+by |, in a 24 by 24 box with nothing outside it, drawn as round strokes 1.6 wide with no fill \
+(M3 12h18|M12 3v18), at most 1,200 characters. Someone who has never seen the word should name the \
+thing from it at a glance, so draw what sets it apart from what looks like it (a hood and a front \
+pocket for a hoodie, or it is a shirt). An empty string when a few lines can't show exactly it, and \
+for an action, a quality or an idea
 - hear: "yes" if they would plausibly hear it said to them or around them in everyday speech; "no" if \
 it is met almost only in writing
 {extras}{aspect}{keep}
 Leave any field not described for {language} as an empty string. Plain text apart from the <b> tags: \
-no `|`, no asterisks, no em dashes. Entries:
+no `|` (but in `drawing`), no asterisks, no em dashes. Entries:
 {entries}"""
 
 # Asked only when a batch has words from WaniKani, which the learner didn't choose: whether each is worth
@@ -478,6 +488,7 @@ SCHEMA: dict[str, Any] = {
                     "notes": {"type": "string"},
                     "icon": {"type": "string"},
                     "icon_name": {"type": "string"},
+                    "drawing": {"type": "string"},
                     "category": {"type": "string", "enum": list(CATEGORIES)},
                     "english_noun": {"type": "string", "enum": [*ENGLISH_NOUNS, ""]},
                     "say": {"type": "string", "enum": ["yes", "no"]},
@@ -501,6 +512,7 @@ SCHEMA: dict[str, Any] = {
                     "notes",
                     "icon",
                     "icon_name",
+                    "drawing",
                     "category",
                     "english_noun",
                     "say",
@@ -721,15 +733,16 @@ def checked(
         fields["GenerateReverse"] = "y"
     if raw.get("hear") == "yes":
         fields["GenerateAudioCard"] = "y"
-    # A picture: one emoji, else the path data of the Tabler icon named. A name the set doesn't have
-    # is left out, never repaired to a near one: the picture has to be exactly the thing. It isn't
-    # asked to draw one: only Opus or Sonnet 5.6 or newer may, and `generator.MODEL` is older
-    # (franki_speech.icons).
-    icon, icon_name = raw.get("icon"), raw.get("icon_name")
+    # A picture: one emoji, else the path data of the Tabler icon named, else Claude's own drawing
+    # (which `claude_notes` has taken out when the model that answered may not draw). A name the set
+    # doesn't have is left out, never repaired to a near one: the picture has to be exactly the thing.
+    icon, icon_name, drawn = raw.get("icon"), raw.get("icon_name"), raw.get("drawing")
     if isinstance(icon, str) and is_emoji(icon.strip()):
         fields["Icon"] = icon.strip()
     elif isinstance(icon_name, str) and (drawing := icon_drawing(icon_name)):
         fields["Icon"] = drawing
+    elif isinstance(drawn, str) and is_drawing(drawn.strip()):
+        fields["Icon"] = drawn.strip()
     # What follows is a nice-to-have: one that doesn't pass is left out, never repaired or a reason to
     # fail the word.
     part = _plain(raw.get("part_of_speech"), MAX_REGISTER)
@@ -1076,6 +1089,10 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
             notes = json.loads(text).get("notes")
         except (json.JSONDecodeError, AttributeError) as e:
             raise FillFailed("Claude's answer wasn't valid JSON.", used) from e
-        return (notes if isinstance(notes, list) else []), used
+        notes = notes if isinstance(notes, list) else []
+        # A refusal is answered by an older model (`fallbacks`), which may not draw.
+        if not may_draw(response.model):
+            notes = [{**n, "drawing": ""} if isinstance(n, dict) else n for n in notes]
+        return notes, used
 
     return write

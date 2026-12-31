@@ -129,7 +129,8 @@ REGISTERS = ("casual", "neutral", "formal", "slang")
 # Per million tokens: input, output, cache read, cache write (5-minute cache, 1.25x input). A model
 # not listed here (a refusal fallback) is priced as MODEL, which is close enough for a running total.
 PRICES = {
-    "claude-sonnet-5-5": (2.00, 10.00, 0.20, 2.50),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.10, 2.50),
+    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
     # Prompts over 100K tokens cost $0.50 / $2.50, which none of the calls to it reach. The cache
     # figures are the usual 0.1x read and 1.25x write of the input price, not read off a price list.
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),

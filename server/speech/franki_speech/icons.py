@@ -6,8 +6,8 @@ from this set whose own name is the thing (`umbrella`, `key`, `bike`), or a draw
 A drawing has to come from Opus or Sonnet 5.6 or newer, and the owner sees each one before it's
 written (the owner's choice, 31 December 2026, in place of no drawing by Claude at all, which was for
 earlier models: they drew a stadium ring for a running track). Which model drew it can't be read off
-the path data, so that's in what each caller asks for: the MCP's guide says it, and the note queue,
-whose model is older, isn't asked for one.
+the path data, so each caller sees to it: the MCP's guide says it, and the note queue keeps a drawing
+only from a model that `may_draw`.
 
 Either is stored as its path data, which is what src/core/noteIcon.ts draws, so the app needs nothing
 from this module. The set is built by scripts/build_tabler_icons.py; TABLER_LICENSE is Tabler's
@@ -26,6 +26,16 @@ _DATA = Path(__file__).with_name("tabler_icons.json")
 MAX_PATHS = 8
 MAX_DRAWING_LENGTH = 1200
 _PATH = re.compile(r"[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.+\-eE]*")
+
+
+# The models whose own drawings are kept. A newer one is added when something starts to use it.
+DRAWING_MODELS = ("claude-opus-5-6", "claude-sonnet-5-6")
+
+
+def may_draw(model: str) -> bool:
+    """Whether a drawing by `model` may be a note's picture: one of `DRAWING_MODELS`, with or without
+    a date after its name."""
+    return any(model == m or model.startswith(f"{m}-") for m in DRAWING_MODELS)
 
 
 @lru_cache(maxsize=1)
