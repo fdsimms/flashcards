@@ -430,7 +430,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   // Anki's template puts the same word before the noun wherever it is shown (the Omnilanguage template).
   const pushEntry = (blocks: Block[], shown = entry, over: { prefix?: string; extras?: string; forms?: string[]; counted?: boolean } = {}) => pushIf(blocks, shown, undefined, true, undefined, { ...((over.prefix ?? prefix) ? { prefix: over.prefix ?? prefix } : {}), ...(over.extras !== undefined ? { extras: over.extras } : {}), ...(over.forms ? { forms: over.forms } : {}), ...(over.counted ? { extrasCounted: true } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
 
-  // The note's picture (the Icon field: an emoji or a Tabler icon's path data, noteIcon.ts). It goes with the meaning on an
+  // The note's picture (the Icon field: a drawing or an emoji, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
   // Never on a front that asks for the meaning: it would give the answer.
   const picture = parsePicture(t(note, 'Icon'));

@@ -26,7 +26,7 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from franki_speech.icons import icon_drawing, is_drawing, similar_names
+from franki_speech.icons import DRAWING_PREFIX, drawing_of, icon_drawing, is_drawing, similar_names
 from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
@@ -75,7 +75,8 @@ def is_emoji(value: str) -> bool:
 # A picture for a thing no emoji shows exactly is a Tabler icon (franki_speech.icons), stored as its
 # path data, which src/core/noteIcon.ts draws. Written `tabler:umbrella`, which `fix` turns into that
 # path data. Where the set has none, a drawing Claude made is path data too. Which models may make one
-# is in the guide below, since a check can't tell (franki_speech.icons says why they may).
+# is in the guide below, since a check can't tell (franki_speech.icons says why they may). One of Franki's
+# own drawings is written the same way, `drawing:horse`.
 TABLER_PREFIX = "tabler:"
 
 # An example sentence keeps its own language's punctuation (Russian's dash for "is", a French dialogue
@@ -218,7 +219,7 @@ RULES: dict[str, str] = {
     "auxiliary-unknown": "Auxiliary is not a value this language uses",
     "pronunciation-format": "Pronunciation is not IPA between slashes or brackets",
     "icon-format": "Icon is neither one emoji nor a drawing",
-    "icon-tabler-name": "Icon is a Tabler icon's name, not its path data",
+    "icon-name": "Icon is a picture's name, not the picture",
     "pronunciation-castilian": "Spanish IPA with Castilian θ",
     "em-dash": "An em dash",
     "notes-already-known": 'Notes says "already known"',
@@ -878,17 +879,17 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
 
     # -- pronunciation and punctuation --
     icon = txt("Icon")
-    named = icon.lower().startswith(TABLER_PREFIX)
-    drawing = icon_drawing(icon) if named else None
+    ours, tabler = (icon.lower().startswith(prefix) for prefix in (DRAWING_PREFIX, TABLER_PREFIX))
+    drawing = drawing_of(icon) if ours else icon_drawing(icon) if tabler else None
     if drawing:
-        add("icon-tabler-name", "Icon", "format", "Icon is stored as the Tabler icon's path data.", {"Icon": drawing})
+        add("icon-name", "Icon", "format", "Icon is stored as the picture itself, not its name.", {"Icon": drawing})
     # Markup is a problem even where it strips to nothing: the field holds text only.
     elif "<" in raw("Icon") or (icon and not is_emoji(icon) and not is_drawing(icon)):
-        try_instead = similar_names(icon) if named else []
+        try_instead = similar_names(icon) if ours or tabler else []
         add("icon-format", "Icon", "format",
             "Icon is one emoji that pictures exactly this thing, or a Tabler icon whose name is exactly this thing "
             "(tabler:umbrella), or a drawing of it as SVG path data (d strings joined by |), or empty. No words or markup."
-            + (f" Tabler has no icon of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
+            + (f" {'Franki has no drawing' if ours else 'Tabler has no icon'} of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
     ipa = txt("Pronunciation")
     if ipa and not re.fullmatch(r"/[^/]+/|\[[^\]]+\]", ipa):
         add("pronunciation-format", "Pronunciation", "format", "Pronunciation is one IPA transcription between slashes: /ˈbluːtʊŋ/.")
@@ -916,7 +917,7 @@ FIXABLE = frozenset(
      "entry-infinitive-marker", "entry-aspect-pair", "meaning-markup", "meaning-numbered", "meaning-lines",
      "meaning-slashes", "meaning-commas", "meaning-article", "meaning-title-case", "context-markup",
      "context-end-punctuation", "source-markup", "kanji-breakdown", "genitive-feminine", "pronunciation-castilian", "keyforms-unlabeled",
-     "icon-tabler-name"}
+     "icon-name"}
 )  # fmt: skip
 
 

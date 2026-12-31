@@ -1,17 +1,20 @@
-"""Pictures for a note's Icon field that aren't an emoji: a Tabler icon (MIT, tabler_icons.json), or
-a drawing Claude made.
+"""Pictures for a note's Icon field that aren't an emoji: one of Franki's drawings (drawings.json), a
+Tabler icon (MIT, tabler_icons.json), or a drawing Claude made for the note.
 
-A picture has to show exactly the thing. So an Icon is one emoji that shows exactly it, or an icon
-from this set whose own name is the thing (`umbrella`, `key`, `bike`), or a drawing of it, or empty.
+A picture has to show exactly the thing. Franki's drawings are in color, and are taking the place of the
+emoji and the Tabler icons (the owner's choice, 31 December 2026: they fit the word better). Their
+sources are in drawings/ at the top of the repo, and `npm run catalog:drawings` writes drawings.json
+from them. `drawing:horse` names one, and `drawing_of` is what a note keeps for it.
+
 A drawing has to come from Opus or Sonnet 5.6 or newer, and the owner sees each one before it's
 written (the owner's choice, 31 December 2026, in place of no drawing by Claude at all, which was for
 earlier models: they drew a stadium ring for a running track). Which model drew it can't be read off
-the path data, so each caller sees to it: the MCP's guide says it, and the note queue keeps a drawing
+the value, so each caller sees to it: the MCP's guide says it, and the note queue keeps a drawing
 only from a model that `may_draw`.
 
-Either is stored as its path data, which is what src/core/noteIcon.ts draws, so the app needs nothing
-from this module. The set is built by scripts/build_tabler_icons.py; TABLER_LICENSE is Tabler's
-license, kept beside the data.
+All are stored as what src/core/noteIcon.ts draws, so the app needs nothing from this module. The
+Tabler set is built by scripts/build_tabler_icons.py; TABLER_LICENSE is Tabler's license, kept beside
+the data.
 """
 
 import json
@@ -20,12 +23,21 @@ from functools import lru_cache
 from pathlib import Path
 
 _DATA = Path(__file__).with_name("tabler_icons.json")
+_DRAWINGS = Path(__file__).with_name("drawings.json")
+DRAWING_PREFIX = "drawing:"
 
 # What src/core/noteIcon.ts draws, whose limits these are (test_icons.py reads them there): paths
 # joined by `|`, each starting with a move and holding only SVG's path commands and numbers.
 MAX_PATHS = 8
 MAX_DRAWING_LENGTH = 1200
 _PATH = re.compile(r"[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.+\-eE]*")
+# A drawing in color: shapes joined by `|`, each its fill, its line or both, then its path.
+MAX_SHAPES = 80
+MAX_SHAPES_LENGTH = 4000
+_SHAPE = re.compile(
+    r"(#[0-9a-f]{6}|#[0-9a-f]{3})?(?:~([0-9]{1,2}(?:\.[0-9])?)(#[0-9a-f]{6}|#[0-9a-f]{3})?)?"
+    r" (M[MmLlHhVvCcSsQqTtAaZz0-9\s,.+\-eE]*)"
+)
 
 
 # The models whose own drawings are kept. A newer one is added when something starts to use it.
@@ -56,8 +68,50 @@ def icon_drawing(name: str) -> str | None:
     return _icons().get(normalize_name(name))
 
 
+@lru_cache(maxsize=1)
+def _drawings() -> dict[str, str]:
+    data: dict[str, str] = json.loads(_DRAWINGS.read_text())
+    return data
+
+
+@lru_cache(maxsize=1)
+def _drawing_names() -> dict[str, str]:
+    return {drawing: name for name, drawing in _drawings().items()}
+
+
+def drawing_of(name: str) -> str | None:
+    """What a note keeps for Franki's drawing called `name` (`drawing:horse`), or None when there is none."""
+    return _drawings().get(normalize_name(name.strip().lower().removeprefix(DRAWING_PREFIX)))
+
+
+def named(value: str) -> str:
+    """An Icon as it's shown to someone reading the note: one of Franki's drawings by its name, which can be
+    written back as it is, rather than as a few thousand characters of path data. Anything else as it is."""
+    name = _drawing_names().get(value)
+    return f"{DRAWING_PREFIX}{name}" if name else value
+
+
+def unnamed(value: str) -> str:
+    """The other way round, for what's written: `drawing:horse` as the drawing itself, anything else as it is."""
+    ours = value.strip().lower().startswith(DRAWING_PREFIX)
+    return (drawing_of(value) if ours else None) or value
+
+
 def is_drawing(value: str) -> bool:
-    """Whether `value` is path data the app draws, and nothing else."""
+    """Whether `value` is a drawing the app draws, in color or in lines, and nothing else."""
+    return _is_in_color(value) or _is_line_drawing(value)
+
+
+def _is_in_color(value: str) -> bool:
+    shapes = value.split("|")
+    return (
+        len(value) <= MAX_SHAPES_LENGTH
+        and len(shapes) <= MAX_SHAPES
+        and all(_SHAPE.fullmatch(s.strip()) for s in shapes)
+    )
+
+
+def _is_line_drawing(value: str) -> bool:
     paths = [p.strip() for p in value.split("|")]
     return (
         len(value) <= MAX_DRAWING_LENGTH
@@ -67,11 +121,13 @@ def is_drawing(value: str) -> bool:
 
 
 def similar_names(name: str, limit: int = 8) -> list[str]:
-    """Icon names that contain `name` as a word, or the other way round, for an error that says what
-    to try instead of only that the name is unknown."""
-    wanted = normalize_name(name)
+    """Names in the set `name` is of (Franki's drawings, or Tabler's icons) that contain it as a word, or the
+    other way round, for an error that says what to try instead of only that the name is unknown."""
+    drawing = name.strip().lower().startswith(DRAWING_PREFIX)
+    wanted = normalize_name(name.strip().lower().removeprefix(DRAWING_PREFIX))
     if not wanted:
         return []
     words = set(wanted.split("-"))
-    found = [n for n in _icons() if words & set(n.split("-")) or wanted in n]
+    names = _drawings() if drawing else _icons()
+    found = [n for n in names if words & set(n.split("-")) or wanted in n]
     return sorted(found, key=lambda n: (len(n), n))[:limit]

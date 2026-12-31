@@ -593,6 +593,21 @@ async def test_text_overrides_need_note_ids(client):
     assert "note ids" in err
 
 
+async def test_a_drawing_is_written_and_read_by_its_name(client, desktop):
+    desktop.run(
+        "add-notetype", "Omnilanguage", "Entry,Meaning,Icon",
+        "+", "add-fields-note", "Omnilanguage", "Deutsch", json.dumps({"Entry": "Pferd", "Meaning": "horse"}),
+        "+", "sync",
+    )
+    nid = (await call(client, "find_notes", query="Pferd"))["notes"][0]["note_id"]
+    out = await call(client, "update_notes", allow_nonstandard=True, updates=[{"note_id": nid, "fields": {"Icon": "drawing:horse"}}])
+    assert out["results"][0]["updated"]
+    # Read by its name, which can be written back, and kept as the drawing itself, which is what a phone draws.
+    assert (await call(client, "get_notes", note_ids=[nid], fields=["Icon"]))["notes"][0]["fields"] == {"Icon": "drawing:horse"}
+    assert (await call(client, "find_notes", query="Icon:*~2.4*"))["total"] == 1
+    assert (await call(client, "find_notes", query="Icon:drawing*"))["total"] == 0
+
+
 async def test_one_word_in_two_languages_is_not_a_duplicate(client, desktop):
     # One Omnilanguage note type holds every language: German "in" and Norwegian "in" are two notes.
     desktop.run(

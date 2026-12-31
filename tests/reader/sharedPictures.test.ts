@@ -44,6 +44,14 @@ describe('one picture for a thing in every language', () => {
     expect(picture(queued({ entry: 'pomarańczowy' }, '', 'orange'), card('Español', 'naranja', 'orange', '🍊'))).toBeUndefined();
   });
 
+  it('is a drawing in color before any other kind, and takes the place of an emoji', () => {
+    const color = '#e0604e~2.4 M10,10H110V110Z';
+    expect(picture(queued({}, '🧥'), card('Español', 'sudadera', 'hoodie'), card('Deutsch', 'Kapuzenpulli', 'hoodie', color))).toBe(color);
+    expect(picture(queued(), card('Español', 'sudadera', 'hoodie'), card('Deutsch', 'Kapuzenpulli', 'hoodie', color))).toBe(color);
+    expect(picture(queued({}, '#fff M0,0H9Z'), card('Español', 'sudadera', 'hoodie', color), card('Deutsch', 'Kapuzenpulli', 'hoodie', '#000 M0,0H9Z'))).toBe(color);
+    expect(picture(queued({ entry: 'pomarańczowy' }, '', 'orange'), card('Español', 'naranja', 'orange', color))).toBeUndefined();
+  });
+
   it("stays on the queue when the server's next answer comes", () => {
     const store = createNoteQueueStore();
     const other = queued({ id: 2 });

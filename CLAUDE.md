@@ -206,8 +206,9 @@ server/      a ready-to-run Anki sync server (Docker, Caddy); server/mcp is the 
              server/reader is Read & Listen's server (Python); server/speech is the Azure client both use
 docs/read-and-listen/   Read & Listen's spec (brief.md) and the decisions since (architecture.md)
 docs/grammar.md        the grammar catalog, book, plan
-tests/       vitest, mirroring src/ (src/core/queue.ts -> tests/core/queue.test.ts)
-sim/         a simulated learner, to test pacing (sim/README.md)
+drawings/    cards' pictures (`npm run catalog:drawings`)
+tests/       vitest, mirroring src/
+sim/         a simulated learner, to test pacing
 ```
 
 **Tests mirror source 1:1**, and only pure logic is tested (`src/core`, `src/import`, `src/db`'s
@@ -229,7 +230,7 @@ match is read or edited. A comment citing "CLAUDE.md" for one of these sections 
 |---|---|---|
 | `scheduling.md` | `src/core`, `src/db`, `src/wanikani`, Review and the deck screens | FSRS, the queue, limits, burying, the progress gate, vacation, undo, misses |
 | `skill-cards.md` | the drills in `src/tools`, `src/ui/Skill*.tsx`, Review | Skill cards: limits, intervals, holds, each kind of drill |
-| `import-and-cards.md` | `src/import`, templates and card rendering, `src/db` | Import, Card rendering |
+| `import-and-cards.md` | `src/import`, templates and card rendering, `src/db` | Import, Card rendering, a note's picture |
 | `screens.md` | `src/ui`, `src/app` | Styling, mocking a UI change |
 | `anki-collection.md` | `src/anki`, `src/db/anki*`, `modules/anki-unicase`, `tests/anki` | The Anki collection, Sync |
 | `grammar-lessons.md` | the grammar catalog, frames, courses | Writing a lesson |
