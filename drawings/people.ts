@@ -1,9 +1,8 @@
 // People. A grown-up is the one in the pictures in practice (src/reader/picture/people.ts), and a child is drawn here.
 import { E, F, G, INK, L, P } from '../src/reader/picture/ink';
 import { standing } from '../src/reader/picture/people';
-import type { Drawings } from './kit';
+import { HAIR, LIGHT, pale, SHADE, SKIN, type Drawings } from './kit';
 
-const SKIN = '#e6ae82', SHADE = '#cf9265', HAIR = '#3d2e35', LIGHT = '#5d4852';
 type Who = 'girl' | 'boy' | 'child';
 /** A child: a large head on a small body. `child` could be either, with one arm up to hold a hand. */
 function kid(who: Who): string {
@@ -38,11 +37,10 @@ const LONG = 'M-20,-62 C-28,-90 -16,-103 0,-103 C16,-103 28,-90 20,-62 L14,-66 C
 const TAILS = 'M-19,-80 C-34,-88 -36,-66 -28,-62 C-24,-66 -24,-72 -19,-76 M19,-80 C34,-88 36,-66 28,-62 C24,-66 24,-72 19,-76 M-19,-78 C-22,-98 -10,-103 0,-103 C12,-103 22,-96 19,-78 C16,-82 15,-86 14,-90 C6,-87 -6,-87 -14,-90 C-15,-86 -16,-82 -19,-78Z';
 
 const GRAY = '#b4ada0';
-const pale = (d: string, fill: string): string => F(d, fill) + L(d, GRAY, 2);
 
 export const PEOPLE: Drawings = {
   // The grown-up is only there to show how small the child is, so they're gray and have no face.
-  child: () => pale('M16,-46 H46 V2 Q46,5 43,5 H34 L31,-26 L28,5 H19 Q16,5 16,2Z', '#e2dccf') + pale('M22,-82 C12,-80 11,-70 12,-60 L15,-40 H47 L50,-60 C51,-70 50,-80 40,-82Z', '#efebe2')
+  child: () => pale('M16,-46 H46 V2 Q46,5 43,5 H34 L31,-26 L28,5 H19 Q16,5 16,2Z', '#e2dccf', 2) + pale('M22,-82 C12,-80 11,-70 12,-60 L15,-40 H47 L50,-60 C51,-70 50,-80 40,-82Z', '#efebe2', 2)
     + F('M18,-96 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0Z', '#efebe2') + L('M18,-96 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0Z', GRAY, 2) + L('M44,-74 C52,-64 53,-54 51,-44', GRAY, 11)
     + L('M44,-74 C52,-64 53,-54 51,-44', '#efebe2', 7) + L('M18,-74 C8,-66 2,-60 -2,-51', GRAY, 11) + L('M18,-74 C8,-66 2,-60 -2,-51', '#efebe2', 7)
     + G('translate(-25,4) scale(.7)', kid('child')),
