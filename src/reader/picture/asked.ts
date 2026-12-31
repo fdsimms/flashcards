@@ -3,6 +3,7 @@
 import { leadingArticle } from '../../core/gender';
 import type { SituationFeedback } from '../api';
 import type { Chat } from '../situations';
+import { inPicture } from './games';
 import type { Placed } from './picture';
 import { isThing, THINGS, type ThingId } from './things';
 
@@ -40,6 +41,3 @@ const meaningOf = (thing: ThingId): string => {
   const { english, also } = THINGS[thing], one = english.replace(/s$/, '');
   return also?.includes(one) ? one : english;
 };
-
-/** A thing as it looks in the learner's picture. */
-export const inPicture = (chat: Pick<Chat, 'picture'>, thing: ThingId): Placed => chat.picture?.things.find((p) => p.thing === thing) ?? { thing };

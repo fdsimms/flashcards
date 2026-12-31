@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
-import { inPicture } from '../../reader/picture/asked';
+import { inPicture } from '../../reader/picture/games';
 import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';

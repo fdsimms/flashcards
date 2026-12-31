@@ -4,7 +4,8 @@
 // nothing here grades a card.
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
-import { readChanges, readPicture } from './picture/picture';
+import { readPicture } from './picture/games';
+import { readChanges } from './picture/picture';
 import { isThing } from './picture/things';
 import { rightShort } from './sceneHistory';
 import { titleOf, type Chat, type ChatLine } from './situations';

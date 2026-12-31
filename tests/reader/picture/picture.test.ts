@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../../src/reader/api';
-import { compare, drawingOf, drawnBy, factOf, howItWent, makePicture, pictureAgain, pictureAnswer, pictureSent, readChanges, readPicture, rightThisTime, TO_SAY, toSay, withChanges, worthAnother, type Change, type ChatPicture, type Placed } from '../../../src/reader/picture/picture';
+import { compare, drawingOf, drawnBy, factOf, howItWent, makePicture, pictureAgain, pictureAnswer, pictureSent, readChanges, readTold, rightThisTime, TO_SAY, toSay, withChanges, worthAnother, type Change, type ToldPicture, type Placed } from '../../../src/reader/picture/picture';
 import { canBe, THINGS, THING_IDS, type ThingId } from '../../../src/reader/picture/things';
 import type { ChatLine } from '../../../src/reader/situations';
 import { randomFrom } from '../../support/randomFrom';
@@ -143,10 +143,10 @@ describe('telling the same one again', () => {
   });
 
   it('is kept with the picture, and only when it can be read', () => {
-    const again: ChatPicture = pictureAgain(first, { things: ROOM }, verdicts('right'));
-    expect(readPicture(JSON.parse(JSON.stringify(again)))).toEqual(again);
-    expect(readPicture({ things: ROOM, last: { ...again.last, off: ['cat', 'lamp'] } })?.last?.off).toEqual(['cat']);
-    expect(readPicture({ things: ROOM, last: { same: 'x', of: 4, right: 1, lines: 1, off: [] } })).toEqual({ things: ROOM });
+    const again: ToldPicture = pictureAgain(first, { things: ROOM }, verdicts('right'));
+    expect(readTold(JSON.parse(JSON.stringify(again)))).toEqual(again);
+    expect(readTold({ things: ROOM, last: { ...again.last, off: ['cat', 'lamp'] } })?.last?.off).toEqual(['cat']);
+    expect(readTold({ things: ROOM, last: { same: 'x', of: 4, right: 1, lines: 1, off: [] } })).toEqual({ things: ROOM });
   });
 });
 
@@ -167,11 +167,11 @@ describe('what the server is sent', () => {
 
 describe('reading one back', () => {
   it('gives back a picture as it was saved, and nothing for one it has no drawing for', () => {
-    expect(readPicture(JSON.parse(JSON.stringify({ things: ROOM })))).toEqual({ things: ROOM });
-    expect(readPicture({ things: [{ thing: 'lamp' }] })).toBeUndefined();
-    expect(readPicture({ things: [] })).toBeUndefined();
-    expect(readPicture(null)).toBeUndefined();
-    expect(readPicture({})).toBeUndefined();
+    expect(readTold(JSON.parse(JSON.stringify({ things: ROOM })))).toEqual({ things: ROOM });
+    expect(readTold({ things: [{ thing: 'lamp' }] })).toBeUndefined();
+    expect(readTold({ things: [] })).toBeUndefined();
+    expect(readTold(null)).toBeUndefined();
+    expect(readTold({})).toBeUndefined();
   });
 
   it('keeps only what this app can draw of a change', () => {

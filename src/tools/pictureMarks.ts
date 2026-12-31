@@ -1,7 +1,10 @@
-// What was missed in a picture described (reader/picture/picture.ts), so the next pictures have it again: the thing, where
+// What was missed in a game with a picture (reader/picture/games.ts), so the next ones have it again: the thing, where
 // it was, what it was doing or its color, tallied like a tool's patterns (marks.ts). Pure, so it's tested; nothing here
 // grades a card.
-import { compare, drawingOf, makePicture, toSay, type Placed } from '../reader/picture/picture';
+import { differencesIn, foundBy, makeDifferences } from '../reader/picture/differing';
+import type { ChatPicture, Game } from '../reader/picture/games';
+import { makeRoom, PLACE_WORDS, wordsUsed } from '../reader/picture/moving';
+import { compare, drawingOf, makePicture, toSay, type Placed, type ToldPicture } from '../reader/picture/picture';
 import { canBe, namesOf, RELATIONS, THING_IDS, THINGS, type ThingId } from '../reader/picture/things';
 import { bracketed, type Chat } from '../reader/situations';
 import type { Language } from '../reader/api';
@@ -17,22 +20,42 @@ export const MAX_KEPT = 16;
 /** What's said to say a thing: its name, where it is and on or in what, and how it looks. */
 const patternsOf = (p: Placed): string[] => [`thing:${p.thing}`, ...(p.place && p.of ? [`place:${p.place}`, `thing:${p.of}`] : []), ...(p.state ? [`state:${p.state}`] : []), ...(p.color ? [`color:${p.color}`] : [])];
 
+type Results = { missed: string[]; right: string[] };
+
+/** The English words in [brackets] in the learner's lines, each whole and in its parts: words they didn't know. */
+const inBrackets = (chat: Pick<Chat, 'lines'>) => new Set(chat.lines.flatMap((l) => (l.speaker === 'you' ? bracketed(l.text) : [])).flatMap((a) => { const t = a.toLowerCase().trim(); return [t, ...t.split(/\s+/)]; }));
+
 /**
  * What a finished conversation missed and got right. An English word in [brackets] is one the learner didn't know, and so is
- * a thing they asked the name of, so it's missed even though the friend drew it. A thing never drawn says nothing about where it was or how it looked.
+ * a thing they asked the name of (`called`, which the feedback has), so either is missed however the rest went.
  */
-export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>): { missed: string[]; right: string[] } {
+export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>, called: readonly string[] = []): Results {
+  const { picture } = chat;
+  if (!picture) return { missed: [], right: [] };
+  if (!picture.game) return toldResults(chat, picture);
+  const brackets = inBrackets(chat);
+  const asked = THING_IDS.filter((id) => called.includes(id) || namesOf(id).some((n) => brackets.has(n))).map((id) => `thing:${id}`);
+  const words = PLACE_WORDS.filter((w) => brackets.has(w)).map((w) => `place:${w}`);
+  // Moving day is for the place words, and Spot the difference for asking about each thing.
+  const used = picture.game === 'move' ? wordsUsed(chat) : null, found = picture.game === 'differ' ? foundBy(chat, picture) : [];
+  const right = [...(used ?? [])].map((w) => `place:${w}`).concat(found.map((id) => `thing:${id}`));
+  const not = used ? PLACE_WORDS.filter((w) => !used.has(w)).map((w) => `place:${w}`) : picture.game === 'differ' ? differencesIn(picture).filter((d) => !found.includes(d.thing)).map((d) => `thing:${d.thing}`) : [];
+  const missed = new Set([...asked, ...words, ...not]);
+  return { missed: [...missed], right: right.filter((r) => !missed.has(r)) };
+}
+
+/** A picture described: a thing the friend drew is missed all the same if its name was asked. A thing never drawn says nothing about where it was or how it looked. */
+function toldResults(chat: Pick<Chat, 'lines'>, picture: ToldPicture): Results {
   const missed = new Set<string>(), right = new Set<string>();
-  if (!chat.picture) return { missed: [], right: [] };
   const drawing = drawingOf(chat);
-  const asked = new Set(chat.lines.flatMap((l) => (l.speaker === 'you' ? bracketed(l.text) : [])).flatMap((a) => { const t = a.toLowerCase().trim(); return [t, ...t.split(/\s+/)]; }));
+  const asked = inBrackets(chat);
   const shown = new Set(chat.lines.flatMap((l) => (l.speaker === 'you' && l.about ? [l.about] : [])));
   const wasAsked = (pattern: string) => {
     const [kind, name] = pattern.split(':') as [string, string];
     return kind === 'thing' ? shown.has(name as ThingId) || namesOf(name as ThingId).some((n) => asked.has(n)) : asked.has(name);
   };
-  const off = compare(chat.picture.things, drawing).off;
-  for (const p of toSay(chat.picture.things)) {
+  const off = compare(picture.things, drawing).off;
+  for (const p of toSay(picture.things)) {
     const what = off.find((o) => o.thing === p.thing)?.what;
     if (what === 'missing') { missed.add(`thing:${p.thing}`); continue; }
     const drawn = drawing.find((d) => d.thing === p.thing)!;
@@ -54,11 +77,11 @@ export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>): { missed:
  * The tallies with a finished conversation in them. In a second try only what's missed counts: saying it right a minute after
  * being told how says little, so it's still owed a later picture. A conversation picked up from one line again isn't a new one.
  */
-export function recordPicture(marks: Marks, chat: Pick<Chat, 'language' | 'lines' | 'picture' | 'checkFrom'>, now: number): Marks {
+export function recordPicture(marks: Marks, chat: Pick<Chat, 'language' | 'lines' | 'picture' | 'checkFrom'>, now: number, called: readonly string[] = []): Marks {
   if (!chat.picture || chat.checkFrom !== undefined) return marks;
   const list = pictureList(chat.language);
-  const { missed, right } = pictureResults(chat);
-  const after = recordMark(chat.picture.last ? marks : recordMark(marks, list, right, true, now), list, missed, false, now);
+  const { missed, right } = pictureResults(chat, called);
+  const after = recordMark(!chat.picture.game && chat.picture.last ? marks : recordMark(marks, list, right, true, now), list, missed, false, now);
   const kept = Object.entries(after[list] ?? {});
   if (kept.length <= MAX_KEPT) return after;
   // The newest, and of those marked together the most missed.
@@ -77,9 +100,19 @@ function neededFor(pattern: string, known: ReadonlySet<ThingId>): ThingId[] {
   return all.some((id) => known.has(id)) ? [] : all;
 }
 
+/** What was missed lately and not said right enough since. */
+const owedIn = (tallies: Record<string, Tally> | undefined, now: number) => Object.keys(tallies ?? {}).filter((p) => weightOf(tallies, [p], now) > 1);
+
+/** A new picture for a game, with what was missed lately in it where it fits. */
+export function pictureFor(game: Game, known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, random: () => number = Math.random): ChatPicture {
+  if (game === 'move') return makeRoom(known, new Set(owedIn(tallies, now).flatMap((p) => (p.startsWith('thing:') ? [p.slice('thing:'.length) as ThingId] : []))), random);
+  const make = () => pictureWithMissed(known, tallies, now, random);
+  return game === 'differ' ? makeDifferences(make, random) : { things: make() };
+}
+
 /** A picture with as much in it as fits of what was missed lately; any picture at all when nothing was. */
 export function pictureWithMissed(known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, random: () => number = Math.random): Placed[] {
-  const owed = Object.keys(tallies ?? {}).filter((p) => weightOf(tallies, [p], now) > 1);
+  const owed = owedIn(tallies, now);
   if (!owed.length) return makePicture(known, random);
   // A missed word may be one the deck doesn't have, asked for in brackets, and a picture has few of those.
   const can = new Set([...known, ...owed.flatMap((p) => neededFor(p, known))]);

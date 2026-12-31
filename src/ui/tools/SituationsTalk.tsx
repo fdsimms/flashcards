@@ -12,7 +12,7 @@ import { useSpeakingTime } from '../useSpeakingTime';
 import { answered, canFinish, canSend, conversationOf, finishedOf, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
-import { inPicture } from '../../reader/picture/asked';
+import { inPicture } from '../../reader/picture/games';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
@@ -38,8 +38,8 @@ import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
-import { PictureButtons, PictureResult } from './PictureResult';
-import { PictureTalk } from './PictureTalk';
+import { PictureEnd, PictureEndButtons } from './PictureEnd';
+import { PictureTop } from './PictureTop';
 import { AskHow, PointedRow } from './PointedRow';
 import { FootButton } from './PracticeCard';
 import { SquareButton } from './SquareButton';
@@ -47,6 +47,7 @@ import { HandsFreeBar } from './HandsFreeBar';
 import { LineBox } from './LineBox';
 import { useHandsFree } from './useHandsFree';
 import { usePointing } from './usePointing';
+import { useSpotting } from './useSpotting';
 import { useSituationTakes } from './useSituationTakes';
 import { useCorrectedVoice } from './useCorrectedVoice';
 import { SituationAsk } from './SituationAsk';
@@ -107,8 +108,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     onTake: (uri) => takes.heard(uri, heardNow.current),
   });
   const holding = spoken.available && !typingMode;
-  // A thing in their picture the owner is asking about, which goes with their next line.
+  // A thing in the picture the owner has picked, which goes with their next line.
   const pointing = usePointing();
+  const spotting = useSpotting({ chat, onChat, pointing });
   const [waiting, setWaiting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   // The server isn't answering, and the request is being made again (keepTrying).
@@ -415,7 +417,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         largeTitle={false}
         // The swipe back would take a phrase being dragged from near the left edge (Reader.tsx).
         lockGesture
-        footer={chat.picture ? <PictureButtons chat={chat} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
+        footer={chat.picture ? <PictureEndButtons chat={chat} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
           <View style={{ flexDirection: 'row', gap: space.s }}>
             <FootButton variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
             <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
@@ -427,7 +429,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <SituationAsk api={api} chat={chat} feedback={feedback}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
-                  {chat.picture ? <PictureResult chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} {...adding} /> : null}
+                  {chat.picture ? <PictureEnd chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} {...adding} /> : null}
                   <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
                   <SituationResult
                     chat={chat}
@@ -454,7 +456,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   return (
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
       <Screen
-        title="Conversation"
+        title={chat.picture?.game ? chat.scene : 'Conversation'}
         largeTitle={false}
         lockGesture={chat.lines.some((l) => l.speaker === 'you')}
         toolbar={(
@@ -466,7 +468,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
         ) : (
           <View style={{ gap: space.s }}>
-            <PointedRow chat={chat} pointing={pointing} typing={keyboard > 0} look={look} lang={info.speech} onPlay={sayLine} />
+            <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} typing={keyboard > 0} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (
@@ -488,7 +490,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
-            {chat.picture ? <PictureTalk chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done} /> : null}
+            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done} note={spotting.note} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               onLayout={(e) => {
                 const { height } = e.nativeEvent.layout;
@@ -525,7 +527,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && !finishing && chat.lines.length ? (
                 <WorkingLine text={retrying ? TRYING_AGAIN : `${name} is answering`} />
               ) : null}
-              {chat.done && !waiting ? <Help>{`${name} ended the conversation.`}</Help> : null}
+              {chat.done && !waiting ? <Help>{spotting.foundAll ? "You found everything that's different." : `${name} ended the conversation.`}</Help> : null}
               {problem ? <ErrorNote centered={!chat.lines.length} message={problem.message} onRetry={problem.retry} /> : null}
               {chat.lines.length >= 30 && !chat.done ? <Help>This conversation is getting long. Finish when you're ready to see how it went.</Help> : null}
             </ScrollView>

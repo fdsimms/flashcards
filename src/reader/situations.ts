@@ -8,7 +8,8 @@ import { serverOutdated } from '../core/serverCopy';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
-import { drawingOf, pictureAnswer, pictureScene, pictureSent, readChanges, type ChatPicture } from './picture/picture';
+import { answerOf, answersGame, gameOf, gameTitle, pictureAt, sentOf, type ChatPicture } from './picture/games';
+import { readChanges } from './picture/picture';
 import type { ThingId } from './picture/things';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
@@ -17,7 +18,7 @@ export const MAX_LINES = 40;
 /** Characters in one of the owner's lines, as the server takes them. */
 export const MAX_LINE = 400;
 
-/** A line of theirs as the screen keeps it: the turn the server sent. A line of the owner's is its text, and the thing in their picture they showed with it. */
+/** A line of theirs as the screen keeps it: the turn the server sent. A line of the owner's is its text, and the thing in the picture they picked with it. */
 export type ChatLine = { speaker: 'them'; turn: SituationTurn } | { speaker: 'you'; text: string; about?: ThingId };
 
 export interface Chat {
@@ -43,7 +44,7 @@ export interface Chat {
   friend?: { memory: string[]; remember: boolean };
   /** A scene done before (sceneHistory.ts), with the same person: how it went last time, what was different the times before, and what is this time, which the first turn says. Never shown: it's for the owner to find out. */
   again?: { last: SituationLine[]; before: string[]; changed?: string };
-  /** The learner is describing this picture to the language's friend, who can't see it and draws it (picture/picture.ts). */
+  /** A game with a picture and the language's friend (picture/games.ts). */
   picture?: ChatPicture;
   /** The learner says the first line; unset, the other person does. */
   starts?: 'you';
@@ -85,9 +86,9 @@ export function startFriendChat(language: Chat['language'], memory: string[], re
   return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
 }
 
-/** A picture described to the language's friend, who asks about it first and draws what they're told. */
+/** A game with a picture and the language's friend, who says the first line. */
 export function startPictureChat(language: Chat['language'], picture: ChatPicture): Chat {
-  return { ...startChat(language, pictureScene(language)), roles: friendRoles(language), picture };
+  return { ...startChat(language, gameTitle(gameOf(picture), language)), roles: friendRoles(language), picture };
 }
 
 /** A scene done again with the person it was last done with, who is in the same place with one thing different. */
@@ -125,28 +126,28 @@ export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language'>): stri
 
 /**
  * What goes to the server with each turn: the scene, the parts, and every line as text. Thai also sends the learner's
- * polite ending, so their own lines are judged as a man's or a woman's. Never what a picture being described shows.
+ * polite ending, so their own lines are judged as a man's or a woman's. Of a picture, only what the friend may know.
  */
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
   const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text, ...(l.about ? { about: l.about } : {}) }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: pictureSent(chat.picture, drawingOf(chat)) } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 
-/** What goes to the server for the feedback: the same, and what a picture described shows with what the friend's drawing of it has wrong. */
+/** What goes to the server for the feedback: the same, and for a picture what it shows with what the learner could have said. */
 export function finishedOf(chat: Chat, particle?: Particle): SituationConversation {
   const sent = conversationOf(chat, particle);
-  return chat.picture && sent.picture ? { ...sent, picture: { ...sent.picture, ...pictureAnswer(chat.picture, drawingOf(chat)) } } : sent;
+  return chat.picture && sent.picture ? { ...sent, picture: { ...sent.picture, ...answerOf(chat, chat.picture) } } : sent;
 }
 
 /**
- * A turn as the server sent it, ready to keep. One about a picture always says what it draws, if only nothing, so without that
- * the server is older than pictures and the turn is refused; anything it draws that this app can't is left out.
+ * A turn as the server sent it, ready to keep. One about a picture that doesn't say what it did in the game is from a server older
+ * than that game, so it's refused (`answersGame`); anything it draws that this app can't is left out.
  */
 export function readTurn(chat: Pick<Chat, 'picture'>, turn: SituationTurn): SituationTurn {
   if (!chat.picture) return turn;
-  if (!turn.draw) throw new Refusal(serverOutdated('try again then'));
+  if (!answersGame(chat.picture, turn)) throw new Refusal(serverOutdated('try again then'));
   return { ...turn, draw: readChanges(turn.draw) };
 }
 
@@ -162,7 +163,7 @@ export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
   return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
 }
 
-/** The chat with the owner's line added, its spacing tidied. `about`: the thing in their picture they're asking about, the only one the friend is shown. */
+/** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. */
 export function withMine(chat: Chat, text: string, about?: ThingId): Chat {
   return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}) }] };
 }
@@ -201,11 +202,13 @@ export function tryAgain(chat: Chat, index: number, feedback: Pick<SituationFeed
   if (line?.speaker !== 'you') return null;
   const judged = feedback?.lines.find((l) => l.index === index && l.verdict !== 'right');
   const { earlier, ...rest } = chat;
+  const lines = chat.lines.slice(0, index);
   return {
     ...rest,
     ...(earlier && !feedback ? { earlier } : {}),
     ...(feedback ? { checkFrom: index } : chat.checkFrom === undefined ? {} : { checkFrom: Math.min(chat.checkFrom, index) }),
-    lines: chat.lines.slice(0, index),
+    lines,
+    ...(chat.picture ? { picture: pictureAt(chat.picture, lines) } : {}),
     done: false,
     retry: { from: index, said: line.text, ...(judged?.corrected ? { corrected: judged.corrected, ...(judged.corrected_english ? { english: judged.corrected_english } : {}) } : {}) },
   };

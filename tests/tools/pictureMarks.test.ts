@@ -4,7 +4,7 @@ import { toSay, type Change, type Placed } from '../../src/reader/picture/pictur
 import { COLORS, THING_IDS, THINGS, type ThingId } from '../../src/reader/picture/things';
 import { startPictureChat, type Chat, type ChatLine } from '../../src/reader/situations';
 import { FADE_DAYS, type Marks } from '../../src/tools/marks';
-import { MAX_KEPT, pictureList, pictureResults, pictureWithMissed, recordPicture } from '../../src/tools/pictureMarks';
+import { MAX_KEPT, pictureFor, pictureList, pictureResults, pictureWithMissed, recordPicture } from '../../src/tools/pictureMarks';
 import { randomFrom } from '../support/randomFrom';
 
 const NOW = new Date(2026, 11, 31, 12).getTime();
@@ -100,5 +100,36 @@ describe('the next picture', () => {
   it('is any picture once that has faded, or when nothing was missed', () => {
     expect(share('thing:shirt', (p) => p.thing === 'shirt', NOW - (FADE_DAYS + 1) * DAY)).toBeLessThan(.6);
     expect(toSay(pictureWithMissed(new Set(), undefined, NOW, randomFrom(2)))).toHaveLength(6);
+  });
+});
+
+describe('what the other games missed', () => {
+  const DAY = { game: 'move' as const, things: [{ thing: 'bed' as const }, { thing: 'basket' as const }], carried: [{ thing: 'shoes' as const }, { thing: 'hat' as const }], cat: 1 };
+  const said = (draw: Change[], ...texts: string[]): Chat['lines'] => [...texts.map((text): ChatLine => ({ speaker: 'you', text })), theirs(draw)];
+
+  it('is the place words not used on Moving day, and what was asked for', () => {
+    const chat = { picture: DAY, lines: said([{ thing: 'shoes', place: 'under', of: 'bed' }, { thing: 'hat', place: 'on', of: 'bed' }], 'ไว้ [under] เตียง') };
+    expect(pictureResults(chat, ['hat'])).toEqual({ missed: ['thing:hat', 'place:under', 'place:in'], right: ['place:on'] });
+  });
+
+  it('is not a thing only pointed at', () => {
+    const chat = { picture: DAY, lines: [{ speaker: 'you', text: 'ไว้ในนี้', about: 'basket' }, theirs([{ thing: 'shoes', place: 'in', of: 'basket' }])] as Chat['lines'] };
+    expect(pictureResults(chat).missed).toEqual(['place:on', 'place:under']);
+  });
+
+  it('is what was not found in Spot the difference', () => {
+    const two = { game: 'differ' as const, things: ROOM, theirs: with_({ thing: 'man', state: 'smiling' }, { thing: 'shoes', place: 'on', of: 'table', color: 'blue' }), found: ['man' as const] };
+    expect(pictureResults({ picture: two, lines: said([{ thing: 'man', state: 'smiling' }]) })).toEqual({ missed: ['thing:shoes'], right: ['thing:man'] });
+  });
+
+  it('comes back in any of them', () => {
+    const owed = recordPicture({}, { ...startPictureChat('th', DAY), lines: said([]) }, NOW, ['gift'])[LIST];
+    expect(owed).toHaveProperty('thing:gift');
+    for (let i = 0; i < 20; i++) {
+      const day = pictureFor('move', new Set(), owed, NOW, randomFrom(i));
+      expect(day.game === 'move' && day.carried.some((c) => c.thing === 'gift')).toBe(true);
+    }
+    expect(pictureFor('differ', new Set(), owed, NOW, randomFrom(1)).game).toBe('differ');
+    expect(pictureFor('tell', new Set(), owed, NOW, randomFrom(1)).game).toBeUndefined();
   });
 });

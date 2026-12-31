@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { askAbout, askHowToSay, EXAMPLE_WORD } from '../../reader/askWord';
 import type { Language } from '../../reader/api';
-import { inPicture } from '../../reader/picture/asked';
+import { inPicture } from '../../reader/picture/games';
 import type { ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
-import { CloseButton, Text, TextButton } from '../kit';
+import { Button, CloseButton, Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useParticle } from '../useParticle';
@@ -38,10 +38,17 @@ function Question({ question, look, lang, typing, onPlay }: Asking & { question:
 
 /**
  * Over the microphone while a thing in the picture is picked: the thing, and what to do with it. The question is the
- * learner's to say, so it waits behind How do I ask?
+ * learner's to say, so it waits behind How do I ask? `differs`: says it's different in the friend's picture
+ * (useSpotting.ts), which is `name`'s.
  */
-export function PointedRow({ chat, pointing, ...asking }: Asking & { chat: Chat; pointing: Pointing }) {
-  return pointing.thing ? <Pointed key={pointing.thing} chat={chat} thing={pointing.thing} onClose={pointing.clear} {...asking} /> : null;
+export function PointedRow({ chat, pointing, name, differs, ...asking }: Asking & { chat: Chat; pointing: Pointing; name: string; differs?: () => void }) {
+  if (!pointing.thing) return null;
+  return (
+    <>
+      <Pointed key={pointing.thing} chat={chat} thing={pointing.thing} onClose={pointing.clear} {...asking} />
+      {differs ? <Button variant="secondary" label={`It's different in ${name}'s picture`} onPress={differs} /> : null}
+    </>
+  );
 }
 
 function Pointed({ chat, thing, onClose, ...asking }: Asking & { chat: Chat; thing: ThingId; onClose: () => void }) {

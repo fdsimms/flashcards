@@ -944,6 +944,45 @@ language, and is answered by the person they're talking with. From a mock.
 - **Asking counts as a right line**, judged as a question like any other. How it went has each word asked for (the feedback's
   `called`), whether it was used after (`askedWords`), and Add to deck, which sends it to the note queue.
 
+### Moving day
+
+31 December 2026, the owner, from a mock: the friend carries the learner's things into a new room, one at a time, and each goes where
+the learner says. The learner decides, which the owner picked over the friend describing a room for the learner to set out. It's a
+Situations conversation with a `picture` whose `game` is `move` (`src/reader/picture/moving.ts`, `moving.py`), and so has everything above.
+
+- **The learner has to say what each thing is** (the owner, 31 December 2026, over the mock's friend holding one up and asking "Where
+  does this go?", which "on the bed" answers with no noun). All four wait in view and the friend asks what to bring in next, so the
+  noun is what says which. Told only a place, or "this", they ask what goes there. They never say a waiting thing's name first.
+- **The friend sees the whole room and what's waiting**, so a tap is pointing, not showing, and is for asking what something is called.
+  Once they've said, they ask what's next, never where that one goes: that could be answered without the word just learned.
+- **Three place words to use** (on, under, in), checked off as things are put there. The room always has somewhere for each. One the
+  learner asked for that turned out to be taken counts as used: they said it.
+- **The app decides what's possible and Claude only says it.** Which things are carried, where there's room (a basket and a chair hold
+  one, a bed and a table three) and whether a cat is in the way are worked out on the phone and sent with each turn (`movingSent`). A
+  reply that puts something where it can't go is sent back once, then the thing stays where it's waiting.
+- **Once, the place the learner names has a cat asleep in it** (`MovingDay.cat`, from the second or third thing on), so they have to
+  think of another.
+- **How it went** has the place words used, the learner's lines, the room, and a sentence for each place word not used.
+
+### Spot the difference
+
+31 December 2026, the owner, from the same mock: the learner and the friend each have a picture of the same room, three things in them
+aren't the same, and the learner asks about the friend's to find which (`game` is `differ`; `src/reader/picture/differing.ts`,
+`differing.py`). The other games have the learner tell; this one has them ask, and listen to the answer.
+
+- **Claude has only its own picture**, and is never told the learner's or which things differ. It answers what it's asked and offers
+  nothing more. What it says of its picture comes back with the line (`draw`), and a line that isn't true of the picture is sent back once.
+- **A thing counts as found when the learner says so and the friend has said how it is in theirs**, so it can't be guessed. Before
+  that, the note says to ask about it first, or to ask more. A thing that's the same in both says that.
+- **Three differences** (`TO_FIND`), of different kinds while there are enough: a color, what something is doing, where it is, one thing
+  not there. Nothing is only in the friend's picture, because the learner says which by tapping their own.
+- **Finding the third ends it, on the phone.** A tap isn't a turn, so there's no closing line from the friend.
+- **How it went** has what was found, the learner's lines, both pictures with all three ringed, and how the friend would say each that wasn't.
+
+**For both**, what was missed comes back (`pictureMarks.ts`): a word asked for, a place word not used, a thing not found. The server
+answers with the `game` it took the turn for, so one that doesn't know it is refused with the update message (`answersGame`). A picture
+to describe has no `game`, as in conversations kept from before there were others.
+
 **Planned, a scene the learner is in** (a stall to order at, with the picture following what's said), with the same hands-free. A
 picture can't show what isn't there: noodles with no chili look like noodles (the owner, 31 December 2026, from its mock). So
 where the point is something missing, a line in English says so ("You asked for no chili."), and a drawing leaves out whatever

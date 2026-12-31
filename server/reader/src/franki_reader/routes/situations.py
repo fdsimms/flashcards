@@ -69,7 +69,7 @@ class SituationAgain(BaseModel):
 
 
 class DrawnThing(BaseModel):
-    """A thing in the friend's drawing, as the app drew it. One this server doesn't know is left out."""
+    """A thing in a picture, as the app drew it. One this server doesn't know is left out."""
 
     thing: str = Field(max_length=40)
     place: describing.Place = ""
@@ -81,24 +81,57 @@ class DrawnThing(BaseModel):
 Fact = Annotated[str, StringConstraints(min_length=1, max_length=describing.MAX_FACT)]
 
 
-class SituationPicture(BaseModel):
-    """A picture being described. A turn says how many things it has to tell about and what the friend
-    has drawn, never what is in it; the feedback adds what it shows and what the drawing got wrong."""
+class PictureSpot(BaseModel):
+    """A place in a picture: on, under or in a thing."""
 
+    place: describing.Place
+    of: str = Field(max_length=40)
+
+
+def things_in(drawn: list[DrawnThing]) -> tuple[describing.Placed, ...]:
+    things: tuple[describing.Placed, ...] = ()
+    for d in drawn:
+        for change in describing.clean_draw([d.model_dump()], things):
+            things = describing.changed(things, change)
+    return things
+
+
+class SituationPicture(BaseModel):
+    """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
+    being described, how many things it has to tell about and what the friend has drawn; of a room
+    being moved into, all of it, and what is still to be carried in; to spot the difference, the
+    friend's own picture and what has been found. The feedback adds `shows`, what the picture shows,
+    and `off`, what the learner could have said."""
+
+    game: describing.Game = "tell"
     things: int = Field(ge=1, le=describing.MAX_DRAWN)
     # The same picture told again from the start, after its feedback.
     again: bool = False
     drawing: list[DrawnThing] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
     shows: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
     off: list[Fact] = Field(default_factory=list, max_length=describing.MAX_FACTS)
+    # Moving day: what isn't in the room yet; the places with no room for some of that; and whether
+    # the cat is asleep somewhere it hasn't been seen.
+    carrying: list[DrawnThing] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    full: list[PictureSpot] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    cat: bool = False
+    # Spot the difference: what the learner has found.
+    found: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
+        default_factory=list, max_length=describing.MAX_DRAWN
+    )
 
     def model(self) -> describing.Picture:
-        drawing: tuple[describing.Placed, ...] = ()
-        for d in self.drawing:
-            for change in describing.clean_draw([d.model_dump()], drawing):
-                drawing = describing.changed(drawing, change)
         return describing.Picture(
-            self.things, drawing, tuple(self.shows), tuple(self.off), self.again
+            self.things,
+            things_in(self.drawing),
+            tuple(self.shows),
+            tuple(self.off),
+            self.again,
+            self.game,
+            things_in(self.carrying),
+            tuple((s.place, s.of) for s in self.full if s.place and s.of in describing.THINGS),
+            self.cat,
+            tuple(t for t in self.found if t in describing.THINGS),
         )
 
 
@@ -147,8 +180,9 @@ class SituationIn(BaseModel):
     # The learner went back to a point in a conversation whose feedback they had: their lines before
     # this one were checked then, so the feedback leaves them out.
     check_from: int = Field(default=0, ge=0, le=situations.MAX_LINES)
-    # The learner is describing a picture to the language's friend, whose `roles` the app sets from the
-    # first turn. Each turn's answer says what the friend's line changes in the drawing (`draw`).
+    # A game with a picture and the language's friend, whose `roles` the app sets from the first turn.
+    # Each turn's answer says what the friend's line changes or tells of the picture (`draw`), and which
+    # game it was (`game`), which a server that doesn't know the game leaves out.
     picture: SituationPicture | None = None
 
     def conversation(self, default: Register) -> situations.Conversation:
@@ -355,7 +389,7 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.again is not None and conversation.roles is None:
             raise HTTPException(422, "A scene done again needs its `roles`: the same person.")
         if conversation.picture is not None and conversation.roles is None:
-            raise HTTPException(422, "Describing a picture needs its `roles`: who is drawing it.")
+            raise HTTPException(422, "A picture needs its `roles`: the friend's name and gender.")
         if conversation.lines and conversation.lines[-1].speaker != "you":
             raise HTTPException(422, "It's the learner's turn: the last line should be theirs.")
         language = body.language
@@ -393,8 +427,8 @@ def router(ctx: AppContext) -> APIRouter:
             out["roles"] = line["roles"]
         if situations.chooses_change(conversation) and "changed" in line:
             out["changed"] = line["changed"]
-        if "draw" in line:
-            out["draw"] = line["draw"]
+        if conversation.picture is not None:
+            out |= {"draw": line["draw"], "game": conversation.picture.game}
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)

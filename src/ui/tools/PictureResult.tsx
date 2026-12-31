@@ -1,60 +1,23 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import type { SituationFeedback } from '../../reader/api';
 import { friendRoles } from '../../reader/justTalk';
 import { besideAtEnd } from '../../reader/picture/fit';
 import { askedWords } from '../../reader/picture/asked';
 import { layOut } from '../../reader/picture/layout';
-import { drawingOf, factOf, howItWent, rightThisTime, worthAnother, type ChatPicture } from '../../reader/picture/picture';
+import { drawingOf, factOf, howItWent, rightThisTime, worthAnother, type ToldPicture } from '../../reader/picture/picture';
 import type { Chat } from '../../reader/situations';
 import { Icon, Text } from '../kit';
-import { PlayDot } from '../PlayCircle';
-import { TapSentence } from '../TapSentence';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
-import { useSoundingButton } from '../useSoundingButton';
 import type { AddingWords } from './AddWord';
 import { AskedWords } from './AskedWords';
 import { FootButton } from './PracticeCard';
 import type { LineLook } from './SituationLineResult';
+import { Said, Score } from './PictureResultParts';
 import { PictureView } from './PictureView';
 
-/** One of the two scores: how many of how many, what they are, and the time before's when this is a second try. */
-function Score({ n, of, what, before }: { n: number; of: number; what: string; before?: string }) {
-  const c = useTheme();
-  const last = before === undefined ? null : `Last time ${before}`;
-  return (
-    <View accessible accessibilityLabel={[`${n} of ${of} ${what}`, last].filter(Boolean).join('. ')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <Text style={{ ...type.title, color: c.text }}>{`${n} of ${of}`}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{what}</Text>
-      {last ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{last}</Text> : null}
-    </View>
-  );
-}
-
-/** How to say something the drawing had wrong: the line to hear and read, with its English under it. */
-function Said({ line, english, language, look, lang, voice }: Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'> & { line: string; english: string }) {
-  const c = useTheme();
-  const { playing, loading, tap } = useSoundingButton();
-  // The voice stops itself when another line takes the turn; there's nothing of this one's own to stop.
-  const stop = useCallback(() => undefined, []);
-  const waits = voice.recordingLine !== null;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <TapSentence language={language} english={english} style={{ ...look, color: c.text }} segments={[{ text: line, marked: false }]}>
-          <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{line}</Text>
-        </TapSentence>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{english}</Text>
-      </View>
-      <View pointerEvents={waits ? 'none' : 'auto'} accessibilityElementsHidden={waits} style={{ opacity: waits ? 0.45 : 1 }}>
-        <PlayDot label={`Play how to say: ${english}`} playing={playing} loading={loading} onPress={() => tap(() => { voice.claim(stop); return voice.play(line); })} />
-      </View>
-    </View>
-  );
-}
-
 /** Under How it went for a picture: the same one again first, while there's something to put right. */
-export function PictureButtons({ chat, picture, feedback, onSame, onNew, onDone }: { chat: Chat; picture: ChatPicture; feedback: SituationFeedback; onSame: () => void; onNew: () => void; onDone: () => void }) {
+export function PictureButtons({ chat, picture, feedback, onSame, onNew, onDone }: { chat: Chat; picture: ToldPicture; feedback: SituationFeedback; onSame: () => void; onNew: () => void; onDone: () => void }) {
   const again = worthAnother(howItWent(chat, picture, feedback));
   return (
     <View style={{ gap: space.s }}>
@@ -73,7 +36,7 @@ export function PictureButtons({ chat, picture, feedback, onSame, onNew, onDone 
  * with a ring around what isn't; what a second try put right; how to say each thing still wrong (`feedback.said`); and what
  * they asked the name of.
  */
-export function PictureResult({ chat, picture, feedback, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; picture: ChatPicture; feedback: SituationFeedback }) {
+export function PictureResult({ chat, picture, feedback, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; picture: ToldPicture; feedback: SituationFeedback }) {
   const c = useTheme();
   const beside = besideAtEnd(useWindowDimensions().width);
   const { name } = friendRoles(chat.language);
