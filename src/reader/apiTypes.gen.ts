@@ -5357,6 +5357,11 @@ export interface components {
              * @default false
              */
             repeat: boolean;
+            /**
+             * About
+             * @default
+             */
+            about: string;
         };
         /** SituationPhraseIn */
         SituationPhraseIn: {

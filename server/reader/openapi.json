@@ -17015,6 +17015,12 @@
             "type": "boolean",
             "title": "Repeat",
             "default": false
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "About",
+            "default": ""
           }
         },
         "type": "object",

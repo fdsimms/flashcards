@@ -26,7 +26,8 @@ describe('a conversation kept', () => {
 
   it('keeps a picture described with what was drawn, and leaves out one with something this app has no drawing for', () => {
     const described = withMine(withTheirs(startPictureChat('th', { things: [{ thing: 'cat', state: 'sleeping' }] }), turn('a', { draw: [{ thing: 'cat', gone: true }] })), 'b');
-    const one = pastConversation(described, { ...feedback('right'), said: ['c'] }, true, 1);
+    described.lines.push(described.lines[0]!, { speaker: 'you', text: 'c', about: 'cat' });
+    const one = pastConversation(described, { ...feedback('right'), said: ['c'], called: [{ thing: 'cat', word: 'แมว' }] }, true, 1);
     expect(parsePastConversations(JSON.parse(JSON.stringify([one])))).toEqual([one]);
     expect(parsePastConversations([{ ...one, chat: { ...one.chat, picture: { things: [{ thing: 'lamp' }] } } }])).toEqual([]);
   });

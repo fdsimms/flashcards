@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
+import { inPicture } from '../../reader/picture/asked';
 import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
@@ -8,6 +9,7 @@ import { TapSentence } from '../TapSentence';
 import { space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { myBubble, theirBubble } from './bubble';
+import { ThingPicture } from './PictureView';
 import { SaidLine, SituationLineResult, type LineLook } from './SituationLineResult';
 
 /**
@@ -35,6 +37,7 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
         const result = judged.get(i);
         return (
           <View key={i} style={{ ...myBubble(c), width: '88%' }}>
+            {l.about ? <ThingPicture thing={inPicture(chat, l.about)} /> : null}
             {result ? <SituationLineResult line={result} own={l.text} retry={chat.retry} {...line} /> : <SaidLine index={i} text={l.text} {...line} />}
             <TextButton label="Try again from here" disabled={waits} onPress={() => onTryAgain(i)} style={{ alignSelf: 'flex-start' }} />
           </View>

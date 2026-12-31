@@ -41,6 +41,14 @@ describe('what a picture missed', () => {
     expect(missed.sort()).toEqual(['color:red', 'state:sleeping', 'thing:shoes']);
     expect(right).toContain('thing:cat');
   });
+
+  it('is a thing whose name was asked, though the friend drew it, and nothing else about it', () => {
+    const asked = chat(ROOM);
+    asked.lines.unshift({ speaker: 'you', text: 'อันนี้เรียกว่าอะไร', about: 'shoes' }, { speaker: 'you', text: 'อันนี้เรียกว่าอะไร', about: 'table' });
+    const { missed, right } = pictureResults(asked);
+    expect(missed.sort()).toEqual(['thing:shoes', 'thing:table']);
+    expect(right).toContain('color:red');
+  });
 });
 
 describe('keeping it', () => {

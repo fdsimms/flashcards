@@ -31,6 +31,28 @@ export function boxOf(s: Spot): Box {
   return { x: s.x - (w * s.scale) / 2, y: s.y - h * s.scale, width: w * s.scale, height: h * s.scale };
 }
 
+/** How much more than a thing its place to tap covers, and the least one is: about 44 points across a phone. */
+const REACH = 4, LEAST = 38;
+
+/**
+ * Where a finger picks each thing, in the picture's own units: the biggest first, so a small thing in front of or on a big
+ * one is over it, where a tap finds it.
+ */
+export function placesToTap(spots: readonly Spot[]): { thing: ThingId; box: Box }[] {
+  const reach = (from: number, size: number, end: number) => {
+    const half = Math.max(size / 2 + REACH, LEAST / 2), middle = from + size / 2;
+    const lo = Math.max(0, middle - half);
+    return [lo, Math.min(end, middle + half) - lo] as const;
+  };
+  return spots
+    .map((s) => ({ thing: s.thing, b: boxOf(s) }))
+    .sort((a, b) => b.b.width * b.b.height - a.b.width * a.b.height)
+    .map(({ thing, b }) => {
+      const [x, width] = reach(b.x, b.width, WIDTH), [y, height] = reach(b.y, b.height, HEIGHT);
+      return { thing, box: { x, y, width, height } };
+    });
+}
+
 const LAST = { wall: 1, back: 2, floor: 3 } as const;
 const turn = (id: ThingId) => (THINGS[id].fixed && THINGS[id].holds ? 0 : LAST[THINGS[id].stands.on]);
 

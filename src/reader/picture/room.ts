@@ -1,8 +1,9 @@
 // A picture as SVG (layout.ts says where each thing goes): the learner's, in a painted room, or the friend's, on a sheet of
 // paper. Colors are a drawing's, so they aren't the theme's; `night` is the app in dark mode, where it's evening in the room.
 import { G, INK, L, R } from './ink';
-import { boxOf, FLOOR, HEIGHT, WIDTH, type Spot } from './layout';
+import { boxOf, FLOOR, HEIGHT, layOut, WIDTH, type Spot } from './layout';
 import { PARTS } from './parts';
+import type { Placed } from './picture';
 import type { PartId, ThingId } from './things';
 
 const ROOM = { wall: '#c5ddd3', stripe: '#b8d3c8', base: '#fdf6e6', floor: '#e0a766', plank: '#cd9250' };
@@ -72,6 +73,27 @@ export function ringsOn(spots: readonly Spot[], ids: ReadonlySet<ThingId>): stri
     const [cx, rx] = span(b.x, b.width, .62, WIDTH), [cy, ry] = span(b.y, b.height, .58, HEIGHT);
     return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${RING}" stroke-width="${RING_WIDTH}"/>`;
   }).join('');
+}
+
+/** An outline around the thing picked, dark with white on both sides so it shows on anything, day or night. */
+export function outlineOn(spots: readonly Spot[], id: ThingId): string {
+  const s = spots.find((x) => x.thing === id);
+  if (!s) return '';
+  const b = boxOf(s);
+  const span = (from: number, size: number, end: number) => {
+    const lo = Math.max(4, from - 7), hi = Math.min(end - 4, from + size + 7);
+    return [round(lo), round(hi - lo)] as const;
+  };
+  const [x, width] = span(b.x, b.width, WIDTH), [y, height] = span(b.y, b.height, HEIGHT);
+  const line = (color: string, w: number) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="12" fill="none" stroke="${color}" stroke-width="${w}"/>`;
+  return line('#ffffff', 7) + line(INK, 3);
+}
+
+/** One thing by itself on paper, as it looks in the picture it's in, filling a square. */
+export function alone({ place: _p, of: _o, ...thing }: Placed, night: boolean): string {
+  const spots = layOut([thing]), b = boxOf(spots[0]!);
+  const side = round(Math.max(b.width, b.height) * 1.16), x = round(b.x + b.width / 2 - side / 2), y = round(b.y + b.height / 2 - side / 2);
+  return `<svg viewBox="${x} ${y} ${side} ${side}" xmlns="http://www.w3.org/2000/svg">${R(x, y, side, side, PAPER.wall)}${thingsIn(spots, night)}</svg>`;
 }
 
 /** `body` as a whole drawing. Everything a picture is made of is laid over the room, so a part of it can move by itself. */

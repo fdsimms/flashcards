@@ -37,6 +37,9 @@ class SituationLine(BaseModel):
     text: str = Field(min_length=1, max_length=situations.MAX_LINE)
     # One of theirs that asked the learner to say the line before it again.
     repeat: bool = False
+    # The thing in a picture the learner showed them with it, to ask what it's called. One this server
+    # doesn't know is left out.
+    about: str = Field(default="", max_length=40)
 
 
 class SituationFocus(BaseModel):
@@ -152,7 +155,12 @@ class SituationIn(BaseModel):
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
         lines = tuple(
             situations.Line(
-                ln.speaker, " ".join(ln.text.split()), ln.repeat and ln.speaker == "them"
+                ln.speaker,
+                " ".join(ln.text.split()),
+                ln.repeat and ln.speaker == "them",
+                ln.about
+                if ln.speaker == "you" and self.picture and ln.about in describing.THINGS
+                else "",
             )
             for ln in self.lines
         )

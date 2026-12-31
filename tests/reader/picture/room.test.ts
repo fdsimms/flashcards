@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { layOut } from '../../../src/reader/picture/layout';
+import { HEIGHT, layOut, WIDTH } from '../../../src/reader/picture/layout';
 import { PARTS } from '../../../src/reader/picture/parts';
 import { makePicture, type Placed } from '../../../src/reader/picture/picture';
-import { backdrop, layersOf, ringsOn, thingsIn } from '../../../src/reader/picture/room';
+import { alone, backdrop, layersOf, outlineOn, ringsOn, thingsIn } from '../../../src/reader/picture/room';
 import { COLORS, THINGS, THING_IDS, type PartId, type ThingId } from '../../../src/reader/picture/things';
 import { randomFrom } from '../../support/randomFrom';
 
@@ -62,5 +62,27 @@ describe('drawing a picture', () => {
     expect(rings.match(/<ellipse/g)).toHaveLength(1);
     const [cy, ry] = [/cy="([\d.]+)"/, /ry="([\d.]+)"/].map((r) => Number(rings.match(r)![1]));
     expect(cy! + ry!).toBeLessThan(214);
+  });
+});
+
+describe('one thing picked out of a picture', () => {
+  it('is drawn by itself, looking as it does there, with nothing of where it was', () => {
+    for (const thing of THING_IDS) for (const night of [true, false]) expect(problems(alone({ thing }, night))).toEqual([]);
+    const cat = alone({ thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, false);
+    expect(cat).toBe(alone({ thing: 'cat', state: 'sleeping' }, false));
+    expect(cat).not.toBe(alone({ thing: 'cat', state: 'sitting' }, false));
+    expect(cat).toContain(PARTS.cat({ state: 'sleeping' }));
+  });
+
+  it('has an outline around it, whole inside the picture, and none for one that is not there', () => {
+    const spots = layOut(BOWL);
+    expect(outlineOn(spots, 'dog')).toBe('');
+    for (const { thing } of BOWL) {
+      const [, x, y, w, h] = /x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(outlineOn(spots, thing))!.map(Number);
+      expect(problems(outlineOn(spots, thing))).toEqual([]);
+      expect(Math.min(x!, y!)).toBeGreaterThan(3);
+      expect(x! + w!).toBeLessThan(WIDTH - 3);
+      expect(y! + h!).toBeLessThan(HEIGHT - 3);
+    }
   });
 });

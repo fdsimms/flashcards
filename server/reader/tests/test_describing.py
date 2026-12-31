@@ -18,6 +18,7 @@ from franki_reader.describing import (
     Placed,
     can_be,
     changed,
+    clean_called,
     clean_draw,
     clean_said,
     intro,
@@ -35,6 +36,7 @@ from franki_reader.situations import (
     clean_feedback,
     conversation_message,
     feedback_message,
+    feedback_system,
     next_line,
     play_intro,
 )
@@ -200,6 +202,63 @@ def test_a_way_to_say_it_thats_missing_or_unusable_is_empty() -> None:
     assert clean_said(None, picture) == ["", "", ""]
 
 
+# ==== Showing the friend a thing and asking what it's called ====
+
+ASKED = Line("you", "อันนี้ภาษาไทยเรียกว่าอะไรครับ", about="basket")
+CALLS_IT = {"lines": [], "words": [], "said": [], "called": [{"number": 1, "word": " ตะกร้า "}]}
+
+
+def showing(*lines: Line, check_from: int = 0) -> Conversation:
+    talk = Conversation("th", SCENE, MALI, lines, picture=Picture(4))
+    return replace(talk, check_from=check_from)
+
+
+def test_the_friend_sees_only_the_thing_shown_and_is_told_to_name_it() -> None:
+    talk = showing(Line("them", "มีอะไรอีกไหมคะ"), ASKED)
+    assert "Learner (showing you the basket): อันนี้" in conversation_message(talk)
+    assert "ask what it is called" in play_intro(talk) and "draw nothing for it" in play_intro(talk)
+
+
+def test_any_conversation_can_be_asked_how_to_say_something() -> None:
+    scene = Conversation("th", "Ordering street food", MALI, ())
+    for talk in (scene, replace(scene, friend=True), showing()):
+        assert "ask" in play_intro(talk) and "how to say something" in play_intro(talk)
+    assert "a word the line asks how to say" in feedback_system(scene)
+
+
+def test_the_feedback_gives_what_each_thing_shown_is_called() -> None:
+    talk = showing(ASKED, Line("them", "ตะกร้าค่ะ"), Line("you", "ครับ", about="cat"), ASKED)
+    message = feedback_message(talk)
+    assert "Learner line 0 (showing their partner the basket): " in message
+    assert "What the learner showed their partner:\n1. basket\n2. cat\n" in message
+    fake = FakeClient(response("end_turn", json.dumps(CALLS_IT)))
+    finish(claude_feedback(fake)(talk))  # type: ignore[arg-type]
+    assert "called" in fake.calls[0]["output_config"]["format"]["schema"]["required"]
+    asked = [
+        {"word": "ตะกร้า", "english": "basket", "why": "asked"},
+        {"word": "ตะเกียบ", "english": "chopsticks", "why": "asked"},
+    ]
+    got = clean_feedback({**CALLS_IT, "words": asked}, talk, CHECKER)
+    assert got["called"] == [{"thing": "basket", "word": "ตะกร้า"}]
+    # It has its own place, so it isn't among the words to add too.
+    assert [w["word"] for w in got["words"]] == ["ตะเกียบ"]
+
+
+def test_a_thing_shown_before_the_lines_being_judged_isnt_asked_about_again() -> None:
+    talk = showing(ASKED, Line("them", "ตะกร้าค่ะ"), Line("you", "ครับ"), check_from=2)
+    assert "What the learner showed" not in feedback_message(talk)
+    fake = FakeClient(response("end_turn", '{"lines": [], "words": [], "said": []}'))
+    finish(claude_feedback(fake)(talk))  # type: ignore[arg-type]
+    assert "called" not in fake.calls[0]["output_config"]["format"]["schema"]["properties"]
+    assert clean_feedback(CALLS_IT, talk, CHECKER)["called"] == []
+
+
+def test_what_a_thing_is_called_is_left_out_when_its_unusable() -> None:
+    raw = [{"number": 2, "word": "แมว|"}, {"number": 1, "word": "ก"}, {"number": 1, "word": "ข"}, 4]
+    assert clean_called(raw, ("basket", "cat")) == [{"thing": "basket", "word": "ก"}]
+    assert clean_called(None, ("basket",)) == []
+
+
 # ==== The API ====
 
 BODY: dict[str, Any] = {
@@ -210,7 +269,8 @@ BODY: dict[str, Any] = {
 
 
 def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
-    play, seen = playing({**HERS, "draw": [change("cat", place="on", of="table")]})
+    hers = {**HERS, "draw": [change("cat", place="on", of="table")]}
+    play, seen = playing(hers, hers, hers)
     app = client(play)
     body = {
         **BODY,
@@ -228,6 +288,11 @@ def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
     assert seen[0].picture == Picture(
         6, (Placed("bed"), Placed("shoes", "under", "bed", "", "red"))
     )
+    # What a line shows them comes with it, and one this server doesn't know is only the line.
+    for about, told_of in (("basket", "basket"), ("lamp", "")):
+        shown = {**body, "lines": [{"speaker": "you", "text": "อันนี้อะไร", "about": about}]}
+        app.post("/api/situations/turn", json=shown, headers=AUTH)
+        assert seen[-1].lines[0].about == told_of
     without = {**body, "roles": None, "lines": []}
     assert app.post("/api/situations/turn", json=without, headers=AUTH).status_code == 422
 

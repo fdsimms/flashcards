@@ -18,17 +18,18 @@ export const MAX_KEPT = 16;
 const patternsOf = (p: Placed): string[] => [`thing:${p.thing}`, ...(p.place && p.of ? [`place:${p.place}`, `thing:${p.of}`] : []), ...(p.state ? [`state:${p.state}`] : []), ...(p.color ? [`color:${p.color}`] : [])];
 
 /**
- * What a finished conversation missed and got right. An English word in [brackets] is one the learner didn't know, so what
- * it names is missed even though the friend drew it. A thing never drawn says nothing about where it was or how it looked.
+ * What a finished conversation missed and got right. An English word in [brackets] is one the learner didn't know, and so is
+ * a thing they asked the name of, so it's missed even though the friend drew it. A thing never drawn says nothing about where it was or how it looked.
  */
 export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>): { missed: string[]; right: string[] } {
   const missed = new Set<string>(), right = new Set<string>();
   if (!chat.picture) return { missed: [], right: [] };
   const drawing = drawingOf(chat);
   const asked = new Set(chat.lines.flatMap((l) => (l.speaker === 'you' ? bracketed(l.text) : [])).flatMap((a) => { const t = a.toLowerCase().trim(); return [t, ...t.split(/\s+/)]; }));
+  const shown = new Set(chat.lines.flatMap((l) => (l.speaker === 'you' && l.about ? [l.about] : [])));
   const wasAsked = (pattern: string) => {
     const [kind, name] = pattern.split(':') as [string, string];
-    return kind === 'thing' ? namesOf(name as ThingId).some((n) => asked.has(n)) : asked.has(name);
+    return kind === 'thing' ? shown.has(name as ThingId) || namesOf(name as ThingId).some((n) => asked.has(n)) : asked.has(name);
   };
   const off = compare(chat.picture.things, drawing).off;
   for (const p of toSay(chat.picture.things)) {

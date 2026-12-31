@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxOf, HEIGHT, layOut, WIDTH } from '../../../src/reader/picture/layout';
+import { boxOf, HEIGHT, layOut, placesToTap, WIDTH } from '../../../src/reader/picture/layout';
 import { makePicture, type Placed } from '../../../src/reader/picture/picture';
 import { THING_IDS } from '../../../src/reader/picture/things';
 import { randomFrom } from '../../support/randomFrom';
@@ -46,5 +46,33 @@ describe('where the things in a picture go', () => {
     const before = where([{ thing: 'table' }], 'table', picture);
     const after = where([{ thing: 'table' }, { thing: 'cat', place: 'on', of: 'table' }, { thing: 'dog' }], 'table', picture);
     expect([after.x, after.y]).toEqual([before.x, before.y]);
+  });
+});
+
+describe('where a finger picks a thing', () => {
+  it('has part of every thing in reach, inside the picture', () => {
+    const random = randomFrom(11);
+    for (let i = 0; i < 300; i++) {
+      const spots = layOut(makePicture(new Set(THING_IDS), random));
+      const places = placesToTap(spots);
+      const hit = new Map<string, number>();
+      for (let x = 1; x < WIDTH; x += 2) for (let y = 1; y < HEIGHT; y += 2) {
+        const at = places.filter(({ box: b }) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height).pop();
+        if (at) hit.set(at.thing, (hit.get(at.thing) ?? 0) + 4);
+      }
+      // What's left of each once the ones over it are taken off: enough to find with a finger.
+      for (const s of spots) expect(hit.get(s.thing) ?? 0, `${s.thing} in ${spots.map((x) => x.thing).join(' ')}`).toBeGreaterThan(350);
+      for (const { box: b } of places) {
+        expect(Math.min(b.x, b.y)).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(WIDTH);
+        expect(b.y + b.height).toBeLessThanOrEqual(HEIGHT);
+      }
+    }
+  });
+
+  it('puts the small thing over the big one it is on', () => {
+    const order = placesToTap(layOut(ROOM)).map((p) => p.thing);
+    expect(order[0]).toBe('table');
+    expect(order.indexOf('shrimp')).toBeGreaterThan(order.indexOf('plate'));
   });
 });

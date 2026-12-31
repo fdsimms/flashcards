@@ -319,6 +319,13 @@ describe('a picture described', () => {
     expect(readTurn(startChat('th', 'x'), plain)).toBe(plain);
   });
 
+  it('shows the friend the one thing asked about, and gives it back when the line was not sent', () => {
+    const asked = withMine(told, 'อันนี้เรียกว่าอะไร', 'dog');
+    expect(conversationOf(asked).lines.at(-1)).toEqual({ speaker: 'you', text: 'อันนี้เรียกว่าอะไร', about: 'dog' });
+    expect(conversationOf(told).lines[1]).not.toHaveProperty('about');
+    expect(withoutMine(asked)).toEqual({ chat: told, text: 'อันนี้เรียกว่าอะไร', about: 'dog' });
+  });
+
   it('takes the drawing back too when a line is tried again', () => {
     expect(drawingOf(told)).toHaveLength(2);
     expect(drawingOf(tryAgain(told, 1, null)!)).toEqual([]);

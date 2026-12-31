@@ -9,6 +9,7 @@ import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
 import { drawingOf, pictureAnswer, pictureScene, pictureSent, readChanges, type ChatPicture } from './picture/picture';
+import type { ThingId } from './picture/things';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
 /** Lines in a conversation; the server takes no more. The screen offers to finish before it's reached. */
@@ -16,8 +17,8 @@ export const MAX_LINES = 40;
 /** Characters in one of the owner's lines, as the server takes them. */
 export const MAX_LINE = 400;
 
-/** A line of theirs as the screen keeps it: the turn the server sent. A line of the owner's is just its text. */
-export type ChatLine = { speaker: 'them'; turn: SituationTurn } | { speaker: 'you'; text: string };
+/** A line of theirs as the screen keeps it: the turn the server sent. A line of the owner's is its text, and the thing in their picture they showed with it. */
+export type ChatLine = { speaker: 'them'; turn: SituationTurn } | { speaker: 'you'; text: string; about?: ThingId };
 
 export interface Chat {
   language: SituationConversation['language'];
@@ -129,7 +130,7 @@ export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language'>): stri
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
-  const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text }));
+  const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text, ...(l.about ? { about: l.about } : {}) }));
   return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: pictureSent(chat.picture, drawingOf(chat)) } : {}) };
 }
 
@@ -161,16 +162,16 @@ export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
   return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
 }
 
-/** The chat with the owner's line added, its spacing tidied. */
-export function withMine(chat: Chat, text: string): Chat {
-  return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text) }] };
+/** The chat with the owner's line added, its spacing tidied. `about`: the thing in their picture they're asking about, the only one the friend is shown. */
+export function withMine(chat: Chat, text: string, about?: ThingId): Chat {
+  return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}) }] };
 }
 
 /** Takes back the owner's last line, when the turn it asked for failed, so it can be sent again. */
-export function withoutMine(chat: Chat): { chat: Chat; text: string } | null {
+export function withoutMine(chat: Chat): { chat: Chat; text: string; about?: ThingId } | null {
   const last = chat.lines[chat.lines.length - 1];
   if (!last || last.speaker !== 'you') return null;
-  return { chat: { ...chat, lines: chat.lines.slice(0, -1) }, text: last.text };
+  return { chat: { ...chat, lines: chat.lines.slice(0, -1) }, text: last.text, ...(last.about ? { about: last.about } : {}) };
 }
 
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();

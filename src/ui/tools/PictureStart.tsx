@@ -57,6 +57,7 @@ export function PictureStart({ language }: { language: Language }) {
       </View>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{pictureScene(language)}</Text>
       <Text style={line}>{`You get a picture that ${name} can't see. Say what's in it, and ${gender === 'female' ? 'she' : 'he'} draws it.`}</Text>
+      <Text style={line}>Don't know a word? Tap the thing in your picture, then ask what it's called.</Text>
       <Text style={line}>At the end, you see how close it is.</Text>
     </View>
   );

@@ -919,7 +919,7 @@ friend draws it from what they say, and at the end the two are side by side. It'
   them (Lyster and Saito 2010, its abstract). It starts from an empty drawing, with nothing on screen of what was said before. Then
   how it went has the last try's scores beside this one's, and what's right this time.
 - **What was missed comes back in the next pictures** (`src/tools/pictureMarks.ts`): the thing, where it was, its color or what it was
-  doing, and any word asked for in [brackets], tallied like a tool's patterns (`marks.ts`), so it fades and never touches a card. A
+  doing, and any word asked for (in [brackets], or by asking what a thing is called), tallied like a tool's patterns (`marks.ts`), so it fades and never touches a card. A
   second try takes nothing off the tally, since saying it right a minute after hearing it says little.
 - **The friend says it back whole** when a line was only loose words or had a slip ("Ah, the cat is sleeping under the table"), and
   never says that it was wrong. The feedback doesn't call such a line right, except a short answer a speaker would give.
@@ -927,6 +927,22 @@ friend draws it from what they say, and at the end the two are side by side. It'
   follow, only what's in the picture.
 - **A server from before pictures answers as if there were none**, so a turn with no `draw` is refused with the update message
   (`readTurn`).
+
+### Asking for a word
+
+31 December 2026, the owner's idea: asking what something is called is a skill of its own, so it's something the learner says, in the
+language, and is answered by the person they're talking with. From a mock.
+
+- **In a picture, a tap on a thing picks it** (`placesToTap`, `usePointing`), with an outline around it, and a row over the microphone
+  says "Ask what this is called". The learner's next line goes with it (the line's `about`), however it's said: held, hands-free or typed.
+- **The friend is shown that one thing and nothing around it** (`shown_as`, `INTRO` in `describing.py`), so there's still a picture to
+  describe. They say the word in a sentence and ask something that makes the learner use it, and draw nothing for it until they're told.
+- **The question waits behind "How do I ask?"**, to be read and heard (`askWord.ts`), so asking stays something to come up with. A
+  person isn't asked about as a thing ("What's this called?" is rude of someone in Thai): the question for them has the English word.
+- **Any other conversation has "How do I ask for a word?"** under its microphone or box, with an English word to change. The person they
+  talk to answers it as a helpful speaker would (`_PLAY`, `_CHAT`), then goes on so the word is needed.
+- **Asking counts as a right line**, judged as a question like any other. How it went has each word asked for (the feedback's
+  `called`), whether it was used after (`askedWords`), and Add to deck, which sends it to the note queue.
 
 **Planned, a scene the learner is in** (a stall to order at, with the picture following what's said), with the same hands-free. A
 picture can't show what isn't there: noodles with no chili look like noodles (the owner, 31 December 2026, from its mock). So

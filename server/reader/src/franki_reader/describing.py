@@ -22,6 +22,7 @@ FLOOR = "floor"  # in the room by itself: how a line takes something off what it
 MAX_DRAWN = 40  # things in a drawing
 MAX_FACTS = 40  # sentences about the picture, sent with the feedback
 MAX_FACT = 160  # characters in one of them
+MAX_CALLED = 80  # characters in what a thing the learner asked about is called
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,16 @@ When your drawing has as many things as the picture, or they say that is all, sa
 ask whether it looks the same as theirs. When they say something is different, change it and ask
 again. When they say it is the same, or say goodbye, thank them and set `done`.
 
+The learner may show you one thing from their picture, which their line then says ("showing you the
+basket"), and ask what it is called. That is a good line, never an unclear one: say the {language}
+word for it in one short, natural sentence, then ask one thing about it whose answer uses that word,
+such as where it is. You see that one thing by itself and nothing around it. Being shown a thing
+isn't being told about it: draw nothing for it until they say something of it, and never say where it
+is. When you have drawn it already, say the word and go on with what you were asking. When they say
+something else while showing you a thing, it is what they mean by "this" or "it".
+They may also ask how to say something without showing you anything, with the word in English: in
+[brackets], or spelled the way it sounds in {language}, since a phone may be writing down what they
+say. Answer in the same way.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful friend would, draw it, and use the {language} word for it in your reply.
 The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
@@ -304,6 +315,51 @@ SAID_SCHEMA: dict[str, Any] = {
         "additionalProperties": False,
     },
 }
+
+
+# Added when the learner showed their friend something, to say what each of those is called.
+CALLED = (
+    " The learner could show their friend one thing in the picture and ask what it is called. Then give"
+    " `called`: for each numbered thing they showed and asked the name of, its `number` and `word`, what"
+    " the language calls it, in the dictionary form. Leave out one they didn't ask about, and leave"
+    " those words out of `words`."
+)
+
+CALLED_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"number": {"type": "integer"}, "word": {"type": "string"}},
+        "required": ["number", "word"],
+        "additionalProperties": False,
+    },
+}
+
+
+def shown_as(about: str, to: str = "you") -> str:
+    """What goes after the learner's name on a line said while showing the friend a thing."""
+    return f" (showing {to} the {THINGS[about].english})" if about else ""
+
+
+def called_parts(shown: tuple[str, ...]) -> list[str]:
+    if not shown:
+        return []
+    named = (f"{i}. {THINGS[t].english}" for i, t in enumerate(shown, 1))
+    return ["What the learner showed their partner:", *named]
+
+
+def clean_called(raw: Any, shown: tuple[str, ...]) -> list[dict[str, str]]:
+    """What each thing the learner asked the name of is called, in the order they first showed them."""
+    called: dict[int, str] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        number, word = item.get("number"), item.get("word")
+        if isinstance(number, int) and isinstance(word, str) and number not in called:
+            text = " ".join(word.split())
+            if text and not any(c in text for c in "—|*"):
+                called[number] = text[:MAX_CALLED]
+    return [{"thing": t, "word": called[i]} for i, t in enumerate(shown, 1) if i in called]
 
 
 def feedback_parts(picture: Picture) -> list[str]:

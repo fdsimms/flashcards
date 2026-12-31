@@ -3,6 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import type { SituationFeedback } from '../../reader/api';
 import { friendRoles } from '../../reader/justTalk';
 import { besideAtEnd } from '../../reader/picture/fit';
+import { askedWords } from '../../reader/picture/asked';
 import { layOut } from '../../reader/picture/layout';
 import { drawingOf, factOf, howItWent, rightThisTime, worthAnother, type ChatPicture } from '../../reader/picture/picture';
 import type { Chat } from '../../reader/situations';
@@ -11,6 +12,8 @@ import { PlayDot } from '../PlayCircle';
 import { TapSentence } from '../TapSentence';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
+import type { AddingWords } from './AddWord';
+import { AskedWords } from './AskedWords';
 import { FootButton } from './PracticeCard';
 import type { LineLook } from './SituationLineResult';
 import { PictureView } from './PictureView';
@@ -67,9 +70,10 @@ export function PictureButtons({ chat, picture, feedback, onSame, onNew, onDone 
 /**
  * How it went for a picture, over how the lines went: how much of the friend's drawing is the same beside how many of the
  * learner's lines were right, since a few words alone can get a drawing right; the two pictures
- * with a ring around what isn't; what a second try put right; and how to say each thing still wrong (`feedback.said`).
+ * with a ring around what isn't; what a second try put right; how to say each thing still wrong (`feedback.said`); and what
+ * they asked the name of.
  */
-export function PictureResult({ chat, picture, feedback, look, lang, voice }: Pick<LineLook, 'look' | 'lang' | 'voice'> & { chat: Chat; picture: ChatPicture; feedback: SituationFeedback }) {
+export function PictureResult({ chat, picture, feedback, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; picture: ChatPicture; feedback: SituationFeedback }) {
   const c = useTheme();
   const beside = besideAtEnd(useWindowDimensions().width);
   const { name } = friendRoles(chat.language);
@@ -79,6 +83,7 @@ export function PictureResult({ chat, picture, feedback, look, lang, voice }: Pi
     const how = howItWent({ lines: chat.lines }, picture, feedback);
     return { ...how, mine: spots, theirs: layOut(drawing, spots), rings: new Set(how.off.map((o) => o.thing)), fixed: rightThisTime(picture, how.off) };
   }, [chat.lines, picture, feedback]);
+  const asked = useMemo(() => askedWords({ lines: chat.lines, picture }, feedback), [chat.lines, picture, feedback]);
   // Said in the order they were sent, which is this one.
   const said = feedback.said?.length === off.length ? feedback.said : [];
   const framed = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.l, ...smooth } as const;
@@ -121,6 +126,7 @@ export function PictureResult({ chat, picture, feedback, look, lang, voice }: Pi
           {off.some((o) => o.what !== 'extra') ? <Text style={{ ...type.footnote, color: c.textSecondary }}>What you missed comes up more in your next pictures.</Text> : null}
         </View>
       ) : null}
+      <AskedWords words={asked} look={look} lang={lang} voice={voice} {...adding} />
     </View>
   );
 }

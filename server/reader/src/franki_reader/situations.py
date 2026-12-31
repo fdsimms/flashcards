@@ -89,6 +89,10 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful native speaker would, and where it's natural, use the {language} word for it in your reply.
+The learner may ask you how to say something, with the word in English: in [brackets], or spelled the
+way it sounds in {language}, since a phone may be writing down what they say. That is a good line,
+never an unclear one. Say the {language} word in one short, natural sentence, as a helpful
+native speaker would, then carry on so that they need it, such as asking again what it was for.
 The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
 えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
 they mean: never answer the sound itself, and never call a line unclear because of it.
@@ -119,6 +123,10 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful friend would, and where it's natural, use the {language} word for it in your reply.
+The learner may ask you how to say something, with the word in English: in [brackets], or spelled the
+way it sounds in {language}, since a phone may be writing down what they say. That is a good line,
+never an unclear one. Say the {language} word in one short, natural sentence, as a helpful
+friend would, then carry on so that they need it, such as asking again what it was for.
 The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
 えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
 they mean: never answer the sound itself, and never call a line unclear because of it.
@@ -190,7 +198,8 @@ FEEDBACK_SYSTEM = (
     'its place in the conversation. For each, give `index`, `verdict` ("right": correct and '
     'natural there; "almost": one or two small slips; "wrong": doesn\'t make sense, says something '
     "else, or has more than two mistakes), `corrected` (the learner's line with only the mistakes "
-    "fixed, and any English in [brackets] put in the language; exactly their line when it is right) "
+    "fixed, and any English in [brackets] put in the language, except a word the line asks how to "
+    "say; exactly their line when it is right) "
     "`note` (one short plain English sentence on the main thing that changed, or on why it works "
     f"when it is right; under {MAX_CHARS} characters), `heard` (what you took the learner to have "
     "said: their line written out in the language's own script when they wrote it in Latin letters "
@@ -199,13 +208,16 @@ FEEDBACK_SYSTEM = (
     f"it is wrong; under {MAX_CHARS} characters) and `corrected_english` (what `corrected` says in "
     "English, all of it, so the learner can tell whether it is what they were trying to say; an "
     f"empty string when the line is right; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
-    "worth adding to their deck, most useful first: each word the learner asked for in [brackets] "
-    "(as the language says it), then words their partner used that they likely didn't know. Each is "
+    "worth adding to their deck, most useful first: each word the learner asked for, in [brackets] "
+    "or by asking how to say it (as the language says it), then words their partner used that they "
+    "likely didn't know. Each is "
     'the dictionary form (`word`), its English (`english`) and `why`: "asked" or "heard". Do not '
     "use em dashes."
     f" {REPEAT_MARK} after a partner line means the partner could not understand the learner line"
     ' before it and asked for it again: that line was not understood, so it can\'t be "right", and'
     " its `note` says what made it unclear."
+    " Asking how to say something is a good thing to do, so a line that asks it is judged as a question"
+    ' like any other: well put, it is "right", with the English word it asks about left in it.'
     " A line may have been spoken, so it can hold the sounds the learner made while thinking (um, อ่า,"
     " เอ่อ, えっと), sometimes run into the word beside them, and a word they started over. Those are not"
     " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
@@ -267,6 +279,8 @@ def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
         extra["remember"] = {"type": "array", "items": {"type": "string"}}
     if conversation.picture is not None:
         extra["said"] = describing.SAID_SCHEMA
+        if shown_things(conversation):
+            extra["called"] = describing.CALLED_SCHEMA
     if conversation.earlier:
         extra["earlier"] = {
             "type": "array",
@@ -321,6 +335,8 @@ class Line:
     text: str
     # One of theirs that asked the learner to say the line before it again.
     repeat: bool = False
+    # The one thing in the picture (describing.THINGS) the learner showed them with it.
+    about: str = ""
 
 
 @dataclass(frozen=True)
@@ -543,6 +559,8 @@ def feedback_system(conversation: Conversation) -> str:
         text += _REMEMBER
     if conversation.picture is not None:
         text += describing.FEEDBACK
+        if shown_things(conversation):
+            text += describing.CALLED
     if any(ln.speaker == "you" for ln in conversation.lines[: conversation.check_from]):
         text += (
             f" The learner went back to a point in this conversation and carried on from there. A line"
@@ -706,7 +724,11 @@ def conversation_message(conversation: Conversation) -> str:
             return "\n".join(parts)
         parts.append("The conversation so far:")
         for line in conversation.lines:
-            who = roles.name if line.speaker == "them" else "Learner"
+            who = (
+                roles.name
+                if line.speaker == "them"
+                else f"Learner{describing.shown_as(line.about)}"
+            )
             parts.append(f"{who}: {line.text}")
         if conversation.picture is not None:
             parts.extend(describing.turn_parts(conversation.picture))
@@ -941,12 +963,20 @@ def feedback_message(conversation: Conversation) -> str:
     for i, line in enumerate(conversation.lines):
         if line.speaker == "you":
             who = f"Learner line {i}" if i >= conversation.check_from else CHECKED
+            who += describing.shown_as(line.about, "their partner")
         else:
             who = roles.name if roles else "Partner"
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
     if conversation.picture is not None:
+        parts.extend(describing.called_parts(shown_things(conversation)))
         parts.extend(describing.feedback_parts(conversation.picture))
     return "\n".join(parts)
+
+
+def shown_things(conversation: Conversation) -> tuple[str, ...]:
+    """What in the picture the learner showed their friend in the lines being judged, each once."""
+    lines = conversation.lines[conversation.check_from :]
+    return tuple(dict.fromkeys(ln.about for ln in lines if ln.about))
 
 
 def to_check(conversation: Conversation) -> set[int]:
@@ -1005,7 +1035,9 @@ def clean_feedback(
             }
         )
     words: list[dict[str, str]] = []
-    taken: set[str] = set()
+    # A thing the learner asked the name of is given by itself, known or not.
+    called = describing.clean_called(answer.get("called"), shown_things(conversation))
+    taken = {c["word"].casefold() for c in called}
     for item in answer.get("words") or []:
         if not isinstance(item, dict):
             continue
@@ -1032,6 +1064,7 @@ def clean_feedback(
         out["remember"] = clean_remember(answer.get("remember"), conversation.memory)
     if conversation.picture is not None:
         out["said"] = describing.clean_said(answer.get("said"), conversation.picture)
+        out["called"] = called
     if conversation.earlier:
         out["earlier"] = [
             {"id": i, "outcome": outcome}

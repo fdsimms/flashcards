@@ -5,6 +5,7 @@
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
 import { readChanges, readPicture } from './picture/picture';
+import { isThing } from './picture/things';
 import { rightShort } from './sceneHistory';
 import { titleOf, type Chat, type ChatLine } from './situations';
 
@@ -63,8 +64,8 @@ function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles 
 }
 
 function lineOf(l: unknown): ChatLine | null {
-  const v = l as { speaker?: unknown; text?: unknown; turn?: Partial<SituationTurn> } | null;
-  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text };
+  const v = l as { speaker?: unknown; text?: unknown; about?: unknown; turn?: Partial<SituationTurn> } | null;
+  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isThing(v.about) ? { about: v.about } : {}) };
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
