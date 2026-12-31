@@ -5537,6 +5537,8 @@ export interface components {
             reading?: string | null;
             /** Ipa */
             ipa?: string | null;
+            /** Words */
+            words?: string[] | null;
         };
         /** StallHanded */
         StallHanded: {

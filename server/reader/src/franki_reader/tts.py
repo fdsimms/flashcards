@@ -90,6 +90,10 @@ class Speech(Protocol):
         ipa: str | None = None,
     ) -> bytes: ...
 
+    async def speak(
+        self, text: str, voice: str, rate: float = 1.0, language: str | None = None
+    ) -> tuple[bytes, list[WordMark] | None]: ...
+
 
 class TtsFailed(Exception):
     """Azure didn't return audio. The text is still served, without audio for that line."""

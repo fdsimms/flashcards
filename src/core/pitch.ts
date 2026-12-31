@@ -2,7 +2,7 @@
 // pitch accent went the other way. Measured on the phone from plain samples (modules/audio-samples
 // decodes the files), never sent anywhere, and never a score: Score it was removed because a number
 // that can't tell a wrong tone from a right one is worse than none (architecture.md, Speaking). Pure,
-// so it's tested; the chart is src/ui/PitchLine.tsx.
+// so it's tested; the chart is src/ui/PitchChart.tsx.
 import { toneSpans } from './toneColors';
 
 /** The languages a word's pitch tells words apart in, where the line is shown by default: Thai's tones, Japanese pitch accent (箸, 橋), Norwegian's two word tones. */
@@ -133,6 +133,8 @@ export type PitchPoint = { t: number; semitones: number } | null;
 
 export interface PitchLine {
   points: PitchPoint[];
+  /** How far into the recording the voiced stretch starts, in seconds. */
+  start: number;
   /** How long the voiced stretch lasts, in seconds. */
   seconds: number;
 }
@@ -173,7 +175,7 @@ export function pitchLine(track: readonly (number | null)[], hopSeconds = PITCH_
     const near = raw.slice(Math.max(0, i - 2), i + 3).filter((x): x is number => x !== null);
     return { t: i / span, semitones: median(near) };
   });
-  return { points, seconds: (last - first) * hopSeconds };
+  return { points, start: first * hopSeconds, seconds: (last - first) * hopSeconds };
 }
 
 /** How many semitones above and below the middle a chart of these lines shows: room for both, at least 6, at most 12. */

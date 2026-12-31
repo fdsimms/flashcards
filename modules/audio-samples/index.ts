@@ -2,6 +2,9 @@ import { requireOptionalNativeModule } from 'expo';
 
 const mod = requireOptionalNativeModule<{ decode(uri: string, sampleRate: number, maxSeconds: number): Promise<number[]> }>('AudioSamples');
 
+/** Whether this build has the module: false in one made before it was added. */
+export const canDecode = mod !== null;
+
 /** The rate audio is decoded at for the pitch line: plenty for a voice's pitch (under 500 Hz), and few samples to measure. */
 export const PITCH_SAMPLE_RATE = 8000;
 

@@ -1,3 +1,4 @@
+import json
 import random
 import re
 import sqlite3
@@ -799,6 +800,9 @@ class FakeSpeech:
         self.spoken: list[tuple[str, str, float, str | None]] = []
         self.readings: list[str | None] = []
         self.ipas: list[str | None] = []
+        # What was asked for with its words' times, and the ones Azure gives.
+        self.timed: list[str] = []
+        self.marks: list[WordMark] | None = None
 
     async def voices(self) -> list[dict[str, Any]]:
         return [
@@ -845,6 +849,12 @@ class FakeSpeech:
         self.readings.append(reading)
         self.ipas.append(ipa)
         return b"ID3" + text.encode()
+
+    async def speak(
+        self, text: str, voice: str, rate: float = 1.0, language: str | None = None
+    ) -> tuple[bytes, list[WordMark] | None]:
+        self.timed.append(text)
+        return b"ID3" + text.encode(), self.marks
 
 
 def voice_client(speech: FakeSpeech | None) -> TestClient:
@@ -940,6 +950,26 @@ def test_a_japanese_card_is_recorded_from_its_reading_where_sudachi_reads_it_oth
     body = {"text": "kot", "voice": "pl-PL-ZofiaNeural", "reading": "こんにち"}
     c.post("/api/speech", json=body, headers=AUTH)
     assert speech.readings == ["こんにち", None, None, None]
+
+
+def test_a_lines_words_come_back_with_when_each_is_said() -> None:
+    speech = FakeSpeech()
+    c = voice_client(speech)
+    # Azure reports a run of Thai as one word, which is shared out over the ones it was split into.
+    speech.marks = [WordMark("ไม่ใส่", 50, 650), WordMark("ครับ", 700, 1000)]
+    niwat = "th-TH-NiwatNeural"
+    body = {"text": "ไม่ใส่ ครับ", "voice": niwat, "language": "th-TH"}
+    r = c.post("/api/speech", json={**body, "words": ["ไม่", "ใส่", " ", "ครับ"]}, headers=AUTH)
+    assert r.status_code == 200
+    assert r.content == b"ID3" + "ไม่ใส่ ครับ".encode()
+    assert json.loads(r.headers["x-word-times"]) == [[50, 350], [350, 650], None, [700, 1000]]
+    assert (speech.timed, speech.spoken) == (["ไม่ใส่ ครับ"], [])
+    # Without its words, and without Azure's times, it's the recording alone.
+    assert "x-word-times" not in c.post("/api/speech", json=body, headers=AUTH).headers
+    speech.marks = None
+    untimed = c.post("/api/speech", json={**body, "words": ["ไม่", "ใส่"]}, headers=AUTH)
+    assert untimed.status_code == 200
+    assert "x-word-times" not in untimed.headers
 
 
 def test_a_word_can_be_said_from_its_ipa() -> None:

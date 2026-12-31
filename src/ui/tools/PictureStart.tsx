@@ -26,7 +26,7 @@ interface Friend {
   they: string;
   their: string;
 }
-const friendIn = (language: Language): Friend => {
+export const friendIn = (language: Language): Friend => {
   const { name, gender } = friendRoles(language);
   return gender === 'female' ? { name, they: 'she', their: 'her' } : { name, they: 'he', their: 'his' };
 };
@@ -81,8 +81,13 @@ const SHOWN: Record<FriendGame, Shown> = {
 
 /** One of them in Situations' list: opens its start screen. The stalls are tiles under these (StallStart.tsx). */
 export function PictureRow({ game, language, onPress }: { game: FriendGame; language: Language; onPress: () => void }) {
-  const c = useTheme();
   const { row, about } = SHOWN[game];
+  return <GameRow title={gameTitle(game, language)} about={about(friendIn(language))} onPress={onPress} picture={(style) => <PictureView {...row} mine style={style} />} />;
+}
+
+/** A row of the list, for these and for Which one did you say? (TonePairsRow.tsx): a picture, what it's called and what happens in it. */
+export function GameRow({ title, about, picture, onPress }: { title: string; about: string; picture: (style: StyleProp<ViewStyle>) => React.ReactElement; onPress: () => void }) {
+  const c = useTheme();
   const edge = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, ...smooth } as const;
   return (
     <Tappable
@@ -91,10 +96,10 @@ export function PictureRow({ game, language, onPress }: { game: FriendGame; lang
       scaleTo={0.985}
       style={{ ...edge, backgroundColor: c.surface, borderRadius: radius.l, padding: space.m, flexDirection: 'row', alignItems: 'center', gap: space.m }}
     >
-      <PictureView {...row} mine style={{ ...edge, width: '36%', maxWidth: 180, borderRadius: radius.m }} />
+      {picture({ ...edge, width: '36%', maxWidth: 180, borderRadius: radius.m })}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...type.headline, color: c.text }}>{gameTitle(game, language)}</Text>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{about(friendIn(language))}</Text>
+        <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
+        <Text style={{ ...type.subhead, color: c.textSecondary }}>{about}</Text>
       </View>
       <Icon name="chevron.right" size={13} color={c.textDim} />
     </Tappable>

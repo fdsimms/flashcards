@@ -8,7 +8,7 @@ import type { PartId, ThingId } from './things';
 
 const ROOM = { wall: '#c5ddd3', stripe: '#b8d3c8', base: '#fdf6e6', floor: '#e0a766', plank: '#cd9250' };
 const EVENING = { wall: '#31485a', stripe: '#395268', base: '#d8c9a8', floor: '#7a5232', plank: '#6a4528' };
-const PAPER = { wall: '#fffdf4', floor: '#f6eedb' };
+export const PAPER = { wall: '#fffdf4', floor: '#f6eedb' };
 /** A ring around something, and the count of them beside the picture. */
 export const RING = '#e0402f';
 

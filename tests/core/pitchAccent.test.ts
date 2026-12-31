@@ -6,6 +6,7 @@ import { MAX_MORAE, accentCheck, accentCheckLabel, accentPattern, accentReading,
 function line(levels: (number | null)[], per = 10): PitchLine {
   const n = levels.length * per;
   return {
+    start: 0,
     seconds: n / 100,
     points: Array.from({ length: n }, (_, k) => {
       const level = levels[Math.floor(k / per)];

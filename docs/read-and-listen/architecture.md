@@ -804,8 +804,16 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   when there is none or it takes over 2.5 seconds (`useCorrectedVoice`). Yours starts as what was said in the conversation:
   the microphone's file is kept with its line when it says exactly the words sent (`situationTakes.ts`), so a line typed,
   fixed by hand or put together from several goes starts with Record. The files stay on the phone; a right line's goes
-  when the feedback comes, the rest when the screen is left. Nothing says whether it sounded right: the phone's tone check
-  has never been tested on wrong tones (#1112).
+  when the feedback comes, the rest when the screen is left. Nothing here says whether a tone was right: the phone's tone
+  check has never been tested on wrong tones (#1112). One thing about how it sounded is said, in Thai (below).
+- **A Thai line said almost level gets a note under it** (31 December 2026, the owner, from a mock, over a part of its own at the
+  end of How it went; it changes the decision of 23 December that nothing says how a line sounded). `useLevelLines.ts`,
+  `LevelLineNote.tsx`; what counts as level, and how that was tested, is under Speaking, "Almost level". Only a line whose words
+  were right gets one, so a line has one thing to fix, and at most two in a conversation, the most level first. It has the line to
+  hear, its pitch over the voice's with the words under it, and Yours, Compare and the microphone to say it again. Its takes are
+  measured on the phone. Only a line that seems level is then recorded in the Azure voice, with where each word is in it
+  (`words` on `POST /api/speech`), so How it went waits up to 3 seconds for that, and a note that takes longer comes in after. With
+  no voice chosen, no connection, or a line that was typed, there's no note.
 
 ### Picking a scene, and a scene again
 
@@ -979,7 +987,7 @@ aren't the same, and the learner asks about the friend's to find which (`game` i
 - **Finding the third ends it, on the phone.** A tap isn't a turn, so there's no closing line from the friend.
 - **How it went** has what was found, the learner's lines, both pictures with all three ringed, and how the friend would say each that wasn't.
 
-**For both**, what was missed comes back (`pictureMarks.ts`): a word asked for, a place word not used, a thing not found. The server
+**For both of these**, what was missed comes back (`pictureMarks.ts`): a word asked for, a place word not used, a thing not found. The server
 answers with the `game` it took the turn for, so one that doesn't know it is refused with the update message (`answersGame`). A picture
 to describe has no `game`, as in conversations kept from before there were others.
 
@@ -1009,6 +1017,24 @@ to describe has no `game`, as in conversations kept from before there were other
 - **A thing that isn't sold there** is answered as a real seller would, and offered nothing for. Something that makes no sense is asked about.
 - **A new stall needs nothing on the server**: the phone sends what's on it, how it's sold and what to know about it. It takes its things in
   `stalls.ts`, their drawings in `stallParts.ts`, and a line for its start screen in `StallStart.tsx`. The types and tests ask for the rest.
+
+### Which one did you say?
+
+31 December 2026, the owner, from a mock: the learner says the word for a picture and the friend draws the word they heard, which with
+the wrong tone is another word. Thai only, with six words in three pairs, one rising and one falling: tiger and shirt, white and rice,
+look for and five (`src/reader/picture/tonePairs.ts`, `src/ui/tools/TonePairs.tsx`). It's on the list with the pictures, though it isn't a
+conversation: nothing is sent to Claude, and no take leaves the phone.
+
+- **The app says which way the voice went and nothing else** (`whichWay`, Speaking, "Almost level"). Only pairs of a rising and a falling
+  tone are used, because those two are far enough apart to tell; low, mid and high aren't. It doesn't check that the word itself was
+  said, so the screen never says that it was.
+- **When it's neither, the friend can't tell which**, rather than drawing the nearer one. A word said flat drifts down by itself, so a
+  fall has to be a big one.
+- **The word waits behind "Show the word"**, with its recording. After each one there's the pitch over the voice's, and both words of
+  the pair to hear.
+- **A round is four words**, the ones missed before first (`markPair`, the fading tally the other drills keep). The score is how many were
+  drawn right the first time; Say it again is practice.
+- **It needs the module that reads a recording's samples** (`canDecode`), so a build from before it doesn't list the game.
 
 ## One-minute talk
 
@@ -1293,7 +1319,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   speaking mic (no Type it word, speaking off, a language iOS can't hear) gets a record-only mic in the same place
   (`RecordMicButton`). After the answer is shown, the Yours / Compare capsule is on the card as before, and its mic
   makes a new take with the plain recorder. A take from the recognizer ends on a pause, as listening does.
-- **The pitch line** (26 November 2026, the owner, from a mock; `src/core/pitch.ts`, `src/ui/PitchLine.tsx`,
+- **The pitch line** (26 November 2026, the owner, from a mock; `src/core/pitch.ts`, `src/ui/PitchLine.tsx`, `PitchChart.tsx`,
   `modules/audio-samples`): after a take of a card's word, its pitch is drawn over the card recording's,
   each in semitones around its own speaker's middle pitch, so a man's and a woman's voice line up. A
   picture, never a score, which is what Score it got wrong: it shows a tone going the other way rather
@@ -1318,6 +1344,16 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   lines got different names, and a level read against one short word's middle called a mid tone high.
   It's still a guide: never a score and never a rating. Japanese and Norwegian have their own checks
   (below).
+- **Almost level** (31 December 2026, the owner, from a tone test, then a mock; `src/core/levelLine.ts`): whether a Thai line's pitch
+  moved at all, for Situations' note, and whether one word's clearly rose or fell, for Which one did you say?. **It never says that a
+  tone was right**, because it can't tell: read aloud with every tone wrong, lines moved as much as they do said right. A line is
+  almost level when its pitch spreads less than 1.2 semitones around its average and the same line in the voice spreads at least twice
+  as far, so a line that's meant to be level isn't picked out. Of 101 lines by native speakers it picked out 3, and of 103 flattened
+  on a computer, 100. On the owner's own voice, it picked out all of the ten lines said flat and none of the same ones said well. A word
+  rose or fell when its largest climb and largest drop are far enough apart; all twelve words the owner said came out right, and all 33
+  flat stretches as neither. **The cutoffs were set on those same recordings**, so how often it's wrong for somebody else, or in a
+  noisy room, isn't known. Which syllable went wrong was tested too and is left out: it often marked tones that
+  were said right (#1112).
 - **Pitch accent check** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/pitchAccent.ts`, `src/ui/AccentCheck.tsx`): under a Japanese card's pitch line, the word's
   kana reading (KanaReading, or a kana Entry) split into morae, small kana joining the one before, for
@@ -3834,7 +3870,9 @@ in the current language, with when one was last read to the end. What's been add
 - The same server also speaks a card's word for the app (`POST /api/speech`,
   Settings > Voices in Franki), which keeps the MP3 in the note, so each recording is asked for
   once. The app sends the note's language (`speechLangFor`, th-TH) with it, for a Multilingual
-  voice; an app from before that leaves it out, and the voice guesses as it did. Its characters
+  voice; an app from before that leaves it out, and the voice guesses as it did. With `words`, the
+  line's words in order, the answer also says where each is in the recording (`X-Word-Times`, in
+  milliseconds), for the words under a pitch line. Its characters
   count under `recordings` in `/api/costs` (Logging). Azure is called through the client shared
   with the MCP (`server/speech`, `franki_speech`, since 12 November 2026), whose docstring says
   which parts of the API were checked; the first real call is the check for the rest.

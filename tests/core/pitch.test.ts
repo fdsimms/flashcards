@@ -116,9 +116,9 @@ describe('the line drawn', () => {
   it('scales the chart to fit both lines, within limits', () => {
     const flat = pitchLine(Array(20).fill(200))!;
     expect(pitchRange(flat, null)).toBe(6);
-    const wide = { points: [{ t: 0, semitones: -9.2 }, { t: 1, semitones: 3 }], seconds: 1 };
+    const wide = { points: [{ t: 0, semitones: -9.2 }, { t: 1, semitones: 3 }], start: 0, seconds: 1 };
     expect(pitchRange(flat, wide)).toBe(10);
-    expect(pitchRange({ points: [{ t: 0, semitones: 20 }], seconds: 1 })).toBe(12);
+    expect(pitchRange({ points: [{ t: 0, semitones: 20 }], start: 0, seconds: 1 })).toBe(12);
     expect(pitchPath(wide, 300, 120, 10)).toBe('M0.0 115.2 L300.0 42.0');
   });
 });

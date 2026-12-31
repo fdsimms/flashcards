@@ -1,6 +1,7 @@
 """Azure's voices, a card recorded with one (/api/speech), the readings a Japanese card is recorded
 from (/api/readings), and hearing a story's cast."""
 
+import json
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Response
@@ -21,6 +22,7 @@ from franki_reader.languages import (
 )
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.voice_check import check_voice
+from franki_reader.timing import word_times
 from franki_reader.tts import (
     Speech,
     TtsFailed,
@@ -29,6 +31,8 @@ from franki_reader.tts import (
 
 # The longest text /api/speech speaks: a card's word or sentence, never a whole text.
 MAX_SPEECH_CHARS = 500
+# What /api/speech's answer says each of `words`' times in.
+WORD_TIMES = "X-Word-Times"
 # The most words /api/readings answers at once: the MCP records up to 10 notes a call.
 MAX_READINGS = 50
 
@@ -58,6 +62,9 @@ class SpeechIn(BaseModel):
     # doesn't say how it's said, such as a Russian word told from another only by its stress
     # (за́мок, замо́к; Practice's Hearing sounds). An app from before it was sent leaves it out.
     ipa: str | None = Field(default=None, min_length=1, max_length=200)
+    # The text's words, spaces and punctuation in order, to be told when each is said (`WORD_TIMES`):
+    # the app writes a line's words under its pitch. An app that doesn't draw one leaves it out.
+    words: list[str] | None = Field(default=None, min_length=1, max_length=MAX_SPEECH_CHARS)
 
 
 class KanaReadingIn(BaseModel):
@@ -124,10 +131,15 @@ def router(ctx: AppContext) -> APIRouter:
             if body.reading and japanese_voice
             else None
         )
+        speech = need_speech()
+        marks = None
         try:
-            mp3 = await need_speech().synthesize(
-                spoken, body.voice, body.rate, language, said, ipa=body.ipa
-            )
+            if body.words and not said and not body.ipa:
+                mp3, marks = await speech.speak(spoken, body.voice, body.rate, language)
+            else:
+                mp3 = await speech.synthesize(
+                    spoken, body.voice, body.rate, language, said, ipa=body.ipa
+                )
         except SpeechError as e:
             # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
@@ -136,7 +148,13 @@ def router(ctx: AppContext) -> APIRouter:
         store.save_call_cost(
             engine.conn, "recording", "", engine.clock(), audio_chars=billed_chars(spoken)
         )
-        return Response(mp3, media_type="audio/mpeg")
+        # None when Azure's times couldn't be had (`speak_parts`): the recording is as good without them.
+        headers = (
+            {WORD_TIMES: json.dumps(word_times(body.words, marks))}
+            if body.words and marks
+            else None
+        )
+        return Response(mp3, media_type="audio/mpeg", headers=headers)
 
     @routes.post("/api/readings", dependencies=authed)
     def readings(body: ReadingsIn) -> dict[str, list[str | None]]:

@@ -51,6 +51,7 @@ import { usePointing } from './usePointing';
 import { useSpotting } from './useSpotting';
 import { useSituationTakes } from './useSituationTakes';
 import { useCorrectedVoice } from './useCorrectedVoice';
+import { useLevelLines } from './useLevelLines';
 import { SituationAsk } from './SituationAsk';
 import { SituationLesson } from './SituationLesson';
 import { SituationOpening } from './SituationOpening';
@@ -139,6 +140,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const wake = useOutputWake();
   const phone = usePhoneSpeech(repo);
   const correctedVoice = useCorrectedVoice({ repo, readerApi: api, language: chat.language });
+  const levelLines = useLevelLines({ repo, readerApi: api, language: chat.language, takes, finished: !!feedback });
   const wordInDeck = useWordInDeck(repo);
   useEffect(() => () => { asking.current++; saying.current++; phone.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The conversation's time, for the weekly review's speaking time: until its feedback shows.
@@ -329,6 +331,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     setFinishing(true);
     setRetrying(false);
     setProblem(null);
+    levelLines.start(linesToCheck(whole).keys());
     try {
       const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(finishedOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
       if (asking.current !== mine) return;
@@ -336,7 +339,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
       mistakesFound(api, chat.language, got.lines.map((l) => l.mistake));
       if (unsent) { takes.sent(chat.lines.length, unsent); onChat(whole); }
-      takes.keepOnly(got.lines.filter((l) => l.verdict !== 'right').map((l) => l.index));
+      await levelLines.judge(got.lines, linesToCheck(whole));
+      if (asking.current !== mine) return;
       onFeedback(got, whole);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
@@ -443,6 +447,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                     lang={info.speech}
                     voice={correctedVoice}
                     takeOf={takes.of}
+                    levelOf={levelLines.of}
                     lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, linesToCheck(chat))} />}
                     {...adding}
                     onPlay={say}

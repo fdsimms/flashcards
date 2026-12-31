@@ -29,6 +29,7 @@ import { SituationScenes } from './SituationScenes';
 import { SituationStart } from './SituationStart';
 import type { Api } from './SituationsTalk';
 import { StallTiles } from './StallStart';
+import { TonePairsRow } from './TonePairsRow';
 import { ToolScreen } from './ToolScreen';
 
 /** As many of each kind as a language's list usually has. */
@@ -165,7 +166,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
-          {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}</Section> : null}
+          {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}<TonePairsRow language={language} /></Section> : null}
           {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
           {!focus && conversationsIn(talks, language).length ? (
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>

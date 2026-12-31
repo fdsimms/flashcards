@@ -4,9 +4,9 @@ import { everyFile, NO_TAKES, onlyLines, withLineBack, withLineSent, withTake, t
 
 /**
  * What the owner said in a conversation, as the microphone recorded it (src/reader/situationTakes.ts), for How
- * it went to play back beside the corrected line. The files are in the phone's caches folder, sent nowhere,
- * and deleted as soon as they aren't needed: with the next line, once the feedback says a line was right, and
- * all of them when the conversation is left.
+ * it went to play back beside the corrected line, or one said almost level (useLevelLines.ts). The files are in the
+ * phone's caches folder, sent nowhere, and deleted as soon as they aren't needed: with the next line, once the feedback
+ * has come and there's nothing to say about how a line went, and all of them when the conversation is left.
  */
 export function useSituationTakes() {
   const takes = useRef(NO_TAKES);

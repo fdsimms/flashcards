@@ -1,17 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 import { Text } from './kit';
-import Svg, { Line, Path } from 'react-native-svg';
-import { decodeForPitch, PITCH_SAMPLE_RATE } from '../../modules/audio-samples';
 import { htmlToText } from '../core/html';
 import { hasNative } from '../core/nativeRecording';
-import { pitchLine, pitchPath, pitchRange, showsPitch, toneCaption, trackPitch, type PitchLine as Line_ } from '../core/pitch';
+import { showsPitch, toneCaption } from '../core/pitch';
 import { accentsOf } from '../core/accentDictionary';
 import { accentCheck, accentReading } from '../core/pitchAccent';
 import { thaiSyllables, toneCheck } from '../core/toneCheck';
 import { isNorwegian, tonesOf } from '../core/norwegianTones';
 import { hasWordTone, wordToneCheck, type WordTone } from '../core/wordTone';
 import type { Note } from '../core/types';
+import { NO_PITCH, PitchChart } from './PitchChart';
+import { usePitchLines, type PitchLines } from './pitchLines';
 import { pitchEveryLanguage } from './pitchPrefs';
 import type { SelfRecording } from './useSelfRecording';
 import { hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
@@ -20,21 +20,6 @@ import { WORD_TONE_GUIDE, WordToneCheck } from './WordToneCheck';
 import { useAccentDictionary } from './accentDictionaryFile';
 import { useNorwegianTones } from './norwegianTonesFile';
 import { TONE_GUIDE, ToneCheck } from './ToneCheck';
-
-const WIDTH = 300;
-const HEIGHT = 120;
-
-/** The card recordings' lines, by file: a recording doesn't change, so it's measured once. */
-const recordings = new Map<string, Line_ | null>();
-
-async function lineOf(uri: string): Promise<Line_ | null | undefined> {
-  const samples = await decodeForPitch(uri);
-  // A build made before the module was added: no line at all, rather than one that says it can't hear.
-  if (samples === null) return undefined;
-  return pitchLine(trackPitch(samples, PITCH_SAMPLE_RATE));
-}
-
-type Lines = { take: string; recording: Line_ | null; yours: Line_ | null } | { take: string; failed: true };
 
 type PitchProps = {
   takeUri: string;
@@ -49,44 +34,18 @@ type PitchProps = {
   wordTone?: readonly WordTone[];
 };
 
-/** The take's line and the recording's, measured on the phone. Null until they are, and with no take. */
-function usePitchLines(takeUri: string | undefined, recordingUri: string | undefined): Lines | null {
-  const [lines, setLines] = useState<Lines | null>(null);
-
-  useEffect(() => {
-    if (!takeUri) return;
-    let live = true;
-    (async () => {
-      try {
-        const cached = recordingUri ? recordings.get(recordingUri) : null;
-        const recording = cached !== undefined ? cached : await lineOf(recordingUri!);
-        const yours = await lineOf(takeUri);
-        if (recording === undefined || yours === undefined) return;
-        if (recordingUri) recordings.set(recordingUri, recording);
-        // The take or the card can change while these were measured: only this take's lines are kept.
-        if (live) setLines({ take: takeUri, recording, yours });
-      } catch {
-        if (live) setLines({ take: takeUri, failed: true });
-      }
-    })();
-    return () => { live = false; };
-  }, [takeUri, recordingUri]);
-
-  return lines && lines.take === takeUri ? lines : null;
-}
-
 /**
  * The pitch line's chart and the checks under it, and the guide line of each check shown. `bare` leaves
  * those lines off the checks, for a box that says them elsewhere.
  */
-function drawPitch(c: Colors, lines: Lines, { recordingUri, caption, roman, morae, accents, wordTone }: PitchProps, bare: boolean): { body: React.ReactNode; guides: string[] } {
+function drawPitch(c: Colors, lines: PitchLines, { recordingUri, caption, roman, morae, accents, wordTone }: PitchProps, bare: boolean): { body: React.ReactNode; guides: string[] } {
   if ('failed' in lines || !lines.yours) {
     return {
       guides: [],
       body: (
-        <View style={{ alignItems: 'center', gap: space.s }} accessible accessibilityLabel="Couldn't hear a pitch in your take. Record it again a little louder, or closer to the phone.">
-          <Text style={{ ...type.subhead, color: c.text, textAlign: 'center' }}>{"Couldn't hear a pitch in your take."}</Text>
-          <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>Record it again a little louder, or closer to the phone.</Text>
+        <View style={{ alignItems: 'center', gap: space.s }} accessible accessibilityLabel={`${NO_PITCH.what} ${NO_PITCH.next}`}>
+          <Text style={{ ...type.subhead, color: c.text, textAlign: 'center' }}>{NO_PITCH.what}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{NO_PITCH.next}</Text>
         </View>
       ),
     };
@@ -96,28 +55,11 @@ function drawPitch(c: Colors, lines: Lines, { recordingUri, caption, roman, mora
   const word = wordTone && (lines.recording || wordTone.length) ? wordToneCheck(lines.recording, lines.yours, wordTone) : null;
   const accent = lines.recording && morae?.length ? accentCheck(lines.recording, lines.yours, morae) : null;
   const shown = checks.length ? roman : caption;
-  const range = pitchRange(lines.recording, lines.yours);
-  const grid = [HEIGHT / 4, HEIGHT / 2, (HEIGHT * 3) / 4];
   return {
     guides: [...(checks.length ? [TONE_GUIDE] : []), ...(word ? [WORD_TONE_GUIDE] : []), ...(accent ? [ACCENT_GUIDE] : [])],
     body: (
       <>
-        <View style={{ gap: space.s }} accessible accessibilityLabel={`Pitch line: your pitch${recordingUri ? " drawn over the recording's" : ''}${caption ? `. ${caption}` : ''}.`}>
-          <View style={{ height: HEIGHT }}>
-            <Svg width="100%" height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
-              {grid.map((y) => <Line key={y} x1={0} x2={WIDTH} y1={y} y2={y} stroke={c.border} strokeWidth={1} />)}
-              {lines.recording ? <Path d={pitchPath(lines.recording, WIDTH, HEIGHT, range)} fill="none" stroke={c.accent} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" /> : null}
-              <Path d={pitchPath(lines.yours, WIDTH, HEIGHT, range)} fill="none" stroke={c.countNew} strokeWidth={3} strokeDasharray="7 5" strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-            <Text style={{ ...type.caption, color: c.textTertiary, position: 'absolute', top: 0, left: space.xs }}>higher</Text>
-            <Text style={{ ...type.caption, color: c.textTertiary, position: 'absolute', bottom: 0, left: space.xs }}>lower</Text>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.m }}>
-            {lines.recording ? <Key color={c.accent} label="Recording" /> : recordingUri ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{"The recording's pitch couldn't be read."}</Text> : null}
-            <Key color={c.countNew} label="Yours" dashed />
-            {shown ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{shown}</Text> : null}
-          </View>
-        </View>
+        <PitchChart recording={lines.recording} yours={lines.yours} unread={!lines.recording && !!recordingUri} caption={shown} spoken={caption} />
         <ToneCheck checks={checks} bare={bare} />
         {word ? <WordToneCheck check={word} withRecording={!!recordingUri} bare={bare} /> : null}
         {accent ? <AccentCheck check={accent} dictionary={accents} bare={bare} /> : null}
@@ -143,16 +85,6 @@ export function PitchLine(props: PitchProps) {
   return (
     <View style={{ alignSelf: 'stretch', gap: space.s, padding: space.m, borderRadius: radius.l, ...smooth, backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border }}>
       {drawPitch(c, lines, props, false).body}
-    </View>
-  );
-}
-
-function Key({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
-  const c = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
-      <View style={{ width: 18, borderTopWidth: 3, borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }} />
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{label}</Text>
     </View>
   );
 }

@@ -1,5 +1,5 @@
 // The recordings of what the owner said in a Situation (docs/read-and-listen/architecture.md, Situations): each
-// time the microphone closes it leaves a file, and How it went plays back the ones whose lines were corrected.
+// time the microphone closes it leaves a file, and How it went plays back the ones whose lines were corrected or said almost level.
 // Which file belongs to which line, and which to delete, is decided here, pure so it's tested;
 // src/ui/tools/useSituationTakes.ts deletes them. Nothing here is sent anywhere.
 
@@ -51,7 +51,7 @@ export function withLineBack(takes: Takes, index: number): Takes {
   return own ? { waiting: [...takes.waiting, own], byLine } : takes;
 }
 
-/** Only these lines' recordings, once the feedback says which were corrected. */
+/** Only these lines' recordings, once it's known which How it went plays back. */
 export function onlyLines(takes: Takes, indexes: readonly number[]): TakesChange {
   const keep = new Set(indexes);
   const lines = Object.entries(takes.byLine);
