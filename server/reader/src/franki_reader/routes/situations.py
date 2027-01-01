@@ -175,6 +175,23 @@ class SituationTold(BaseModel):
     right: bool
 
 
+class SituationWas(BaseModel):
+    """How one of them was the last time the learner talked with this person."""
+
+    fact: Literal["work", "loves", "hates"]
+    what: Word
+
+
+class SituationBack(BaseModel):
+    """What's different about someone the learner has met before (regulars.py)."""
+
+    was: list[SituationWas] = Field(min_length=1, max_length=3)
+    remembered: list[strangers.Fact] = Field(default_factory=list, max_length=len(strangers.FACTS))
+
+    def model(self) -> strangers.Back:
+        return strangers.Back({w.fact: w.what for w in self.was}, tuple(self.remembered))
+
+
 class SituationMenuItem(BaseModel):
     id: str = Field(min_length=1, max_length=40)
     name: Word
@@ -256,6 +273,8 @@ class SituationMeeting(BaseModel):
     soon: bool = False
     # Left out by an app older than the menu, and then nobody orders.
     menu: SituationMenu | None = None
+    # Left out for somebody new.
+    back: SituationBack | None = None
 
     def model(self) -> strangers.Meeting:
         return strangers.Meeting(
@@ -277,6 +296,7 @@ class SituationMeeting(BaseModel):
             tuple(strangers.Told(**t.model_dump()) for t in self.told),
             self.soon,
             self.menu.model() if self.menu else None,
+            self.back.model() if self.back else None,
         )
 
 

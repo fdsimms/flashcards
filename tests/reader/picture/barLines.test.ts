@@ -8,7 +8,7 @@ import { FACTS, LIKE_IDS, LIKES, makeStranger, type Fact, type Meeting } from '.
 
 const LANGUAGES = Object.keys(FRIENDS) as Language[];
 const PLOY: Meeting = { game: 'meet', language: 'th', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'shy', home: 'Chiang Mai', work: 'nurse', loves: 'singing', hates: 'spicy', shared: 'hates', drink: 'beer', snacks: [] };
-const evening = (known: readonly Fact[], here = false): Evening => ({ known: new Set(known), heard: [], here, told: {}, tab: newTab(PLOY) });
+const evening = (known: readonly Fact[], here = false): Evening => ({ known: new Set(known), recalled: {}, heard: [], here, told: {}, tab: newTab(PLOY) });
 const before = evening([]), friend = evening(FACTS, true);
 const said = (m: Meeting, fact: Fact, now: Evening) => waysToSay(m, fact, now, 'khrap').lines.map((l) => l.line);
 

@@ -42,7 +42,7 @@ export interface Tab {
   items: { id: FoodId; count: number }[];
   /** On the table, the newest last. */
   dishes: Dish[];
-  /** What was ordered to drink, in front of each. */
+  /** What was ordered to drink, in front of each, or what they had last time (`Meeting.glasses`). */
   glasses: Partial<Record<Guest, FoodId>>;
   /** What the waiter brought instead of what was asked for. */
   slip: { asked: FoodId; brought: FoodId; fixed: boolean } | null;
@@ -56,7 +56,7 @@ export interface Tab {
 /** How many dishes there's room for. */
 export const ROOM = 2;
 
-export const newTab = (m: Meeting): Tab => ({ open: !!m.menu, items: [], dishes: [], glasses: {}, slip: null, treats: [], forgot: [], billed: false });
+export const newTab = (m: Meeting): Tab => ({ open: !!m.menu, items: [], dishes: [], glasses: m.glasses ?? {}, slip: null, treats: [], forgot: [], billed: false });
 
 /** How the table stands after a line. `here`: the friend is there. `told`: the learner knows what the stranger can't stand. */
 export function afterServed(was: Tab, did: Served, m: Meeting, { here, told }: { here: boolean; told: boolean }): Tab {

@@ -16,7 +16,8 @@ export const tallest = (height: number, keyboard: number) => (keyboard ? ONE_LIN
 
 /**
  * Over the microphone once an empty bubble is tapped: two ways to ask for what goes in it. With the friend there, it's how to
- * start saying it, with what it is left out, since that's the learner's to remember, and how to ask for it again.
+ * start saying it, with what it is left out, since that's the learner's to remember, and how to ask for it again. Of someone
+ * they've met before, it's the start of a guess, and the same.
  */
 export function BarTray({ chat, meeting, fact, onClose, ...asking }: Asking & { chat: Chat; meeting: Meeting; fact: Fact; onClose: () => void }) {
   const c = useTheme();
@@ -32,7 +33,7 @@ export function BarTray({ chat, meeting, fact, onClose, ...asking }: Asking & { 
       <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: tallest(height, asking.keyboard) }} contentContainerStyle={{ paddingRight: space.s }}>
         {lines.map(({ line, english }) => (
           <View key={line} style={{ ...rule, flexDirection: 'row', paddingVertical: space.xs }}>
-            <Question small question={line} english={english === line ? undefined : english} unsaid={now.here} {...asking} />
+            <Question small question={line} english={english === line ? undefined : english} unsaid={line.includes('…')} {...asking} />
           </View>
         ))}
         {ask ? (

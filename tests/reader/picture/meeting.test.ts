@@ -184,3 +184,65 @@ describe('a line read back', () => {
     expect(readMet(undefined)).toEqual({ who: 'stranger', told: [], heard: [], introduced: [], mood: 'talking' });
   });
 });
+
+describe('someone they’ve met before', () => {
+  /** A teacher now. */
+  const AGAIN: Meeting = { ...PLOY, work: 'teacher', back: { at: 0, times: 1, wait: 0, was: { work: 'nurse' }, heard: [dog] } };
+  const knew = (fact: (typeof FACTS)[number], right = true, what = 'x') => ({ fact, what, right });
+  const start = [met({ recalled: [] }), mine()];
+  const ready = [...start, met({ recalled: [knew('name'), knew('from'), knew('work')], told: ['work'] }), mine(), met({ recalled: [knew('loves')], told: ['hates'] })];
+  const there = [...ready, met({ who: 'friend', recalled: [] })];
+
+  it('starts with nothing filled in but what she remembers of the learner', () => {
+    const now = eveningOf(chat(...start), AGAIN);
+    expect([shownFacts(now), now.heard, bubblesOf(now, AGAIN)]).toEqual([[], [dog], {}]);
+    expect(heardTitle(now, AGAIN)).toBe('What she remembers about you');
+    expect(nameAbove(chat(...start), 0, AGAIN)).toBe("Someone you've met");
+    expect(trayTitle('work', now, AGAIN)).toBe('What she does');
+    expect(waysLabel('work', now, AGAIN)).toBe('Ways to ask what she does');
+  });
+
+  it('fills in with what the learner remembers, but what’s different only once it’s found out', () => {
+    const now = eveningOf(chat(...start, met({ recalled: [knew('name'), knew('work'), knew('loves', false, 'dogs')] })), AGAIN);
+    expect([...now.known]).toEqual(['name']);
+    expect(now.recalled).toEqual({ name: { right: true }, work: { right: true }, loves: { right: false, first: 'dogs' } });
+    expect(heardTitle(now, AGAIN)).toBe('What Ploy remembers about you');
+    const found = eveningOf(chat(...ready), AGAIN);
+    expect(bubblesOf(found, AGAIN).work).toEqual({ picture: factDrawing(AGAIN, 'work'), isNew: true });
+    expect(bubblesOf(found, AGAIN).loves).not.toHaveProperty('isNew');
+    expect(barSaid(found, AGAIN)).toContain('Work: a teacher, new.');
+    expect(walkedIn(chat(...ready), AGAIN)).toBe(true);
+    expect(introduceLabel(found, AGAIN)).toBe("Tell Mali what's new");
+  });
+
+  it('has only what’s new to tell the friend', () => {
+    const now = eveningOf(chat(...there), AGAIN);
+    expect(shownFacts(now)).toEqual(['name', 'from', 'loves', 'hates']);
+    expect(barNote(now, AGAIN, false)).toBe("Tell Mali what's new with Ploy.");
+    expect(trayTitle('work', now, AGAIN)).toBe('Say what she does now');
+    const told = eveningOf(chat(...there, mine(), met({ who: 'friend', introduced: [knew('work')] })), AGAIN);
+    expect(barNote(told, AGAIN, false)).toBe("Mali knows what's new with Ploy.");
+    expect(barNote(now, AGAIN, true)).toBe("You didn't tell Mali everything that's new.");
+    const two: Meeting = { ...AGAIN, back: { ...AGAIN.back!, was: { work: 'nurse', hates: 'shrimp' } } };
+    expect(barNote(eveningOf(chat(...there), two), two, false)).toBe("Tell Mali what's new with Ploy.");
+    expect(barNote(eveningOf(chat(...there, mine(), met({ who: 'friend', introduced: [knew('work')] })), two), two, false)).toBe("One thing left: say what she can't stand now.");
+  });
+
+  it('tells the server how things were and what’s been remembered', () => {
+    expect(meetingSent(chat(...ready), AGAIN).meeting).toMatchObject({ work: 'a teacher', back: { was: [{ fact: 'work', what: 'a nurse' }], remembered: ['name', 'from', 'work', 'loves'] } });
+    expect(meetingSent(chat(...FRIEND), PLOY).meeting).not.toHaveProperty('back');
+    // What the friend knows from before was never said.
+    expect(meetingSent(chat(...there), AGAIN).meeting.told).toEqual([]);
+  });
+
+  it('says what’s new as that', () => {
+    expect(factSaid(AGAIN, 'work')).toBe('Ploy is a teacher now, and not a nurse anymore.');
+    expect(factSaid({ ...AGAIN, back: { ...AGAIN.back!, was: { hates: 'shrimp' } } }, 'hates')).toMatch(/^Ploy can't stand .+ now\. Shrimp is fine\.$/);
+    expect(factSaid(AGAIN, 'from')).not.toContain('now');
+  });
+
+  it('is read from what the server said, and not where it said nothing of it', () => {
+    expect(readMet({ who: 'stranger', recalled: [{ fact: 'work', what: 'a nurse', right: true }, { fact: 'age', what: '30' }, null] })!.recalled).toEqual([knew('work', true, 'a nurse')]);
+    expect(readMet({ who: 'stranger' })).not.toHaveProperty('recalled');
+  });
+});

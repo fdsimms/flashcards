@@ -43,8 +43,8 @@ const MINE: DrinkId = 'lime';
 /** What a bubble is for. The name has a plate on the table instead. */
 export const BUBBLES = ['from', 'work', 'loves', 'hates'] as const;
 export type BubbleId = (typeof BUBBLES)[number];
-/** One with nothing in it yet is dashed; one with no drawing holds words, which the screen lays over it. */
-export type Bubble = { picture?: string } | undefined;
+/** One with nothing in it yet is dashed; one with no drawing holds words, which the screen lays over it. `isNew`: it was something else last time. */
+export type Bubble = { picture?: string; isNew?: true } | undefined;
 
 interface Layout {
   /** The middle of each bubble, and how big it is. */
@@ -59,6 +59,8 @@ export const LAYOUTS = {
   two: { bubbles: { from: [48, 50], work: [130, 46], loves: [212, 46], hates: [293, 50] }, scale: 0.9, plates: [[102, 186], [238, 186]] },
 } as const satisfies Record<string, Layout>;
 export const layoutOf = (friend: boolean): Layout => (friend ? LAYOUTS.two : LAYOUTS.one);
+/** Where the tag on one that's new goes, from the bubble's middle at size 1, and how tall it is. The screen draws it, so its word is no bigger than the others. */
+export const NEW_TAG = { x: -27, y: -19, height: 16 } as const;
 /** A bubble's box at size 1, from its middle, for a tap on it, and the room inside it for words; and the room on a name plate. */
 export const BUBBLE_BOX = { width: 84, height: 48 } as const, BUBBLE_ROOM = { width: 64, height: 30 } as const, PLATE_ROOM = { width: 58, height: 20 } as const;
 /** How big words can be in that room, `px` being how wide a unit of the picture is on the screen: `wanted`, or what fits. */

@@ -1,11 +1,12 @@
 // What to say to someone met at the bar (meeting.ts), in each language: ways to ask for what there's to find out, how to tell
 // the friend each of them with a gap for the thing itself, which is the learner's to remember, and how to ask for it again.
-// Someone older is asked the way a stranger their age is. Pure, so it's tested.
+// Someone older is asked the way a stranger their age is. What's said to somebody met before is regularLines.ts's. Pure, so it's tested.
 import type { Language } from '../api';
 import type { Particle } from '../lessons';
 import type { Evening } from './meeting';
+import { saysNew, stillSo, type Who } from './regularLines';
 import { polite, type SayLine } from './stallLines';
-import { LIKES, PEOPLE, type Fact, type LikeKind, type Meeting } from './strangers';
+import { asBefore, isChanged, LIKES, PEOPLE, type Changing, type Fact, type LikeKind, type Meeting } from './strangers';
 
 type Ask = 'name' | 'call' | 'from' | 'here' | 'work' | 'near' | 'free' | `loves_${Exclude<LikeKind, 'scary'>}` | 'any' | `hates_${LikeKind}`;
 /** One line, or two where someone older is spoken to another way. */
@@ -128,6 +129,12 @@ export function barLines(m: Meeting, particle: Particle) {
     return { line: language === 'th' ? polite(one, particle) : one, english };
   };
   const asked = (id: Ask): SayLine => as(said?.ask[id] ?? ENGLISH[id], ENGLISH[id]);
+  const many = (of: Meeting, fact: Fact) => (fact === 'loves' || fact === 'hates') && !!LIKES[of[fact]].many;
+  /** Them as a line says them: by name once it's known. */
+  const who = (named: boolean): { said: Who; english: string } => {
+    const at = m.gender === 'female' ? 0 : 1, name = language === 'ja' ? `${m.spelled}さん` : m.spelled, them = THEM[language][at];
+    return { said: named ? { first: name, inside: name, named } : { first: them, inside: them.toLowerCase(), named }, english: named ? m.name : THEM.en[at] };
+  };
   return {
     /** Two ways to ask: one for anyone, and one that gets there sooner for what it is. */
     ask: (fact: Fact): SayLine[] => {
@@ -136,17 +143,24 @@ export function barLines(m: Meeting, particle: Particle) {
     },
     again: (fact: Fact): SayLine => as(said?.again[fact] ?? AGAIN[fact], AGAIN[fact]),
     tell: (fact: Fact, { known }: Pick<Evening, 'known'>): SayLine => {
-      const named = known.has('name'), at = m.gender === 'female' ? 0 : 1, many = (fact === 'loves' || fact === 'hates') && !!LIKES[m[fact]].many;
-      const who = named ? (language === 'ja' ? `${m.spelled}さん` : m.spelled) : THEM[language][at];
-      const english = TELL[fact](named ? m.name : THEM.en[at], many, named);
-      return said ? as(said.tell[fact](who, many, named), english) : { line: english, english };
+      const named = known.has('name'), them = who(named), several = many(m, fact), english = TELL[fact](them.english, several, named);
+      return said ? as(said.tell[fact](them.said.first, several, named), english) : { line: english, english };
     },
+    /** To somebody met before: whether it's as the learner remembers it, which they fill in. */
+    still: (fact: Fact): SayLine => { const { line, english } = stillSo(language, fact, many(asBefore(m), fact)); return as(line, english); },
+    /** What's different now, told to the friend. */
+    news: (fact: Changing, { known }: Pick<Evening, 'known'>): SayLine[] => { const them = who(known.has('name')); return saysNew(language, fact, them.said, them.english, { now: many(m, fact), then: many(asBefore(m), fact) }).map(({ line, english }) => as(line, english)); },
   };
 }
 
-/** What a tap on an empty bubble offers: ways to ask for it, or with the friend there, the start of saying it, then how to ask the stranger for it. */
+/**
+ * What a tap on an empty bubble offers: ways to ask for it, or with the friend there, the start of saying it, then how to ask the
+ * stranger for it. Of somebody met before, it's the start of a guess at how it was and how to ask for it again, never what it was.
+ */
 export function waysToSay(m: Meeting, fact: Fact, now: Evening, particle: Particle): { lines: SayLine[]; ask?: SayLine } {
   const lines = barLines(m, particle);
+  if (m.back && !now.here) return { lines: [lines.still(fact), lines.again(fact)] };
+  if (isChanged(m, fact)) return { lines: lines.news(fact as Changing, now), ask: lines.again(fact) };
   if (!now.here) return { lines: lines.ask(fact) };
   return { lines: [lines.tell(fact, now)], ask: now.known.has(fact) ? lines.again(fact) : lines.ask(fact)[0] };
 }

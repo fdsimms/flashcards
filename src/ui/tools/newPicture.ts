@@ -2,9 +2,11 @@ import type { Language, SituationFeedback } from '../../reader/api';
 import type { ChatPicture, Game } from '../../reader/picture/games';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { NO_WORDS } from '../../reader/picture/menu';
+import { comeBack, type Regular } from '../../reader/picture/regulars';
 import { makeStall } from '../../reader/picture/selling';
 import { isStall } from '../../reader/picture/stalls';
 import { makeStranger, type Meeting } from '../../reader/picture/strangers';
+import { loadRegulars } from '../../reader/regularsStorage';
 import type { ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { pictureFor, pictureList, recordPicture } from '../../tools/pictureMarks';
@@ -14,15 +16,20 @@ import type { ToolScreenProps } from './index';
 
 /** How many of the people met last aren't met again. */
 const LATELY = 4;
-/** Who was met at the bar in `language` lately, newest first. */
-const metLately = async (language: Language): Promise<Meeting[]> =>
-  (await loadPastConversations()).flatMap(({ chat: { picture } }) => (picture?.game === 'meet' && picture.language === language ? [picture] : [])).slice(0, LATELY);
+/** Who somebody new at the bar mustn't be taken for: the ones who come back first, then who was met lately, newest first. */
+const metBefore = async (language: Language): Promise<Meeting[]> => [
+  ...(await loadRegulars()).flatMap(({ who }) => (who.language === language ? [who] : [])),
+  ...(await loadPastConversations()).flatMap(({ chat: { picture } }) => (picture?.game === 'meet' && picture.language === language ? [picture] : [])).slice(0, LATELY),
+];
 
-/** A picture for a game, most of it things whose words are known, with what was missed in the last ones. A deck that can't be read only means it's made without knowing which. A stall is what it is, but for its prices. */
-export async function newPicture(repo: ToolScreenProps['repo'], language: Language, game: Game): Promise<ChatPicture> {
+/** A picture for a game, most of it things whose words are known, with what was missed in the last ones. A deck that can't be read only means it's made without knowing which. A stall is what it is, but for its prices. `again`: who is at the bar again. */
+export async function newPicture(repo: ToolScreenProps['repo'], language: Language, game: Game, again?: Regular): Promise<ChatPicture> {
   if (isStall(game)) return makeStall(game, language);
   const deck = Promise.all([repo.listNotes(), repo.listCards()]);
-  if (game === 'meet') return makeStranger(language, await deck.then(([notes, cards]) => deckWords(language, notes, cards), () => NO_WORDS), await metLately(language));
+  if (game === 'meet') {
+    const words = await deck.then(([notes, cards]) => deckWords(language, notes, cards), () => NO_WORDS);
+    return again ? comeBack(again, words) : makeStranger(language, words, await metBefore(language));
+  }
   const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
   await loadToolMarks();
   return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now());
