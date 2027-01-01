@@ -55,7 +55,7 @@ export function updatePlanState(change: (s: PlanState) => PlanState): Promise<vo
   return queue;
 }
 
-/** A lesson heard to its end, a video or an episode played to its end, an easy text listened to, a Situations scene finished, a journal entry checked, or the week's focus drill opened, in `language`. */
+/** A lesson heard to its end, a video or an episode played to its end, an easy text listened to, a Situations scene or game finished, a journal entry checked, or the week's focus drill opened, in `language`. */
 export function recordPlanItem(kind: RecordedKind, language: Language): void {
   updatePlanState((s) => recordPlanDone(s, kind, language, Date.now()));
 }

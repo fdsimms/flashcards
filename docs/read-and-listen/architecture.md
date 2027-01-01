@@ -630,7 +630,7 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   podcast on Listen, or a Your words lesson; producing is the drill missed most in the
   language (the first of `drillsFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
-  Quiet mode), a Situations scene, Just talk or a One-minute talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
+  Quiet mode), a Situations scene or game, Just talk or a One-minute talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
   among those on offer and turned on. **In a language with a course, Read is a text on the scene of the unit under
   way** with its words being studied (docs/grammar.md, "A course for each language"), written when the item is tapped (`useReadWithWords`). A scene's turn is the scene of the last unit met
   (`sceneUnit`). A unit's audio lesson is never in the plan: from 5 December it was the day's Listen until it was heard, and the plan stayed on an old unit
@@ -639,6 +639,11 @@ is said over its items (`planLine`). The card used to say it over the counts of 
 - **A One-minute talk under way goes ahead of the drill and the week's focus** (`talkIsWaiting`, 23 December 2026, the owner, from a mock): its second and third
   day only help while the last one is fresh, so they don't wait for speaking's turn. A topic left for over a week goes back to taking turns, so one given up on doesn't fill every day. It's offered only when the phone
   can hear the language (`useTalkToday`) and never in Quiet mode, and it's ticked by its own record, so a scene done that day doesn't tick it.
+- **The Situations games take a turn of Speak** (`planGames.ts`; 1 January 2027, the owner): the ones with a picture, the stalls and, in Thai, Which one
+  did you say?. Nothing else brought them up, and they aren't in reviews, where a conversation would break up a run of short cards. A scene comes first,
+  then a game, Just talk and a One-minute talk. Which game goes round the list, past any played in the last two weeks (`PlanState.done`, `game:<id>|<language>`), so one
+  skipped makes way for the next. Start opens its start screen, and Back from there is Today. Every one is in a swap. Any Situations conversation ticks a
+  game's item, as it does a scene's, except the tone pairs', which are single words: only a round of them does, and it ticks nothing else. They're left out in Quiet mode.
 - **An easy text to listen to is one of the things to take in** (22 December 2026, the owner, from a mock with
   three choices; the kind `ear`, "An easy text to listen to" in the plan's settings, on by default). An audit found
   0 minutes of listening in a week: Listen before reading was the only way to hear a text before its words, it's off by
@@ -886,8 +891,8 @@ Duolingo's video call, whose partner remembers what you tell them. A card above 
 - **What they remember** (`/just-talk-memory`, also from Settings, Reading and listening, Texts,
   videos and podcasts): the switch (on by default; off sends and adds nothing), each friend's list with
   forget, and Forget everything.
-- **Today's plan** takes turns with its Speak item between a scene, Just talk and a One-minute talk (below) each time it comes round;
-  the first two open Situations, where Just talk's card is on top, and a finished call ticks it off.
+- **Today's plan** takes turns with its Speak item between a scene, a game ("Today's plan", above), Just talk and a One-minute talk (below) each time it comes round;
+  a scene and Just talk open Situations, where Just talk's card is on top, and a finished call ticks it off.
 
 ### Describing a picture
 

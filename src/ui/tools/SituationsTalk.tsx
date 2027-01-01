@@ -12,7 +12,7 @@ import { useSpeakingTime } from '../useSpeakingTime';
 import { answered, canFinish, canSend, conversationOf, finishedOf, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
-import { inPicture } from '../../reader/picture/games';
+import { gameOf, inPicture } from '../../reader/picture/games';
 import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
@@ -57,6 +57,7 @@ import { SituationLesson } from './SituationLesson';
 import { SituationOpening } from './SituationOpening';
 import { SituationRetry } from './SituationRetry';
 import { missedLines } from '../../core/cramMissed';
+import { gameRef } from '../../tools/planGames';
 import { recordPlanItem } from '../../tools/planStorage';
 import { forget, withRemembered } from '../../reader/justTalk';
 import { loadMemory, saveMemory } from '../../reader/justTalkStorage';
@@ -344,6 +345,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       onFeedback(got, whole);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
+      if (chat.picture) recordPlanItem(gameRef(gameOf(chat.picture)), chat.language);
     } catch (e) {
       if (asking.current === mine) setProblem({ message: failureText(e, { what: "Couldn't get feedback on your lines.", next: 'Try again.' }), retry: () => void finish() });
     } finally {

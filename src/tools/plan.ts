@@ -3,7 +3,7 @@
 // Franki already records. Reviews come first, they and new words timed at the learner's own pace (`studyPace`, src/core/dailyGoal.ts),
 // then a running cram's step in the language; when they'd fill the time, new words wait. Then new words, with room
 // saved before they're counted for one thing to take in (a text, a video or podcast, an easy text to listen to
-// before its words show (byEar.ts), or a Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene, Just
+// before its words show (byEar.ts), or a Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene or game, Just
 // talk or a One-minute talk, or a journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
@@ -19,6 +19,7 @@ import type { DeckTotals } from '../core/deckTotals';
 import { EASY_TEXT_WORDS, type EasyTextInput, type Maintaining } from '../core/maintaining';
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
+import { gameRef, nextGame, type GameOffer, type GameRef } from './planGames';
 import { languageOfDeck } from './skills';
 
 export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'ear' | 'listen' | 'drill' | 'speak' | 'write';
@@ -52,7 +53,7 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
  * A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's seconds.
  */
 export const SECONDS_PER_LESSON = 120;
-const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'talk' | 'unitRead', number> = { cram: 5, drill: 3, speak: 8, write: 8, talk: 5, unitRead: 5 };
+const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'talk' | 'unitRead' | 'pairs', number> = { cram: 5, drill: 3, speak: 8, write: 8, talk: 5, unitRead: 5, pairs: 3 };
 /** Less time left than this, and nothing more is added. Also the most that's saved for the thing to take in before new words are counted: a longer episode runs over, as it always could. */
 const ROOM_TO_TAKE_IN = 5;
 const ROOM_TO_PRODUCE = 3;
@@ -105,6 +106,8 @@ export interface PlanOffer {
   /** The week's focus, chosen on the weekly review (src/core/week.ts): its drill comes first. */
   focus?: { label: string };
   speak?: boolean;
+  /** The Situations games that can be played (planGames.ts), in the order they're listed there. */
+  games?: readonly GameOffer[];
   write?: boolean;
   /** Today's One-minute talk (src/reader/talk.ts), done or not, when it can be given: Read & Listen is on and the phone can hear the language. `waiting` when its topic is under way or has come back (`talkIsWaiting`). */
   talk?: { title: string; detail: string; waiting: boolean };
@@ -156,7 +159,7 @@ export interface PlanState {
   days: Record<string, 'all' | 'part'>;
   /** The easy text of a language being maintained (src/core/maintaining.ts), kept for the study day it was brought on. */
   easy?: EasyText;
-  /** When a lesson was last heard, a scene played, an entry written, by `${kind}|${language}`. */
+  /** When a lesson was last heard, a scene or a game played, an entry written, by `${kind}|${language}`. */
   done: Record<string, number>;
 }
 
@@ -197,6 +200,7 @@ export const sceneItem = (scene?: PlanOffer['scene']): PlanItem => (scene
   ? { kind: 'speak', title: 'Speak: Situations', detail: scene.scene, minutes: MINUTES.speak, ref: unitRef(scene.id) }
   : { kind: 'speak', title: 'Speak: Situations', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
 export const justTalkItem = (): PlanItem => ({ kind: 'speak', title: 'Speak: Just talk', detail: 'A conversation about anything, then what to fix', minutes: MINUTES.speak });
+export const gameItem = (game: GameOffer): PlanItem => ({ kind: 'speak', title: `Speak: ${game.title}`, detail: game.about, minutes: game.id === 'pairs' ? MINUTES.pairs : MINUTES.speak, ref: gameRef(game.id) });
 export const talkItem = (talk: { title: string; detail: string }): PlanItem => ({ kind: 'speak', title: `Speak: ${talk.title}`, detail: talk.detail, minutes: MINUTES.talk, ref: TALK_REF });
 export const writeItem = (): PlanItem => ({ kind: 'write', title: 'Write: a journal entry', detail: 'A few sentences, checked for you', minutes: MINUTES.write });
 export const drillItem = (drill: NonNullable<PlanOffer['drill']>): PlanItem => ({ kind: 'drill', title: `Practice: ${drill.title}`, detail: drill.missed ? 'You missed some lately' : 'A few questions', minutes: MINUTES.drill, ref: drill.tool });
@@ -215,11 +219,12 @@ function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem
   return pick && items[pick];
 }
 
-/** The speaking whose turn it is, the `turn`th time speaking comes up: a scene, then Just talk (an open conversation), then a new topic for the One-minute talk. */
+/** The speaking whose turn it is, the `turn`th time speaking comes up: a scene, then a game, then Just talk (an open conversation), then a new topic for the One-minute talk. */
 function speakTurn(offer: PlanOffer, turn: number): PlanItem {
-  const at = turn % (offer.talk ? 3 : 2);
-  if (at === 2 && offer.talk) return talkItem(offer.talk);
-  return at === 1 ? justTalkItem() : sceneItem(offer.scene);
+  const { games = [], talk } = offer;
+  const ways = 2 + (games.length ? 1 : 0) + (talk ? 1 : 0);
+  const game = nextGame(games, Math.floor(turn / ways));
+  return [sceneItem(offer.scene), ...(game ? [gameItem(game)] : []), justTalkItem(), ...(talk ? [talkItem(talk)] : [])][turn % ways]!;
 }
 
 /** The day's thing to produce, or undefined with none on offer. */
@@ -307,9 +312,9 @@ export function markDone(item: PlanItem, done: boolean): PlanItem {
 export const plannedMinutes = (items: readonly PlanItem[]): number => items.reduce((sum, i) => sum + (i.skipped ? 0 : i.minutes), 0);
 
 /** The items whose doing is recorded here, having no count of their own elsewhere. */
-export type RecordedKind = 'ear' | 'listen' | 'speak' | 'write' | 'focus' | 'watch';
+export type RecordedKind = 'ear' | 'listen' | 'speak' | 'write' | 'focus' | 'watch' | GameRef;
 
-/** `state` with a lesson or an easy text heard, a scene played or an entry written at `now`. */
+/** `state` with a lesson or an easy text heard, a scene or a game played or an entry written at `now`. */
 export function recordPlanDone(state: PlanState, kind: RecordedKind, language: Language, now: number): PlanState {
   return { ...state, done: { ...state.done, [`${kind}|${language}`]: now } };
 }

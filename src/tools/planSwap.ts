@@ -9,7 +9,7 @@ import { isWatched, minutesOf, textMinutes } from '../reader/shelf';
 import { VIDEO_STARTED_AFTER, videoPlaceOf, videoStartAt, type VideoPlace } from '../reader/videoPlace';
 import { isReadable, type QueueItem, type WatchList } from '../reader/watchPlaylist';
 import {
-  drillItem, focusItem, justTalkItem, PRODUCE, readItem, sceneItem, TAKE_IN, talkItem, unitReadItem, watchItem, wordsItem, writeItem, earItem,
+  drillItem, focusItem, gameItem, justTalkItem, PRODUCE, readItem, sceneItem, TAKE_IN, talkItem, unitReadItem, watchItem, wordsItem, writeItem, earItem,
   type PlanItem, type PlanKind, type PlanOffer, type PlanState, type PlanVideo, type ReadOffer, type SavedPlan, type WatchOffer,
 } from './plan';
 
@@ -117,15 +117,16 @@ export function takeInChoices(offer: TakeInOffer, current: PlanItem | undefined)
 }
 
 /** What's on offer to produce: the plan's own, with every drill rather than the one missed most, and only a One-minute talk not given yet today. */
-export type ProduceOffer = Pick<PlanOffer, 'focus' | 'talk' | 'speak' | 'write' | 'scene'> & { drills: NonNullable<PlanOffer['drill']>[] };
+export type ProduceOffer = Pick<PlanOffer, 'focus' | 'talk' | 'speak' | 'games' | 'write' | 'scene'> & { drills: NonNullable<PlanOffer['drill']>[] };
 
 /** Everything there is to produce, in the order the planner puts first. */
-export function produceChoices({ focus, talk, speak, write, scene, drills }: ProduceOffer): Offered[] {
+export function produceChoices({ focus, talk, speak, games = [], write, scene, drills }: ProduceOffer): Offered[] {
   return [
     ...(focus ? [focusItem(focus)] : []),
     ...drills.map(drillItem),
     ...(speak ? [sceneItem(scene), justTalkItem()] : []),
     ...(talk ? [talkItem(talk)] : []),
+    ...(speak ? games.map(gameItem) : []),
     ...(write ? [writeItem()] : []),
   ].map((item) => ({ item }));
 }
