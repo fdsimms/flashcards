@@ -5,7 +5,7 @@ import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Length
 import { heardIn } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
 import { marksIn, withMark, type HideableMark, type Mark } from '../../reader/marks';
-import { lineSide, scrollTarget, type Box } from '../../reader/follow';
+import { lineSide, scrollTarget } from '../../reader/follow';
 import { saidAs } from '../../reader/wordAudio';
 import { readFont, scaledFontSize, type TextSize } from '../../reader/fonts';
 import { useTextFont, textRows } from '../textMenu';
@@ -31,7 +31,7 @@ import { haptic } from '../haptics';
 import { ReadRecap } from './ReadRecap';
 import { LineExplanation } from './ReaderExplain';
 import { RegisterChip } from './RegisterChip';
-import { ReaderJumpToLine } from './ReaderJumpToLine';
+import { JUMP_CLEARANCE, ReaderJumpToLine } from './ReaderJumpToLine';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
@@ -56,6 +56,7 @@ import { WelcomeBack } from './ReadStorySoFar';
 import { welcomeBackDue } from '../../reader/welcomeBack';
 import { Speaker, speakerSize } from './ReadSpeaker';
 import { useKeepPlaying } from './useKeepPlaying';
+import { useKeepPlace } from './useKeepPlace';
 import { useLinePlayback } from './useLinePlayback';
 import { LinePitchLine } from './LinePitchLine';
 import { useConnectionProblem } from '../connection';
@@ -65,7 +66,7 @@ import { Button, Help, Screen, Tappable, Text, TextButton } from '../kit';
 import { OnPaper } from '../look';
 import { sheetFooter } from '../SheetScroll';
 import { SHEET_PAD } from '../TableSheet';
-import { footerGap, hairline, MIN_TAP, space, type, usePaper, useTheme, readable } from '../theme';
+import { footerGap, hairline, space, type, usePaper, useTheme, readable } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { PlayerBar } from './PlayerBar';
 import { ReaderByEar, ReaderEarResult } from './ReaderByEar';
@@ -293,16 +294,12 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const keyMarks = useMemo(() => (text ? marksIn(text, (w) => (session ? isFlagged(session, w) : false)) : []), [text, session]);
 
   const scroller = useRef<ScrollViewInstance>(null);
-  const lineBoxes = useRef<Box[]>([]);
-  const scrollY = useRef(0);
-  const viewHeight = useRef(0);
+  const { boxes: lineBoxes, scrollY, viewHeight, rowRef, hold } = useKeepPlace(scroller, `${english} ${paragraphMode} ${textSize}`);
 
   // Which way the current line lies from what's on screen, for the button that scrolls back to it.
   const [lineOff, setLineOff] = useState<'above' | 'below' | null>(null);
-  const currentBox = () => {
-    const at = current === null ? -1 : paras ? rangeOf(paras, current) : current;
-    return at < 0 ? undefined : lineBoxes.current[at];
-  };
+  const currentRow = current === null ? -1 : paras ? rangeOf(paras, current) : current;
+  const currentBox = () => (currentRow < 0 ? undefined : lineBoxes.current[currentRow]);
   const updateLineOff = () => {
     const box = currentBox();
     const side = listenOnly || !box || !viewHeight.current ? null : lineSide(box, scrollY.current, viewHeight.current);
@@ -633,11 +630,14 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   const turnOnParagraphs = (on: boolean) => {
     savePrefs({ paragraphs: on });
+    // The same words stay on screen: a line's paragraph, or the current line of a paragraph, else its first.
+    if (marked) hold(currentRow, (row) => (on ? rangeOf(marked, row) : row === currentRow ? current ?? -1 : marked[row]?.start ?? -1));
     setParagraphMode(on);
   };
 
   const chooseTextSize = (size: TextSize) => {
     savePrefs({ textSize: size });
+    hold(currentRow);
     setTextSize(size);
   };
 
@@ -694,7 +694,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const toolbar = steadyBuild(toolbarCache.current, text && !ended && !listenOnly ? {
     xray: text.xray?.length ? () => { haptic.tap(); setXrayOpen(true); } : undefined,
     key: keyMarks.length > 0 ? () => { haptic.tap(); setKeyOpen(true); } : undefined,
-    english: { on: english, toggle: () => setEnglish(!english) },
+    english: { on: english, toggle: () => { hold(currentRow); setEnglish(!english); } },
     formQuiz: quiz.any ? { on: formQuizOn, toggle: () => turnOnFormQuiz(!formQuizOn) } : undefined,
     paragraphs: marked ? { on: paragraphMode, toggle: () => turnOnParagraphs(!paragraphMode) } : undefined,
     textFont,
@@ -799,7 +799,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         <ScrollView
           ref={scroller}
           // Room under the last control for the jump-to-line pill (ReaderJumpToLine), which floats over the bottom edge.
-          contentContainerStyle={{ ...readable, paddingBottom: space.l + space.m + MIN_TAP }}
+          contentContainerStyle={{ ...readable, paddingBottom: JUMP_CLEARANCE }}
           onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; }}
           onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; updateLineOff(); }}
           scrollEventThrottle={100}
@@ -879,6 +879,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             return (
               <View
                 key={g}
+                ref={rowRef(g)}
                 onLayout={(e) => {
                   const { y, height } = e.nativeEvent.layout;
                   lineBoxes.current[g] = { y, height };
@@ -928,6 +929,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           }) : text.lines.map((line, i) => (
             <View
               key={i}
+              ref={rowRef(i)}
               onLayout={(e) => {
                 const { y, height } = e.nativeEvent.layout;
                 lineBoxes.current[i] = { y, height };
@@ -1043,7 +1045,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             </View>
           )}
         </ScrollView>
-        {!listenOnly && lineOff && current !== null ? <ReaderJumpToLine line={current + 1} side={lineOff} onPress={followCurrent} /> : null}
+        {!listenOnly && lineOff && current !== null ? <ReaderJumpToLine label={`Line ${current + 1}`} spoken={`Scroll to line ${current + 1}`} side={lineOff} onPress={followCurrent} /> : null}
         </ReaderPage>
       ) : null}
 

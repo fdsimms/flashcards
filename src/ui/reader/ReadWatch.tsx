@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, AppState, LayoutAnimation, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, LayoutAnimation, Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { nextRepeat } from '../../reader/audioQueue';
@@ -61,6 +61,8 @@ import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
 import { VideoPane, VideoPaneBlank, type Media } from './VideoPane';
 import { WATCH_PLAY_CLEARANCE, WatchPlayButton } from './WatchPlayButton';
+import { JUMP_CLEARANCE, ReaderJumpToLine } from './ReaderJumpToLine';
+import { useWatchScroll } from './useWatchScroll';
 import { WatchTheater } from './WatchTheater';
 import { HeardWordNote } from './HeardWordNote';
 import { HeardWordsCard } from './HeardWordsCard';
@@ -138,7 +140,6 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const resumeAfterGloss = useRef(false);
   const media = useRef<Media | null>(null);
   const bind = useCallback((m: Media) => { media.current = m; }, []);
-  const scroller = useRef<ScrollViewInstance>(null);
   // An episode's player is small once the lines are dragged (EpisodePane). The lines following the audio don't count.
   const [smallPlayer, setSmallPlayer] = useState(false);
   const insets = useSafeAreaInsets();
@@ -146,7 +147,6 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const router = useRouter();
   const sleepTimer = useSleepTimer();
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
-  const lineTops = useRef<number[]>([]);
   // The one line a line's own play button is playing: it stops at that line's end (src/reader/shadow.ts, shadowTick).
   const [once, setOnce] = useState<number | null>(null);
   const onceNow = useRef<{ line: number; begun: boolean } | null>(null);
@@ -236,13 +236,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     setLine((prev) => (prev === now ? prev : now));
   }, [keepTime]);
 
-  // The line being said stays in view, a little below the top, unless the text is hidden.
-  useEffect(() => {
-    // Not while a phrase is held or explained: the text sits still under the finger and the popup.
-    if (line < 0 || hidden || searching || phraseNow.current) return;
-    const y = lineTops.current[line];
-    if (y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - space.xl), animated: true });
-  }, [line, hidden, searching]);
+  const scroll = useWatchScroll({ line, english, hidden, covered: searching || theater.on, still: () => !!phraseNow.current });
+  const toggleEnglish = () => { scroll.hold(); setEnglish((e) => !e); };
 
   const chooseRate = (r: MediaRate) => { setRate(r); savePrefs({ watchRate: r }); };
   const stopOnce = () => { onceNow.current = null; setOnce(null); };
@@ -421,9 +416,9 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const mining = miningFor?.(language);
   const canAdd = tapped && mining && !tapped.word.deck && tapped.word.status !== 'name';
   const phraseSpan = phrase ? phraseRange(phrase) : null;
-  const expandPlayer = () => {
+  const resizePlayer = (small: boolean) => {
     if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setSmallPlayer(false);
+    setSmallPlayer(small);
   };
   const controls = (
     <WatchControls
@@ -440,7 +435,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       hidden={hidden}
       onHidden={toggleHidden}
       english={english}
-      onEnglish={() => setEnglish((e) => !e)}
+      onEnglish={toggleEnglish}
       onTheater={video ? theater.enter : undefined}
       theaterDisabled={!!playerError}
     />
@@ -512,7 +507,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         {hidden ? (
           <WatchHidden title={text.title} episode={episode}>{finishedButton}</WatchHidden>
         ) : (
-          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} onScrollBeginDrag={episode && !smallPlayer ? () => { if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setSmallPlayer(true); } : undefined} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: space.xl + (video ? bottomInset + (shadow.on ? 0 : WATCH_PLAY_CLEARANCE) : 0), gap: space.xs }}>
+          <ScrollView {...scroll.scrollProps} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} onScrollBeginDrag={() => { scroll.onDrag(); if (episode && !smallPlayer) resizePlayer(true); }} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: video ? bottomInset + (shadow.on ? JUMP_CLEARANCE : space.xl + WATCH_PLAY_CLEARANCE) : JUMP_CLEARANCE, gap: space.xs }}>
             {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
             {video?.generated ? <Text style={{ ...type.footnote, color: paper.textSecondary, paddingHorizontal: space.s, paddingBottom: space.xs }}>Automatic subtitles, so a word may be misheard.</Text> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
@@ -526,7 +521,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                 english={english || matches ? l.english || null : null}
                 found={found.get(i)?.english ?? []}
                 lineProps={phraseDrag.lineProps}
-                onTop={(y) => { lineTops.current[i] = y; }}
+                viewRef={scroll.rowRef(i)}
+                onBox={(box) => scroll.onBox(i, box)}
               >
                     {wrapGroups(l.words).map((chunk, j) => (
                       <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -556,10 +552,11 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
             {finishedButton}
           </ScrollView>
         )}
+        {scroll.side && !hidden ? <ReaderJumpToLine label="Current line" spoken="Scroll to the current line" side={scroll.side} inset={video ? bottomInset : 0} onPress={scroll.follow} /> : null}
         {video && !shadow.on ? <WatchPlayButton playing={playing} inset={bottomInset} onPress={togglePlaying} /> : null}
         </View>
         </WatchPage>
-        {episode ? <View style={readable}><EpisodePane episode={episode} at={at} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} small={smallPlayer ? { onExpand: expandPlayer, looping: looping !== null, loopDisabled: shadow.on || (looping === null && line < 0), onLoop: toggleLoop, english, onEnglish: () => setEnglish((e) => !e) } : null} /></View> : null}
+        {episode ? <View style={readable}><EpisodePane episode={episode} at={at} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} small={smallPlayer ? { onExpand: () => resizePlayer(false), looping: looping !== null, loopDisabled: shadow.on || (looping === null && line < 0), onLoop: toggleLoop, english, onEnglish: toggleEnglish } : null} /></View> : null}
       </View>
       {video && theater.on ? (
         // Off the card table: its buttons and subtitles are over the video, where the table's ink wouldn't show.
@@ -587,7 +584,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           onLoop={toggleLoop}
           onShadow={() => { setLooping(null); shadow.toggle(); }}
           onRate={chooseRate}
-          onEnglish={() => setEnglish((e) => !e)}
+          onEnglish={toggleEnglish}
           onText={() => setHidden((h) => !h)}
           onMore={() => showActionSheet(
             { options: ['Translate again', 'Cancel'], cancelButtonIndex: 1 },
