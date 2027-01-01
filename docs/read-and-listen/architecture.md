@@ -4110,8 +4110,8 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   emoji was, 160 on a front and 128 with an answer, since it has more in it. The drawings are written in `drawings/` and `npm run catalog:drawings` turns them
   into `server/speech/franki_speech/drawings.json`, so the MCP writes one by its name (`drawing:horse`, which is also how get_notes
   gives it) and the same drawing is used again for nothing. The owner sees each drawing before it goes on a card.
-- **A new word gets one of Franki's drawings, or one drawn for it, and never an emoji or an icon** (1 January 2027, the owner: "i'd like to
-  remove Tabler and generate all our own images. honestly even remove emojis in general"). The note queue gives Claude the names of every
+- **A new word gets one of Franki's drawings, or one drawn for it, and never an emoji or an icon** (31 December 2026, the owner: "i'd like to
+  remove Tabler and generate all our own images. honestly even remove emojis in general"; built 1 January 2027). The note queue gives Claude the names of every
   drawing with the words to fill in, and it names the one that is exactly the word's meaning, a verb's or an adjective's included, or says
   "draw" when none is and someone could name it at a glance from a small picture. Those words go to a second call (`card_pictures.py`, on
   Sonnet 5.6, five at a time), since drawing takes long instructions of its own, which most words don't need: the format, the look and six drawings
