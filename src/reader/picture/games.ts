@@ -41,17 +41,17 @@ export function gameAbout(game: Game, language: Language): string {
     case 'tell': return `You get a picture. ${name} draws it from what you say.`;
     case 'move': return `You say what goes where, and ${name} carries it in.`;
     case 'differ': return `Ask ${name} about ${gender === 'female' ? 'her' : 'his'} picture to find what isn't the same.`;
-    case 'meet': return `Get to know someone new, then introduce them to ${name}.`;
+    case 'meet': return `Get to know someone, then introduce them to ${name}.`;
     case 'noodles': return 'Order noodles and something to drink.';
     case 'clothes': return 'Buy something to wear. You can ask for a lower price.';
     case 'fruit': return 'Buy fruit by the piece, the kilo or the bunch.';
   }
 }
 
-/** Who the learner talks with: the friend, someone they've never met, or a stall's seller, whose name nobody gives and who is the woman in the drawing. */
+/** Who the learner talks with: the friend, someone at the bar, or a stall's seller, whose name nobody gives and who is the woman in the drawing. */
 export function rolesIn(picture: ChatPicture, language: Language): SituationRoles {
   if (picture.game === 'shop') return { you: 'a customer', them: `the seller at ${STALLS[picture.stall].place}`, name: 'The seller', gender: 'female' };
-  if (picture.game === 'meet') return { you: 'someone on a night out', them: 'someone they just met', name: picture.name, gender: picture.gender };
+  if (picture.game === 'meet') return { you: 'someone on a night out', them: picture.back ? 'someone they met at the bar before' : 'someone they just met', name: picture.name, gender: picture.gender };
   return friendRoles(language);
 }
 
@@ -67,8 +67,8 @@ export const sentOf = (chat: Lines, picture: ChatPicture) => ({
 export const answerOf = (chat: Lines, picture: ChatPicture) =>
   (picture.game === 'shop' ? sellingAnswer(chat, picture) : picture.game === 'meet' ? meetingAnswer(chat, picture) : picture.game === 'move' ? movingAnswer(chat, picture) : picture.game === 'differ' ? differingAnswer(chat, picture) : pictureAnswer(picture, drawingOf(chat)));
 
-/** Whether a turn is a server's that knows the game: it says what its line did, and for the later ones which game it took it for. */
-export const answersGame = (picture: ChatPicture, turn: { draw?: unknown; did?: unknown; game?: string }): boolean => !!(picture.game === 'shop' || picture.game === 'meet' ? turn.did : turn.draw) && (!picture.game || turn.game === picture.game);
+/** Whether a turn is a server's that knows the game: it says what its line did, and for the later ones which game it took it for. One older than the people who come back takes them for somebody new. */
+export const answersGame = (picture: ChatPicture, turn: { draw?: unknown; did?: unknown; game?: string }): boolean => (picture.game !== 'meet' || !picture.back || Array.isArray((turn.did as { recalled?: unknown } | null | undefined)?.recalled)) && !!(picture.game === 'shop' || picture.game === 'meet' ? turn.did : turn.draw) && (!picture.game || turn.game === picture.game);
 
 /** The picture for a conversation gone back to `lines`: what was found by an answer taken out isn't found anymore. */
 export const pictureAt = (picture: ChatPicture, lines: Chat['lines']): ChatPicture => (picture.game === 'differ' ? { ...picture, found: foundBy({ lines }, picture) } : picture);

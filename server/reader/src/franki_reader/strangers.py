@@ -33,6 +33,14 @@ class Told:
 
 
 @dataclass(frozen=True)
+class Back:
+    """They've met before (regulars.py), and the learner goes by how things were then."""
+
+    was: dict[Fact, str]  # how it was last time, in English, for each fact that's different now
+    remembered: tuple[Fact, ...] = ()  # what the learner has had right from memory
+
+
+@dataclass(frozen=True)
 class Meeting:
     name: str
     spelled: str  # the name in the language's own letters
@@ -52,3 +60,4 @@ class Meeting:
     told: tuple[Told, ...] = ()
     soon: bool = False  # the friend walks in after this line, whatever is still unknown
     menu: Menu | None = None  # what there is to order; None from an app older than the menu
+    back: Back | None = None  # None for somebody new

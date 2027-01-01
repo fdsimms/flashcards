@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Language } from '../../reader/api';
 import { friendRoles } from '../../reader/justTalk';
 import { LANGUAGES } from '../../reader/languages';
+import { SHORT_WINDOW } from '../../reader/picture/fit';
 import { gameAbout, gameTitle, type ChatPicture, type FriendGame, type Game } from '../../reader/picture/games';
 import { layOut, type Spot } from '../../reader/picture/layout';
 import { DIFFER_SAMPLE, DIFFER_THEIRS, MOVE_SAMPLE, ROW_SAMPLE, START_DRAWING, START_SAMPLE } from '../../reader/picture/samples';
+import type { Regular } from '../../reader/picture/regulars';
 import { isStall } from '../../reader/picture/stalls';
 import type { ThingId } from '../../reader/picture/things';
 import { haptic } from '../haptics';
-import { Icon, Tappable, Text } from '../kit';
+import { Icon, Tappable, Text, TextButton } from '../kit';
 import { footerGap, hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { BarExample, barHow } from './BarStart';
@@ -132,17 +134,21 @@ function Example({ mine, theirs, rings, framed }: Pick<Shown, 'mine' | 'theirs' 
 /**
  * Its two ways to start: talking hands-free, with each of the other person's lines heard before its text shows, or with the
  * text there from the start. The first needs Answer by speaking for the language, and opens where that's turned on while it's off.
+ * `again`: who is at the bar again, and `onSomeoneNew` meets somebody else instead.
  */
-export function PictureStartButtons({ repo, game, language, onStart }: {
+export function PictureStartButtons({ repo, game, language, again, onSomeoneNew, onStart }: {
   repo: ToolScreenProps['repo'];
   game: Game;
   language: Language;
+  again?: Regular;
+  onSomeoneNew?: () => void;
   /** `spoken`: Listen and speak was tapped rather than With the text. */
   onStart: (picture: ChatPicture, spoken: boolean) => void;
 }) {
   const c = useTheme();
   const hearing = useSpokenAnswer(LANGUAGES[language].speech, { onHeard: NOTHING });
   const [making, setMaking] = useState<'spoken' | 'text' | null>(null);
+  const beside = useWindowDimensions().height < SHORT_WINDOW && !!again;
   // Set while a picture is being made, so a second tap makes no second one; cleared by leaving, so it doesn't start then.
   const wanted = useRef<object | null>(null);
   useEffect(() => () => { wanted.current = null; }, []);
@@ -152,7 +158,7 @@ export function PictureStartButtons({ repo, game, language, onStart }: {
     wanted.current = mine;
     haptic.tap();
     setMaking(spoken ? 'spoken' : 'text');
-    const picture = await newPicture(repo, language, game);
+    const picture = await newPicture(repo, language, game, again);
     if (wanted.current === mine) onStart(picture, spoken);
   };
   return (
@@ -163,7 +169,10 @@ export function PictureStartButtons({ repo, game, language, onStart }: {
           {hearing.available ? "Each line's text shows once you've answered it." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
         </Text>
       </View>
-      <FootButton label="With the text" variant={hearing.available ? 'secondary' : 'primary'} busy={making === 'text'} onPress={() => void start(false)} />
+      <View style={beside ? { flexDirection: 'row', alignItems: 'center', gap: space.s } : { gap: footerGap(c) }}>
+        <FootButton label="With the text" variant={hearing.available ? 'secondary' : 'primary'} busy={making === 'text'} style={beside ? { flex: 1 } : undefined} onPress={() => void start(false)} />
+        {again && onSomeoneNew ? <TextButton label="Meet someone new" onPress={onSomeoneNew} disabled={!!making} style={{ alignSelf: 'center' }} /> : null}
+      </View>
     </View>
   );
 }

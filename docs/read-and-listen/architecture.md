@@ -1036,8 +1036,8 @@ bar, whom the learner gets to know and then introduces to their friend. Also a S
   the bubbles empty. Saying a thing to somebody new a few minutes after hearing it is the practice here, and asking again is allowed.
 - **Who it is is random, and fixed before the first line** (the owner asked, 1 January 2027): a face with its clothes, a name, a hometown,
   a job, a love, a hate and a way of being (`MANNERS`), sent with every turn so they stay the same person. Jobs and likes are ones with a
-  drawing already made for cards, mostly (`MOSTLY`) words the learner knows, and nobody met in the last four conversations comes back. What
-  they love or what they can't stand is true of the friend too, which neither knows until the learner says it.
+  drawing already made for cards, mostly (`MOSTLY`) words the learner knows. Somebody new never looks like anyone who comes back (below) or was met in
+  the last four conversations, or has their name. What they love or what they can't stand is true of the friend too, which neither knows until the learner says it.
 - **Claude is told what the picture shows**, so the learner can talk about it: how each of the three looks, what they drink and what's on
   the table.
 - **What they understood of the learner is shown**, going by the words that were said and not by what was probably meant: a dog said with
@@ -1052,6 +1052,25 @@ bar, whom the learner gets to know and then introduces to their friend. Also a S
 - **Up to 80 lines**, more than the other conversations (`MEETING_LINES` and the server's `MAX_LINES`).
 - **The drawings are a copy of the cards' own** (`barDrawings.json`, `npm run catalog:bar`), so a card's drawing that changes needs that run
   again. A new face goes in `faces.ts` and `PEOPLE`, a new thing to order in `foods.ts`, and the owner sees it first.
+
+**Someone you met comes back** (1 January 2027, the owner, from a mock; `regulars.ts`, `remembered.ts`, `regularLines.ts`; `regulars.py`).
+A few days after somebody was met and introduced, they're at the bar again, and the learner talks from what they remember of them.
+
+- **The start screen says they've met, and when** (the owner's choice, over saying nothing and leaving them to be recognized). It shows who
+  it is and gives nothing else away. Meet someone new is always there instead.
+- **Remembering is the practice**, so the bubbles start empty and fill with what the learner says from memory and has right, or is told
+  again. An empty one gives a start to guess with ("Are you still a …?") and a way to ask again, never the answer.
+- **One or two things have changed** (job, love, hate), settled before the first line, never their name or hometown. That's what "still",
+  "now" and "not anymore" are for. Claude is told both, and the server sends back a line that lets a guess about the old one pass.
+- **The friend knows the rest already**, so only what's new is empty once they're there.
+- **They remember the learner too**, with what was misheard last time still misheard until it's put right.
+- **How much was remembered decides when they're there next**: after 3 days at first, then 7, 14 and 21 (`WAITS`), by study days. Four or
+  five of the five moves it on, one or none moves it back. It's kept beside them and moves no card's date.
+- **What the learner never found out had changed stays as it was** for the next time, since that's what there is to remember.
+- **They're kept on the phone** (`people-met.json`, `regularsStorage.ts`), up to four in each language, always leaving a face for somebody
+  new. Until the first is kept there, they're read from Past conversations. Their part of it is sent with each line of a talk with them.
+- **An older server takes them for somebody new**, so a returning person's line has to say what was remembered (`recalled`), or the
+  conversation says the server needs updating.
 
 **The menu** (1 January 2027, the owner, from a mock; `foods.ts`, `menu.ts`, `orders.ts`, `orderLines.ts`; `bar_menu.py`, `ordering.py`).
 One lies on the table, and the learner can order from it. Ordering is optional: an evening can be had without it.

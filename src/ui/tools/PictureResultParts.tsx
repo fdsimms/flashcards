@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '../kit';
 import { PlayDot } from '../PlayCircle';
 import { TapSentence } from '../TapSentence';
-import { space, type, useTheme } from '../theme';
+import { radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import type { LineLook } from './SituationLineResult';
 
@@ -40,4 +40,10 @@ export function Said({ line, english, plain, language, look, lang, voice }: Pick
       </View>
     </View>
   );
+}
+
+/** Something to know about the line over it or under it. */
+export function Note({ text }: { text: string }) {
+  const c = useTheme();
+  return <View style={{ backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth, paddingVertical: space.s, paddingHorizontal: space.m }}><Text style={{ ...type.subhead, color: c.text }}>{text}</Text></View>;
 }

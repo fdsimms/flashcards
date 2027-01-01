@@ -24,6 +24,7 @@ import { HandsFreeStart } from './HandsFreeBar';
 import { JustTalkCard } from './JustTalkCard';
 import { PictureRow, PictureStart, PictureStartButtons } from './PictureStart';
 import { FootButton, PracticeCard } from './PracticeCard';
+import { RegularStart, useThereAgain } from './RegularStart';
 import { FromLastTime } from './SituationEarlier';
 import { StarterChoice } from './SituationOpening';
 import { SituationScenes } from './SituationScenes';
@@ -100,6 +101,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   // A start screen isn't a screen of its own, so Back would leave Situations: it closes to the list instead.
   usePreventRemove(open !== null && listed, () => setOpen(null));
 
+  const { again, meetNew } = useThereAgain(open === 'meet', language, dayStartsAtHour);
   const speech = LANGUAGES[language].speech;
   const now = new Date();
   const list = scenes && scenes.language === language ? scenes.list : null;
@@ -135,10 +137,10 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       />
       <FromLastTime language={language} earlier={earlier} />
     </View>
-  ) : game ? <PictureStart game={game} language={language} /> : scene ? (
+  ) : game === 'meet' && again !== null ? <RegularStart regular={again} now={now} dayStartsAtHour={dayStartsAtHour} /> : game ? <PictureStart game={game} language={language} /> : scene ? (
     <SituationStart scene={scene.scene} past={past} focus={focus} language={language} earlier={earlier} now={now} dayStartsAtHour={dayStartsAtHour} onFresh={() => setOpen({ scene: scene.scene, fresh: true })} />
   ) : null;
-  const card = typeof open === 'string' ? open : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
+  const card = typeof open === 'string' ? `${open}${game === 'meet' && again !== null ? ' again' : ''}` : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
 
   return (
     <ToolScreen
@@ -150,7 +152,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       onShow={() => undefined}
       onMark={() => undefined}
       fill={open !== null}
-      footer={game && onPicture ? <PictureStartButtons repo={repo} game={game} language={language} onStart={onPicture} /> : open !== null ? (
+      footer={game && onPicture ? <PictureStartButtons repo={repo} game={game} language={language} again={game === 'meet' ? again ?? undefined : undefined} onSomeoneNew={meetNew} onStart={onPicture} /> : open !== null ? (
         <View style={{ gap: footerGap(table) }}>
           <StarterChoice starter={starter} onStarter={onStarter} />
           <FootButton label="Start" onPress={() => start(false)} disabled={cannot} />

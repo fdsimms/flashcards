@@ -8,6 +8,7 @@ import DRAWINGS from './barDrawings.json';
 import type { DrinkId } from './drinks';
 import type { FaceId } from './faces';
 import { FOODS, isFood, type FoodId } from './foods';
+import type { Heard } from './meeting';
 import { makeMenu, NO_WORDS, readMenu, wrongDish, type DeckWords, type MenuItem } from './menu';
 import type { Guest } from './orders';
 import type { SnackId } from './snacks';
@@ -250,7 +251,32 @@ export interface Meeting {
   menu?: MenuItem[];
   /** What the waiter brings instead of the first dish ordered, where they get it wrong (orders.ts). */
   wrong?: FoodId;
+  /** What each of them was having last time, which is in front of them from the start. */
+  glasses?: Partial<Record<Guest, FoodId>>;
+  /** They've met before (regulars.ts): what the learner goes by is how things were then. */
+  back?: Back;
 }
+
+/** What can be different about somebody by the next time: never their name or where they're from. */
+export const CHANGING = ['work', 'loves', 'hates'] as const satisfies readonly Fact[];
+export type Changing = (typeof CHANGING)[number];
+/** Since the last time they talked. */
+export interface Back {
+  /** When that was. */
+  at: number;
+  /** How many times they had met by then. */
+  times: number;
+  /** Which of the waits (regulars.ts) this one was. */
+  wait: number;
+  /** How it was then, for each thing that's different now: one or two. */
+  was: { work?: JobId; loves?: LikeId; hates?: LikeId };
+  /** What they understood of the learner, mistakes included. */
+  heard: Heard[];
+}
+/** Whether it's different now from what they said last time. */
+export const isChanged = (m: Meeting, fact: Fact): boolean => CHANGING.some((f) => f === fact && m.back?.was[f] !== undefined);
+/** Them as they were last time. */
+export const asBefore = (m: Meeting): Meeting => ({ ...m, ...m.back?.was });
 
 /** How often each of the three is a word the learner knows, where they know one. */
 const MOSTLY = 0.8;
@@ -262,28 +288,36 @@ export function goTogether(work: JobId, loves: LikeId, hates: LikeId): boolean {
   return loves !== hates && job.own !== loves && job.own !== hates && !akin(LIKES[hates].kin, LIKES[loves].kin) && !akin(LIKES[hates].kin, job.kin);
 }
 
-/** Whether someone with this face can do it. In Russian a student isn't said to work as one, which is how it's told there (barLines.ts). */
-const canDo = (id: JobId, language: Language, { gender, young }: Person): boolean => !!JOBS[id].drawing[gender] && (!JOBS[id].young || (!!young && language !== 'ru'));
+/** What someone with this face can do. In Russian a student isn't said to work as one, which is how it's told there (barLines.ts). */
+export const jobsFor = (face: StrangerFace, language: Language): JobId[] => { const { gender, young }: Person = PEOPLE[face]; return JOB_IDS.filter((id) => !!JOBS[id].drawing[gender] && (!JOBS[id].young || (!!young && language !== 'ru'))); };
+/** Faces anybody met in the language can have. */
+export const facesIn = (language: Language): StrangerFace[] => FACE_IDS.filter((id) => gendersIn(language).includes(PEOPLE[id].gender));
+
+/** Mostly the ones whose word is in the learner's deck, where there are any. */
+export function mostlyKnown<T extends JobId | LikeId>(of: readonly T[], names: (id: T) => string[], { known }: DeckWords, random: () => number): readonly T[] {
+  const said = of.filter((id) => names(id).some((n) => known.has(n)));
+  return said.length && random() < MOSTLY ? said : of;
+}
 
 /**
  * Someone to meet. `words`: what the words in the learner's deck mean (`deckWords`), which most of it is made of, the menu
- * too. `met`: who they've met lately, newest first, so this one is somebody else.
+ * too. `met`: who this one mustn't be taken for, first the ones it matters most for.
  */
 export function makeStranger(language: Language, words: DeckWords = NO_WORDS, met: readonly Meeting[] = [], random: () => number = Math.random): Meeting {
   const one = <T>(of: readonly T[]): T => of[Math.floor(random() * of.length)]!;
-  /** One of them, and not one that somebody met lately had while there are others. */
+  /** One of them that none of those met has, or as few of the last ones as it takes to leave somebody. */
   const fresh = <T>(of: readonly T[], had: (m: Meeting) => T): T => {
-    const left = of.filter((x) => !met.some((m) => had(m) === x));
-    return one(left.length ? left : of);
+    const taken = met.map(had);
+    for (let n = taken.length; n; n--) {
+      const left = of.filter((x) => !taken.slice(0, n).includes(x));
+      if (left.length) return one(left);
+    }
+    return one(of);
   };
-  const leaning = <T extends JobId | LikeId>(of: readonly T[], names: (id: T) => string[], had: (m: Meeting) => T): T => {
-    const said = of.filter((id) => names(id).some((n) => words.known.has(n)));
-    return fresh(said.length && random() < MOSTLY ? said : of, had);
-  };
-  const genders = gendersIn(language);
-  const face = fresh(FACE_IDS.filter((id) => genders.includes(PEOPLE[id].gender)), (m) => m.face), person: Person = PEOPLE[face];
+  const leaning = <T extends JobId | LikeId>(of: readonly T[], names: (id: T) => string[], had: (m: Meeting) => T): T => fresh(mostlyKnown(of, names, words, random), had);
+  const face = fresh(facesIn(language), (m) => m.face), person: Person = PEOPLE[face];
   const name = fresh(namesIn(language, person.gender).map((n) => n.name), (m) => m.name);
-  const work = leaning(JOB_IDS.filter((id) => canDo(id, language, person)), jobNames, (m) => m.work);
+  const work = leaning(jobsFor(face, language), jobNames, (m) => m.work);
   const loves = leaning(LIKE_IDS.filter((id) => LIKES[id].can.includes('loves') && JOBS[work].own !== id), likeNames, (m) => m.loves);
   const hates = leaning(LIKE_IDS.filter((id) => LIKES[id].can.includes('hates') && goTogether(work, loves, id)), likeNames, (m) => m.hates);
   const menu = makeMenu(words, { loves, hates }, MONEY[language], random), wrong = wrongDish(menu, hates, random);
@@ -299,15 +333,39 @@ function menuOf(r: { menu?: unknown; wrong?: unknown }): Pick<Meeting, 'menu' | 
   return menu ? { menu, ...(isFood(r.wrong) && menu.some((i) => i.id === r.wrong) ? { wrong: r.wrong } : {}) } : {};
 }
 
+const isOne = (x: unknown, of: object): boolean => typeof x === 'string' && Object.hasOwn(of, x);
+const isText = (x: unknown): x is string => typeof x === 'string' && !!x;
+const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+
+/** What was understood of the learner, as it's kept between two evenings. */
+export const readHeard = (v: unknown): Heard[] => (Array.isArray(v) ? v : []).flatMap((x) => { const h = x as Partial<Record<keyof Heard, unknown>> | null; return h && isText(h.about) && isText(h.what) ? [{ about: h.about, what: h.what, ...(isText(h.picture) ? { picture: h.picture } : {}) }] : []; });
+
+/** Undefined when it isn't one, or nothing in it is different, which there always is. */
+function readBack(v: unknown, { work, loves, hates }: Pick<Meeting, Changing>, gender: Gender): Back | undefined {
+  const r = v as Partial<Record<keyof Back, unknown>> | null | undefined, was = (r?.was ?? {}) as Partial<Record<Changing, unknown>>;
+  if (!r || typeof r.at !== 'number' || !isCount(r.times) || !isCount(r.wait)) return undefined;
+  const then: Back['was'] = {
+    ...(isOne(was.work, JOBS) && was.work !== work && JOBS[was.work as JobId].drawing[gender] ? { work: was.work as JobId } : {}),
+    ...(isOne(was.loves, LIKES) && was.loves !== loves ? { loves: was.loves as LikeId } : {}), ...(isOne(was.hates, LIKES) && was.hates !== hates ? { hates: was.hates as LikeId } : {}),
+  };
+  return Object.keys(then).length ? { at: r.at, times: r.times, wait: r.wait, was: then, heard: readHeard(r.heard) } : undefined;
+}
+/** What was in front of each, leaving out what this app doesn't have. */
+function readGlasses(v: unknown): Pick<Meeting, 'glasses'> {
+  const r = (v ?? {}) as Partial<Record<Guest, unknown>>, drunk = (['learner', 'stranger'] as const).filter((g) => isFood(r[g]));
+  return drunk.length ? { glasses: Object.fromEntries(drunk.map((g) => [g, r[g] as FoodId])) } : {};
+}
+
 /** A saved one, or undefined when it isn't one this app knows. */
 export function readStranger(v: unknown): Meeting | undefined {
   const r = v as Partial<Record<keyof Meeting, unknown>> | null | undefined;
-  const isOne = (x: unknown, of: object) => typeof x === 'string' && Object.hasOwn(of, x);
-  const isText = (x: unknown) => typeof x === 'string' && !!x;
   if (!r || !isText(r.name) || !isText(r.spelled) || !isText(r.home) || !isOne(r.language, HOMES) || !isOne(r.face, PEOPLE) || !isOne(r.manner, MANNERS) || !isOne(r.work, JOBS) || !isOne(r.loves, LIKES) || !isOne(r.hates, LIKES) || !isOne(r.drink, DRINK_NAMES)) return undefined;
   const { language, name, spelled, face, manner, home, work, loves, hates, drink } = r as Meeting, { gender } = PEOPLE[face];
   if (!JOBS[work].drawing[gender] || (r.shared !== 'loves' && r.shared !== 'hates')) return undefined;
-  return { game: 'meet', language, name, spelled, gender, face, manner, home, work, loves, hates, shared: r.shared, drink, ...menuOf(r), snacks: (Array.isArray(r.snacks) ? r.snacks : []).filter((s): s is SnackId => isOne(s, SNACK_NAMES)) };
+  const back = r.back === undefined ? undefined : readBack(r.back, { work, loves, hates }, gender);
+  // Without what it was before, everything the learner said of it would read as wrong.
+  if (r.back !== undefined && !back) return undefined;
+  return { game: 'meet', language, name, spelled, gender, face, manner, home, work, loves, hates, shared: r.shared, drink, ...menuOf(r), ...readGlasses(r.glasses), ...(back ? { back } : {}), snacks: (Array.isArray(r.snacks) ? r.snacks : []).filter((s): s is SnackId => isOne(s, SNACK_NAMES)) };
 }
 
 // ==== as it's drawn and as it's told ====

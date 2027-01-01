@@ -5294,6 +5294,16 @@ export interface components {
              */
             changed: string;
         };
+        /**
+         * SituationBack
+         * @description What's different about someone the learner has met before (regulars.py).
+         */
+        SituationBack: {
+            /** Was */
+            was: components["schemas"]["SituationWas"][];
+            /** Remembered */
+            remembered?: ("name" | "from" | "work" | "loves" | "hates")[];
+        };
         /** SituationFocus */
         SituationFocus: {
             /** Title */
@@ -5456,6 +5466,7 @@ export interface components {
              */
             soon: boolean;
             menu?: components["schemas"]["SituationMenu"] | null;
+            back?: components["schemas"]["SituationBack"] | null;
         };
         /**
          * SituationMenu
@@ -5644,6 +5655,19 @@ export interface components {
             what: string;
             /** Right */
             right: boolean;
+        };
+        /**
+         * SituationWas
+         * @description How one of them was the last time the learner talked with this person.
+         */
+        SituationWas: {
+            /**
+             * Fact
+             * @enum {string}
+             */
+            fact: "work" | "loves" | "hates";
+            /** What */
+            what: string;
         };
         /** SlowClipIn */
         SlowClipIn: {
