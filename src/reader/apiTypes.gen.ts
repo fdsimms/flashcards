@@ -5387,6 +5387,11 @@ export interface components {
              * @default false
              */
             friend: boolean;
+            /**
+             * Waiter
+             * @default false
+             */
+            waiter: boolean;
         };
         /**
          * SituationMeeting
@@ -5450,6 +5455,69 @@ export interface components {
              * @default false
              */
             soon: boolean;
+            menu?: components["schemas"]["SituationMenu"] | null;
+        };
+        /**
+         * SituationMenu
+         * @description What there is to order at the bar (bar_menu.py), and how the table stands before the next line.
+         */
+        SituationMenu: {
+            /** Money */
+            money: string;
+            /** Items */
+            items: components["schemas"]["SituationMenuItem"][];
+            /** Room */
+            room: number;
+            /** Ordered */
+            ordered?: components["schemas"]["SituationMenuCount"][];
+            /** Dishes */
+            dishes?: string[];
+            /**
+             * Billed
+             * @default false
+             */
+            billed: boolean;
+            /**
+             * Treated
+             * @default false
+             */
+            treated: boolean;
+            slip?: components["schemas"]["SituationMenuSlip"] | null;
+        };
+        /** SituationMenuCount */
+        SituationMenuCount: {
+            /** Thing */
+            thing: string;
+            /** Count */
+            count: number;
+        };
+        /** SituationMenuItem */
+        SituationMenuItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /** Drink */
+            drink: boolean;
+            /**
+             * Hated
+             * @default false
+             */
+            hated: boolean;
+            /**
+             * Loved
+             * @default false
+             */
+            loved: boolean;
+        };
+        /** SituationMenuSlip */
+        SituationMenuSlip: {
+            /** Asked */
+            asked: string;
+            /** Brought */
+            brought: string;
         };
         /** SituationPhraseIn */
         SituationPhraseIn: {

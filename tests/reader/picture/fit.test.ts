@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideAtEnd, fitInTalk, linesOverKeyboard, SHAPE } from '../../../src/reader/picture/fit';
+import { besideAtEnd, fitInTalk, menuFits, linesOverKeyboard, SHAPE } from '../../../src/reader/picture/fit';
 
 const at = (width: number, height: number, more: Partial<{ textScale: number; keyboard: number }> = {}) => fitInTalk({ width, height, textScale: 1, keyboard: 0, ...more });
 
@@ -30,6 +30,12 @@ describe('the pictures over a conversation', () => {
     expect(at(375, 667).widest).toBeGreaterThan(375 / 2);
     expect(at(390, 844, { keyboard: 336 }).widest).toBeGreaterThan(390 / 2);
   });
+});
+
+it('the menu is in two rows where there is room, in one on an iPad, and scrolls along on a small phone, while typing and with large text', () => {
+  const at = (width: number, height: number, more = {}) => menuFits({ width, height, textScale: 1, keyboard: 0, ...more });
+  expect([at(390, 844), at(375, 812), at(1024, 768)]).toEqual([{ across: 4, scrolls: false }, { across: 4, scrolls: false }, { across: 8, scrolls: false }]);
+  expect([at(320, 568), at(375, 667), at(390, 844, { keyboard: 336 }), at(390, 844, { textScale: 1.5 })].map((m) => m.scrolls)).toEqual([true, true, true, true]);
 });
 
 it('what could be said at a stall is over the keyboard only where the picture still shows', () => {

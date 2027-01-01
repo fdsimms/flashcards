@@ -21,8 +21,8 @@ const NEARLY = 10;
 /** Characters in one of the owner's lines, as the server takes them. */
 export const MAX_LINE = 400;
 
-/** A line of theirs as the screen keeps it: the turn the server sent. A line of the owner's is its text, and the thing in the picture they picked with it. */
-export type ChatLine = { speaker: 'them'; turn: SituationTurn } | { speaker: 'you'; text: string; about?: Point };
+/** A line of theirs as the screen keeps it: the turn the server sent, and for one that says what something comes to at the bar, the amounts the learner took it for (picture/orders.ts). A line of the owner's is its text, and the thing in the picture they picked with it. */
+export type ChatLine = { speaker: 'them'; turn: SituationTurn; caught?: number[] } | { speaker: 'you'; text: string; about?: Point };
 
 export interface Chat {
   language: SituationConversation['language'];
@@ -134,7 +134,7 @@ export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language' | 'pict
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
-  const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : {}) } : { speaker: 'you', text: l.text, ...(l.about ? { about: l.about } : {}) }));
+  const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...(l.about ? { about: l.about } : {}) }));
   return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 
@@ -151,15 +151,19 @@ export function finishedOf(chat: Chat, particle?: Particle): SituationConversati
 export function readTurn(chat: Pick<Chat, 'picture'>, turn: SituationTurn): SituationTurn {
   if (!chat.picture) return turn;
   if (!answersGame(chat.picture, turn)) throw new Refusal(serverOutdated('try again then'));
-  if (chat.picture.game === 'meet') { const { did, ...rest } = turn; return { ...rest, met: readMet(did) }; }
+  if (chat.picture.game === 'meet') {
+    const { did, ...rest } = turn, met = readMet(did);
+    // What it comes to is still to be picked out (picture/orders.ts), so it isn't over, whatever Claude says.
+    return { ...rest, met, done: rest.done && !met.bill };
+  }
   return chat.picture.game === 'shop' ? { ...turn, did: readDid(turn.did) } : { ...turn, draw: readChanges(turn.draw) };
 }
 
 /**
  * Whether the text of their line at `index` shows by itself when their lines are heard only: once the learner has
- * answered it, or the conversation is over. The owner's choice, 31 December 2026, over only when it's asked for.
+ * answered it (or picked out the amount in it), or the conversation is over. The owner's choice, 31 December 2026, over only when it's asked for.
  */
-export const answered = (chat: Pick<Chat, 'lines' | 'done'>, index: number): boolean => chat.done || chat.lines.slice(index + 1).some((l) => l.speaker === 'you');
+export const answered = (chat: Pick<Chat, 'lines' | 'done'>, index: number): boolean => chat.done || chat.lines.slice(index).some((l, i) => (l.speaker === 'you' ? i > 0 : !i && !!l.caught));
 
 /** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */
 export function withTheirs(chat: Chat, turn: SituationTurn): Chat {

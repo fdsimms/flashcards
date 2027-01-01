@@ -4,7 +4,7 @@
 import type { Language } from '../api';
 import type { Particle } from '../lessons';
 import { isWrong, type AtStall, type Sale } from './selling';
-import { WARES, type Ask, type WareId } from './stalls';
+import { WARE_IDS, WARES, type Ask, type WareId } from './stalls';
 
 export interface SayLine {
   line: string;
@@ -111,6 +111,9 @@ const SAID: Record<Exclude<Language, 'en'>, Said> = {
 
 /** A Thai line with its polite ending in place of each mark: `!` a statement's, `?` a question's. */
 export const polite = (line: string, particle: Particle) => line.replaceAll('!', particle === 'kha' ? 'ค่ะ' : 'ครับ').replaceAll('?', particle === 'kha' ? 'คะ' : 'ครับ');
+
+/** "What's this called?", of anything at all: at the bar too. */
+export const calledThis = (language: Language, particle: Particle): SayLine => sayIn(language, 'called', WARE_IDS[0]!, particle);
 
 function sayIn(language: Language, kind: Kind, id: WareId, particle: Particle): SayLine {
   const english = ENGLISH[kind](id);

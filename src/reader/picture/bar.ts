@@ -2,7 +2,10 @@
 // thought bubble for each thing there is to find out. Words in a bubble or on a name plate are the screen's own text, laid
 // over the picture (BarView.tsx). See parts.ts for who may draw; the owner sees each new drawing before it goes in.
 import { drawingShapes, INK, SHAPES_BOX } from '../../core/noteIcon';
+import { DRINKS, MAT, type DrinkId } from './drinks';
 import { bust, handsOf, type FaceId } from './faces';
+import { MENU_CARD, served } from './foodParts';
+import type { FoodId } from './foods';
 import { E, F, G, L, P, R } from './ink';
 import type { Mood } from './people';
 import { SNACKS, type SnackId } from './snacks';
@@ -32,25 +35,8 @@ const TABLE = R(0, TOP, BAR_WIDTH, BAR_HEIGHT - TOP, '#b87844') + R(0, TOP - 3, 
 
 // ==== what's on the table ====
 
-const MAT = E(0, 0, 20, 6, '#f6ead0', 2) + `<ellipse cx="0" cy="0" rx="12" ry="3.4" fill="none" stroke="#d9c397" stroke-width="1.6"/>`;
-const ICE = '<rect x="-7" y="-31" width="8" height="8" fill="#fff" opacity=".65" transform="rotate(-12 -3 -27)"/><rect x="0" y="-22" width="8" height="8" fill="#fff" opacity=".5" transform="rotate(14 4 -18)"/>';
-const LIME = E(-13, -42, 7.5, 7.5, '#7fbf4d', 2) + E(-13, -42, 5, 5, '#dff0b8', 0) + L('M-13,-46.5 V-37.5 M-17.5,-42 H-8.5', '#9ccf6c', 1.2);
-/** A tall glass with ice and a straw. */
-const tumbler = (color: string, shade: string, more = '') => F('M-11.5,-32 L-9,-2 H9 L11.5,-32Z', color) + F('M4,-32 H11.5 L9,-2 H4Z', shade) + ICE + L('M5,-30 L11,-54', INK, 5) + L('M5,-30 L11,-54', '#fbf3e2', 2.4)
-  + `<path d="M-13.5,-42 L-10.5,-2.5 Q-10,0 -7,0 H7 Q10,0 10.5,-2.5 L13.5,-42" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="0" cy="-42" rx="13.5" ry="3.6" fill="#ffffff55" stroke="${INK}" stroke-width="2"/>` + more;
-export const DRINKS = {
-  lime: tumbler('#9ad3c2', '#6fb8a5', LIME),
-  orange: tumbler('#f0a13c', '#d9822a', LIME),
-  cola: tumbler('#6b3a2a', '#4d281d'),
-  beer: L('M11,-32 C23,-33 23,-10 10,-11', INK, 6.6) + L('M11,-32 C23,-33 23,-10 10,-11', '#fbf3e2', 2.6) + P('M-12.5,-36 L-11,-2.5 Q-10.5,0 -7.5,0 H7.5 Q10.5,0 11,-2.5 L12.5,-36Z', '#f0b23e') + F('M5,-35 H11.3 L10,-2.4 Q9.6,-1.2 7.5,-1.2 H5Z', '#d8932a') + L('M-7,-28 L-6.2,-8', '#fbdc8f', 2.4)
-    + P('M-15,-36 C-17,-42 -11,-45 -8,-42.5 C-6,-47 2,-47 4,-43 C8,-46 16,-43 15,-37 C14,-33 9,-33 7,-35 C4,-32 -1,-32 -3,-35 C-6,-32 -13,-31 -15,-36Z', '#fffdf6', 2.2),
-  wine: L('M0,-22 V-3', INK, 5) + L('M0,-22 V-3', '#fbf3e2', 2) + E(0, -2, 10, 3, '#fbf3e2', 2) + F('M-12,-37 C-12,-26 -7,-20.5 0,-20.5 C7,-20.5 12,-26 12,-37Z', '#9c2f45') + F('M4,-37 H12 C12,-26 8,-21.5 2.5,-20.7 C5.5,-25 5.5,-31 4,-37Z', '#7a2033')
-    + `<path d="M-10.5,-50 C-13,-42 -14,-20 0,-20 C14,-20 13,-42 10.5,-50" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="0" cy="-50" rx="10.5" ry="2.8" fill="#ffffff55" stroke="${INK}" stroke-width="2"/>`,
-} as const;
-export type DrinkId = keyof typeof DRINKS;
 /** The learner's own. */
 const MINE: DrinkId = 'lime';
-const drink = (id: DrinkId, x: number, y: number, scale: number) => at(x, y, 1, MAT) + at(x, y, scale, DRINKS[id]);
 
 // ==== the bubbles ====
 
@@ -117,15 +103,38 @@ function bubble(id: BubbleId, full: Bubble, { bubbles, scale }: Layout, picked: 
 
 // ==== all of it ====
 
-/** Who is there and what's on the table, which stays the same all evening. */
-export interface Bar { face: FaceId; drink: DrinkId; snacks: readonly SnackId[]; friend: FaceId }
+/** Somewhere on the table: a dish on either side, or the glass in front of somebody. */
+export type Spot = 'left' | 'right' | 'stranger' | 'learner' | 'friend';
+type Spots = Partial<Record<Spot, readonly [x: number, y: number, scale: number]>>;
+const ALONE: Spots = { right: [294, 210, 0.98], left: [44, 206, 0.98], stranger: [232, 197, 0.96], learner: [110, 210, 1] };
+const TOGETHER: Spots = { right: [300, 209, 0.9], left: [37, 211, 0.9], stranger: [152, 200, 0.84], learner: [190, 210, 0.88], friend: [264, 196, 0.78] };
+const spotsOf = (friend: boolean): Spots => (friend ? TOGETHER : ALONE);
 
-/** Everything behind the bubbles. `friend`: how the friend looks, once they're there. */
-export function barBehind({ face, drink: theirs, snacks, friend: other }: Bar, mood: Mood, friend?: Mood): string {
-  const food = (spots: readonly (readonly [number, number])[], scale: number) => snacks.map((id, i) => (spots[i] ? at(...spots[i], scale, SNACKS[id]) : '')).join('');
-  if (!friend) return ROOM + at(170, TOP, 1.06, bust(face, mood)) + TABLE + handsOf(face, 170, TOP + 0.5, 1.06) + drink(theirs, 232, 197, 0.96) + drink(MINE, 110, 210, 1) + food([[294, 210], [44, 206]], 0.98);
-  return ROOM + at(102, TOP + 2, 0.86, bust(face, mood)) + at(238, TOP + 2, 0.86, bust(other, friend)) + TABLE + handsOf(face, 102, TOP + 0.5, 0.86) + handsOf(other, 238, TOP + 0.5, 0.86)
-    + drink(theirs, 152, 200, 0.84) + drink(MINE, 190, 210, 0.88) + food([[300, 209], [37, 211]], 0.9);
+/** Who is there, and what's on the table: what each has to drink from the start, and either the bowls there before there was a menu or what's been ordered (orders.ts). */
+export interface Bar { face: FaceId; drink: DrinkId; snacks: readonly SnackId[]; friend: FaceId; table: Partial<Record<Spot, FoodId | 'menu'>> }
+
+/** What's at a spot, if anything: what was ordered, or what was there before. */
+function laid({ drink: theirs, snacks, table }: Bar, spot: Spot, [x, y, scale]: readonly [number, number, number]): string {
+  const id = table[spot], bowl = snacks[spot === 'right' ? 0 : 1], glass = spot === 'stranger' ? theirs : MINE;
+  if (id) return at(x, y, 1, id === 'menu' ? G(`scale(${scale})`, MENU_CARD) : served(id, scale));
+  return spot === 'friend' ? '' : spot === 'left' || spot === 'right' ? (bowl ? at(x, y, scale, SNACKS[bowl]) : '') : at(x, y, 1, MAT) + at(x, y, scale, DRINKS[glass]);
+}
+/** What's on the table, from the back. `only`: just there, for what has just been put down. */
+export const barTable = (bar: Bar, friend: boolean, only: (spot: Spot) => boolean = () => true): string =>
+  (['stranger', 'friend', 'learner', 'right', 'left'] as const).map((spot) => { const where = spotsOf(friend)[spot]; return where && only(spot) ? laid(bar, spot, where) : ''; }).join('');
+
+/** Where a dish or the menu is, for a tap on it: its middle and its size. */
+export function dishBox(spot: 'left' | 'right', friend: boolean): { x: number; y: number; width: number; height: number } {
+  const [x, y, scale] = spotsOf(friend)[spot]!;
+  return { x, y: y - 20 * scale, width: 70 * scale, height: 56 * scale };
+}
+/** What shows around one that's been picked, drawn under it. */
+export const dishRing = (spot: 'left' | 'right', friend: boolean): string => { const [x, y, scale] = spotsOf(friend)[spot]!; return at(x, y, scale, `<ellipse cx="0" cy="-5" rx="41" ry="13" fill="${PICKED}"/>`); };
+
+/** Everything behind the bubbles but what's on the table. `friend`: how the friend looks, once they're there. */
+export function barBehind({ face, friend: other }: Bar, mood: Mood, friend?: Mood): string {
+  if (!friend) return ROOM + at(170, TOP, 1.06, bust(face, mood)) + TABLE + handsOf(face, 170, TOP + 0.5, 1.06);
+  return ROOM + at(102, TOP + 2, 0.86, bust(face, mood)) + at(238, TOP + 2, 0.86, bust(other, friend)) + TABLE + handsOf(face, 102, TOP + 0.5, 0.86) + handsOf(other, 238, TOP + 0.5, 0.86);
 }
 
 /** The bubbles, and the trail up to each. `only`: just these, for the ones that have just filled. */

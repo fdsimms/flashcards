@@ -3,6 +3,7 @@ import type { SituationTurn } from '../../../src/reader/api';
 import { askedWords } from '../../../src/reader/picture/asked';
 import { makeStall } from '../../../src/reader/picture/selling';
 import type { Point } from '../../../src/reader/picture/stalls';
+import { makeStranger } from '../../../src/reader/picture/strangers';
 import type { ChatLine } from '../../../src/reader/situations';
 
 const them = { speaker: 'them', turn: { line: 'x', english: '', words: [], unknown: [], done: false, audio: null } satisfies SituationTurn } satisfies ChatLine;
@@ -36,6 +37,12 @@ describe('the words asked for in a picture', () => {
     expect(askedWords({ picture: makeStall('clothes', 'th'), lines }, { called })).toEqual([{ seen: { ware: 'redShirt' }, word: 'เสื้อ', meaning: 'shirt', used: null, comesBack: true }]);
     const bowl = askedWords({ picture: makeStall('noodles', 'th'), lines: lines.slice(4) }, { called: [{ thing: 'bowl', word: 'ก๋วยเตี๋ยวหมู' }] });
     expect(bowl).toMatchObject([{ seen: { ware: 'pork', served: { option: true } }, meaning: 'pork noodles', comesBack: false }]);
+  });
+
+  it('at the bar are what was pointed at on the menu, which is made anew each time', () => {
+    const bar = { ...makeStranger('th'), menu: [{ id: 'grapes' as const, price: 60 }, { id: 'beer' as const, price: 90 }] };
+    const lines: ChatLine[] = [them, you('?', 'grapes'), them, you('ขอองุ่นครับ')], called = [{ thing: 'grapes', word: 'องุ่น' }, { thing: 'fish', word: 'ปลา' }];
+    expect(askedWords({ picture: bar, lines }, { called })).toEqual([{ seen: { food: 'grapes' }, word: 'องุ่น', meaning: 'grape', used: 'next', comesBack: false }]);
   });
 
   it('leave out what the server, a newer one or an older one, gave no use for', () => {

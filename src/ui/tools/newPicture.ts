@@ -1,13 +1,14 @@
 import type { Language, SituationFeedback } from '../../reader/api';
 import type { ChatPicture, Game } from '../../reader/picture/games';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
+import { NO_WORDS } from '../../reader/picture/menu';
 import { makeStall } from '../../reader/picture/selling';
 import { isStall } from '../../reader/picture/stalls';
 import { makeStranger, type Meeting } from '../../reader/picture/strangers';
 import type { ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { pictureFor, pictureList, recordPicture } from '../../tools/pictureMarks';
-import { knownMeanings, knownThings } from '../../tools/pictureWords';
+import { deckWords, knownThings } from '../../tools/pictureWords';
 import { loadToolMarks, saveToolMarks, toolMarks } from '../../tools/storage';
 import type { ToolScreenProps } from './index';
 
@@ -21,7 +22,7 @@ const metLately = async (language: Language): Promise<Meeting[]> =>
 export async function newPicture(repo: ToolScreenProps['repo'], language: Language, game: Game): Promise<ChatPicture> {
   if (isStall(game)) return makeStall(game, language);
   const deck = Promise.all([repo.listNotes(), repo.listCards()]);
-  if (game === 'meet') return makeStranger(language, await deck.then(([notes, cards]) => knownMeanings(language, notes, cards), () => new Set<string>()), await metLately(language));
+  if (game === 'meet') return makeStranger(language, await deck.then(([notes, cards]) => deckWords(language, notes, cards), () => NO_WORDS), await metLately(language));
   const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
   await loadToolMarks();
   return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now());

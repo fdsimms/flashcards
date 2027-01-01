@@ -2,6 +2,7 @@
 // stands, what it costs and what's settled before it's handed over. A new stall is an entry here with its drawings in
 // stallParts.ts: the server is sent all of this with each turn (selling.ts), so it needs nothing of its own. Pure data, tested.
 import type { Language } from '../api';
+import type { FoodId } from './foods';
 import type { ThingId } from './things';
 
 export type StallId = 'noodles' | 'clothes' | 'fruit';
@@ -13,7 +14,7 @@ export type Money = 'baht' | 'euros' | 'rubles' | 'zlotys' | 'kroner' | 'yen' | 
 export const MONEY: Record<Language, Money> = { th: 'baht', es: 'euros', de: 'euros', fr: 'euros', el: 'euros', ru: 'rubles', pl: 'zlotys', nb: 'kroner', ja: 'yen', en: 'dollars' };
 /** One of it, for "1 euro". Baht and yen have no plural. */
 const ONE: Record<Money, string> = { baht: 'baht', euros: 'euro', rubles: 'ruble', zlotys: 'zloty', kroner: 'krone', yen: 'yen', dollars: 'dollar' };
-export const amount = (n: number, money: Money): string => `${n} ${n === 1 ? ONE[money] : money}`;
+export const amount = (n: number, money: Money): string => `${n.toLocaleString('en-US')} ${n === 1 ? ONE[money] : money}`;
 
 /** Baht, euros, rubles, zlotys, kroner, yen, dollars: about what it costs where the language is spoken, in whole ones. */
 type Prices = readonly [number, number, number, number, number, number, number];
@@ -109,8 +110,8 @@ export interface Stall {
 const ALL: Record<WareId, Ware> = { ...NOODLES, ...CLOTHES, ...FRUIT };
 export const WARES: Readonly<Record<WareId, Ware>> = ALL;
 export const WARE_IDS = Object.keys(ALL) as WareId[];
-/** What a line can be said about: a thing in a picture, or something at a stall. */
-export type Point = ThingId | StallPoint;
+/** What a line can be said about: a thing in a picture, something at a stall, or something to eat or drink at the bar. */
+export type Point = ThingId | StallPoint | FoodId;
 
 /** What there is to point at on a stall: what it sells, and what's been handed over. */
 export type StallPoint = WareId | ServedId;

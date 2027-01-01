@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from franki_reader import clips as clips_module
 from franki_reader import (
+    bar_menu,
     corrections,
     describing,
     meeting,
@@ -18,6 +18,7 @@ from franki_reader import (
     store,
     strangers,
 )
+from franki_reader import clips as clips_module
 from franki_reader.languages import Code, VoiceSlot
 from franki_reader.reader import render_sentence
 from franki_reader.register import Register
@@ -42,8 +43,9 @@ class SituationLine(BaseModel):
     # The thing in a picture the learner showed them or pointed at with it. One this server doesn't know
     # is left out.
     about: str = Field(default="", max_length=40)
-    # One of theirs that the learner's friend said, at the bar.
+    # One of theirs that the learner's friend said, at the bar, or the waiter.
     friend: bool = False
+    waiter: bool = False
 
 
 class SituationFocus(BaseModel):
@@ -173,6 +175,61 @@ class SituationTold(BaseModel):
     right: bool
 
 
+class SituationMenuItem(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: Word
+    price: int = Field(ge=1)
+    drink: bool
+    hated: bool = False
+    loved: bool = False
+
+
+class SituationMenuCount(BaseModel):
+    thing: str = Field(max_length=40)
+    count: int = Field(ge=1)
+
+
+class SituationMenuSlip(BaseModel):
+    asked: str = Field(max_length=40)
+    brought: str = Field(max_length=40)
+
+
+class SituationMenu(BaseModel):
+    """What there is to order at the bar (bar_menu.py), and how the table stands before the next line."""
+
+    money: Word
+    items: list[SituationMenuItem] = Field(min_length=1, max_length=describing.MAX_DRAWN)
+    room: int = Field(ge=0)
+    ordered: list[SituationMenuCount] = Field(default_factory=list, max_length=describing.MAX_DRAWN)
+    dishes: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
+        default_factory=list, max_length=describing.MAX_DRAWN
+    )
+    billed: bool = False
+    treated: bool = False
+    slip: SituationMenuSlip | None = None
+
+    @model_validator(mode="after")
+    def is_of_the_menu(self) -> "SituationMenu":
+        things = [*(o.thing for o in self.ordered), *self.dishes]
+        if self.slip:
+            things.extend((self.slip.asked, self.slip.brought))
+        if missing := set(things) - {i.id for i in self.items}:
+            raise ValueError(f"not on the menu: {', '.join(sorted(missing))}")
+        return self
+
+    def model(self) -> bar_menu.Menu:
+        return bar_menu.Menu(
+            self.money,
+            tuple(bar_menu.Item(**i.model_dump()) for i in self.items),
+            self.room,
+            tuple(bar_menu.Count(**o.model_dump()) for o in self.ordered),
+            tuple(self.dishes),
+            self.billed,
+            self.treated,
+            bar_menu.Slip(**self.slip.model_dump()) if self.slip else None,
+        )
+
+
 class SituationMeeting(BaseModel):
     """Someone at the bar (strangers.py), all of it from the app, and where things stand before the next
     line."""
@@ -197,6 +254,8 @@ class SituationMeeting(BaseModel):
     here: strangers.Here = "no"
     told: list[SituationTold] = Field(default_factory=list, max_length=len(strangers.FACTS))
     soon: bool = False
+    # Left out by an app older than the menu, and then nobody orders.
+    menu: SituationMenu | None = None
 
     def model(self) -> strangers.Meeting:
         return strangers.Meeting(
@@ -217,6 +276,7 @@ class SituationMeeting(BaseModel):
             self.here,
             tuple(strangers.Told(**t.model_dump()) for t in self.told),
             self.soon,
+            self.menu.model() if self.menu else None,
         )
 
 
@@ -342,6 +402,7 @@ class SituationIn(BaseModel):
                 if ln.speaker == "you" and picture and picture_games.can_pick(ln.about, picture)
                 else "",
                 ln.friend and ln.speaker == "them",
+                ln.waiter and ln.speaker == "them" and picture is not None,
             )
             for ln in self.lines
         )

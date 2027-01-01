@@ -41,6 +41,7 @@ import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
 import { WalkedIn } from './BarTray';
+import { CheckAmounts, useCheck } from './CheckAmounts';
 import { PictureEnd, PictureEndButtons } from './PictureEnd';
 import { PictureTop } from './PictureTop';
 import { AskHow, PointedRow } from './PointedRow';
@@ -121,11 +122,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // At the bar, the friend has walked in and waits to be introduced (picture/meeting.ts): nothing listens meanwhile.
   const meeting = chat.picture?.game === 'meet' ? chat.picture : null;
   const arrived = !!meeting && !waiting && walkedIn(chat, meeting);
+  // There too: the waiter has said what it comes to, and the learner picks out how much (CheckAmounts.tsx).
+  const check = useCheck({ chat, meeting, onChat, onShown: () => toEnd() });
   // The server isn't answering, and the request is being made again (keepTrying).
   const [retrying, setRetrying] = useState(false);
   // Talk hands-free: their line plays, the microphone opens, and the owner's line is sent once they've been quiet a while.
   const hands = useHandsFree({
-    on: handsFree && !feedback && !chat.done && !finishing && !arrived,
+    on: handsFree && !feedback && !chat.done && !finishing && !arrived && !check,
     speech: info.speech,
     sendAfter: prefs().handsFreeSend,
     onSend: (line) => sendText(line),
@@ -414,7 +417,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               autoFocus={handsFree}
               onSpeak={spoken.available && !handsFree ? () => { haptic.select(); setTypingMode(false); } : undefined}
             />
-            {keyboard && (pointing.thing || pointing.how) ? null : <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>}
+            {keyboard && (pointing.thing || pointing.how || pointing.tray) ? null : <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>}
             </>
   );
   // A question or a corrected line, said over whatever of theirs is playing.
@@ -487,7 +490,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         )}
         footer={chat.done ? (
           <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
-        ) : arrived ? <WalkedIn chat={chat} meeting={meeting} onIntroduce={introduce} /> : (
+        ) : arrived ? <WalkedIn chat={chat} meeting={meeting} onIntroduce={introduce} /> : check ? <CheckAmounts {...check} /> : (
           <View style={{ gap: space.s }}>
             <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
@@ -511,7 +514,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
-            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done || arrived} note={spotting.note} /> : null}
+            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done || arrived || !!check} note={spotting.note} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               onLayout={(e) => {
                 const { height } = e.nativeEvent.layout;
@@ -533,7 +536,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                   {chat.retry?.from === i ? retryNote : null}
                   {meeting && whoSaid(chat, i) === 'friend' && !chat.lines.slice(0, i).some((_, k) => whoSaid(chat, k) === 'friend') ? <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`${nameOver(chat, i)} comes over.`}</Text> : null}
                   {l.speaker === 'them'
-                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture || !!meeting} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
+                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture || !!meeting} hidden={check?.index === i} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
                     : <MyLine text={l.text} about={l.about && inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}

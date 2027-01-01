@@ -1,11 +1,16 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import type { SituationFeedback } from '../../reader/api';
+import { askedWords } from '../../reader/picture/asked';
 import { barSaid, eveningOf, friendOf, moodsIn, wentAtBar, type MixUp, type ToldLine } from '../../reader/picture/meeting';
+import { wentAtTable } from '../../reader/picture/orders';
 import type { Meeting } from '../../reader/picture/strangers';
 import type { Chat } from '../../reader/situations';
 import { Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import type { AddingWords } from './AddWord';
+import { AskedWords } from './AskedWords';
+import { BarOrders } from './BarOrders';
 import { BarView } from './BarView';
 import { FactTile, HeardTile } from './HeardTile';
 import { Said } from './PictureResultParts';
@@ -15,13 +20,14 @@ type Lines = Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'>;
 
 /**
  * How it went at the bar, over how the lines went: the two of them, what the friend was told of the stranger, each in the
- * learner's own line, and what the stranger understood of the learner, with the two words to hear where one was taken for the other.
+ * learner's own line, what was ordered, what the stranger understood of the learner, with the two words to hear where one was
+ * taken for the other, and the words asked for.
  */
-export function BarResult({ chat, meeting, feedback, look, lang, voice }: Pick<LineLook, 'look' | 'lang' | 'voice'> & { chat: Chat; meeting: Meeting; feedback: SituationFeedback }) {
+export function BarResult({ chat, meeting, feedback, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; meeting: Meeting; feedback: SituationFeedback }) {
   const c = useTheme();
-  const { now, moods, went } = useMemo(() => {
-    const lines = { lines: chat.lines, done: true };
-    return { now: eveningOf(lines, meeting), moods: moodsIn(lines), went: wentAtBar(lines, meeting, feedback) };
+  const { now, moods, went, orders, asked } = useMemo(() => {
+    const lines = { lines: chat.lines, done: true }, evening = eveningOf(lines, meeting);
+    return { now: evening, moods: moodsIn(lines), went: wentAtBar(lines, meeting, feedback), orders: wentAtTable(lines, evening.tab, meeting), asked: askedWords({ ...lines, picture: meeting }, feedback) };
   }, [chat.lines, meeting, feedback]);
   const label = { ...type.subhead, fontWeight: '600', color: c.textSecondary } as const;
   const line: Lines = { language: chat.language, look, lang, voice };
@@ -40,6 +46,7 @@ export function BarResult({ chat, meeting, feedback, look, lang, voice }: Pick<L
           {went.told.map((t, i) => <Told key={t.fact} first={!i} meeting={meeting} told={t} {...line} />)}
         </View>
       ) : null}
+      <BarOrders notes={orders} instead={went.wrongDish} {...line} />
       {went.heard.length ? (
         <View style={{ gap: space.m }}>
           <Text style={label}>{`What ${meeting.name} understood about you`}</Text>
@@ -47,6 +54,7 @@ export function BarResult({ chat, meeting, feedback, look, lang, voice }: Pick<L
           {went.mixed.map((x, i) => <Mixed key={i} mixUp={x} {...line} />)}
         </View>
       ) : null}
+      <AskedWords words={asked} look={look} lang={lang} voice={voice} {...adding} />
     </View>
   );
 }

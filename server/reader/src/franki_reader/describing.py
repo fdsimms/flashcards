@@ -125,8 +125,11 @@ class Rules:
     # Where Claude plays more than one person: who they are, whose voice a line is in, and whose the
     # next one is. Everywhere else it's the one in the conversation's `roles`.
     people: Callable[[Picture, Code], str] | None = None
-    voice: Callable[[Any, Picture], VoiceSlot] | None = None
+    voice: Callable[[Any, Picture, Code], VoiceSlot] | None = None
     next_line: Callable[[Picture], str] | None = None
+    # Whether a line says something there are no other words for, such as what the check comes to, so
+    # words outside the learner's list don't send it back.
+    exact: Callable[[Any, Picture], bool] = lambda did, picture: False
 
 
 def can_be(thing: str, place: str, of: str) -> bool:

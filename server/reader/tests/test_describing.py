@@ -293,7 +293,7 @@ def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
         shown = {**body, "lines": [{"speaker": "you", "text": "อันนี้อะไร", "about": about}]}
         app.post("/api/situations/turn", json=shown, headers=AUTH)
         assert seen[-1].lines[0].about == told_of
-    without = {**body, "roles": None, "lines": []}
+    without: dict[str, Any] = {**body, "roles": None, "lines": []}
     assert app.post("/api/situations/turn", json=without, headers=AUTH).status_code == 422
 
 

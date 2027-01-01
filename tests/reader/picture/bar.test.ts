@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, layoutOf, wordSize } from '../../../src/reader/picture/bar';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, dishBox, drawingAlone, layoutOf, wordSize } from '../../../src/reader/picture/bar';
 import { fitBar } from '../../../src/reader/picture/fit';
 import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
 import { barOf, factDrawing } from '../../../src/reader/picture/strangers';
@@ -18,12 +18,29 @@ describe('the bar', () => {
   });
 
   it('draws somebody else once the friend has come over, and only the bubbles asked for', () => {
-    const alone = barBehind(barOf(SAMPLE), 'talking'), both = barBehind(barOf(SAMPLE), 'talking', 'listening');
+    const alone = barBehind(barOf(SAMPLE, {}), 'talking'), both = barBehind(barOf(SAMPLE, {}), 'talking', 'listening');
     expect(both.length).toBeGreaterThan(alone.length);
     expect(barSvg(alone)).toContain(`viewBox="0 0 ${BAR_WIDTH} ${BAR_HEIGHT}"`);
     const full = { loves: { picture: factDrawing(SAMPLE, 'loves')! } };
     expect(barBubbles(false, full, undefined, ['from']).length).toBeLessThan(barBubbles(false, full, undefined).length);
     expect(barBubbles(false, full, 'work')).not.toBe(barBubbles(false, full, undefined));
+  });
+
+  it('draws what’s on the table over it, and by itself what has just been put down', () => {
+    const before = barOf({ ...SAMPLE, snacks: ['peanuts'] }, {}), now = barOf({ ...SAMPLE, snacks: [] }, { left: 'fish', right: 'menu', learner: 'tea' });
+    for (const friend of [false, true]) {
+      const all = barTable(now, friend), fish = barTable(now, friend, (spot) => spot === 'left');
+      expect(fish.length).toBeGreaterThan(100);
+      expect(all).toContain(fish);
+      expect(barTable(now, friend, (spot) => spot !== 'left') + fish).toHaveLength(all.length);
+      // A bowl from before there was a menu, on the side the menu is now.
+      expect(barTable(before, friend, (spot) => spot === 'right')).not.toBe('');
+      expect(barTable(before, friend, (spot) => spot === 'left' || spot === 'friend')).toBe('');
+      for (const spot of ['left', 'right'] as const) {
+        const { x, y, width, height } = dishBox(spot, friend);
+        expect(x - width / 2 >= 0 && x + width / 2 <= BAR_WIDTH && y + height / 2 <= BAR_HEIGHT, `${spot} ${friend}`).toBe(true);
+      }
+    }
   });
 
   it('has every drawing as shapes, for a tile too', () => {

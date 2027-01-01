@@ -12,7 +12,7 @@ import { FootButton } from './PracticeCard';
 
 /** How much of the window the lines take at most, the rest a scroll away, so the bar stays in view: less of a short one (`REST`, what's around them). With the keyboard up there's room for about one. */
 const TALLEST = 0.24, REST = 200, ONE_LINE = 76;
-const tallest = (height: number) => Math.max(ONE_LINE, Math.min(height * TALLEST, height / 2 - REST));
+export const tallest = (height: number, keyboard: number) => (keyboard ? ONE_LINE : Math.max(ONE_LINE, Math.min(height * TALLEST, height / 2 - REST)));
 
 /**
  * Over the microphone once an empty bubble is tapped: two ways to ask for what goes in it. With the friend there, it's how to
@@ -29,7 +29,7 @@ export function BarTray({ chat, meeting, fact, onClose, ...asking }: Asking & { 
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ ...type.callout, fontWeight: '600', color: c.text, flex: 1 }}>{trayTitle(fact, now, meeting)}</Text>
         <CloseButton label="Close" onPress={onClose} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: asking.keyboard ? ONE_LINE : tallest(height) }} contentContainerStyle={{ paddingRight: space.s }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: tallest(height, asking.keyboard) }} contentContainerStyle={{ paddingRight: space.s }}>
         {lines.map(({ line, english }) => (
           <View key={line} style={{ ...rule, flexDirection: 'row', paddingVertical: space.xs }}>
             <Question small question={line} english={english === line ? undefined : english} unsaid={now.here} {...asking} />

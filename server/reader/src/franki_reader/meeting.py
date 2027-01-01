@@ -12,8 +12,9 @@ from typing import Any, cast
 
 from franki_speech.icons import drawing_names, drawing_of
 
+from franki_reader import ordering
 from franki_reader.describing import SPOKEN, Picture, Rules
-from franki_reader.languages import Code, VoiceSlot
+from franki_reader.languages import LANGUAGES, VOICE_SLOTS, Code, VoiceSlot
 from franki_reader.strangers import FACTS, Fact, Meeting
 
 MAX_LINES = 80  # lines in a conversation here: it goes on longer than the others (situations.py)
@@ -77,6 +78,8 @@ word for the same thing, or a less exact one, is right. `picture` is as above.
 - `mood`: how the one speaking looks.
 Never end the conversation yourself. Only when the learner says goodbye, say goodbye and set `done`.
 
+{ordering}
+
 The learner may write an English word in [brackets] for a word they don't know: carry on as a helpful
 person would, and where it's natural, use the {language} word for it in your reply. They may also ask how
 to say something, with the word in English: in [brackets], or spelled the way it sounds in {language},
@@ -91,6 +94,7 @@ def intro(language: str, name: str) -> str:
     return INTRO.format(
         language=language,
         name=name,
+        ordering=ordering.INTRO.format(name=name),
         drawings=", ".join(sorted(drawing_names())),
         spoken=SPOKEN.format(language=language),
     )
@@ -123,9 +127,14 @@ def did_schema(picture: Picture) -> dict[str, Any]:
         "heard": each({"about": {"type": "string"}, **said, "fixed": {"type": "boolean"}}),
         "mood": {"type": "string", "enum": list(MOODS)},
     }
-    if meeting_of(picture).here != "no":
+    m = meeting_of(picture)
+    who = ["stranger", *(["friend"] if m.here != "no" else []), *(["waiter"] if m.menu else [])]
+    if m.here != "no":
         properties["introduced"] = each({"fact": fact, **said, "right": {"type": "boolean"}})
-        properties["who"] = {"type": "string", "enum": ["stranger", "friend"]}
+    if len(who) > 1:
+        properties["who"] = {"type": "string", "enum": who}
+    if m.menu:
+        properties.update(ordering.schema(m.menu))
     return {
         "type": "object",
         "properties": properties,
@@ -167,12 +176,23 @@ def people(picture: Picture, language: Code) -> str:
     if m.here != "no":
         parts.append(one(f"The learner's friend {m.friend}", m.friend_gender))
         parts.append(f"How {m.friend} looks: {m.friend_looks}.")
+    if m.menu:
+        gender = waiter_voice(m, language).removesuffix("2")
+        parts.append(one("The waiter", gender))
     parts.append(f"On the table: {m.table}.")
     return " ".join(parts)
 
 
 def turn_parts(picture: Picture) -> list[str]:
     m = meeting_of(picture)
+    parts = _evening(m)
+    if m.menu:
+        parts.extend(ordering.turn_parts(m.menu, m))
+    return parts
+
+
+def _evening(m: Meeting) -> list[str]:
+    """Who knows what of whom, and what's to come."""
     parts = [
         f"The five facts about {m.name}:",
         f"- name: {m.name}",
@@ -225,21 +245,32 @@ def turn_parts(picture: Picture) -> list[str]:
             parts.append(
                 f"They got {_facts([t.fact], m.name)} wrong, and haven't said it right since: {t.what}."
             )
-    parts.append(f"Still to tell {m.friend}: {_facts(left, m.name)}.")
-    parts.append(
-        "When their last line tells the last of these, say a line that ends it well for the three of you, "
-        "such as doing something together that fits what you have in common."
-    )
+    if not left:
+        parts.append(f"{m.friend} knows all five now, so nothing more has to be asked.")
+    else:
+        parts.append(f"Still to tell {m.friend}: {_facts(left, m.name)}.")
+    if ordering.still_to_pay(m.menu):
+        parts.append(
+            f"Once {m.friend} knows the last of them, {m.friend} says it's getting late and suggests asking "
+            "for the check, which the learner does."
+        )
+    elif left:
+        parts.append(
+            "When their last line tells the last of these, say a line that ends it well for the three of "
+            "you, such as doing something together that fits what you have in common."
+        )
     return parts
 
 
 def next_line(picture: Picture) -> str:
     m = meeting_of(picture)
-    if m.here == "no":
-        return f"Say {m.name}'s next line."
     if m.here == "now":
         return f"Say {m.friend}'s first line."
-    return f"Say the next line, {m.friend}'s or {m.name}'s."
+    if m.menu is None:
+        both = f"Say the next line, {m.friend}'s or {m.name}'s."
+        return both if m.here == "yes" else f"Say {m.name}'s next line."
+    people = f"{m.friend}'s, {m.name}'s" if m.here == "yes" else f"{m.name}'s"
+    return f"Say the next line, {people} or the waiter's."
 
 
 # ==== what a line did ====
@@ -287,11 +318,14 @@ def _heard(raw: Any) -> list[dict[str, Any]]:
 
 
 def who_speaks(raw: Any, picture: Picture) -> str:
-    """Who says a line: the person met until the friend walks in, whose line comes first then."""
-    here = meeting_of(picture).here
+    """Who says a line: the person met until the friend walks in, whose line comes first then, or the
+    waiter where there's a menu."""
+    m = meeting_of(picture)
+    here, said = m.here, raw.get("who") if isinstance(raw, dict) else None
+    if said == "waiter" and m.menu and here != "now":
+        return "waiter"
     if here == "no":
         return "stranger"
-    said = raw.get("who") if isinstance(raw, dict) else None
     return "stranger" if here == "yes" and said == "stranger" else "friend"
 
 
@@ -302,6 +336,8 @@ def problem(raw: Any, picture: Picture) -> str:
             "That's more about yourself than anyone says at once. Tell them only what they asked, and "
             "leave the rest for them to ask about."
         )
+    if m.menu and (bad := ordering.problem(raw, m.menu, m, who_speaks(raw, picture))):
+        return bad
     wrong = [i for i in _introduced(raw) if not i["right"]]
     if m.here == "yes" and wrong and who_speaks(raw, picture) != "stranger":
         fact = cast(Fact, wrong[0]["fact"])
@@ -314,34 +350,61 @@ def problem(raw: Any, picture: Picture) -> str:
 
 def clean(raw: Any, picture: Picture) -> dict[str, Any]:
     """What a line did, as the phone is sent it."""
-    here = meeting_of(picture).here
+    m = meeting_of(picture)
     mood = raw.get("mood") if isinstance(raw, dict) else None
     who = who_speaks(raw, picture)
+    table = ordering.clean(raw, m.menu, who) if m.menu else {}
+    told = _told(raw) if who == "stranger" else []
+    if "refused" in table and "hates" not in told:
+        told = [*told, "hates"]  # that's what saying no to it tells
     return {
         "who": who,
-        "told": _told(raw) if who == "stranger" else [],
+        "told": told,
         "heard": _heard(raw),
-        "introduced": _introduced(raw) if here == "yes" else [],
+        "introduced": _introduced(raw) if m.here == "yes" else [],
         "mood": mood if mood in MOODS else "talking",
+        **table,
     }
 
 
 def over(did: Any, picture: Picture) -> bool:
-    """Once the friend has been told all five."""
+    """Once the friend has been told all five and what was ordered is paid for. The line that says what
+    it comes to doesn't end it: the learner still has to catch that (the app's `pickedAmount`)."""
     m = meeting_of(picture)
-    if m.here != "yes":
+    if m.here != "yes" or ordering.still_to_pay(m.menu, did):
         return False
     now = {t.fact: t.right for t in m.told} | {i["fact"]: i["right"] for i in _introduced(did)}
     return all(now.get(f) for f in FACTS)
 
 
-def voice(did: Any, picture: Picture) -> VoiceSlot:
-    """The voice of whoever says a line. The friend has the one they have in Just talk, so someone of
-    the same gender gets the second one from the start."""
+def _voices(m: Meeting) -> tuple[VoiceSlot, VoiceSlot]:
+    """The friend's, which they have in Just talk too, and the person met's: the second one from the
+    start, where they're the same gender."""
+    theirs = f"{m.gender}2" if m.gender == m.friend_gender else m.gender
+    return cast(VoiceSlot, m.friend_gender), cast(VoiceSlot, theirs)
+
+
+def waiter_voice(m: Meeting, language: Code) -> VoiceSlot:
+    """One that nobody else there has, or the friend's in a language with no third one (Greek)."""
+    friend, met = _voices(m)
+    there = LANGUAGES[language].voices
+    return next((s for s in VOICE_SLOTS if s in there and s not in (friend, met)), friend)
+
+
+def voice(did: Any, picture: Picture, language: Code) -> VoiceSlot:
+    """The voice of whoever says a line."""
     m = meeting_of(picture)
-    if who_speaks(did, picture) == "friend":
-        return cast(VoiceSlot, m.friend_gender)
-    return cast(VoiceSlot, f"{m.gender}2" if m.gender == m.friend_gender else m.gender)
+    friend, met = _voices(m)
+    who = who_speaks(did, picture)
+    if who == "waiter":
+        return waiter_voice(m, language)
+    return friend if who == "friend" else met
+
+
+def name_of(about: str, picture: Picture) -> str:
+    """Something on the menu or the table that was pointed at; "" when it isn't on the menu."""
+    menu = meeting_of(picture).menu
+    return menu.name(about) if menu else ""
 
 
 # ==== the feedback ====
@@ -351,9 +414,11 @@ FEEDBACK = (
     " them from memory. Judge the language of each line, not whether what it says is true: a line that"
     " gets a fact about the person wrong but is well said is right. A short, relaxed line is right when a"
     " person would say it at a bar, and so is leaving out what the language leaves out in everyday speech."
-    ' A question too blunt to ask a stranger is "almost". Then give `said`: for each numbered thing the'
-    " learner never told their friend, its `number` and `line`, the way to say it to the friend in the"
-    " language, in one short, everyday sentence. An empty list when there are none. And give `mixed`: for"
+    ' A question too blunt to ask a stranger is "almost". Pointing at something on the menu and saying'
+    ' "this" is what people do, so such a line is right when it\'s said the way a speaker would say it.'
+    " Then give `said`: for each numbered thing the learner never said, its `number` and `line`, the way to"
+    " say it in the language to whoever it's for, the friend or the waiter, in one or two short, everyday"
+    " sentences. An empty list when there are none. And give `mixed`: for"
     " each numbered thing the person understood about the learner that isn't what the learner meant, as"
     " far as the conversation shows it (the learner put it right, or their other lines say so), its"
     " `number`, `heard`, the word in the language that was understood, `heard_english`, `meant`, the word"
@@ -385,7 +450,8 @@ def feedback_parts(picture: Picture) -> list[str]:
         parts.append(f"What {m.name} understood about the learner, as it was understood:")
         parts.extend(f"{i}. {s}" for i, s in enumerate(picture.shows, 1))
     if picture.off:
-        parts.append(f"What the learner never told {m.friend}:")
+        waiter = ", or the waiter when it's about an order" if m.menu else ""
+        parts.append(f"What the learner never told {m.friend}{waiter}:")
         parts.extend(f"{i}. {s}" for i, s in enumerate(picture.off, 1))
     return parts
 
@@ -420,7 +486,7 @@ RULES = Rules(
         "an easy remark about the place or the evening to someone sitting nearby, which they can answer, "
         "and leaving the name for them to ask"
     ),
-    shown="",
+    shown=" (pointing at the {thing})",
     problem=problem,
     clean=clean,
     over=over,
@@ -429,9 +495,10 @@ RULES = Rules(
     feedback_parts=feedback_parts,
     did="did",
     did_schema=did_schema,
-    name_of=lambda about, picture: "",
-    word_of=lambda about, picture: "",
+    name_of=name_of,
+    word_of=name_of,
     people=people,
     voice=voice,
     next_line=next_line,
+    exact=lambda did, picture: "bill" in clean(did, picture),
 )

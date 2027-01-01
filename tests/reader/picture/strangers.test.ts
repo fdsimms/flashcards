@@ -1,12 +1,15 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { boundsOf } from '../../../drawings/bounds';
 import type { Language } from '../../../src/reader/api';
 import { FRIENDS } from '../../../src/reader/justTalk';
 import { FACES } from '../../../src/reader/picture/faces';
+import { FOOD_IDS, FOODS } from '../../../src/reader/picture/foods';
 import { barOf, DRAWING_IDS, FACTS, factDrawing, factOf, FRIEND_LOOKS, gendersIn, goTogether, HOMES, JOB_IDS, jobNames, JOBS, LIKE_IDS, likeNames, LIKES, makeStranger, MANNERS, namesIn, PEOPLE, personSent, readStranger, tableOf, type Meeting } from '../../../src/reader/picture/strangers';
 
 const FILE = join(__dirname, '../../../src/reader/picture/barDrawings.json');
+const BOXES = join(__dirname, '../../../src/reader/picture/foodBoxes.json');
 const SERVER = join(__dirname, '../../../server');
 const DRAWINGS = JSON.parse(readFileSync(join(SERVER, 'speech/franki_speech/drawings.json'), 'utf8')) as Record<string, string>;
 const LANGUAGES = Object.keys(FRIENDS) as Language[];
@@ -16,15 +19,18 @@ function numbers(seed: number): () => number {
   let n = seed;
   return () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 }
-const many = (language: Language, known: ReadonlySet<string> = new Set(), met: readonly Meeting[] = [], of = 200): Meeting[] => { const random = numbers(7); return Array.from({ length: of }, () => makeStranger(language, known, met, random)); };
+const many = (language: Language, known: ReadonlySet<string> = new Set(), met: readonly Meeting[] = [], of = 200): Meeting[] => { const random = numbers(7); return Array.from({ length: of }, () => makeStranger(language, { known, learning: new Set() }, met, random)); };
 
-describe("the drawings of what somebody does and likes", () => {
+describe("the drawings of what somebody does and likes, and of what's on the menu", () => {
   it('are the ones on the cards, as they are now (npm run catalog:bar)', () => {
-    const used = [...new Set([...JOB_IDS.flatMap((id) => Object.values(JOBS[id].drawing)), ...LIKE_IDS.map((id) => LIKES[id].drawing)])].sort();
+    const used = [...new Set([...JOB_IDS.flatMap((id) => Object.values(JOBS[id].drawing)), ...LIKE_IDS.map((id) => LIKES[id].drawing), ...FOOD_IDS.flatMap((id) => FOODS[id].drawing ?? [])])].sort();
     const written = `{\n${used.map((id) => `${JSON.stringify(id)}: ${JSON.stringify(DRAWINGS[id])}`).join(',\n')}\n}\n`;
     if (process.env.UPDATE_BAR_DRAWINGS) writeFileSync(FILE, written);
     expect(existsSync(FILE) && readFileSync(FILE, 'utf8')).toBe(written);
     expect(DRAWING_IDS.every((id) => DRAWINGS[id])).toBe(true);
+    const boxes = `{\n${FOOD_IDS.flatMap((id) => { const { drawing } = FOODS[id]; if (!drawing) return []; const { x, y, width, height } = boundsOf(DRAWINGS[drawing]!); return [`${JSON.stringify(id)}: ${JSON.stringify([x, y, width, height])}`]; }).join(',\n')}\n}\n`;
+    if (process.env.UPDATE_BAR_DRAWINGS) writeFileSync(BOXES, boxes);
+    expect(existsSync(BOXES) && readFileSync(BOXES, 'utf8')).toBe(boxes);
   });
 });
 
@@ -50,7 +56,7 @@ describe('someone to meet', () => {
     for (const m of many('th')) {
       expect(m.gender).toBe(PEOPLE[m.face].gender);
       expect(factDrawing(m, 'work')).toBeTruthy();
-      expect(barOf(m)).toMatchObject({ face: m.face, friend: 'th' });
+      expect(barOf(m, {})).toMatchObject({ face: m.face, friend: 'th' });
     }
   });
 
@@ -67,11 +73,15 @@ describe('someone to meet', () => {
     expect(goTogether('nurse', 'singing', 'spicy')).toBe(true);
   });
 
-  it('has nothing on the table that they can’t stand', () => {
-    const table = many('en').filter((m) => m.hates === 'mushrooms' || m.hates === 'milk');
-    expect(table.length).toBeGreaterThan(5);
-    for (const m of table) expect(m.snacks).not.toContain('pizza');
-    for (const m of many('en')) expect(new Set(m.snacks).size).toBe(2);
+  it('has a menu on the table, and about half the time a dish on it that the waiter gets wrong', () => {
+    const met = many('en');
+    for (const m of met) {
+      expect(m.snacks).toEqual([]);
+      expect(m.menu).toHaveLength(8);
+      if (m.wrong) expect(m.menu!.map((i) => i.id)).toContain(m.wrong);
+    }
+    const wrong = met.filter((m) => m.wrong).length / met.length;
+    expect(wrong > 0.35 && wrong < 0.65).toBe(true);
   });
 
   it('is mostly made of words the learner knows', () => {
@@ -108,13 +118,14 @@ describe('what Claude is told of them', () => {
 
   it('is who they are, how they look and what’s on the table', () => {
     expect(tableOf(PLOY)).toBe('a beer in front of Ploy, a lime soda in front of the learner, and grilled pork skewers and peanuts to share');
+    expect(tableOf({ ...PLOY, snacks: [] }, { learner: 'beer', friend: 'tea' })).toBe('a beer in front of Ploy, a beer in front of the learner, a tea in front of Mali');
     expect(personSent(PLOY)).toMatchObject({ name: 'Ploy', spelled: 'พลอย', age: 'in her twenties', home: 'Chiang Mai', work: 'a nurse', loves: 'singing', hates: 'spicy food', friend: 'Mali', friend_gender: 'female', shared: 'hates' });
     expect(FACTS.map((f) => factOf(PLOY, f))).toEqual(['Ploy', 'Chiang Mai', 'a nurse', 'singing', 'spicy food']);
     expect(factDrawing(PLOY, 'from')).toBeUndefined();
   });
 
   it('fits what the server takes', () => {
-    const fact = [...Object.values(MANNERS), ...Object.values(PEOPLE).map((p) => p.looks), ...Object.values(FRIEND_LOOKS), ...many('th').map(tableOf)];
+    const fact = [...Object.values(MANNERS), ...Object.values(PEOPLE).map((p) => p.looks), ...Object.values(FRIEND_LOOKS), ...many('th').map((m) => tableOf(m, { learner: 'wine', stranger: 'water', friend: 'soda' }))];
     for (const text of fact) expect(text.length, text).toBeLessThanOrEqual(160);
     for (const m of LANGUAGES.flatMap((l) => many(l, new Set(), [], 40))) for (const f of FACTS) expect(factOf(m, f).length).toBeLessThanOrEqual(40);
   });
@@ -122,6 +133,10 @@ describe('what Claude is told of them', () => {
   it('is read back as it was saved, and not at all when this app doesn’t know some of it', () => {
     expect(readStranger(JSON.parse(JSON.stringify(PLOY)))).toEqual(PLOY);
     expect(readStranger({ ...PLOY, snacks: ['skewers', 'soup'] })?.snacks).toEqual(['skewers']);
+    const menu = [{ id: 'fish', price: 180 }, { id: 'beer', price: 90 }];
+    expect(readStranger({ ...PLOY, menu, wrong: 'fish' })).toMatchObject({ menu, wrong: 'fish' });
+    expect(readStranger({ ...PLOY, menu, wrong: 'soup' })?.wrong).toBeUndefined();
+    expect(readStranger({ ...PLOY, menu: [...menu, { id: 'stew', price: 90 }] })?.menu).toBeUndefined();
     for (const wrong of [{ work: 'astronaut' }, { face: 'th' }, { language: 'xx' }, { shared: 'work' }, { work: 'farmer' }, { name: '' }]) expect(readStranger({ ...PLOY, ...wrong })).toBeUndefined();
     expect(readStranger(null)).toBeUndefined();
   });
