@@ -15,7 +15,7 @@ import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import { formAsked } from '../tools/adjectiveRows';
 import { formBase, helperNote } from '../tools/formAsk';
-import { checkTense, tenseNudge } from '../tools/tenseCards';
+import { checkTense, leadInAnswer, tenseNudge } from '../tools/tenseCards';
 import { lessonBand } from '../tools/formBand';
 import { isAdjectives, isPhrases, lessonKind, lineKey } from '../tools/lessonKeys';
 import { phraseBase } from '../tools/phraseGroups';
@@ -479,7 +479,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
               {/* A Japanese adjective's lesson covers several forms, and its name over the one asked read as the form to type. */}
               {band || formAsked(language, tense, prompt.label) ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>
-              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={`${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary }}>______</Text></Text> : null}
+              {lead ? <Text accessibilityLanguage={speech} accessibilityLabel={verdict ? undefined : `${lead}, blank`} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{`${lead} `}<Text style={{ color: band ? c.formInks[band.hue] : c.textTertiary, ...(verdict ? { textDecorationLine: 'underline' } : null) }}>{verdict ? prompt.asked.answers[0]?.slice(leadInAnswer(prompt.asked).length) : '______'}</Text></Text> : null}
               {prompt.person ? <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.verb.entry}</Text> : null}
               {[prompt.verb.meaning, prompt.verb.base && `${prompt.verb.base.name}: ${prompt.verb.base.form}`, prompt.verb.note].map((line) => (
                 line ? <Text key={line} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{line}</Text> : null

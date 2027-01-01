@@ -282,6 +282,9 @@ export interface CardColors {
   under: string;
   /** The line around a card. */
   edge: string;
+  /** A drill's card once it's answered right, and the line around it. */
+  rightFace: string;
+  rightEdge: string;
   /** What a finger drags along a player's line: pale in both modes, where a dark card's `face` would be lost on the table. */
   thumb: string;
   /** The bottom edge of the main button, and of Again and Good. */
@@ -419,6 +422,8 @@ const cardsLight: CardColors = {
   face: '#fff9ea',
   under: '#fdf0cf',
   edge: '#d9bf7c',
+  rightFace: '#d8efd6',
+  rightEdge: '#5f9f70',
   thumb: '#fff9ea',
   buttonEdge: 'rgba(27, 20, 7, 0.35)',
   againEdge: '#872f27',
@@ -431,6 +436,8 @@ const cardsDark: CardColors = {
   face: '#2c2416',
   under: '#3a2f1c',
   edge: '#5b4924',
+  rightFace: '#1f3d2a',
+  rightEdge: '#3f8a5c',
   thumb: '#fbf1d9',
   buttonEdge: '#b9821a',
   againEdge: '#7a2a23',

@@ -33,7 +33,7 @@ import { useAnswerScroll } from '../useAnswerScroll';
 /** SwipeCard's two directions: Again (left) and Good (right), read here as Missed it and Got it. */
 const MARKS: RatingValue[] = [1, 3];
 
-export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, waiting = Infinity, progress, front, back }: {
+export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, waiting = Infinity, progress, unfinished, front, back }: {
   /** Names the question: each new one fades in. */
   questionKey: string;
   /** The front holds an answer box: it isn't mounted again for each question, which would drop the keyboard. */
@@ -55,6 +55,8 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   waiting?: number;
   /** Over the card: how far the round has got (`RoundProgress`). */
   progress?: React.ReactNode;
+  /** More of the question is still to answer, so a right first part doesn't turn the card green yet. */
+  unfinished?: boolean;
   front: React.ReactNode;
   /** The answer, under a divider; none until it's shown. */
   back?: React.ReactNode;
@@ -67,7 +69,7 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   return (
     <View style={{ flex: 1 }}>
       {progress ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.s }}>{progress}</View> : null}
-      <SwipeCard waiting={waiting} top={progress ? space.m : undefined} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
+      <SwipeCard unfinished={unfinished} waiting={waiting} top={progress ? space.m : undefined} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
         {/* Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
         <Pressable accessible={false} disabled={!onTap} onPress={() => { haptic.select(); onTap?.(); }} style={{ flex: 1 }}>
           <ScrollView
