@@ -6,7 +6,7 @@ import type { RegisterLevel } from '../../reader/registerLevel';
 import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, startPictureChat, tryAgain, withEarlier, type Chat, type Partner, type Starter } from '../../reader/situations';
 import type { Language } from '../../reader/api';
 import { pastOf } from '../../reader/sceneHistory';
-import { memorySent } from '../../reader/justTalk';
+import { FRIENDS, memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
 import { gameOf, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
@@ -18,8 +18,8 @@ import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { keepMissed, newPicture } from './newPicture';
-import { BarMistakes } from './BarMistakes';
 import { keepConversation } from './keepConversation';
+import { MistakesFirst } from './MistakesFirst';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
 import { useToolLanguage } from './ToolScreen';
@@ -70,7 +70,9 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   const [starts, setStarts] = useState(0);
   // The start screen to come back to, with the list of scenes behind it.
   const [reopened, setReopened] = useState<Game>();
-  const begin = (next: Chat) => { setStarts((n) => n + 1); setReopened(undefined); setChatState(next); };
+  // A Just talk call or an evening at the bar (its `picture`) about to start, the mistakes to get right showing first (MistakesFirst.tsx).
+  const [soon, setSoon] = useState<{ language: Language; spoken: boolean; picture?: ChatPicture } | null>(null);
+  const begin = (next: Chat) => { setStarts((n) => n + 1); setReopened(undefined); setSoon(null); setChatState(next); };
   // Who says the first line, picked on a start screen and kept for the next one.
   const [starter, setStarterState] = useState<Starter>(prefs().conversationStart);
   const setStarter = (s: Starter) => { setStarterState(s); savePrefs({ conversationStart: s }); };
@@ -96,13 +98,18 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   // The mistakes the next conversation brings back, some of them shown before it.
   const { earlier, reload } = useEarlier(readerApi, chat?.language ?? (rehearsal && !other ? rehearsal.language : language));
   const markLine = useLineMarks({ api: readerApi, language: chat?.language ?? language, feedback, at: keptAt, onChange: setFeedback, onSaved: reload });
-  // An evening at the bar about to start, its mistakes to get right showing first (BarMistakes.tsx).
-  const [evening, setEvening] = useState<{ language: Language; picture: ChatPicture; spoken: boolean } | null>(null);
   // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
   const callFriend = async (l: Language, hands: boolean) => {
+    if (going.current) return;
+    going.current = true;
     const memory = await loadMemory();
+    going.current = false;
     setHandsFree(hands);
     start(startFriendChat(l, memorySent(memory, l), memory.on));
+  };
+  const toCall = (l: Language, spoken: boolean) => {
+    if (earlier.shown.length) setSoon({ language: l, spoken });
+    else void callFriend(l, spoken);
   };
   // A game with a picture: the other person says the first line. Only the bar brings mistakes back: the others are about what's in the picture.
   const play = (l: Language, picture: ChatPicture, spoken: boolean) => {
@@ -112,7 +119,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     begin(withEarlier(startPictureChat(l, picture), picture.game === 'meet' ? earlier.sent : []));
   };
   const toPlay = (l: Language, picture: ChatPicture, spoken: boolean) => {
-    if (picture.game === 'meet' && earlier.shown.length) setEvening({ language: l, picture, spoken });
+    if (picture.game === 'meet' && earlier.shown.length) setSoon({ language: l, spoken, picture });
     else play(l, picture, spoken);
   };
   const playNew = async (l: Language, game: Game) => {
@@ -149,17 +156,21 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       </Screen>
     );
   }
-  if (evening) {
+  if (soon) {
+    const { picture, spoken } = soon;
+    const { name } = FRIENDS[soon.language];
     return (
-      <BarMistakes
+      <MistakesFirst
         tool={tool}
         repo={repo}
         readerApi={readerApi}
-        language={evening.language}
-        onLanguage={(l) => { setEvening(null); setReopened(undefined); setChatState(null); setFeedback(null); setLanguage(l); }}
+        language={soon.language}
+        onLanguage={(l) => { setSoon(null); setReopened(undefined); setChatState(null); setFeedback(null); setLanguage(l); }}
         earlier={earlier}
-        onGo={() => { setEvening(null); play(evening.language, evening.picture, evening.spoken); }}
-        onBack={() => { setEvening(null); if (!chat) setReopened('meet'); }}
+        tonight={!!picture}
+        go={picture ? 'Go in' : spoken ? `Call ${name}` : `Talk with ${name}`}
+        onGo={() => { if (picture) play(soon.language, picture, spoken); else void callFriend(soon.language, spoken); }}
+        onBack={() => { setSoon(null); if (picture && !chat) setReopened('meet'); }}
       />
     );
   }
@@ -196,7 +207,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         onStarter={setStarter}
         onStart={(scene, hands, past) => { setHandsFree(hands); start(past ? startAgain(past, { focus }) : startChat(language, scene, focus)); }}
         earlier={earlier}
-        onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
+        onJustTalk={focus ? undefined : (hands) => toCall(language, hands)}
         first={focus ? undefined : GAMES.find((g) => g === params.game)}
         reopened={focus ? undefined : reopened}
         onPicture={focus ? undefined : (picture, spoken) => toPlay(language, picture, spoken)}
@@ -221,7 +232,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       onSamePicture={describeAgain}
       onAgain={() => {
         if (chat.picture) { void playNew(chat.language, gameOf(chat.picture)); return; }
-        if (chat.friend) { void callFriend(chat.language, handsFree); return; }
+        if (chat.friend) { toCall(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
         const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;
         start(past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared));

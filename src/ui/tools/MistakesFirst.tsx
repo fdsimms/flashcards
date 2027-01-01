@@ -15,14 +15,18 @@ import { ToolScreen } from './ToolScreen';
 import { useCorrectedVoice, type CorrectedVoice } from './useCorrectedVoice';
 
 /**
- * Before an evening at the bar: the mistakes to get right this time, a page of its own once a way to start was picked
- * (the owner's choice from a mock, 1 January 2027, over putting them on the start screen, which is about who's there).
- * Only when there's one not said right yet. Back goes to where the evening was started from.
+ * Before an evening at the bar or a Just talk call: the mistakes to get right this time, a page of its own once a way to start was picked
+ * (the owner's choice from a mock, 1 January 2027, over putting them on the start screen, which is about who's there;
+ * the same page for Just talk, the same day). Only when there's one not said right yet. Back goes to where it was started from.
  */
-export function BarMistakes({ tool, repo, readerApi, language, onLanguage, earlier, onGo, onBack }: Pick<ToolScreenProps, 'tool' | 'repo' | 'readerApi'> & {
+export function MistakesFirst({ tool, repo, readerApi, language, onLanguage, earlier, tonight, go, onGo, onBack }: Pick<ToolScreenProps, 'tool' | 'repo' | 'readerApi'> & {
   language: Language;
   onLanguage: (l: Language) => void;
   earlier: Earlier;
+  /** Before an evening at the bar. */
+  tonight: boolean;
+  /** What its button says. */
+  go: string;
   onGo: () => void;
   onBack: () => void;
 }) {
@@ -37,7 +41,7 @@ export function BarMistakes({ tool, repo, readerApi, language, onLanguage, earli
     <View style={{ gap: space.l }}>
       <View style={{ gap: space.s }}>
         <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{getRightTitle(left)}</Text>
-        {left ? <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{chanceLine(left, true)}</Text> : null}
+        {left ? <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{chanceLine(left, tonight)}</Text> : null}
       </View>
       {shown.map((e) => (
         <View key={e.id} style={{ borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.l }}>
@@ -56,7 +60,7 @@ export function BarMistakes({ tool, repo, readerApi, language, onLanguage, earli
       onShow={() => undefined}
       onMark={() => undefined}
       fill
-      footer={<FootButton label="Go in" onPress={onGo} />}
+      footer={<FootButton label={go} onPress={onGo} />}
     >
       <PracticeCard questionKey="mistakes" cardKey="mistakes" swipe={false} motion={motion} onMark={() => {}} front={front} />
     </ToolScreen>
