@@ -19,6 +19,14 @@ export function lineSide(line: Box, scrollY: number, height: number): 'above' | 
 }
 
 /**
+ * Whether the lines scroll on to the next one as it's said: not while a finger or a flick is moving them, and not
+ * once the line said before it was scrolled out of view (`side`, where it lies). They stay there until the button
+ * goes back to the line (the owner's choice, 1 January 2027, over being pulled back at every new line), or until
+ * the audio reaches what's on screen.
+ */
+export const scrollsOn = (moving: boolean, side: 'above' | 'below' | null): boolean => !moving && side === null;
+
+/**
  * The row to hold still on screen while every row's height changes at once (English shown or hidden): the
  * current one while any of it is in view, else the first that isn't above the view, else the last, with the
  * end of the text on screen. `rows` has nothing for a row that isn't drawn. -1 when none is.

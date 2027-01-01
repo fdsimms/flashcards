@@ -112,8 +112,9 @@ export type Word = {
   // What a contracted word is made of ("σε + το" for στο, Greek, Spanish, French and German). Absent
   // from a server older than it, and null for any other word.
   contraction?: string | null;
-  // When it's spoken in its line's audio, [start, end] in milliseconds (reader/spoken.ts). Absent
-  // for spaces and punctuation, a line recorded without timings, and a server older than them.
+  // When it's spoken in its line's audio, [start, end] in milliseconds (reader/spoken.ts), or in a podcast
+  // episode from where its line starts. Absent for spaces and punctuation, a line recorded without timings, an
+  // episode Azure didn't transcribe, a video, and a server older than them.
   time?: [number, number];
 };
 

@@ -63,17 +63,30 @@ def of(conn: sqlite3.Connection, text_id: int) -> PodcastText | None:
 
 
 def keep_transcript(
-    conn: sqlite3.Connection, feed: str, guid: str, cues: list[Cue], cost_usd: float, now: datetime
+    conn: sqlite3.Connection,
+    feed: str,
+    guid: str,
+    cues: list[Cue],
+    words: list[Cue],
+    cost_usd: float,
+    now: datetime,
 ) -> None:
-    """An episode's transcript made by Azure (podcast.py), kept so it's never paid for twice."""
+    """An episode's transcript made by Azure (podcast.py), kept so it's never paid for twice: the
+    cues its lines are made from, and each word it heard."""
+
+    def kept(said: list[Cue]) -> str:
+        return json.dumps([[c.start_ms, c.end_ms, c.text] for c in said], ensure_ascii=False)
+
     with conn:
         conn.execute(
-            "INSERT OR REPLACE INTO podcast_transcripts (feed, guid, cues, cost_usd, made_at)"
-            " VALUES (?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO podcast_transcripts (feed, guid, cues, words, cost_usd, made_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             (
                 feed,
                 guid,
-                json.dumps([[c.start_ms, c.end_ms, c.text] for c in cues], ensure_ascii=False),
+                kept(cues),
+                # Thai's cues are its words already.
+                None if words == cues else kept(words),
                 cost_usd,
                 now.isoformat(),
             ),
@@ -85,6 +98,17 @@ def transcript(conn: sqlite3.Connection, feed: str, guid: str) -> list[Cue] | No
         "SELECT cues FROM podcast_transcripts WHERE feed = ? AND guid = ?", (feed, guid)
     ).fetchone()
     return None if row is None else [Cue(a, b, t) for a, b, t in json.loads(row[0])]
+
+
+def words(conn: sqlite3.Connection, feed: str, guid: str) -> list[Cue]:
+    """When each word of an episode is said, from the transcript Azure made of it. One made before
+    its words were kept (1 January 2027) gives its cues, of a few words each or a whole phrase. Empty
+    for an episode with its show's own transcript, which isn't kept."""
+    row = conn.execute(
+        "SELECT COALESCE(words, cues) FROM podcast_transcripts WHERE feed = ? AND guid = ?",
+        (feed, guid),
+    ).fetchone()
+    return [] if row is None else [Cue(a, b, t) for a, b, t in json.loads(row[0])]
 
 
 def transcribed(conn: sqlite3.Connection, feed: str) -> set[str]:

@@ -4,6 +4,7 @@ import asyncio
 import json
 import random
 import time
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
@@ -18,6 +19,7 @@ from franki_reader import auto_store, podcast, podcast_store, store
 from franki_reader.app import create_app
 from franki_reader.engine import Engine
 from franki_reader.podcast import PodcastRefused, Podcasts, Transcript
+from franki_reader.routes.views import rendered_text
 from franki_reader.video import Cue
 
 FEED = "https://feeds.example.com/polski.xml"
@@ -682,3 +684,48 @@ def test_a_long_run_of_words_with_no_pause_is_cut_by_length() -> None:
     assert len(cues) > 1
     assert all(len(c.text) <= podcast.WORD_GROUP_CHARS for c in cues)
     assert [c.start_ms for c in cues] == sorted(c.start_ms for c in cues)
+
+
+def test_each_word_azure_heard_is_kept_with_its_time() -> None:
+    words = (Word(0, 400, "a"), Word(450, 900, "b"))
+    found = Transcription(2000, (Phrase(0, 900, "a b", words), Phrase(1500, 2000, "c d")))
+    heard = [Cue(0, 400, "a"), Cue(425, 900, "b"), Cue(1400, 2000, "c d")]
+    assert podcast.words_of(found) == heard
+    cues = podcast.cues_of(found, "pl")
+    assert [c.text for c in cues] == ["a b", "c d"]
+    conn = engine().conn
+    podcast_store.keep_transcript(conn, FEED, "1", cues, heard, 0.1, NOW)
+    assert podcast_store.transcript(conn, FEED, "1") == cues
+    assert podcast_store.words(conn, FEED, "1") == heard
+    # One made before the words were kept gives its cues.
+    conn.execute("UPDATE podcast_transcripts SET words = NULL")
+    assert podcast_store.words(conn, FEED, "1") == cues
+    assert podcast_store.words(conn, FEED, "2") == []
+
+
+def test_an_episode_azure_transcribed_is_sent_with_each_words_time() -> None:
+    e = engine()
+    said = ("คน", "ไทย", "ชอบ", "ไป", "ชายหาด")
+    words = tuple(Word(1000 + i * 300, 1300 + i * 300, w) for i, w in enumerate(said))
+    found = Transcription(4000, (Phrase(1000, 2500, "".join(said), words),))
+    cues = podcast.cues_of(found, "th")
+    episode = podcast.Episode("1", "At the beach", NOW, 4, "https://cdn.example.com/a.mp3", None)
+    feed = podcast.Feed(FEED, "A show", "A host", "", (episode,))
+
+    async def scenario() -> None:
+        podcast_store.keep_transcript(e.conn, FEED, "1", cues, podcast.words_of(found), 0.1, NOW)
+        heard = e.add_podcast("th", feed, episode, cues)
+        # The show's own transcript isn't kept, so its lines are lit whole.
+        written = e.add_podcast("th", feed, replace(episode, guid="2"), cues)
+        await settle(e)
+        for text_id, known in ((heard, True), (written, False)):
+            text = store.get_text(e.conn, text_id)
+            assert text is not None
+            [line] = rendered_text(text, e)["lines"]
+            times = [w["time"] for w in line["words"] if "time" in w]
+            assert bool(times) is known
+            if known:
+                # From where the line starts, a little before คน is heard: the two are one word here.
+                assert times[0] == [0, 700] and times[-1][1] == 1600
+
+    asyncio.run(scenario())

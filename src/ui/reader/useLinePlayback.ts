@@ -137,7 +137,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
   // played stretched instead) keeps the normal ones.
   const slowTimes = playedSlow !== null && text && shaded !== null ? slowTimed[`${text.id}:${shaded}`] : undefined;
   const timedWords = useMemo(() => (playingWords && slowTimes && playedSlow ? withTimes(playingWords, slowTimes) : playingWords), [playingWords, slowTimes, playedSlow]);
-  const spokenNow = useSpokenWords(player, timedWords, status.playing);
+  const spokenNow = useSpokenWords(() => player.currentTime * 1000, timedWords, status.playing);
   const spoken = new Set(playingWords ? spokenNow.map((i) => playingWords[i]) : []);
 
   // What the activity's buttons do, through the ref so they act on the latest render's state.

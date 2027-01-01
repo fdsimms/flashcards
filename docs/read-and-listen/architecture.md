@@ -2882,6 +2882,21 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   `src/reader/follow.ts`). The reader does the same for English, Paragraphs and the text size. Once the
   line being said has been scrolled out of view, the reader's pill (`ReaderJumpToLine`) says Current line,
   since Watch's lines have times and no numbers.
+- **Scrolled away from, the lines stay where they are** (1 January 2027, the owner's choice, over being pulled back
+  at every new line). Once the line being said is out of view, the next one doesn't scroll to itself: Current line
+  does, or a line asked for with a button (its time, its play button, Shadow's), or the audio reaching what's on
+  screen. Nor do the lines move under a finger, or while they glide after it (`scrollsOn` in
+  `src/reader/follow.ts`, `useFollowing`). The reader is the same, with its "Line 7".
+- **An episode lights each word as it's said** (1 January 2027, the owner's choice from a mock, over the whole line
+  alone and over the same lines cut without regard to pauses), inside the shaded line, as the reader does and with
+  the same setting (`followWords`). Azure's transcript says when each word was said. Those times are kept beside the
+  cues (`podcast_transcripts.words`), matched to the lines' words and sent as each word's `time`, from where its
+  line starts (`timing.add_heard_times`). A transcript from before then has times for groups of up to 36
+  characters, which are shared out over their words by letters, so a word can light a little early or late; one
+  from before 20 December 2026 has whole phrases, and a stretch of over 5 seconds (`MAX_SHARED_MS`) is too long to
+  share out, so its lines are lit whole. So are a video's, whose subtitles give no word times here, and an
+  episode's with its show's own transcript. Only the line being said is drawn again as its words light
+  (`WatchWords`), since an episode has hundreds.
 - **A video starts where it stopped, and the mini player is the way back to the last one** (19
   December 2026, the owner choosing from a mock). A video plays only in YouTube's player on Watch, so
   it can't be in Up Next, and leaving Watch used to lose the place. Watch keeps each video's id, text,

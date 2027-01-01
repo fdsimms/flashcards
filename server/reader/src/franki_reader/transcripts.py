@@ -58,7 +58,9 @@ class Transcripts:
             cues = podcast.cues_of(found, language)
             if not cues:
                 raise TranscribeFailed("Azure heard no words in this episode in that language.")
-            podcast_store.keep_transcript(conn, feed.url, episode.guid, cues, cost, clock())
+            podcast_store.keep_transcript(
+                conn, feed.url, episode.guid, cues, podcast.words_of(found), cost, clock()
+            )
             return cues
 
         return await self._once.run((feed.url, episode.guid), ask)

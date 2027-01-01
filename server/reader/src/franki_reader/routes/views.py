@@ -68,6 +68,9 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
     for i, line in enumerate(out["lines"]):
         line["audio"] = speaks or engine.has_audio(text.id, i)
         timing.add_times(line["words"], engine.audio.marks(text.id, i) if engine.audio else None)
+    if episode is not None:
+        heard = podcast_store.words(engine.conn, episode.feed, episode.guid)
+        timing.add_heard_times(out["lines"], episode.times, heard)
     topic = store.get_topic(engine.conn, text.topic_id, text.language, include_removed=True)
     story = store.get_story(engine.conn, text.story_id) if text.story_id else None
     # What the reader shows under the title.

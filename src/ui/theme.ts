@@ -224,6 +224,8 @@ const light = {
   nameFill: '#cfe3f2',
   /** Behind the word being spoken as a Read & Listen line plays. */
   spoken: '#e4ddcb',
+  /** The same word on Watch, whose line being said is shaded with `accentFill`. */
+  spokenOnLine: 'rgba(138, 109, 31, 0.32)',
   /**
    * WaniKani's three kinds of subject, each a solid fill: a card is filled with its own kind's
    * color, and a "Made of" tile with its part's kind. White (`onWk`) is on all of them.
@@ -385,6 +387,7 @@ const dark: typeof light = {
   highlight: '#4d3a14',
   nameFill: '#1f3a4f',
   spoken: '#3b4252',
+  spokenOnLine: 'rgba(212, 180, 106, 0.35)',
   wkRadical: '#0a5a9e',
   wkKanji: '#a3106a',
   wkVocab: '#6b25b8',
@@ -555,6 +558,7 @@ const paperLight: Colors = {
   // Behind a word in a text: each shows on the paper and on `fill`, the band of the line playing.
   highlight: '#fad4b0',
   spoken: '#f2d791',
+  spokenOnLine: 'rgba(238, 170, 30, 0.62)',
   shadow: '#5c3a05',
   cards: cardsLight,
 };
@@ -596,6 +600,7 @@ const paperDark: Colors = {
   highlight: '#6a4020',
   nameFill: '#234560',
   spoken: '#5f4a20',
+  spokenOnLine: 'rgba(238, 184, 62, 0.35)',
   cards: cardsDark,
 };
 

@@ -24,7 +24,7 @@ import { lineAt, loopBack, videoLength, youtubeLink } from '../../reader/video';
 import type { MediaRate } from '../../reader/playbackRate';
 import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
-import { besideNumber, wrapGroups } from '../../reader/wordLayout';
+import { besideNumber } from '../../reader/wordLayout';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
@@ -54,6 +54,7 @@ import { WatchControls } from './WatchControls';
 import { WatchHidden } from './WatchHidden';
 import { WatchLine } from './WatchLine';
 import { WatchPage } from './WatchPage';
+import { WatchWords } from './WatchWords';
 import { WatchBarSkeleton, WatchSkeleton } from './WatchSkeleton';
 import { isEpisodeText, textFor } from './episodeTextStore';
 import { ShadowPanel } from './ShadowPanel';
@@ -238,6 +239,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
 
   const scroll = useWatchScroll({ line, english, hidden, covered: searching || theater.on, still: () => !!phraseNow.current });
   const toggleEnglish = () => { scroll.hold(); setEnglish((e) => !e); };
+  // Shadow's own buttons pick its lines.
+  useEffect(() => { if (shadow.line >= 0) scroll.resume(); }, [shadow.line]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** How far the player is into a line that starts at `start`. */
+  const lineMs = (start: number) => { const ms = media.current?.at?.() ?? null; return ms === null ? null : ms - start; };
 
   const chooseRate = (r: MediaRate) => { setRate(r); savePrefs({ watchRate: r }); };
   const stopOnce = () => { onceNow.current = null; setOnce(null); };
@@ -250,6 +255,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     setLooping(null);
     onceNow.current = { line: i, begun: false };
     setOnce(i);
+    scroll.resume();
     media.current?.seek(t[0] / 1000);
     media.current?.play();
   };
@@ -268,6 +274,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     setLooping((l) => (l === null ? null : i));
     const t = times[i];
     if (!t) return;
+    scroll.resume();
     media.current?.seek(t[0] / 1000);
     media.current?.play();
   };
@@ -507,7 +514,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         {hidden ? (
           <WatchHidden title={text.title} episode={episode}>{finishedButton}</WatchHidden>
         ) : (
-          <ScrollView {...scroll.scrollProps} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} onScrollBeginDrag={() => { scroll.onDrag(); if (episode && !smallPlayer) resizePlayer(true); }} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: video ? bottomInset + (shadow.on ? JUMP_CLEARANCE : space.xl + WATCH_PLAY_CLEARANCE) : JUMP_CLEARANCE, gap: space.xs }}>
+          <ScrollView {...scroll.scrollProps} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} onScrollBeginDrag={() => { scroll.scrollProps.onScrollBeginDrag(); if (episode && !smallPlayer) resizePlayer(true); }} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: video ? bottomInset + (shadow.on ? JUMP_CLEARANCE : space.xl + WATCH_PLAY_CLEARANCE) : JUMP_CLEARANCE, gap: space.xs }}>
             {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
             {video?.generated ? <Text style={{ ...type.footnote, color: paper.textSecondary, paddingHorizontal: space.s, paddingBottom: space.xs }}>Automatic subtitles, so a word may be misheard.</Text> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
@@ -524,29 +531,31 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                 viewRef={scroll.rowRef(i)}
                 onBox={(box) => scroll.onBox(i, box)}
               >
-                    {wrapGroups(l.words).map((chunk, j) => (
-                      <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        {chunk.map((word, m) => (
-                          <WordView
-                            key={m}
-                            word={word}
-                            besideNumber={besideNumber(l.words, word)}
-                            textStyle={textStyle}
-                            grammar={null}
-                            flagged={false}
-                            highlighted={false}
-                            named={false}
-                            selected={tapped?.word === word}
-                            heard={isHeard(i, word)}
-                            found={found.get(i)?.words.has(l.words.indexOf(word))}
-                            phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
-                            onPress={tap}
-                            onLongPress={phraseDrag.begin}
-                            viewRef={phraseDrag.wordRef(word)}
-                          />
-                        ))}
-                      </View>
-                    ))}
+                <WatchWords
+                  words={l.words}
+                  at={i === line && times[i] ? () => lineMs(times[i][0]) : null}
+                  draw={(word, key, spoken) => (
+                    <WordView
+                      key={key}
+                      word={word}
+                      besideNumber={besideNumber(l.words, word)}
+                      textStyle={textStyle}
+                      grammar={null}
+                      flagged={false}
+                      highlighted={false}
+                      named={false}
+                      selected={tapped?.word === word}
+                      heard={isHeard(i, word)}
+                      found={found.get(i)?.words.has(l.words.indexOf(word))}
+                      spoken={spoken}
+                      shaded
+                      phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
+                      onPress={tap}
+                      onLongPress={phraseDrag.begin}
+                      viewRef={phraseDrag.wordRef(word)}
+                    />
+                  )}
+                />
               </WatchLine>
             ); })}
             {finishedButton}
