@@ -27,6 +27,7 @@ from typing import Any
 from anki.collection import Collection
 from anki.sync_pb2 import SyncCollectionResponse
 from anki.utils import ids2str
+from franki_speech.shared_pictures import CardPicture, pictures_in
 
 from franki_reader.exposure_effect import Review
 from franki_reader.gateway import AnkiUnavailable
@@ -124,6 +125,16 @@ class AnkiDeck:
             self._sync()
             self.rollover = self.col.get_preferences().scheduling.rollover
             return read_due(self.col, int(time.time()))
+
+    async def pictures(self) -> dict[str, list[CardPicture]]:
+        """Syncs, then reads the pictures the cards have, by the thing each is of (note_queue.py). This
+        is gateway.ReadPictures."""
+        return await asyncio.to_thread(self._pictures)
+
+    def _pictures(self) -> dict[str, list[CardPicture]]:
+        with self._lock:
+            self._sync()
+            return pictures_in(self.col)
 
     # ---- sync ----
 

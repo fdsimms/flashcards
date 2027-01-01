@@ -107,10 +107,13 @@ Never resolve a flag you didn't fix, and never edit a note the user didn't flag.
    is known. Tell the user what was already there; suggest cards only for the rest.
 3. Read `note_guide` for the language before writing a note. The house style is checked by `add_notes`,
    which tidies what needs no judgment and refuses the rest, saying what to change.
-4. Show the notes you'd add, and wait for the user to agree.
-5. Add them with `add_notes`. Each gets a `source::` tag for the title (the game, the show), as
+4. Call `find_pictures` once with what the words mean, for the ones one picture can show. A picture a card has for the same
+   thing is the new note's too. When no card has one and none of Franki's own is exactly the word, the draw-a-picture
+   guide (`get_franki_skill`) says how to draw it.
+5. Show the notes you'd add, and wait for the user to agree.
+6. Add them with `add_notes`. Each gets a `source::` tag for the title (the game, the show), as
    `note_guide` describes. Tell the user about any note it refused as a duplicate.
-6. If they want audio, `add_tts_audio` records a field with an Azure voice. Its dry run shows what each would be
+7. If they want audio, `add_tts_audio` records a field with an Azure voice. Its dry run shows what each would be
    read as: ask before recording, then call it again with dry_run=false.
 
 Never add a word the collection already has, a word the user didn't name, or a made-up gloss. Ask when a
@@ -121,7 +124,7 @@ word's sense in the source is unclear.
         name="draw-a-picture",
         description=(
             "Draw a picture for a card whose word none of Franki's own drawings is exactly of. Use when the user "
-            "wants a picture on a word and `drawing:` and its name was refused."
+            "wants a picture on a word and `find_pictures` has none for it."
         ),
         body="""
 # Draw a picture
@@ -129,8 +132,10 @@ word's sense in the source is unclear.
 Only if you are Claude Opus or Sonnet 5.6 or newer: earlier models drew things that were near the word and not
 it. If you aren't, say so and leave the picture out.
 
-1. Try Franki's own first: `update_notes` with the field Icon as drawing:name (drawing:horse, drawing:to-run,
-   drawing:tall), once the user agrees to that picture. A name it doesn't have is refused, with the names that are close.
+1. Look first: `find_pictures` with every word you'd give one. A picture a card already has for the same thing is the
+   one to use, in any language: write it as `icon` says (note:123, or drawing:horse for one of Franki's own). With
+   none, use a drawing of Franki's (drawing:to-run, drawing:tall) when it's exactly the word. Write either to Icon with
+   `update_notes` once the user agrees to that picture. A name Franki doesn't have is refused, with the names that are close.
 2. With none that is exactly the word, draw it as said below. Leave it out when one small drawing can't show it.
 3. Show the user the drawing beside its word, as an SVG or a page with one: a viewBox of 0 0 120 120, and a path for
    each shape with its fill, its stroke (#2a1c0b when it names no color), stroke-width, and round caps and joins. Look

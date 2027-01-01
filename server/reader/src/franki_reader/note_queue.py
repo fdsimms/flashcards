@@ -41,6 +41,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_speech.icons import drawing_names, drawing_of, is_drawing
 from franki_speech.notes import names_other_sense
+from franki_speech.shared_pictures import thing_of
 from franki_speech.thai_romanization import (
     THAI_SCHEME,
     from_ipa_vowels,
@@ -51,6 +52,7 @@ from franki_speech.thai_romanization import (
 
 from franki_reader import card_pictures, store
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
+from franki_reader.gateway import AnkiUnavailable, ReadPictures
 from franki_reader.generator import Usage, usage_of
 from franki_reader.kana_ipa import first_reading, ipa_of_reading
 from franki_reader.languages import LANGUAGES, Code, Gender, citation_form
@@ -753,6 +755,36 @@ def word_to_draw(raw: dict[str, Any]) -> card_pictures.Word:
     )
 
 
+async def take_pictures(
+    language: Code, asked: dict[str, str], words: list[dict[str, Any]], read: ReadPictures
+) -> list[dict[str, Any]]:
+    """Gives each of `words` the picture a card for the same thing already has, in any language, and
+    returns the rest, which are to draw. The app gives a word that picture anyway once it's ready
+    (src/reader/sharedPictures.ts), so one drawn for it would be paid for and never seen. With the
+    cards out of reach they're all drawn, as they were before this looked."""
+    try:
+        pictures = await read()
+    except AnkiUnavailable as e:
+        log.warning("Couldn't look for pictures on the cards (%s), so new ones are drawn", e)
+        return words
+    left = []
+    for raw in words:
+        entry = _plain(raw.get("entry"), MAX_MEANING) or ""
+        thing = thing_of(
+            {
+                "Entry": _plain(raw.get("spelling"), MAX_MEANING) or entry,
+                "Meaning": meaning_for(raw, entry, asked.get(entry, "")) or "",
+                "Language": LANGUAGES[language].name,
+                "PartOfSpeech": _plain(raw.get("part_of_speech"), MAX_REGISTER) or "",
+            }
+        )
+        if there := pictures.get(thing):
+            raw["drawing"] = there[0].icon
+        else:
+            left.append(raw)
+    return left
+
+
 def _unbolded(value: object) -> object:
     """`value` without <b> and </b> when it's text, else as it is."""
     return value.replace("<b>", "").replace("</b>", "") if isinstance(value, str) else value
@@ -1042,9 +1074,12 @@ def _rejected(reason: str | None) -> str:
     return f"Claude's answer didn't pass the checks: {reason}. Try again."
 
 
-def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
+def claude_notes(
+    client: anthropic.AsyncAnthropic, read_pictures: ReadPictures | None = None
+) -> WriteNotes:
     """Writes the fields, and then draws a picture for each word that should have one and isn't among
-    Franki's drawings (`card_pictures`), since drawing takes instructions of its own."""
+    Franki's drawings (`card_pictures`), since drawing takes instructions of its own. A word takes the
+    one on a card for the same thing first (`take_pictures`), when there's a collection to read."""
     draw = card_pictures.claude_pictures(client)
     output_config: BetaOutputConfigParam = {
         "effort": "medium",
@@ -1086,6 +1121,8 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
             raise FillFailed("Claude's answer wasn't valid JSON.", used) from e
         notes = notes if isinstance(notes, list) else []
         to_draw = [n for n in notes if wants_drawing(n)]
+        if to_draw and read_pictures is not None:
+            to_draw = await take_pictures(language, dict(asked), to_draw, read_pictures)
         drawn, cost = await draw(language, [word_to_draw(n) for n in to_draw])
         for note, drawing in zip(to_draw, drawn, strict=True):
             note["drawing"] = drawing

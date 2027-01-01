@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Note } from '../../src/core/types';
 import type { QueuedNote } from '../../src/reader/api';
 import { createNoteQueueStore } from '../../src/reader/noteQueueStore';
-import { sharedPictures, withPictures } from '../../src/reader/sharedPictures';
+import { isAdjective } from '../../src/core/nounAnswer';
+import { sharedPictures, thingOf, withPictures } from '../../src/reader/sharedPictures';
 import { omniNote } from '../support/fixtures';
 
 const HOODIE = '#e0604e~2.4 M10,10H110V110Z|~3 M40,10V60';
@@ -35,6 +37,22 @@ describe('one picture for a thing in every language', () => {
     expect(picture(queued({}, MINE, 'glass (material, clear)'), card('Ελληνικά', 'γυαλί', 'glass (material, clear); lens'))).toBe(HOODIE);
     for (const not of ['a hoodie', '🧥', 'M3 12h18']) expect(picture(queued(), card('Español', 'sudadera', 'hoodie', not)), not).toBeUndefined();
     expect(picture(queued({}, MINE, ''), card('Español', 'sudadera', ''))).toBeUndefined();
+  });
+
+  it("isn't the fruit's for the color: an adjective only takes another adjective's", () => {
+    const color = queued({ entry: 'pomarańczowy', fields: { Meaning: 'orange', PartOfSpeech: 'adjective', Icon: MINE } });
+    const fruit = card('Español', 'naranja', 'orange');
+    const adjective = card('Deutsch', 'orange', 'orange');
+    expect(picture(color, fruit)).toBeUndefined();
+    expect(picture(color, fruit, { ...adjective, fields: { ...adjective.fields, PartOfSpeech: 'adjective' } })).toBe(HOODIE);
+  });
+
+  it('goes by the same thing as the servers, which look before they draw', () => {
+    type Case = { language: string; entry: string; meaning: string; part?: string; tags?: string[]; thing: string };
+    const cases: Case[] = JSON.parse(readFileSync('server/speech/tests/same_thing.json', 'utf8'));
+    for (const { language, entry, meaning, part = '', tags = [], thing } of cases) {
+      expect(thingOf(language === 'english' ? 'en' : 'xx', entry, meaning, isAdjective({ fields: { PartOfSpeech: part }, tags })), `${entry}: ${meaning}`).toBe(thing);
+    }
   });
 
   it('leaves a word with no picture as it is', () => {

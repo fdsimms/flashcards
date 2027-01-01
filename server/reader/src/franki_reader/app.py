@@ -582,6 +582,7 @@ from franki_reader.gateway import (
     ReadDue,
     ReadReviews,
     due_with_timeout,
+    pictures_with_timeout,
     reviews_with_timeout,
     with_timeout,
 )
@@ -904,6 +905,19 @@ def production_app() -> FastAPI:
     write_unit_cards: unit_cards.WriteSet | None = None
     check_unit_cards: unit_cards.CheckSet | None = None
     check_unit_reply: unit_cards.CheckReply | None = None
+    # Without the sync server's address and sign-in the lexicon is never refreshed, and the server
+    # says it has no word list.
+    secrets = settings.secrets
+    endpoint, user, password = (
+        secrets.get("ANKI_SYNC_ENDPOINT"),
+        secrets.get("ANKI_USER"),
+        secrets.get("ANKI_PASSWORD"),
+    )
+    anki = (
+        AnkiDeck(settings.anki_dir, SyncSettings(endpoint, user, password))
+        if endpoint and user and password
+        else None
+    )
     if key := settings.secrets.get("ANTHROPIC_API_KEY"):
         client = anthropic.AsyncAnthropic(api_key=key)
         mnemonics = claude_mnemonics(client)
@@ -926,7 +940,9 @@ def production_app() -> FastAPI:
         read_topic_image = topic_image.claude_topic_reader(client)
         read_photo = photo_text.claude_photo_reader(client)
         write_vocab = vocab_check.claude_vocab(client)
-        write_notes = note_queue.claude_notes(client)
+        write_notes = note_queue.claude_notes(
+            client, pictures_with_timeout(anki.pictures) if anki else None
+        )
         look_up_words = word_lookup.claude_word_lookup(client)
         write_unit_cards = unit_cards.claude_sets(client)
         check_unit_cards = unit_cards.claude_set_check(client)
@@ -982,19 +998,6 @@ def production_app() -> FastAPI:
         synthesize_parts = azure_synthesize_parts(speech)
         transcribe = azure_transcribe(speech)
 
-    # Without the sync server's address and sign-in the lexicon is never refreshed, and the server
-    # says it has no word list.
-    secrets = settings.secrets
-    endpoint, user, password = (
-        secrets.get("ANKI_SYNC_ENDPOINT"),
-        secrets.get("ANKI_USER"),
-        secrets.get("ANKI_PASSWORD"),
-    )
-    anki = (
-        AnkiDeck(settings.anki_dir, SyncSettings(endpoint, user, password))
-        if endpoint and user and password
-        else None
-    )
     read_deck = with_timeout(anki.read) if anki else None
     wanikani_token = secrets.get("WANIKANI_TOKEN")
     engine = Engine(

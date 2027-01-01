@@ -16,11 +16,15 @@ from typing import Any
 import pytest
 from anki.collection import Collection  # first, for the anki package's own imports
 from anki.decks import DeckId
+from anki.notes import NoteId
 from anki.sync_pb2 import SyncCollectionResponse
+from franki_speech.icons import drawing_of
+from franki_speech.shared_pictures import CardPicture
+from test_generator import finish
 
 from franki_reader import collection
 from franki_reader.collection import AnkiDeck, SyncSettings
-from franki_reader.gateway import AnkiUnavailable
+from franki_reader.gateway import AnkiUnavailable, pictures_with_timeout
 from franki_reader.languages import COURSE_LANGUAGES, LANGUAGES
 from franki_reader.lexicon import Entry
 
@@ -519,3 +523,36 @@ def test_due_counts_each_study_days_answers_and_their_time(
     assert (days[-1].cards, days[-1].answer_seconds) == (2, 20)
     assert (days[-2].cards, days[-2].answer_seconds) == (1, 5)
     assert all(d.cards == 0 for d in days[:-2])
+
+
+def test_reads_the_picture_each_thing_has_on_a_card(desktop: Desktop, deck: AnkiDeck) -> None:
+    horse = drawing_of("horse")
+    assert horse
+    models = desktop.col.models
+    assert desktop.model is not None
+    for name in ("Icon", "Language"):
+        models.add_field(desktop.model, models.new_field(name))
+    models.update_dict(desktop.model)
+    desktop.model = models.by_name("Omnilanguage")
+    ids = [desktop.add(d, w, "horse") for d, w in ((SPANISH, "caballo"), (THAI, "ม้า"))]
+    for nid, language in zip(ids, ("spanish", "thai"), strict=True):
+        note = desktop.col.get_note(NoteId(nid))
+        note["Icon"], note["Language"] = horse, language
+        desktop.col.update_note(note)
+    desktop.add(THAI, "แมว", "cat")
+    desktop.sync()
+
+    there = finish(pictures_with_timeout(deck.pictures)())
+
+    assert {t: [(p.word, p.language, p.icon) for p in ps] for t, ps in there.items()} == {
+        "horse": [("caballo", "spanish", horse), ("ม้า", "thai", horse)]
+    }
+
+
+def test_a_sync_server_that_hangs_is_given_up_on_for_pictures_too() -> None:
+    async def hangs() -> dict[str, list[CardPicture]]:
+        await asyncio.sleep(10)
+        return {}
+
+    with pytest.raises(AnkiUnavailable, match="pictures took longer"):
+        finish(pictures_with_timeout(hangs, seconds=0.01)())

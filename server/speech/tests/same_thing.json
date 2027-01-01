@@ -1,0 +1,17 @@
+[
+  { "language": "spanish", "entry": "sudadera", "meaning": "a hoodie; sweatshirt", "thing": "hoodie" },
+  { "language": "polish", "entry": "bluza z kapturem", "meaning": "the <b>Hoodie</b>, sweatshirt", "thing": "hoodie" },
+  { "language": "spanish", "entry": "chaqueta", "meaning": "1. a jacket<br>2. hoodie", "thing": "jacket" },
+  { "language": "german", "entry": "Zug", "meaning": "<div>1. train</div><div>2. draft (of air)</div>", "thing": "train" },
+  { "language": "greek", "entry": "γυαλί", "meaning": "glass (material, clear); lens", "thing": "glass (material, clear)" },
+  { "language": "greek", "entry": "ποτήρι", "meaning": "glass", "thing": "glass" },
+  { "language": "russian", "entry": "бежать", "meaning": "to run &amp; not  walk", "part": "verb", "thing": "to run & not walk" },
+  { "language": "spanish", "entry": "naranja", "meaning": "orange", "part": "noun", "thing": "orange" },
+  { "language": "polish", "entry": "pomarańczowy", "meaning": "orange", "part": "Adjective", "thing": "adjective: orange" },
+  { "language": "polish", "entry": "pomarańczowy", "meaning": "orange", "tags": ["Adjective"], "thing": "adjective: orange" },
+  { "language": "polish", "entry": "pomarańcza", "meaning": "orange", "part": "noun", "tags": ["adjective"], "thing": "orange" },
+  { "language": "english", "entry": "a hoodie", "meaning": "a sweater with a hood", "thing": "hoodie" },
+  { "language": "spanish", "entry": "anteojos", "meaning": "the", "thing": "the" },
+  { "language": "thai", "entry": "ครับ", "meaning": " ; ", "thing": "" },
+  { "language": "thai", "entry": "ครับ", "meaning": "", "part": "adjective", "thing": "" }
+]

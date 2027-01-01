@@ -1,5 +1,5 @@
-"""Claude draws a card's picture, for a new word that none of Franki's own drawings is exactly of
-(note_queue.py). It draws by the shared instructions (franki_speech.drawing_guide), so the picture looks
+"""Claude draws a card's picture, for a new word that none of Franki's own drawings is exactly of and no card
+has a picture for (note_queue.py). It draws by the shared instructions (franki_speech.drawing_guide), so the picture looks
 like the rest, and the owner sees it beside the word before the note is saved, with a way to take it off.
 
 A card is as good without a picture as it was before there were any, so nothing here fails a word: a
