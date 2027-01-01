@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { afterMixed, besidePart, cellAsk, cellKey, changedPart, endingPart, fillPages, groupLesson, lastTaught, mixedPrompts, shownPart, tenseUse, type Part } from '../../src/tools/conjugationTables';
 import { checkTense } from '../../src/tools/tenseCards';
 import { verbGroup } from '../../src/tools/verbGroups';
-import { shapeLabels, tableVerb } from '../../src/tools/verbTables';
+import { shapeLabels, tableShape, tableVerb } from '../../src/tools/verbTables';
 import { groupKey, teachingIn } from '../../src/tools/verbTeaching';
 import type { Language } from '../../src/reader/api';
 import type { Note } from '../../src/core/types';
@@ -93,6 +93,12 @@ describe('the practice', () => {
     const [rows] = fillPages(lessonOf('nb', 'past', 'te', [verbNote('nb', 'lese', { past: 'leste' }), verbNote('nb', 'reise', { past: 'reiste' })]));
     expect(rows.verb).toBeUndefined();
     expect(rows.rows.map((r) => [r.head, r.cells.length])).toEqual([['lese', 1], ['reise', 1]]);
+  });
+
+  it("names who says a Polish past form asked by itself, not the table's row and column", () => {
+    const shape = tableShape('pl', 'past')!;
+    expect(shape.rows.map((r) => r.said)).toContainEqual(['he', 'she']);
+    for (const row of shape.rows) expect(row.said).toHaveLength(shape.columns.length);
   });
 
   it('mixes the new group half and half with those known, a verb of each', () => {
