@@ -6,6 +6,7 @@ import { WebView } from 'react-native-webview';
 import { failureText } from '../core/failure';
 import { pageFonts } from '../core/cardFonts';
 import { pageUsesMathJax } from '../core/mathjax';
+import { PAGE_HEIGHT_SCRIPT, pageHeight } from '../core/pageFit';
 import { PAGE_TOP_SCRIPT, pageWordGone, pageWordScript } from '../core/pinnedWord';
 import { PAGE_SCROLLED_SCRIPT, pageScrolled } from '../core/underPill';
 import { playSoundScript, replayScript, soundTapped, START_AUTOPLAY } from '../core/template';
@@ -16,6 +17,7 @@ import { idleMode } from './listeningAudio';
 import { space, useTheme } from './theme';
 import { useHeldFrame } from './useHeldFrame';
 import { useOutputWake } from './useOutputWake';
+import { usePageFit } from './usePageFit';
 
 let pageCount = 0;
 
@@ -184,6 +186,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
   const box = useRef<ViewInstance>(null);
   // The card shrinks and grows with the keyboard: the page is resized once afterwards, not every frame of it (useHeldFrame).
   const frame = useHeldFrame(hidden);
+  const fit = usePageFit(hidden, box, frame.take);
   // Pages finished loading, counted. Autoplay starts once a page is both loaded and shown, whichever
   // comes last; telling a page that has already started again does nothing (cardDocument).
   const [loads, setLoads] = useState(0);
@@ -264,7 +267,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
     <View
       ref={box}
       onLayout={frame.onLayout}
-      style={hidden ? [StyleSheet.absoluteFill, { opacity: 0, overflow: 'hidden' }] : [StyleSheet.absoluteFill, { overflow: 'hidden' }]}
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, hidden || fit.unfit ? { opacity: 0 } : null]}
       pointerEvents={hidden ? 'none' : 'auto'}
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
@@ -283,9 +286,11 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
           allowFileAccess
           allowFileAccessFromFileURLs
           mediaPlaybackRequiresUserAction={false}
-          injectedJavaScript={onTap || onLookUp || word || onScrolled ? `${onTap ? TAP_SCRIPT : ''}${onLookUp ? wordScript(!onTap, c.accentFill) : ''}${word ? pageWordScript(word) : ''}${onScrolled ? PAGE_SCROLLED_SCRIPT : ''}` : undefined}
+          injectedJavaScript={`${PAGE_HEIGHT_SCRIPT}${onTap ? TAP_SCRIPT : ''}${onLookUp ? wordScript(!onTap, c.accentFill) : ''}${word ? pageWordScript(word) : ''}${onScrolled ? PAGE_SCROLLED_SCRIPT : ''}`}
           onMessage={(e) => {
             const data = e.nativeEvent.data;
+            const tall = pageHeight(data);
+            if (tall !== undefined) { fit.heard(tall); return; }
             const past = pageWordGone(data);
             if (past !== undefined) { setGone(past); return; }
             const left = pageScrolled(data);
