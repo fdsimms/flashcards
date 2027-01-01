@@ -45,7 +45,9 @@ DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorl
 TIER_NAME = re.compile(r"^Tier \d+$")
 DEFAULT_BANDS = [1000, 3000]
 DEFAULT_RETENTIONS = [0.92, 0.88, 0.80]
-EVERY = 24 * 3600
+EVERY = 3600
+# How many of those passes go by between two that file the whole of each deck again.
+FULL_EVERY = 24
 FIRST_RUN_DELAY = 600
 EXAMPLES = 5
 
@@ -224,7 +226,7 @@ async def file_deck(cm: CollectionManager, client: ReaderClient, deck: str, sett
 def _untier(col: Collection, deck: str, apply: bool) -> dict[str, Any]:
     """Moves a deck's cards back out of its tier subdecks and removes the empty subdecks. A tier subdeck is
     removed only once nothing is in it (a card in a filtered deck still counts), so no card is ever deleted
-    with it. The presets made for the tiers stay, unused and with daily filing off: Anki makes every device do a
+    with it. The presets made for the tiers stay, unused and with that filing off: Anki makes every device do a
     full sync when a preset is deleted, so deleting them is `delete_presets`' job, once the user has synced every
     device, and filing the deck again reuses them."""
     did = deck_id(col, deck)
@@ -245,7 +247,7 @@ def _untier(col: Collection, deck: str, apply: bool) -> dict[str, Any]:
         return {"dry_run": True, **summary}
     presets = [c for c in col.decks.all_config() if c.get(TIER_PRESET_KEY, {}).get("deck") == did]
     for conf in presets:
-        # First, so the daily pass can't file the cards again, whatever happens below.
+        # First, so the hourly pass can't file the cards again, whatever happens below.
         conf[TIER_PRESET_KEY] = {**conf[TIER_PRESET_KEY], "daily": False}
         col.decks.update_config(conf)
     moved = 0
@@ -275,22 +277,64 @@ def _tiered(col: Collection) -> dict[str, dict[str, Any]]:
     return out
 
 
-async def daily_loop(cm: CollectionManager, client: ReaderClient, first_delay: float = FIRST_RUN_DELAY, every: float = EVERY) -> None:
-    """Once a day, files again every deck that was filed with `daily` on, so words added since land in their tier."""
+def _direct(col: Collection, deck: str, field: str) -> set[int]:
+    """The notes with a card directly in `deck`, so in no tier yet, that hold the word field."""
+    did = col.decks.id_for_name(deck)
+    nids = set()
+    for cid in col.find_cards(f'"deck:{search_text(deck)}"'):
+        card = col.get_card(cid)
+        if card.did == did and not card.odid:
+            nids.add(card.nid)
+    return {n for n in nids if field in col.get_note(n)}
+
+
+async def _file_as_marked(cm: CollectionManager, client: ReaderClient, deck: str, saved: dict[str, Any]) -> int:
+    """Files `deck` again the way its tier presets say it was filed, leaving their retentions. Returns the cards moved."""
+    settings = Settings(saved["language"], saved["field"], tuple(saved["bands"]), retentions=None)
+    return (await file_deck(cm, client, deck, settings, apply=True))["moved"]
+
+
+async def file_new(cm: CollectionManager, client: ReaderClient, note_ids: list[int]) -> dict[str, Any]:
+    """Files at once the decks that `note_ids` were just added to, so they come under their tiers' limits
+    rather than waiting for the hourly pass. Says what it filed, or why it couldn't: the notes are added either way."""
+    filed: dict[str, int] = {}
+    failed: dict[str, str] = {}
+    added = set(note_ids)
+    try:
+        waiting = await cm.read(lambda col: {deck: s for deck, s in _tiered(col).items() if added & _direct(col, deck, s["field"])})
+        for deck, saved in waiting.items():
+            try:
+                filed[deck] = await _file_as_marked(cm, client, deck, saved)
+            except Exception as e:  # noqa: BLE001 - Read & Listen out of reach, for one: the hourly pass tries again
+                log.warning("tiers: %s not filed as notes were added: %s", deck, e)
+                failed[deck] = str(e)
+    except Exception as e:  # noqa: BLE001 - the sync out of reach
+        log.warning("tiers: couldn't look for notes to file: %s", e)
+        return {"not_filed_into_tiers": str(e)}
+    return {**({"filed_into_tiers": filed} if filed else {}), **({"not_filed_into_tiers": failed} if failed else {})}
+
+
+async def filing_loop(cm: CollectionManager, client: ReaderClient, first_delay: float = FIRST_RUN_DELAY, every: float = EVERY,
+                      full_every: int = FULL_EVERY) -> None:
+    """Every hour, files each deck that was filed with `daily` on and has words in no tier yet (added in Franki or
+    Anki, say). The first pass and every `full_every`th after it file every such deck whole, so a changed word moves too."""
     await anyio.sleep(first_delay)
+    passes = 0
     while True:
+        full = passes % full_every == 0
+        passes += 1
         try:
             for deck, s in (await cm.read(_tiered)).items():
                 try:
-                    settings = Settings(s["language"], s["field"], tuple(s["bands"]), retentions=None)
-                    result = await file_deck(cm, client, deck, settings, apply=True)
-                    log.info("tiers: %s, %d cards moved", deck, result["moved"])
+                    if not full and not await cm.read(lambda col: _direct(col, deck, s["field"])):
+                        continue
+                    log.info("tiers: %s, %d cards moved", deck, await _file_as_marked(cm, client, deck, s))
                 except ToolError as e:
                     log.warning("tiers: %s skipped: %s", deck, e)
                 except Exception:  # noqa: BLE001 - one deck's failure doesn't stop the others
                     log.exception("tiers: %s failed", deck)
         except Exception:  # noqa: BLE001 - a failed run waits for the next one
-            log.exception("tiers: the daily run failed")
+            log.exception("tiers: the hourly run failed")
         await anyio.sleep(every)
 
 
@@ -329,7 +373,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
     @server.tool(annotations=DESTRUCTIVE)
     async def untier_deck(deck: str, dry_run: bool = True) -> dict[str, Any]:
         """Undoes tier_deck_by_frequency for a deck: moves its cards back out of the `Tier N` subdecks into
-        the deck itself, stops the daily filing, and removes the empty tier subdecks. The options presets made for
+        the deck itself, stops the automatic filing, and removes the empty tier subdecks. The options presets made for
         the tiers (`<deck> · Tier N`) are left, unused: Anki makes every device do a full sync when a preset is
         deleted, so remove them with delete_presets if you want them gone; filing the deck again reuses
         them. The deck's own preset is untouched. A tier subdeck that still holds a card (one in a filtered
@@ -369,7 +413,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
           cards in filtered decks and notes without the `field` are left alone: `left_alone` counts
           them and says which (`in_other_subdecks` by deck, `in_filtered_decks`, `without_the_field`).
         - Each call sets the tiers' retentions to `retentions`. `daily` (the default) files the deck
-          again once a day so new notes get their tier; that pass leaves a retention or limit you've
+          again as notes are added (add_notes) and every hour, so new notes get their tier; that pass leaves a retention or limit you've
           since changed in Anki alone.
         - With dry_run (the default) nothing changes: it returns each tier's notes, examples and how many
           cards would move. Show that to the user and call again with dry_run=false only once they agree.

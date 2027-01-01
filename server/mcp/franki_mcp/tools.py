@@ -15,6 +15,7 @@ import re
 import statistics
 import time
 import urllib.parse
+from collections.abc import Awaitable, Callable
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -542,11 +543,13 @@ reaches their devices at their next sync. Each tool's own description holds its 
 
 def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | None = None,
              reader: ReaderClient | None = None, downloads: AudioFetcher | None = None,
-             native: NativeRecorder | None = None, audits: AuditStore | None = None) -> None:
+             native: NativeRecorder | None = None, audits: AuditStore | None = None,
+             file_new: Callable[[list[int]], Awaitable[dict[str, Any]]] | None = None) -> None:
     """Adds every tool to the server. Without `speech`, the audio tools say how to turn them on.
     `reader` (Read & Listen) says which Japanese words to record from their reading. `downloads`
     fetches add_audio_from_url's links (tests pass one with a faked network). `audits` holds what
-    the content audits found, which flagged_cards shows and resolve_flag closes."""
+    the content audits found, which flagged_cards shows and resolve_flag closes. `file_new` puts the notes
+    just added into their deck's frequency tiers (tiers.py, which imports this module, so it's passed in)."""
     fetcher = downloads or AudioFetcher()
 
     # ---- what's in the collection ----
@@ -663,7 +666,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         An Omnilanguage note with an empty Audio is recorded as it's added, as Franki does for a note
         saved on the phone, when a voice is saved for its Language (set_audio_voice). Each result
         then has `audio` (the file) or `audio_error`; the note is added either way. Pass
-        record_audio=false to add notes with no recording."""
+        record_audio=false to add notes with no recording.
+
+        A note added to a deck filed into frequency tiers is filed into its tier at once
+        (`filed_into_tiers`: cards moved by deck), so the tier's daily limit applies to it."""
         if len(notes) > MAX_NOTES_PER_CALL:
             raise ToolError(f"Up to {MAX_NOTES_PER_CALL} notes a call; send the rest in another.")
 
@@ -706,6 +712,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return {"added": sum(1 for r in results if "note_id" in r), "results": results}
 
         added = await cm.write(run)
+        ids = [r["note_id"] for r in added["results"] if "note_id" in r]
+        if file_new and ids:
+            added.update(await file_new(ids))
         if record_audio:
             await record_new_audio(added["results"])
         return added

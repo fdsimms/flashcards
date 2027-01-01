@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
@@ -57,7 +58,7 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     recorder = native.NativeRecorder(cm, commons or Commons(user_agent="franki-mcp-native/1.0"))
     # Content audits: their definitions, and what's been checked and found, kept beside the collection's folder.
     store = audits or AuditStore(cm.path.parent.parent / "audits.sqlite")
-    tools.register(server, cm, speech, client, downloads, recorder, store)
+    tools.register(server, cm, speech, client, downloads, recorder, store, file_new=partial(tiers.file_new, cm, client))
     audits_module.register(server, cm, store, client)
     native.register(server, cm, recorder)
     leveling.register(server, cm)
