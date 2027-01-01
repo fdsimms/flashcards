@@ -1009,7 +1009,7 @@ export function CloseButton({ label, onPress, disabled, busy, style }: { label: 
  * on what a tap does, then a close button when it can be dismissed or a chevron when it can't.
  * The caller wraps it in `Reveal` where it should fade in.
  */
-export function Banner({ icon, iconColor, busy, title, hint, onPress, onDismiss, dismissLabel = 'Dismiss', accessibilityHint }: {
+export function Banner({ icon, iconColor, busy, title, hint, onPress, onDismiss, dismissLabel = 'Dismiss', accessibilityHint, action }: {
   icon: SFSymbol;
   iconColor: string;
   /** Something is under way: the turning mark replaces the icon. */
@@ -1021,15 +1021,13 @@ export function Banner({ icon, iconColor, busy, title, hint, onPress, onDismiss,
   /** What VoiceOver says for the close button ("Dismiss until tomorrow"). */
   dismissLabel?: string;
   accessibilityHint?: string;
+  /** Something to do about it without opening it: a small button under the words. */
+  action?: { label: string; onPress: () => void };
 }) {
   const c = useTheme();
   return (
-    <View
-      style={{
-        flexDirection: 'row', alignItems: 'center', borderRadius: radius.l, ...smooth,
-        backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, ...lift(c, 'high'),
-      }}
-    >
+    <View style={{ borderRadius: radius.l, ...smooth, backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, ...lift(c, 'high') }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Tappable
         onPress={() => { haptic.tap(); onPress(); }}
         accessibilityRole="button"
@@ -1051,6 +1049,11 @@ export function Banner({ icon, iconColor, busy, title, hint, onPress, onDismiss,
       {onDismiss ? (
         <CloseButton label={dismissLabel} onPress={onDismiss} style={{ marginRight: space.xs }} />
       ) : null}
+    </View>
+    {action ? (
+      // In line with the words, past the icon.
+      <TextButton label={action.label} onPress={action.onPress} style={{ alignSelf: 'flex-start', marginLeft: space.l + 22 + space.m, marginBottom: space.s }} />
+    ) : null}
     </View>
   );
 }

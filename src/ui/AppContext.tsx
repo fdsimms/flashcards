@@ -38,6 +38,7 @@ import { useUndo, type UndoState } from './useUndo';
 import { useWaitingRows } from './useWaitingRows';
 import { useCorrectedPoints } from './useCorrectedPoints';
 import { useWrittenPoints } from './useWrittenPoints';
+import { useCatchUpRefresh } from './catchUpPrefs';
 import { useVacationRefresh } from './vacationPrefs';
 import { useWaniKani, type WaniKaniState } from './useWaniKani';
 
@@ -115,6 +116,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useBackupReminder(repo ?? undefined, decks, firstAddedAt, dayStartsAtHour);
   useAutoBackup(repo ?? undefined, decks, dayStartsAtHour);
   useVacationRefresh(recount);
+  useCatchUpRefresh(recount);
   useQuietRefresh(recount);
   useCramCap(repo, decks, takeRead);
   useDailyGoals(repo, decks, recount);

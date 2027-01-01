@@ -88,7 +88,7 @@ describe('the limit a deck has', () => {
 
 it('queueInput leaves the drills past the limit out of the queue', () => {
   const input = queueInput({
-    cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => 1, rank: () => 0 }, notes: NOTES, cards: CARDS,
+    cramNew: undefined, maintained: () => false, catchUpLimit: undefined, ownLimitsFor: () => undefined, drills: { perDay: () => 1, rank: () => 0 }, notes: NOTES, cards: CARDS,
     params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: DEFAULT_COLLECTION_SETTINGS, now: NOW,
   });
   expect(treeQueue('Polski', input).fresh.map((c) => c.id).sort()).toEqual(['a-c', 'fact-c', 'word-c']);

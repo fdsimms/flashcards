@@ -83,6 +83,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week', 'extras', 'drills', 'cram', 'easy text', 'listen first', 'by ear'], route: '/today-plan' },
   { id: 'reminder', page: 'today', label: 'Study reminder', keywords: ['notification', 'daily'], route: '/reminder' },
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
+  { id: 'catchUp', page: 'today', label: 'Catching up', keywords: ['backlog', 'overdue', 'behind', 'missed days', 'limit'], route: '/catch-up' },
   { id: 'tiltedCards', page: 'today', label: 'Tilted cards', keywords: ['tilt', 'angle', 'straight', 'slanted', 'crooked', 'pile', 'book', 'appearance'] },
 
   { id: 'answerButtons', page: 'decks', label: 'Answer buttons', keywords: ['again', 'hard', 'good', 'easy', 'rating'], route: '/answer-buttons' },

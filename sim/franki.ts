@@ -199,7 +199,7 @@ export class Franki {
     const course = this.setup.course ? courseWordsIn(notes, cards) : new Set<string>();
     return queueInput({
       notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), drills: drillRules(this.settings, this.params), collection: COLLECTION, now,
-      maintained: () => false, held: heldNow(cards, holds), cramNew: undefined,
+      maintained: () => false, catchUpLimit: undefined, held: heldNow(cards, holds), cramNew: undefined,
       boostFor: boostFor({ notes, settings: this.settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: course }),
     });
   }
@@ -208,7 +208,7 @@ export class Franki {
 
   /** What the finished session's "Add new words" would tick, or none while the deck isn't running low (`lowDecks`). */
   wordsWanted(row: DeckRow): number {
-    const [low] = lowDecks({ options: [{ deck: this.deck, language: this.setup.language }], rows: [row], waiting: new Set(), dismissed: () => false, onVacation: false });
+    const [low] = lowDecks({ options: [{ deck: this.deck, language: this.setup.language }], rows: [row], waiting: new Set(), dismissed: () => false, paused: false });
     if (!low) return 0;
     const words = [...this.notes.values()].filter((n) => !isSkillNote(n));
     const cards = words.reduce((n, w) => n + cardKindsFor(w).length, 0);

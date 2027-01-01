@@ -11,6 +11,7 @@ import { isSkillsDeck, skillCardIds } from './skillTag';
 import { dueMs, isBuried, isDue, isInterdayLearning, isLearning, isTodaysStep, splitSteps, studiable, type Queue, type StudiedToday } from './queue';
 import { paramsForDeck } from './scheduler';
 import { atOnce } from './slices';
+import { catchUpQuotas, type CatchUpLimit } from './catchUp';
 import { scaleLimits, vacationPlan, type VacationPlan, type VacationPrefs } from './vacation';
 import type { BurySettings, Card, CollectionSettings, DeckParams, DeckSettings, Note, StudyOrder } from './types';
 import { isAppFont, type AppFont } from './fonts';
@@ -164,6 +165,8 @@ export interface TreeQueueInput {
    * Franki's own, set by `queueInput`; without it the review order is the preset's, as Anki builds it.
    */
   catchUp?: boolean;
+  /** Reviews that catching up leaves waiting today (`catchUpQuotas`), for Today's card. */
+  catchUpWaiting?: number;
   /**
    * Study each subdeck of the opened deck in one stretch (a language at a time in a Languages deck).
    * Franki's own: without it the mix is Anki's, which interleaves subdecks (the queue vectors).
@@ -570,6 +573,11 @@ export interface QueueInputs {
    * count than the review screen's.
    */
   cramNew: CramNewCards | undefined;
+  /**
+   * Catching up (`resolveCatchUp`, catchUp.ts): no new cards, and each deck's share of the day's reviews. Required,
+   * so every caller decides: one that leaves it out offers more than the review screen does.
+   */
+  catchUpLimit: CatchUpLimit | undefined;
   /** Study each subdeck in one stretch (`DeckSettings.batchBySubdeck`, read for the deck being opened). */
   batchBySubdeck?: boolean;
 }
@@ -584,7 +592,7 @@ export function* queueInputSteps(a: QueueInputs): Generator<void, TreeQueueInput
   const vacation = vacationPlan(a.vacation, a.now, a.collection.dayStartsAtHour);
   // More new cards asked for today (Custom Study) on the deck or one it's in is the learner's own ask, so it stands, as in a vacation.
   const askedToday = (d: string) => deckLineage(d).some((l) => a.params.get(l)?.newLimitToday?.day === todayKey);
-  const noNew = (d: string) => a.maintained(d) && !askedToday(d);
+  const noNew = (d: string) => (a.maintained(d) || !!a.catchUpLimit) && !askedToday(d);
   const overDrills = heldDrillCards({ cards: a.cards, notes, startedToday: a.startedToday, held: a.held, rules: a.drills, now: a.now, dayStartsAtHour: a.collection.dayStartsAtHour });
   yield;
   const cardsByDeck = groupByDeck(a.cards, deckOfNote);
@@ -598,6 +606,10 @@ export function* queueInputSteps(a: QueueInputs): Generator<void, TreeQueueInput
   const drillsFirst = newDrillCards(a.cards, notes, a.startedToday);
   yield;
   const spellingFirst = newSpellingCards(a.cards, notes);
+  const held = overDrills.size ? new Set([...(a.held ?? []), ...overDrills]) : a.held;
+  const quotas = a.catchUpLimit && catchUpQuotas({
+    limit: a.catchUpLimit, cardsByDeck, studied: a.studied, skill: skillCards, held, now: a.now, dayStartsAtHour: a.collection.dayStartsAtHour,
+  });
   return {
     noNew,
     cardsByDeck,
@@ -606,13 +618,16 @@ export function* queueInputSteps(a: QueueInputs): Generator<void, TreeQueueInput
       const p = paramsForDeck(d, a.params);
       const limits = deckLimits(p, ownDefaults(a.ownLimitsFor(d)), todayKey);
       const scaled = scaleLimits(limits, vacation, { new: p?.newLimitToday?.day === todayKey, review: p?.reviewLimitToday?.day === todayKey });
-      return noNew(d) ? { ...scaled, newPerDay: 0 } : scaled;
+      // A review limit set for today (Custom Study) is the user's own ask, so it stands.
+      const caught = quotas && p?.reviewLimitToday?.day !== todayKey ? { ...scaled, reviewsPerDay: Math.min(scaled.reviewsPerDay, quotas.quotaFor(d)) } : scaled;
+      return noNew(d) ? { ...caught, newPerDay: 0 } : caught;
     },
     paramsFor: (d) => paramsForDeck(d, a.params),
     newPerDayFor: (d) => (a.maintained(d) ? 0 : newLimitOf(d, a.params, a.ownLimitsFor(d))),
     homeDeckOf: (c) => cardHomeDeck(c, deckOfNote.get(c.noteId) ?? 'Imported'),
     studiedByDeck: a.studied,
     catchUp: true,
+    catchUpWaiting: quotas?.waiting,
     gateFor: a.gateFor,
     dayStartsAtHour: a.collection.dayStartsAtHour,
     learnAheadMinutes: a.collection.learnAheadMinutes,
@@ -620,7 +635,7 @@ export function* queueInputSteps(a: QueueInputs): Generator<void, TreeQueueInput
     applyAllParentLimits: a.collection.applyAllParentLimits,
     ankiToday: ankiToday(a.now, a.collection.dayStartsAtHour, a.collection.collectionCreated, a.collection.creationOffset),
     now: a.now,
-    held: overDrills.size ? new Set([...(a.held ?? []), ...overDrills]) : a.held,
+    held,
     boostFor: a.boostFor,
     vacation,
     batchBySubdeck: a.batchBySubdeck,

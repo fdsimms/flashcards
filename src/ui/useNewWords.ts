@@ -11,6 +11,7 @@ import { haptic } from './haptics';
 import type { NextStep } from './ReviewNextSteps';
 import { useHeldWords } from './held';
 import { useNoteQueue } from './useNoteQueue';
+import { useCatchUpStatus } from './catchUpPrefs';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 
 /**
@@ -52,6 +53,7 @@ export function useNewWords(): { low: LowDeck[]; dismiss: (deck: string) => void
   const { queue } = useNoteQueue(reader.api);
   const held = useHeldWords();
   const vacation = useVacationPrefs();
+  const catchingUp = !!useCatchUpStatus();
   const { today } = useStudyToday();
   const dismissed = useSyncExternalStore(subscribe, () => dismissals);
   useEffect(() => { void load(); }, []);
@@ -63,9 +65,9 @@ export function useNewWords(): { low: LowDeck[]; dismiss: (deck: string) => void
       rows: decks,
       waiting: decksWaiting(queue?.items ?? [], held),
       dismissed: (deck) => dismissed[deck] === today,
-      onVacation: !!vacation && activeMode(vacation, today) !== 'off',
+      paused: catchingUp || (!!vacation && activeMode(vacation, today) !== 'off'),
     });
-  }, [reader.api, reader.settings, decks, queue, held, dismissed, today, vacation]);
+  }, [reader.api, reader.settings, decks, queue, held, dismissed, today, vacation, catchingUp]);
 
   // No haptic here: the banner gives its own, and the Keep going row gives one in its onPress.
   const open = useCallback((d: LowDeck) => {

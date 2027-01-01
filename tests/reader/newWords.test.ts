@@ -14,7 +14,7 @@ const options = [{ deck: ES, language: 'es' as const }, { deck: TH, language: 't
 const inUnit = (n: 1 | 2, word: string, meaning: string) => ({ word, meaning, unit: `unit-${n}`, unitTitle: `Unit ${n}: ${n === 1 ? 'One' : 'Two'}` });
 
 const low = (rows: Parameters<typeof lowDecks>[0]['rows'], over: Partial<Parameters<typeof lowDecks>[0]> = {}) =>
-  lowDecks({ options, rows, waiting: new Set(), dismissed: () => false, onVacation: false, ...over });
+  lowDecks({ options, rows, waiting: new Set(), dismissed: () => false, paused: false, ...over });
 
 describe('which language decks are running low', () => {
   it('is a deck with under three days of new cards at its own limit, the lowest first', () => {
@@ -41,7 +41,7 @@ describe('which language decks are running low', () => {
     const rows = [{ deck: ES, unstudied: 5, newPerDay: 10 }, { deck: TH, unstudied: 5, newPerDay: 10 }];
     expect(low(rows, { waiting: new Set([ES]) }).map((d) => d.deck)).toEqual([TH]);
     expect(low(rows, { dismissed: (d) => d === TH }).map((d) => d.deck)).toEqual([ES]);
-    expect(low(rows, { onVacation: true })).toEqual([]);
+    expect(low(rows, { paused: true })).toEqual([]);
   });
   it('knows which decks have words queued or held', () => {
     expect([...decksWaiting([{ deck: ES }], [{ deck: TH, entries: [{}] }, { deck: 'Empty', entries: [] }])]).toEqual([ES, TH]);

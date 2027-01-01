@@ -43,6 +43,8 @@ import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
 import { DEFAULT_QUIET_CHOICE, isListeningCard, needsEars, quietEndsText, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
+import type { CatchUpLimit } from '../core/catchUp';
+import { loadCatchUpLimit } from './catchUpPrefs';
 import { soundAlikesOf, withSoundAlikes } from '../core/soundAlikes';
 import { soundAlikesIn, wantedLinesOf } from '../core/keptIndex';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
@@ -320,6 +322,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const askChats = useAskChats();
   const [pendingHints, setPendingHints] = useState<PendingHint[]>([]);
   const [studied, setStudied] = useState<Map<string, StudiedToday>>(new Map());
+  // Catching up (src/core/catchUp.ts), as read when the deck loaded.
+  const [catchUpLimit, setCatchUpLimit] = useState<CatchUpLimit>();
   // The cards first answered today, here or on another device: a running cram paces its new words by them (`cramNewCards`).
   const [introduced, setIntroduced] = useState<Set<string>>(new Set());
   const [allParams, setAllParams] = useState<Map<string, DeckParams>>(new Map());
@@ -439,7 +443,11 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       const countFrom = performance.now();
       timing.opened('reads', countFrom - readFrom);
       const today = studiedToday({ notes: n, cards: c, reviews, revlog, now, dayStartsAtHour: cs.dayStartsAtHour, ankiCounters: ankiCounters?.length ? ankiCounters : undefined });
+      const limit = await loadCatchUpLimit(repo, { notes: n, cards: c, now, dayStartsAtHour: cs.dayStartsAtHour });
+      if (stale) return;
+      if (writes.current !== seen) { setReloads((k) => k + 1); return; }
       loadedDay.current = studyDayKey(now, cs.dayStartsAtHour);
+      setCatchUpLimit(limit);
       setCollection(cs);
       // The queue reads the day from `now`: a reload after a while away (or past the day's start) needs it fresh too.
       setNow(now);
@@ -500,7 +508,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // Each thing a build reads, compared one by one to tell whether a queue built ahead is this session's (`useSavedCards`), so none may be new at every render.
   const firstWords = useCallback((n: Map<string, Note>, c: Card[]) => settledFirst(load, n, c), [load]); // eslint-disable-line react-hooks/exhaustive-deps
   const buildInput: SessionBuildInput | null = cards && tables !== undefined ? {
-    deck, cards, notes, now, params: allParams, settings: deckSettings, collection, studied, startedToday: introduced, crams, vacation, maintained, quiet: quiet.active, noteTypes,
+    deck, cards, notes, now, params: allParams, settings: deckSettings, collection, studied, startedToday: introduced, crams, vacation, catchUpLimit, maintained, quiet: quiet.active, noteTypes,
     tables: tables ?? undefined, recent: forms.recent, practice: forms.practice, firstWords,
   } : null;
   const savedCards = useSavedCards(buildInput, setCards, setNotes);
@@ -509,7 +517,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     if (!cards || settle || tables === undefined) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
-    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, noteTypes, deckOf, tables];
+    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, catchUpLimit, maintained, quiet.active, noteTypes, deckOf, tables];
     const prev = built.current;
     // The answers since the last build; undefined when the cards were changed by anything else.
     const steps = prev && answerSteps.current.since(prev.cards, cards);
@@ -545,7 +553,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     timing.opened('holds', holdsTook);
     timing.opened('queue', performance.now() - started - holdsTook);
     return built.current;
-  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, maintained, quiet.active, noteTypes, deckOf, tables, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, catchUpLimit, maintained, quiet.active, noteTypes, deckOf, tables, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
   const finishing = !!rebuilt?.finishing;
   useEffect(() => (finishing ? afterPaint(() => setFinishedFor(cards)) : undefined), [finishing, cards]);
   const queue = settle ? settle.queue : rebuilt?.queue ?? null;

@@ -40,9 +40,10 @@ export function lowDecks(a: {
   rows: { deck: string; unstudied: number; unstarted?: number; newPerDay?: number }[];
   waiting: ReadonlySet<string>;
   dismissed: (deck: string) => boolean;
-  onVacation: boolean;
+  /** New cards aren't wanted just now: on vacation, or catching up. */
+  paused: boolean;
 }): LowDeck[] {
-  if (a.onVacation) return [];
+  if (a.paused) return [];
   const out: LowDeck[] = [];
   for (const { deck, language } of a.options) {
     const row = a.rows.find((r) => r.deck === deck);
