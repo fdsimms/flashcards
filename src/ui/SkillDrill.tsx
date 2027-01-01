@@ -38,6 +38,7 @@ import { useSpokenAnswer } from './useSpokenAnswer';
 import { answerSpeech } from '../core/speaking';
 import type { useDrillSound } from './useDrillSound';
 import { Button, Card, Help, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
+import { SpentBox } from './useKeyboardHold';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { SpellingFace, SpellingFooter } from './SkillSpelling';
 import type { SpellingWord } from '../tools/spellingCards';
@@ -1301,7 +1302,7 @@ function LanguageFooter({ skill, hearing, talk, picture, onFinished, onBury, aut
       </View>
     );
   }
-  if (question.kind === 'spell') return skill.shown ? null : <SpellingFooter word={question} copy={!!drill.spell?.copy} language={drill.language} onHint={skill.giveHint} onCheck={skill.check} />;
+  if (question.kind === 'spell') return <SpentBox spent={skill.shown}><SpellingFooter word={question} copy={!!drill.spell?.copy} language={drill.language} onHint={skill.giveHint} onCheck={skill.check} /></SpentBox>;
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
   if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={autoSay} />;
   if (question.kind === 'sound') return <SoundFooter skill={skill} hearing={hearing} onFinished={onFinished} onBury={onBury} />;
@@ -1373,14 +1374,8 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
     // Marked correct counts in the score too, not only in the rating outlined.
     if (skill.mark(skill.checked ?? true)) onFinished();
   };
-  // The last question's answer drops the keyboard: what follows is the score and a rating.
-  if (skill.shown && last) {
-    return (
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button label="See how you did" style={{ flex: 1 }} onPress={next} />
-      </View>
-    );
-  }
+  // After the last question's answer the box is out of sight, not gone: Review hands the keyboard on from it.
+  const ended = skill.shown && last;
   const typed = skill.shown ? skill.typed : undefined;
   const row = (
     <DrillAnswerRow
@@ -1399,8 +1394,9 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
     />
   );
   return (
-    <View style={{ gap: space.s }}>
-      {row}
+    <View style={{ gap: ended ? 0 : space.s }}>
+      <SpentBox spent={ended}>{row}</SpentBox>
+      {ended ? <View style={{ flexDirection: 'row' }}><Button label="See how you did" style={{ flex: 1 }} onPress={next} /></View> : null}
       {!skill.shown && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
     </View>
   );

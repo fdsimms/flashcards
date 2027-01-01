@@ -15,6 +15,7 @@ import { ghostWords } from '../../core/ghost';
 import { Ghost, Real, Waiting } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, EmptyState, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
+import { useKeyboardHold } from '../useKeyboardHold';
 import type { SFSymbol } from 'expo-symbols';
 import type { CardMotion } from '../SwipeCard';
 import { WritingFirstTry, WritingResult } from '../reader/ReadWritingResult';
@@ -136,7 +137,10 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   useEffect(() => { spoken.cancel(); setTyped(''); setShown(false); setCheck(null); setCheckError(null); setChecking(false); setAsked(false); setTries(0); setHint(false); setKept(null); }, [round.at, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const comparison = useMemo(() => (prompt ? compareTyped(prompt.sentence, typed) : null), [prompt, typed]);
 
+  // The keyboard stays up while a sentence is marked, for the next one (useKeyboardHold.tsx).
+  const keyboardHold = useKeyboardHold(LANGUAGES[language].speech);
   const reveal = () => {
+    keyboardHold.hold();
     spoken.cancel();
     setShown(true);
     if (prompt) answer.speak({ text: prompt.sentence });
@@ -189,6 +193,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
       value={typed}
       onChangeText={setTyped}
       multiline
+      autoFocus={keyboardHold.held}
       autoCorrect={false}
       spellCheck={false}
       placeholder="Type it"
@@ -383,6 +388,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
       footer={footer}
     >
       {content}
+      {keyboardHold.box}
     </ToolScreen>
   );
 }

@@ -57,6 +57,7 @@ import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
+import { useKeyboardHold } from './useKeyboardHold';
 import { useShowingState } from './useShowingState';
 import { LANGUAGES } from '../reader/languages';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -968,9 +969,19 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
   // A box that takes focus by itself (a typed card, Type it, a tense drill) has the keyboard's room from its first frame.
-  const tenseBox = !!drill && (skill.question?.kind === 'tense' || skill.question?.kind === 'spell') && !skill.lesson && !skill.shown && !skill.done;
+  const tenseBox = !!drill && (skill.question?.kind === 'tense' || skill.question?.kind === 'spell' || skill.question?.kind === 'heard') && !skill.lesson && !skill.shown && !skill.done;
   const boxComing = !revealed && !spokenIn && (drill ? tenseBox || talk.typing || picture.typing : !!page?.typeAnswer || typing);
   const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill?.language ? LANGUAGES[drill.language].speech : typedTag);
+  // The keyboard stays up while a typed answer is rated, for the next typed card (useKeyboardHold.tsx).
+  const keyboardHold = useKeyboardHold(drill?.language ? LANGUAGES[drill.language].speech : typedTag, skill.question?.kind === 'heard' ? 'number-pad' : undefined);
+  // The next card waits behind Type it, which opens by itself for someone who was typing.
+  const typeItNext = keyboardHold.held && !revealed && !typing && !!rendered && !!note && !!current && !!typeItAnswer(note, current);
+  useEffect(() => { if (typeItNext) setTyping(true); }, [typeItNext]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A card with nothing to type puts the keyboard away, once it's known what the card asks.
+  const cardReady = drill ? !!(skill.question || skill.lesson) : !!(rendered || page);
+  useEffect(() => {
+    if (!revealed && cardReady && !boxComing && !typeItNext) keyboardHold.release();
+  }, [showing, revealed, cardReady, boxComing, typeItNext]); // eslint-disable-line react-hooks/exhaustive-deps
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
@@ -1780,7 +1791,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   /** Shows the answer. `said`: what was spoken has just come in, which `typing` doesn't say yet. */
   const showAnswer = (said: boolean) => {
     timing.revealPressed();
-    Keyboard.dismiss();
+    if (!keyboardHold.hold()) Keyboard.dismiss();
     // Still listening: what it would hear is the answer.
     spoken.cancel();
     // A take made from memory ends here, quietly, so the answer's own recording plays.
@@ -1954,7 +1965,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} picture={picture} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
-      {/* Goes away once answered, unlike a drill's box: a word card needs a rating after every answer (the owner's choice, 23 December 2026). */}
+      {/* Goes once answered, for the rating buttons; the keyboard stays (useKeyboardHold.tsx). */}
       {boxes.length ? (
         <NounBoxes key={current.id} labels={boxes} typed={typed} onChange={(t) => { setTyped(t); setSpokenIn(false); }} onDone={reveal} autoFocus={!spokenIn} input={typedInput} />
       ) : page?.typeAnswer || (typing && typeItWord) ? (
@@ -1964,6 +1975,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           value={typed}
           onChangeText={(t) => { setTyped(t); setSpokenIn(false); }}
           onSubmitEditing={reveal}
+          submitBehavior="submit"
           autoFocus={!spokenIn}
           returnKeyType="done"
           placeholder={page?.typeAnswer ? 'Type the answer' : 'Type the word'}
@@ -2243,13 +2255,14 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A question being typed with the keyboard up: the counts, progress bar and Last answer line step aside and the footer is just the field,
   // so the card keeps the room (the keyboard's own key checks the answer). They come back with the answer.
   const typingUp = keyboard > 0 && !revealed && !fieldEdit.editing && !hookFocused;
-  // An answered card drops the keyboard's room in the same frame: the rating buttons appear where they stay, under
+  // An answered card whose keyboard isn't held drops its room in the same frame: the rating buttons appear where they stay, under
   // the closing keyboard. Padded until it had gone, they appeared above it, then moved down and flickered.
   return (
     <>
     <OnPaper>{sheetHost}</OnPaper>
     <QuietPlayProvider active={quiet.active} onChoose={chooseQuiet}>
-    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: (revealed && !keyboardHold.held) || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    {keyboardHold.box}
     <ReviewTable kind={tableKind({
       preview: previewsOnly(current.filteredDeck ? paramsForDeck(current.filteredDeck, allParams)?.filtered : undefined),
       skill: isSkillNote(note),
