@@ -154,10 +154,16 @@ class Transcripts:
     ) -> None:
         """Never raises: this runs unattended."""
         key = (episode.feed, episode.guid)
-        try:
-            await self._once.run(key, lambda: self._ask(language, *key, episode.audio))
-            # Straight after, so a restart can't leave the new transcript with the old lines.
+
+        async def ask() -> list[Cue]:
+            cues = await self._ask(language, *key, episode.audio)
+            # With nothing waited for since the transcript was kept, so it's never left with the old
+            # lines.
             self.engine.cut_again(text_id)
+            return cues
+
+        try:
+            await self._once.run(key, ask)
         except TranscribeFailed as e:
             self._failed[text_id] = str(e)
         except Exception as e:
