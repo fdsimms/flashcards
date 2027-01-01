@@ -34,7 +34,7 @@ export function NounBoxes({ labels, typed, onChange, onDone, autoFocus, input }:
               value={values[i]}
               onChangeText={(t) => onChange(joinBoxes(values.map((v, j) => (j === i ? t : v))))}
               onSubmitEditing={last ? onDone : () => boxes.current[i + 1]?.focus()}
-              submitBehavior={last ? 'blurAndSubmit' : 'submit'}
+              submitBehavior="submit"
               returnKeyType={last ? 'done' : 'next'}
               autoFocus={autoFocus && i === 0}
               accessibilityLabel={label}

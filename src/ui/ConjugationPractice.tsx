@@ -379,10 +379,17 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={right ? `Right: ${typed}` : `Wrong. You typed ${typed}. Answer: ${comparison.expected.map((p) => p.text).join('')}`} style={{ alignItems: 'center', gap: space.s }}>
       <Status tone={right ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>{right ? 'Right.' : verdict === 'almost' ? 'Almost' : 'Not quite'}</Status>
-      {right ? null : <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, color: c.text }} />}
-      {right
-        ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.text }}>{typed}</Text>
-        : <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...style, color: c.text }} />}
+      {right ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.text }}>{typed}</Text> : (
+        // What was typed steps back and the answer has a green panel of its own (the owner's choice from a mock, 1 January 2027,
+        // over labels with a green answer and the answer above what was typed).
+        <>
+          <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, ...type.body, textAlign: 'center', color: c.textSecondary }} />
+          <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.xs, padding: space.l, borderRadius: radius.l, ...smooth, borderWidth: 1.5, backgroundColor: c.cards?.rightFace ?? c.goodFill, borderColor: c.cards?.rightEdge ?? c.goodInk }}>
+            <Text style={{ ...type.overline, color: c.goodInk }}>Answer</Text>
+            <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...style, ...type.largeTitle, textAlign: 'center', color: c.text }} />
+          </View>
+        </>
+      )}
     </View>
   );
 }

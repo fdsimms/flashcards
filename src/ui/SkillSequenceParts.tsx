@@ -8,6 +8,7 @@ import { voiced } from '../tools/phrase';
 import { romanLanguage } from '../core/script';
 import { haptic } from './haptics';
 import { Button, Icon, Tappable, Text } from './kit';
+import { SpentBox } from './useKeyboardHold';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { DrillAnswerRow } from './DrillAnswerRow';
@@ -92,15 +93,12 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
     // Marked correct counts in the score too.
     if (skill.mark(skill.checked ?? true)) onFinished();
   };
-  if (skill.shown && last) {
-    return (
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button label="See how you did" style={{ flex: 1 }} onPress={next} />
-      </View>
-    );
-  }
+  // After the last answer the box is out of sight, not gone: Review hands the keyboard on from it.
+  const ended = skill.shown && last;
   const typed = skill.shown ? skill.typed : undefined;
   return (
+    <View>
+    <SpentBox spent={ended}>
     <DrillAnswerRow
       input={input}
       label="The number you heard"
@@ -113,6 +111,9 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
       // The number pad has no return key, so the button is always there.
       button={skill.shown ? { label: 'Next', onPress: next } : { label: 'Check', onPress: check, disabled: !text.trim() }}
     />
+    </SpentBox>
+    {ended ? <View style={{ flexDirection: 'row' }}><Button label="See how you did" style={{ flex: 1 }} onPress={next} /></View> : null}
+    </View>
   );
 }
 

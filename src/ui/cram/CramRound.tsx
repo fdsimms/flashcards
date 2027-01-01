@@ -31,6 +31,7 @@ import { ghostWords, nothing } from '../../core/ghost';
 import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
+import { useKeyboardHold } from '../useKeyboardHold';
 import { AlsoSaid, PlayButton } from '../tools/ToolScreen';
 import { RoundProgress } from '../RoundProgress';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
@@ -150,6 +151,9 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const language = note ? readerLanguageOf(note) : undefined;
   const speechLang = line ? lineSpeech : rendered?.speechLang;
   const typeable = omni || (!!line && !!lineSpeech);
+  // The keyboard stays up while an answer is marked, for the next word (useKeyboardHold.tsx).
+  const keyboardHold = useKeyboardHold(speechLang);
+  useEffect(() => { if (!revealed && !typeable && (note || line)) keyboardHold.release(); }, [revealed, typeable, noteId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spoken = useSpokenAnswer(speechLang, {
     expected: answers,
@@ -189,7 +193,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
 
   const reveal = () => {
     haptic.tap();
-    Keyboard.dismiss();
+    if (!keyboardHold.hold()) Keyboard.dismiss();
     spoken.cancel();
     setRevealed(true);
     if (note && language) playWord(headword(note), language).catch(() => undefined);
@@ -391,7 +395,8 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const typeHint = `${line?.kind === 'answer' ? 'Type your answer' : 'Type it'}${spoken.available ? ' (or say it)' : ''}`;
   return (
     <RomanizationProvider always={showHints}>
-    <View style={{ flex: 1, paddingBottom: revealed ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    <View style={{ flex: 1, paddingBottom: revealed && !keyboardHold.held ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    {keyboardHold.box}
     <Screen
       title="Practice"
       largeTitle={false}
@@ -404,7 +409,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
             <View style={{ gap: space.s }}>
               <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
                 <View style={{ flex: 1 }}>
-                  <Field compact label={typeHint} placeholder={typeHint} value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} />
+                  <Field compact label={typeHint} placeholder={typeHint} value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} submitBehavior="submit" autoFocus={keyboardHold.held} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} />
                 </View>
                 <SpeakButton spoken={spoken} light />
               </View>
