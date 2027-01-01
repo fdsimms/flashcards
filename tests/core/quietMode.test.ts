@@ -53,6 +53,8 @@ describe('what is set aside', () => {
     const heard = (step: string) => quietHolds({ kind: 'forward' }, note(step), types, true);
     expect(DRILL_STEPS.filter((s) => heard(s.id)).map((s) => s.id)).toEqual(DRILL_STEPS.filter((s) => s.group === 'hearing' || s.group === 'listening' || 'ear' in s).map((s) => s.id));
     expect(heard('numbers-ear')).toBe(true);
+    // A picture's answers can be typed, and its words are read.
+    expect(heard('picture-th')).toBe(false);
     // Someone's line is read as well as heard, and the reply is typed.
     expect([heard('listening-pl-family'), heard('replying-pl-family')]).toEqual([true, false]);
     expect(quietHolds({ kind: 'forward' }, note('numbers-ear'), types, false)).toBe(false);

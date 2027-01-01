@@ -43,6 +43,8 @@ export function drillRank(language: Language, step: DrillStep): number {
     const unit = courseUnitOf(language, step.id);
     return unit === undefined ? LAST : unit * UNIT + PART + courseFramePosition(language, (step as FramesStep).frame)!;
   }
+  // One card, and it waits for words the learner already knows, so no unit holds it. First, since last of all it would never get a day's place.
+  if (step.group === 'picture') return -1;
   if (isTalkStep(step)) return courseUnitOf(language, step.id)! * UNIT + 3 * PART + TALK_KINDS.indexOf(step.group);
   // A Which word fits set whose choice a lesson explains comes right after that lesson.
   const explained = step.group === 'contrast' ? drillStep(lessonBefore(step, language) ?? '') : undefined;

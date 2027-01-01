@@ -146,6 +146,8 @@
   "articles-ja-negative",
   "articles-ja-polite",
   "articles-ja-linking",
+  "picture-th",
+  "picture-el",
   "listening-de-hello",
   "listening-de-family",
   "listening-de-cafe",
@@ -4795,6 +4797,23 @@
         "skill::lang::th"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "picture",
+     "title": "Picture",
+     "notes": [
+      {
+       "front": "<div><b>Thai · Picture: Where things are</b></div><div>Look around the room. Name three things aloud, then say where one of them is.</div>",
+       "back": "<div><b>บน</b> (on)</div><div><b>ใต้</b> (under)</div><div><b>ใน</b> (in)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::picture-th",
+        "skill::lang::th"
+       ],
+       "suspended": true
       }
      ],
      "words": []
@@ -20763,6 +20782,23 @@
         "skill::lang::el"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "picture",
+     "title": "Picture",
+     "notes": [
+      {
+       "front": "<div><b>Greek · Picture: Where things are</b></div><div>Look around the room. Name three things aloud, then say where one of them is.</div>",
+       "back": "<div><b>πάνω</b> (on)</div><div><b>κάτω</b> (under)</div><div><b>μέσα</b> (in)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::picture-el",
+        "skill::lang::el"
+       ],
+       "suspended": true
       }
      ],
      "words": []
