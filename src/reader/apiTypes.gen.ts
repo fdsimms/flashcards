@@ -5304,6 +5304,13 @@ export interface components {
              */
             lead: string;
         };
+        /** SituationHeard */
+        SituationHeard: {
+            /** About */
+            about: string;
+            /** What */
+            what: string;
+        };
         /** SituationIn */
         SituationIn: {
             /**
@@ -5375,6 +5382,74 @@ export interface components {
              * @default
              */
             about: string;
+            /**
+             * Friend
+             * @default false
+             */
+            friend: boolean;
+        };
+        /**
+         * SituationMeeting
+         * @description Someone at the bar (strangers.py), all of it from the app, and where things stand before the next
+         *     line.
+         */
+        SituationMeeting: {
+            /** Name */
+            name: string;
+            /** Spelled */
+            spelled: string;
+            /**
+             * Gender
+             * @enum {string}
+             */
+            gender: "male" | "female";
+            /** Age */
+            age: string;
+            /** Manner */
+            manner: string;
+            /** Looks */
+            looks: string;
+            /** Home */
+            home: string;
+            /** Work */
+            work: string;
+            /** Loves */
+            loves: string;
+            /** Hates */
+            hates: string;
+            /** Friend */
+            friend: string;
+            /**
+             * Friend Gender
+             * @enum {string}
+             */
+            friend_gender: "male" | "female";
+            /** Friend Looks */
+            friend_looks: string;
+            /** Table */
+            table: string;
+            /**
+             * Shared
+             * @enum {string}
+             */
+            shared: "loves" | "hates";
+            /** Known */
+            known?: ("name" | "from" | "work" | "loves" | "hates")[];
+            /** Heard */
+            heard?: components["schemas"]["SituationHeard"][];
+            /**
+             * Here
+             * @default no
+             * @enum {string}
+             */
+            here: "no" | "now" | "yes";
+            /** Told */
+            told?: components["schemas"]["SituationTold"][];
+            /**
+             * Soon
+             * @default false
+             */
+            soon: boolean;
         };
         /** SituationPhraseIn */
         SituationPhraseIn: {
@@ -5414,8 +5489,9 @@ export interface components {
          * @description A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
          *     being described, how many things it has to tell about and what the friend has drawn; of a room
          *     being moved into, all of it, and what is still to be carried in; to spot the difference, the
-         *     friend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds
-         *     `shows`, what the picture shows, and `off`, what the learner could have said.
+         *     friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
+         *     (`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
+         *     have said.
          */
         SituationPicture: {
             /**
@@ -5423,7 +5499,7 @@ export interface components {
              * @default tell
              * @enum {string}
              */
-            game: "tell" | "move" | "differ" | "shop";
+            game: "tell" | "move" | "differ" | "shop" | "meet";
             /** Things */
             things: number;
             /**
@@ -5449,6 +5525,7 @@ export interface components {
             /** Found */
             found?: string[];
             stall?: components["schemas"]["SituationStall"] | null;
+            meeting?: components["schemas"]["SituationMeeting"] | null;
         };
         /** SituationRoles */
         SituationRoles: {
@@ -5488,6 +5565,18 @@ export interface components {
             /** Counter */
             counter?: components["schemas"]["StallHanded"][];
         };
+        /** SituationTold */
+        SituationTold: {
+            /**
+             * Fact
+             * @enum {string}
+             */
+            fact: "name" | "from" | "work" | "loves" | "hates";
+            /** What */
+            what: string;
+            /** Right */
+            right: boolean;
+        };
         /** SlowClipIn */
         SlowClipIn: {
             /**
@@ -5499,7 +5588,7 @@ export interface components {
              * Gender
              * @enum {string}
              */
-            gender: "male" | "female";
+            gender: "male" | "male2" | "female" | "female2";
             /** Line */
             line: string;
         };

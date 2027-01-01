@@ -52,6 +52,12 @@ test("a validation refusal's list of reasons names the first one", async () => {
   );
 });
 
+test('a server from before a Situations game says it has to be updated', async () => {
+  const detail = [{ type: 'literal_error', loc: ['body', 'picture', 'game'], msg: "Input should be 'tell' or 'move'" }];
+  const { impl } = fakeFetch(json({ detail }, 422));
+  await expect(createApi('https://x', 'p', impl).situationTurn({} as never)).rejects.toThrow("Your server hasn't been updated for this yet.");
+});
+
 test('a wrong passphrase says so', async () => {
   const { impl } = fakeFetch(json({ detail: 'Wrong passphrase.' }, 401));
   await expect(createApi('https://x', 'p', impl).check()).rejects.toThrow("That passphrase isn't right.");

@@ -4,6 +4,7 @@
 import type { AskTurn } from '../core/askCard';
 import { canonicalText } from '../core/letters';
 import type { Api, PhraseExplanation, SituationFeedback, SituationPhrase } from './api';
+import { othersIn } from './picture/games';
 import type { Chat } from './situations';
 
 export interface PhraseSource {
@@ -41,7 +42,7 @@ export function saidPhrase(chat: Chat, feedback: Pick<SituationFeedback, 'lines'
   return {
     language: chat.language,
     scene: chat.scene,
-    name: chat.roles?.name ?? 'Them',
+    name: othersIn(chat),
     lines: chat.lines.map((l, i) => {
       if (l.speaker === 'them') return { speaker: 'them', text: canonicalText(l.turn.line), english: l.turn.english.slice(0, ENGLISH_MAX), corrected: '' };
       const j = judged.get(i);

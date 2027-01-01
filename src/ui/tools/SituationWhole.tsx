@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
-import { inPicture } from '../../reader/picture/games';
+import { inPicture, nameOver } from '../../reader/picture/games';
 import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
@@ -26,14 +26,13 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
   onTryAgain: (index: number) => void;
 }) {
   const c = useTheme();
-  const name = chat.roles?.name ?? 'Them';
   const judged = new Map(feedback.lines.map((l) => [l.index, l]));
   // While a take of a line is being recorded, a line playing would be recorded too (CorrectedLine).
   const waits = line.voice.recordingLine !== null;
   return (
     <View style={{ gap: space.m }}>
       {chat.lines.map((l, i) => {
-        if (l.speaker === 'them') return <TheirSaid key={i} index={i} turn={l.turn} name={name} waits={waits} onPlay={() => onPlay(l.turn)} {...line} />;
+        if (l.speaker === 'them') return <TheirSaid key={i} index={i} turn={l.turn} name={nameOver(chat, i)} waits={waits} onPlay={() => onPlay(l.turn)} {...line} />;
         const result = judged.get(i);
         return (
           <View key={i} style={{ ...myBubble(c), width: '88%' }}>

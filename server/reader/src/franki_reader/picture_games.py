@@ -1,10 +1,10 @@
 """The Situations with a picture: three games with the language's friend, telling them what is in one
-(describing.py), saying where things go (moving.py) and finding what is different (differing.py), and
-the stalls to buy something at (selling.py)."""
+(describing.py), saying where things go (moving.py) and finding what is different (differing.py), the
+stalls to buy something at (selling.py), and someone to get to know at the bar (meeting.py)."""
 
 from typing import Any
 
-from franki_reader import describing, differing, moving, selling
+from franki_reader import describing, differing, meeting, moving, selling
 from franki_reader.describing import Game, Picture, Rules
 
 RULES: dict[Game, Rules] = {
@@ -12,6 +12,7 @@ RULES: dict[Game, Rules] = {
     "move": moving.RULES,
     "differ": differing.RULES,
     "shop": selling.RULES,
+    "meet": meeting.RULES,
 }
 
 
@@ -38,6 +39,8 @@ def shown_as(about: str, picture: Picture, to: str = "you") -> str:
 
 def can_pick(about: str, picture: Picture) -> bool:
     """Whether it's something the learner can have picked in this picture."""
+    if picture.meeting is not None:
+        return False
     if picture.stall is None:
         return about in describing.THINGS
     return bool(selling.name_of(about, picture))

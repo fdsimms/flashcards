@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, layoutOf, wordSize } from '../../../src/reader/picture/bar';
+import { fitBar } from '../../../src/reader/picture/fit';
+import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
+import { barOf, factDrawing } from '../../../src/reader/picture/strangers';
+
+const SAMPLE = { ...BAR_SAMPLE, language: 'th' as const };
+
+describe('the bar', () => {
+  it('keeps every bubble and plate in the picture, and no two bubbles on top of each other', () => {
+    for (const friend of [false, true]) {
+      const { bubbles, scale, plates } = layoutOf(friend), w = BUBBLE_BOX.width * scale, h = BUBBLE_BOX.height * scale;
+      const at = BUBBLES.map((id) => bubbles[id]);
+      for (const [x, y] of at) expect(x - w / 2 >= 0 && x + w / 2 <= BAR_WIDTH && y - h / 2 >= 0 && y + h / 2 <= BAR_HEIGHT).toBe(true);
+      at.forEach(([x, y], i) => at.slice(i + 1).forEach(([a, b]) => expect(Math.abs(x - a) >= w || Math.abs(y - b) >= h).toBe(true)));
+      expect(plates).toHaveLength(friend ? 2 : 1);
+    }
+  });
+
+  it('draws somebody else once the friend has come over, and only the bubbles asked for', () => {
+    const alone = barBehind(barOf(SAMPLE), 'talking'), both = barBehind(barOf(SAMPLE), 'talking', 'listening');
+    expect(both.length).toBeGreaterThan(alone.length);
+    expect(barSvg(alone)).toContain(`viewBox="0 0 ${BAR_WIDTH} ${BAR_HEIGHT}"`);
+    const full = { loves: { picture: factDrawing(SAMPLE, 'loves')! } };
+    expect(barBubbles(false, full, undefined, ['from']).length).toBeLessThan(barBubbles(false, full, undefined).length);
+    expect(barBubbles(false, full, 'work')).not.toBe(barBubbles(false, full, undefined));
+  });
+
+  it('has every drawing as shapes, for a tile too', () => {
+    expect(drawingAlone(factDrawing(SAMPLE, 'work')!)).toContain('<path');
+  });
+
+  it('makes words as big as asked, or as small as they have to be', () => {
+    expect(wordSize(['From'], BUBBLE_ROOM, 1, 15)).toBe(15);
+    expect(wordSize(['Chiang', 'Mai'], BUBBLE_ROOM, 1, 40)).toBeLessThan(20);
+    expect(wordSize(['Nizhny', 'Novgorod'], BUBBLE_ROOM, 1, 40)).toBeLessThan(wordSize(['Oslo'], BUBBLE_ROOM, 1, 40));
+  });
+
+  it('is as wide as a phone, and narrower with what’s under it beside it where there’s no height for it', () => {
+    expect(fitBar({ width: 390, height: 844, keyboard: 0 })).toEqual({ beside: false, wide: 390 });
+    expect(fitBar({ width: 375, height: 812, keyboard: 0 }).beside).toBe(false);
+    expect(fitBar({ width: 375, height: 667, keyboard: 0 })).toEqual({ beside: true, wide: 261 });
+    expect(fitBar({ width: 390, height: 844, keyboard: 336 })).toEqual({ beside: true, wide: 276 });
+    expect(fitBar({ width: 1024, height: 768, keyboard: 0 }).beside).toBe(true);
+  });
+});

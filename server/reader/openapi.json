@@ -16822,6 +16822,28 @@
         ],
         "title": "SituationFocus"
       },
+      "SituationHeard": {
+        "properties": {
+          "about": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "About"
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "What"
+          }
+        },
+        "type": "object",
+        "required": [
+          "about",
+          "what"
+        ],
+        "title": "SituationHeard"
+      },
       "SituationIn": {
         "properties": {
           "language": {
@@ -16888,7 +16910,7 @@
               "$ref": "#/components/schemas/SituationLine"
             },
             "type": "array",
-            "maxItems": 40,
+            "maxItems": 80,
             "title": "Lines"
           },
           "speak": {
@@ -16998,7 +17020,7 @@
           },
           "check_from": {
             "type": "integer",
-            "maximum": 40.0,
+            "maximum": 80.0,
             "minimum": 0.0,
             "title": "Check From",
             "default": 0
@@ -17047,6 +17069,11 @@
             "maxLength": 40,
             "title": "About",
             "default": ""
+          },
+          "friend": {
+            "type": "boolean",
+            "title": "Friend",
+            "default": false
           }
         },
         "type": "object",
@@ -17055,6 +17082,172 @@
           "text"
         ],
         "title": "SituationLine"
+      },
+      "SituationMeeting": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "spelled": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Spelled"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender"
+          },
+          "age": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Age"
+          },
+          "manner": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Manner"
+          },
+          "looks": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Looks"
+          },
+          "home": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Home"
+          },
+          "work": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Work"
+          },
+          "loves": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Loves"
+          },
+          "hates": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Hates"
+          },
+          "friend": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Friend"
+          },
+          "friend_gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Friend Gender"
+          },
+          "friend_looks": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Friend Looks"
+          },
+          "table": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Table"
+          },
+          "shared": {
+            "type": "string",
+            "enum": [
+              "loves",
+              "hates"
+            ],
+            "title": "Shared"
+          },
+          "known": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "from",
+                "work",
+                "loves",
+                "hates"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Known"
+          },
+          "heard": {
+            "items": {
+              "$ref": "#/components/schemas/SituationHeard"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Heard"
+          },
+          "here": {
+            "type": "string",
+            "enum": [
+              "no",
+              "now",
+              "yes"
+            ],
+            "title": "Here",
+            "default": "no"
+          },
+          "told": {
+            "items": {
+              "$ref": "#/components/schemas/SituationTold"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Told"
+          },
+          "soon": {
+            "type": "boolean",
+            "title": "Soon",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "spelled",
+          "gender",
+          "age",
+          "manner",
+          "looks",
+          "home",
+          "work",
+          "loves",
+          "hates",
+          "friend",
+          "friend_gender",
+          "friend_looks",
+          "table",
+          "shared"
+        ],
+        "title": "SituationMeeting",
+        "description": "Someone at the bar (strangers.py), all of it from the app, and where things stand before the next\nline."
       },
       "SituationPhraseIn": {
         "properties": {
@@ -17143,7 +17336,8 @@
               "tell",
               "move",
               "differ",
-              "shop"
+              "shop",
+              "meet"
             ],
             "title": "Game",
             "default": "tell"
@@ -17226,6 +17420,16 @@
                 "type": "null"
               }
             ]
+          },
+          "meeting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationMeeting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17233,7 +17437,7 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds\n`shows`, what the picture shows, and `off`, what the learner could have said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar\n(`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could\nhave said."
       },
       "SituationRoles": {
         "properties": {
@@ -17356,6 +17560,38 @@
         "title": "SituationStall",
         "description": "A stall and where things stand at it, before the seller's next line."
       },
+      "SituationTold": {
+        "properties": {
+          "fact": {
+            "type": "string",
+            "enum": [
+              "name",
+              "from",
+              "work",
+              "loves",
+              "hates"
+            ],
+            "title": "Fact"
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "What"
+          },
+          "right": {
+            "type": "boolean",
+            "title": "Right"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "what",
+          "right"
+        ],
+        "title": "SituationTold"
+      },
       "SlowClipIn": {
         "properties": {
           "language": {
@@ -17379,7 +17615,9 @@
             "type": "string",
             "enum": [
               "male",
-              "female"
+              "male2",
+              "female",
+              "female2"
             ],
             "title": "Gender"
           },

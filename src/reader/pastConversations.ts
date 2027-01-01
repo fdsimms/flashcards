@@ -5,6 +5,7 @@
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
 import { isPoint, readPicture, type ChatPicture } from './picture/games';
+import { readMet } from './picture/meeting';
 import { readChanges } from './picture/picture';
 import { readDid } from './picture/selling';
 import { rightShort } from './sceneHistory';
@@ -70,7 +71,7 @@ function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
 }
 
 /** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */

@@ -9,10 +9,11 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
-import { answered, canFinish, canSend, conversationOf, finishedOf, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
+import { answered, canFinish, canSend, conversationOf, finishedOf, gettingLong, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
-import { gameOf, inPicture } from '../../reader/picture/games';
+import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture/games';
+import { eveningOf, walkedIn, whoSaid } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
@@ -39,6 +40,7 @@ import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
+import { WalkedIn } from './BarTray';
 import { PictureEnd, PictureEndButtons } from './PictureEnd';
 import { PictureTop } from './PictureTop';
 import { AskHow, PointedRow } from './PointedRow';
@@ -59,7 +61,7 @@ import { SituationRetry } from './SituationRetry';
 import { missedLines } from '../../core/cramMissed';
 import { gameRef } from '../../tools/planGames';
 import { recordPlanItem } from '../../tools/planStorage';
-import { forget, withRemembered } from '../../reader/justTalk';
+import { forget, FRIENDS, withRemembered } from '../../reader/justTalk';
 import { loadMemory, saveMemory } from '../../reader/justTalkStorage';
 import { JustTalkRemember } from './JustTalkRemember';
 
@@ -116,11 +118,14 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const spotting = useSpotting({ chat, onChat, pointing });
   const [waiting, setWaiting] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  // At the bar, the friend has walked in and waits to be introduced (picture/meeting.ts): nothing listens meanwhile.
+  const meeting = chat.picture?.game === 'meet' ? chat.picture : null;
+  const arrived = !!meeting && !waiting && walkedIn(chat, meeting);
   // The server isn't answering, and the request is being made again (keepTrying).
   const [retrying, setRetrying] = useState(false);
   // Talk hands-free: their line plays, the microphone opens, and the owner's line is sent once they've been quiet a while.
   const hands = useHandsFree({
-    on: handsFree && !feedback && !chat.done && !finishing,
+    on: handsFree && !feedback && !chat.done && !finishing && !arrived,
     speech: info.speech,
     sendAfter: prefs().handsFreeSend,
     onSend: (line) => sendText(line),
@@ -159,7 +164,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     let stretch = NORMAL_RATE;
     if (slow) {
       try {
-        const got = await api.situationSlow(chat.language, (line.roles ?? chat.roles)?.gender ?? 'male', line.line);
+        const got = await api.situationSlow(chat.language, line.voice ?? (line.roles ?? chat.roles)?.gender ?? 'male', line.line);
         if (got.audio) key = got.audio; else stretch = SLOW_RATE;
       } catch {
         stretch = SLOW_RATE;
@@ -226,7 +231,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         hands.failed();
       } else {
         hands.pause();
-        setProblem({ message: failureText(e, { what: "Couldn't start the conversation.", next: 'Try again.' }), retry: () => void turn(from) });
+        setProblem({ message: failureText(e, { what: from.lines.length ? "Couldn't get the next line." : "Couldn't start the conversation.", next: 'Try again.' }), retry: () => { hands.handOver(); void turn(from); } });
       }
     } finally {
       if (asking.current === mine) { setWaiting(false); setRetrying(false); }
@@ -320,6 +325,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     void turn(next);
     return true;
   };
+  // At the bar, the friend comes over: their line is next, with nothing said before it.
+  const introduce = () => { haptic.tap(); hush(); pointing.clear(); hands.handOver(); void turn(chat); };
   const finish = async () => {
     // Hands-free, a line said just before Finish is still waiting out its quiet: it counts as said.
     const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
@@ -385,10 +392,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     }
   };
 
-  const name = chat.roles?.name ?? 'Them';
+  const lastLine = chat.lines[chat.lines.length - 1];
+  // Whoever is speaking, or whose answer is next.
+  const name = lastLine?.speaker === 'them' ? nameOver(chat, chat.lines.length - 1) : nameWaitedFor(chat);
   const stall = chat.picture?.game === 'shop' ? chat.picture : null;
   // Said under the picture already.
   const paid = !!stall && saleNow(chat, stall).paid;
+  const introduced = !!meeting && eveningOf(chat, meeting).here;
   const opening = yourOpening(chat);
   const reply = `${opening ? 'Your first line' : 'Your reply'}, in ${info.name}`;
   // The box to type a line in, with Send: the footer when not holding to talk, and hands-free's while a line is fixed.
@@ -477,7 +487,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         )}
         footer={chat.done ? (
           <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
-        ) : (
+        ) : arrived ? <WalkedIn chat={chat} meeting={meeting} onIntroduce={introduce} /> : (
           <View style={{ gap: space.s }}>
             <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
@@ -501,7 +511,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
-            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done} note={spotting.note} /> : null}
+            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done || arrived} note={spotting.note} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               onLayout={(e) => {
                 const { height } = e.nativeEvent.layout;
@@ -521,8 +531,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {chat.lines.map((l, i) => (
                 <Fragment key={i}>
                   {chat.retry?.from === i ? retryNote : null}
+                  {meeting && whoSaid(chat, i) === 'friend' && !chat.lines.slice(0, i).some((_, k) => whoSaid(chat, k) === 'friend') ? <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`${nameOver(chat, i)} comes over.`}</Text> : null}
                   {l.speaker === 'them'
-                    ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
+                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture || !!meeting} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
                     : <MyLine text={l.text} about={l.about && inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}
@@ -530,17 +541,17 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
-                    title={finishing ? 'Getting feedback' : stall ? 'Walking up to the stall' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
-                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : chat.friend || chat.picture ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
+                    title={finishing ? 'Getting feedback' : stall ? 'Walking up to the stall' : meeting ? 'Sitting down at the bar' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
+                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : meeting ? 'Someone is about to say hello.' : chat.friend || chat.picture ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
               ) : null}
               {waiting && !finishing && chat.lines.length ? (
-                <WorkingLine text={retrying ? TRYING_AGAIN : `${name} is answering`} />
+                <WorkingLine text={retrying ? TRYING_AGAIN : meeting && lastLine?.speaker === 'them' ? `${FRIENDS[chat.language].name} is coming over` : `${name} is answering`} />
               ) : null}
-              {chat.done && !waiting && !paid ? <Help>{spotting.foundAll ? "You found everything that's different." : `${name} ended the conversation.`}</Help> : null}
+              {chat.done && !waiting && !paid && !introduced ? <Help>{spotting.foundAll ? "You found everything that's different." : `${name} ended the conversation.`}</Help> : null}
               {problem ? <ErrorNote centered={!chat.lines.length} message={problem.message} onRetry={problem.retry} /> : null}
-              {chat.lines.length >= 30 && !chat.done ? <Help>This conversation is getting long. Finish when you're ready to see how it went.</Help> : null}
+              {gettingLong(chat) ? <Help>This conversation is getting long. Finish when you're ready to see how it went.</Help> : null}
             </ScrollView>
           </PaperPage>
         </View>

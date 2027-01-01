@@ -1,4 +1,4 @@
-// The Situations games in Today's plan (plan.ts): the ones with a picture, the stalls and Which one did you say?. They take a
+// The Situations games in Today's plan (plan.ts): the ones with a picture, Which one did you say?, the bar and the stalls. They take a
 // turn of Speak between a scene and Just talk, and any of them can be picked in a swap. Which one comes up goes round the
 // list, past any played lately, so one skipped makes way for the next as one played does. Pure, so it's tested.
 import type { Language } from '../reader/api';
@@ -10,7 +10,7 @@ import { pairsAbout, PAIRS_TITLE } from '../reader/picture/tonePairs';
 /** A game, or the tone pairs, which are a round of single words rather than a conversation. */
 export type PlanGame = Game | 'pairs';
 /** In the order Situations lists them. */
-const ORDER: readonly PlanGame[] = [...FRIEND_GAMES, 'pairs', ...STALL_IDS];
+const ORDER: readonly PlanGame[] = [...FRIEND_GAMES, 'pairs', 'meet', ...STALL_IDS];
 
 /** A Speak item's `ref` when it's a game, and what one played is recorded under. */
 export type GameRef = `game:${PlanGame}`;

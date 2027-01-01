@@ -1,6 +1,7 @@
 // The pictures that stand for each game before it begins: on its row in Situations and on its start screen. Always
 // the same, so what a new one will show isn't given away.
 import type { Placed } from './picture';
+import type { Meeting } from './strangers';
 
 /** Describing a picture, on its row in Situations. */
 export const ROW_SAMPLE: readonly Placed[] = [
@@ -25,3 +26,6 @@ export const DIFFER_SAMPLE: readonly Placed[] = [
   { thing: 'table' }, { thing: 'shirt', place: 'on', of: 'table', color: 'red' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door' },
 ];
 export const DIFFER_THEIRS: readonly Placed[] = DIFFER_SAMPLE.map((p) => (p.thing === 'shirt' ? { ...p, color: 'green' } : p));
+
+/** At the bar. */
+export const BAR_SAMPLE: Omit<Meeting, 'language'> = { game: 'meet', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'cheerful', home: 'Chiang Mai', work: 'nurse', loves: 'dogs', hates: 'spicy', shared: 'loves', drink: 'orange', snacks: ['peanuts', 'skewers'] };

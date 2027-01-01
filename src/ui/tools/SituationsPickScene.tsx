@@ -19,6 +19,7 @@ import { ErrorNote, Group, NavRow, Section, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { footerGap, hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
+import { BarRow } from './BarStart';
 import { HandsFreeStart } from './HandsFreeBar';
 import { JustTalkCard } from './JustTalkCard';
 import { PictureRow, PictureStart, PictureStartButtons } from './PictureStart';
@@ -39,7 +40,7 @@ const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) =>
 type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
 
 /**
- * Where a Situation is picked: Just talk on top, then the ones with a picture and the stalls, then the scenes (SituationScenes.tsx). A tap
+ * Where a Situation is picked: Just talk on top, then the ones with a picture, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
 export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, onPicture }: {
@@ -170,6 +171,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       ) : (
         <>
           {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}<TonePairsRow language={language} /></Section> : null}
+          {onPicture ? <Section title="At the bar"><BarRow language={language} onPress={() => setOpen('meet')} /></Section> : null}
           {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
           {!focus && conversationsIn(talks, language).length ? (
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
