@@ -34,6 +34,7 @@ import type { ExplanationGlossing } from './reader/GrammarExplanation';
 import { ColumnHeads, usePersonWidth } from './ConjugationTable';
 import { Form, Ghost, Unread } from './Ghost';
 import { haptic } from './haptics';
+import { AnswerPanel } from './AnswerPanel';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextButton, TextInput, toneLook } from './kit';
 import { MarkBox } from './MarkBox';
 import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
@@ -42,7 +43,7 @@ import { radius, readable, smooth, space, type, usePaper } from './theme';
 import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
 import { AnswerRow, RoundCard, RoundSection } from './tools/RoundResults';
 import { Status } from './tools/ToolScreen';
-import { Parts, useComparisonStyle } from './TypedDiff';
+import { useComparisonStyle } from './TypedDiff';
 import { useHeaderInset } from './useHeaderInset';
 import type { LessonCard } from './useConjugationGate';
 import { LessonTitle, VerbGroupLesson } from './VerbLesson';
@@ -394,15 +395,7 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
       {/* Nothing typed (I don't know): the panel's own label says what this is. */}
       {typed ? <Status tone={right ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>{right ? 'Right.' : verdict === 'almost' ? 'Almost' : 'Not quite'}</Status> : null}
       {right ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.text }}>{typed}</Text> : (
-        // What was typed steps back and the answer has a green panel of its own (the owner's choice from a mock, 1 January 2027,
-        // over labels with a green answer and the answer above what was typed).
-        <>
-          {typed ? <Parts parts={comparison.typed} typed lang={lang} style={{ ...style, ...type.body, textAlign: 'center', color: c.textSecondary }} /> : null}
-          <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.xs, padding: space.l, borderRadius: radius.l, ...smooth, borderWidth: 1.5, backgroundColor: c.cards?.rightFace ?? c.goodFill, borderColor: c.cards?.rightEdge ?? c.goodInk }}>
-            <Text style={{ ...type.overline, color: c.goodInk }}>Answer</Text>
-            <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...style, ...type.largeTitle, textAlign: 'center', color: c.text }} />
-          </View>
-        </>
+        <AnswerPanel comparison={comparison} speech={lang} />
       )}
     </View>
   );
