@@ -119,7 +119,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
             </Group>
           ) : group === 'steps' ? (
             <View style={{ gap: space.m }}>
-              {field('learnSteps', 'Learning steps', { keyboard: 'default', placeholder: 'e.g. 1m 10m' })}
+              {field('learnSteps', 'Learning steps', { keyboard: 'default', placeholder: 'e.g. 1m 10m', hint: 'On a new card for a word you already know, Good skips these.' })}
               {field('relearnSteps', 'Relearning steps', { keyboard: 'default', placeholder: 'e.g. 10m', hint: 'Use s, m, h or d after each number. Leave empty for no steps.' })}
             </View>
           ) : (

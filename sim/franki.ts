@@ -17,6 +17,7 @@ import { newSchedState, review, type RatingValue } from '../src/core/scheduler';
 import { bumpStudied } from '../src/core/session';
 import { afterAnswer, comesBackToday, presentSession, sessionOf } from '../src/core/sessionQueue';
 import { isSkillNote, SKILL_COVERED_TAG } from '../src/core/skillTag';
+import { goodSkipsSteps } from '../src/core/stepSkip';
 import type { Answer } from '../src/core/stats';
 import type { Card, DeckParams, DeckSettings, Note, ReviewLogEntry } from '../src/core/types';
 import type { Language } from '../src/reader/api';
@@ -271,7 +272,7 @@ export class Franki {
       const params = cardAnswerParams(card, note, this.params);
       const seed = BigInt.asUintN(64, fnvHash(card.id) + BigInt(card.sched.reps));
       const balance = balancerFor(load, card, { preset: params?.presetId, seed, easyDays: params?.easyDays, buryReviews: !!params?.bury?.reviews, nextDayAt: nextStudyDayStart(when, H) });
-      const result = review(card.sched, rating, when, params, { seed, dayStartsAtHour: H, balance });
+      const result = review(card.sched, rating, when, params, { seed, dayStartsAtHour: H, balance, goodGraduates: goodSkipsSteps(card, note, this.cardsOfNote(note.id), when, H) });
       const updated: Card = { ...card, sched: result.sched, buriedAt: undefined };
       const siblings = siblingsToBury(card, this.cardsOf.get(note.id)!.map((id) => this.cards.get(id)!), params?.bury, when, H).map((s): Card => ({ ...s, buriedAt: when.toISOString() }));
       const counts = answerCounts(card, when, H, false, isSkillNote(note));
