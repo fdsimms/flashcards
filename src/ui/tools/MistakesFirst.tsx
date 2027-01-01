@@ -15,9 +15,9 @@ import { ToolScreen } from './ToolScreen';
 import { useCorrectedVoice, type CorrectedVoice } from './useCorrectedVoice';
 
 /**
- * Before an evening at the bar or a Just talk call: the mistakes to get right this time, a page of its own once a way to start was picked
+ * Before an evening at the bar, a Just talk call or a scene played again: the mistakes to get right this time, a page of its own once a way to start was picked
  * (the owner's choice from a mock, 1 January 2027, over putting them on the start screen, which is about who's there;
- * the same page for Just talk, the same day). Only when there's one not said right yet. Back goes to where it was started from.
+ * the same page for Just talk and Play it again, the same day). Only when there's one not said right yet. Back goes to where it was started from.
  */
 export function MistakesFirst({ tool, repo, readerApi, language, onLanguage, earlier, tonight, go, onGo, onBack }: Pick<ToolScreenProps, 'tool' | 'repo' | 'readerApi'> & {
   language: Language;
