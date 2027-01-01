@@ -28,6 +28,7 @@ import type { FuriganaSetting, Run } from '../core/furigana';
 import { CardSentence } from './CardSentence';
 import { AspectChip } from './AspectChip';
 import { IpaPill } from './IpaPill';
+import { TableRow } from './TableRow';
 import { NorwegianToneChip } from './NorwegianToneChip';
 import { PitchReading } from './PitchReading';
 import { ipaLanguageFor } from '../tools/ipaGuide';
@@ -448,6 +449,12 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
                       </View>
                     ))}
                   </View>
+                ) : null}
+                {b.table ? (
+                  <>
+                    {b.pattern || cells.length ? <View style={{ height: hairline, backgroundColor: c.border }} /> : null}
+                    <TableRow {...b.table} speechLang={speechLang} />
+                  </>
                 ) : null}
               </View>
             </View>
