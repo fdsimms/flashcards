@@ -28,6 +28,7 @@ import { CASE_LANGUAGES, caseName, caseRule, governorId } from './cases';
 import { randomDate, weekdayOf, type CalendarDate, type DateParts, type DateScope } from './date';
 import { CURRENCIES, randomAmount, type MoneyMax } from './money';
 import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllable } from './thai/letters';
+import { askName, askSound, letterCardOrder, namePrompt, questionLetter, startSound, type LetterQuestion } from './thai/letterQuiz';
 import { drawUnseen } from './drillSeen';
 import { RELATIONS } from './pictureCard/cast';
 import { PICTURE_QUESTIONS, pictureKey, pictureSaid, pictureText, type PictureQuestion } from './pictureCard/deal';
@@ -883,10 +884,10 @@ export const frameGroupId = (theme: FrameThemeId): FrameGroup => `frames-${theme
 /** The theme a skill group id names, or undefined for any other group. */
 export const frameGroupTheme = (group: SkillGroup): FrameThemeId | undefined => FRAME_THEMES.find((t) => frameGroupId(t.id) === group)?.id;
 
-export type SkillGroup = DrillGroup | FrameGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
+export type SkillGroup = DrillGroup | FrameGroup | 'consonants' | 'vowels' | 'letters' | 'cases' | 'classifiers';
 
 /** Every skill group, for reading a saved list of them back (src/anki/skillSettings.ts) without trusting it. */
-export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'grammar', 'tenses', 'declension', 'articles', 'order', 'hearing', 'picture', 'spelling', ...TALK_KINDS, ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
+export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'letters', 'cases', 'classifiers', 'contrast', 'grammar', 'tenses', 'declension', 'articles', 'order', 'hearing', 'picture', 'spelling', ...TALK_KINDS, ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
 
 /** The languages that count with a classifier or counter, and what it's called. */
 /** The English plurals that aren't the noun and an s, among the counting nouns. */
@@ -895,6 +896,8 @@ const IRREGULAR_PLURALS: Record<string, string> = { fish: 'fish', child: 'childr
 export const countAsk = (meaning: string): string => `How do you say 3 ${IRREGULAR_PLURALS[meaning] ?? `${meaning}s`}?`;
 
 const CLASSIFIER_NAMES: Partial<Record<Language, { one: string; title: string }>> = { th: { one: 'classifier', title: 'Classifiers' }, ja: { one: 'counter', title: 'Counters' } };
+
+const LETTERS_TITLE = 'Letter sounds and names';
 
 export interface SkillGroupInfo {
   id: SkillGroup;
@@ -957,6 +960,7 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (language === 'th') {
     out.push({ id: 'consonants', title: 'Consonant classes', detail: `${CONSONANTS.length} cards, one per consonant`, count: CONSONANTS.length });
     out.push({ id: 'vowels', title: 'Vowel length', detail: `${VOWELS.length} cards, one per vowel`, count: VOWELS.length });
+    out.push({ id: 'letters', title: LETTERS_TITLE, detail: `${letterCardOrder().length} cards: each letter's sound, and the letter from its name`, count: letterCardOrder().length });
   }
   const counting = COUNTING[language];
   const cls = CLASSIFIER_NAMES[language];
@@ -1005,7 +1009,7 @@ export function framesRowDetail(language: Language): string | undefined {
 }
 
 /** A skill card's two sides as Review draws them natively (`skillCardOf`): the same facts as the note's Front and Back, as the blocks every card is drawn from. */
-export interface SkillFace { front: RenderedSide['blocks']; back: RenderedSide['blocks']; backSpeak?: string }
+export interface SkillFace { front: RenderedSide['blocks']; back: RenderedSide['blocks']; frontSpeak?: string; backSpeak?: string }
 
 export interface SkillDraft {
   fields: { Front: string; Back: string };
@@ -1049,9 +1053,13 @@ export const skillFrontKey = (front: string): string => {
  */
 const NEUTRAL_TINT = 'rgba(128,128,128,.16)';
 const quiet = (html: string, extra = '', cls = '') => `<div${cls ? ` class="${cls}"` : ''} style="opacity:.65;font-size:.85em;${extra}">${html}</div>`;
+/** The look of the neutral tile a card's subject sits in. */
+const tileStyle = (px: number) =>
+  `display:inline-block;min-width:${Math.round(px * 1.5)}px;padding:${Math.round(px * 0.2)}px ${Math.round(px * 0.4)}px;border-radius:${Math.round(px * 0.4)}px;background:${NEUTRAL_TINT};font-size:${px}px;line-height:1.2`;
 /** The thing a card asks about, large in a neutral tile, as the first block of its Front (it is the card's key). */
-const tile = (text: string, px: number) =>
-  `<div style="display:inline-block;min-width:${Math.round(px * 1.5)}px;padding:${Math.round(px * 0.2)}px ${Math.round(px * 0.4)}px;border-radius:${Math.round(px * 0.4)}px;background:${NEUTRAL_TINT};font-size:${px}px;line-height:1.2">${esc(text)}</div>`;
+const tile = (text: string, px: number) => `<div style="${tileStyle(px)}">${esc(text)}</div>`;
+/** The same tile to put inside a Front's first block, which can't hold another block (`skillFrontKey`). */
+const inlineTile = (text: string, px: number) => `<span style="${tileStyle(px)}">${esc(text)}</span>`;
 /** A small label and the line that follows it, in a box: what the card asks, set apart from what it shows. */
 const askBox = (label: string, line: string) =>
   `<div class="${SKILL_ASK_CLASS}" style="display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:${NEUTRAL_TINT}"><div style="opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${esc(label)}</div><div>${esc(line)}</div></div>`;
@@ -1137,7 +1145,7 @@ const groupChip = (title: string): RenderedSide['blocks'][number] => ({ role: 'c
 /** What a native skill card asks, set under the question and left off the answer (`askOnly`, as the page's `skill-ask` class is). */
 const ask = (text: string): RenderedSide['blocks'][number] => ({ role: 'sense', text, askOnly: true });
 
-const FACE_GROUPS = ['consonants', 'vowels', 'classifiers', 'cases'] as const;
+const FACE_GROUPS = ['consonants', 'vowels', 'letters', 'classifiers', 'cases'] as const;
 const faceCache = new Map<string, Map<string, SkillFace>>();
 
 /**
@@ -1158,7 +1166,53 @@ export function skillCardOf(note: Note): RenderedCard | undefined {
   }
   const face = faces.get(skillFrontKey(note.fields.Front ?? ''));
   if (!face || /\[sound:/.test(`${note.fields.Front}${note.fields.Back}`)) return undefined;
-  return { front: { blocks: face.front }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech, normalSpeed: true };
+  return { front: { blocks: face.front, ...(face.frontSpeak ? { speak: face.frontSpeak } : {}) }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech, normalSpeed: true };
+}
+
+/**
+ * A letter's sound or name card (thai/letterQuiz.ts). The first block is the card's key (`skillFrontKey`), so it
+ * holds what tells it from the Consonant classes and Vowel length cards of the same letter: a hidden word.
+ */
+function letterDraft(q: LetterQuestion, lang: string): SkillDraft {
+  const { consonant: c, vowel: v } = q;
+  const letter = questionLetter(q);
+  const tags = [SKILL_TAG, `${SKILL_TAG}::letters`, lang];
+  const rare = c?.rarity === 'obsolete' ? 'No longer used' : c?.rarity === 'uncommon' ? 'Rare' : undefined;
+  const lines = c
+    ? [`${c.word}, ${c.meaning}`, c.final ? `At the end: ${c.final}` : 'Never ends a syllable', ...(rare ? [rare] : [])]
+    : [`${v!.long ? 'Long' : 'Short'} vowel`, `${v!.example.text} (${v!.example.roman}), ${v!.example.meaning}`];
+  const detail = lines.map((line) => quiet(esc(line), 'font-size:1em;')).join('');
+  const said = c ? c.say : v!.shown;
+  const title = c ? c.name : vowelSyllable(v!);
+  const detailBlocks = lines.map((text) => ({ text }));
+  if (q.kind === 'sound') {
+    const sound = c ? startSound(c) : v!.sound;
+    return {
+      fields: {
+        Front: `<div>${inlineTile(letter, 64)}<span style="display:none">sound</span></div>${quiet(askSound(q), 'font-size:1em;margin-top:8px;', SKILL_ASK_CLASS)}`,
+        Back: `${pill(sound)}<div style="margin-top:10px"><b>${esc(title)}</b></div>${thaiSpeech(said)}${detail}`,
+      },
+      face: {
+        front: [groupChip(LETTERS_TITLE), { text: letter, emphasis: true }, ask(askSound(q))],
+        back: [{ role: 'answerPill', text: sound }, { role: 'transliteration', text: title, tones: true }, ...detailBlocks], backSpeak: said,
+      },
+      tags,
+      suspended: false,
+    };
+  }
+  const prompt = namePrompt(q);
+  return {
+    fields: {
+      Front: `<div><b>${esc(prompt.title)}</b><br>${esc(prompt.sub)}</div>${thaiSpeech(prompt.say)}${quiet(askName(q), 'font-size:1em;margin-top:8px;', SKILL_ASK_CLASS)}`,
+      Back: `${tile(letter, 64)}${thaiSpeech(said)}${detail}`,
+    },
+    face: {
+      front: [groupChip(LETTERS_TITLE), { role: 'transliteration', text: prompt.title, tones: true }, { role: 'meaning', text: prompt.sub, emphasis: true }, ask(askName(q))], frontSpeak: prompt.say,
+      back: [{ text: letter, emphasis: true }, ...detailBlocks], backSpeak: said,
+    },
+    tags,
+    suspended: false,
+  };
 }
 
 /** The notes adding `groups` in `language` writes, in order. */
@@ -1201,6 +1255,10 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
           suspended: false,
         });
       }
+      continue;
+    }
+    if (group === 'letters') {
+      if (language === 'th') drafts.push(...letterCardOrder().map((q) => letterDraft(q, lang)));
       continue;
     }
     if (group === 'classifiers') {
@@ -1668,6 +1726,7 @@ export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   const sets: { section: string; tag: string; title: string }[] = [
     { section: 'Letters', tag: 'consonants', title: 'Consonant classes' },
     { section: 'Letters', tag: 'vowels', title: 'Vowel length' },
+    { section: 'Letters', tag: 'letters', title: LETTERS_TITLE },
     { section: 'Grammar', tag: 'classifiers', title: 'Classifiers and counters' },
     { section: 'Grammar', tag: 'cases', title: 'Which case' },
   ];

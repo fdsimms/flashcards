@@ -543,7 +543,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         """Franki's skill cards for a language deck: drills for telling the time, numbers (the ladder includes a card that plays a number to type), dates and money
         (a ladder of steps, each a card that Franki's Review turns into a short drill), the months and the weekdays said in
         order (`order`, one card each), a card each for
-        Thai's consonant classes and vowel length, classifiers or counters, which case follows a
+        Thai's consonant classes, vowel length and letter sounds and names, classifiers or counters, which case follows a
         preposition, a card per sound to tell apart (`hearing`: eight words played, each picked from two or three near-identical ones; Quiet mode holds them), a picture made of the deck's own words with
         five questions about what is where in it (`picture`: Thai and Greek, one card), and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
         sentences to say with the deck's own words, spaced by FSRS like a word, but at most a month apart where the point changes
