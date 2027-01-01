@@ -75,6 +75,7 @@ import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side } from './CardSide';
 import { CardBack } from './CardBack';
+import { ClassifierChoices, useClassifierPick } from './ClassifierPick';
 import { ReviewCheck } from './ReviewCheck';
 import { NounBoxes } from './NounBoxes';
 import { AskedAgain } from './AskedAgain';
@@ -183,6 +184,7 @@ import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
 import { asksOwnHook, nounAnswerOf, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
 import { asksFirst } from '../core/answerFirst';
+import { classifierRating } from '../core/classifierPick';
 import { checkNounTyped, nounBoxes, nounRating, typedWordOf } from '../core/nounAnswer';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
@@ -987,6 +989,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   useEffect(() => { spoken.cancel(); spoken.clearProblem(); }, [showing, quiet.active]); // eslint-disable-line react-hooks/exhaustive-deps
   const ownHook = useOwnHook(repo, showing, useCallback((n: Note) => setNotes((prev) => new Map(prev).set(n.id, n)), []));
   const fieldEdit = useFieldEdit(repo, writes, useCallback((n: Note) => setNotes((prev) => new Map(prev).set(n.id, n)), []));
+  // A Thai noun's classifier, picked from four before the answer (ClassifierPick.tsx).
+  const classifier = useClassifierPick(showing, current, page ? undefined : note, notes);
   // The "not this word" box under an answer's Sense (useSenseContrast.ts).
   const contrast = useSenseContrast({
     repo, writes, card: current, note, decks: glossing?.decks, addWord: onAddWord,
@@ -1817,7 +1821,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const nounAsk = spokenIn ? undefined : nounTyping;
   // A noun with forms to type has a box for each (NounBoxes.tsx), which stand in for the front's line of blanks.
   const boxes = nounTyping ? nounBoxes(nounTyping) : [];
-  const front = rendered && boxes.length ? { ...rendered.front, blocks: rendered.front.blocks.filter((b) => b.role !== 'asks') } : rendered?.front;
+  // The classifier's choices stand in for its blank. They give way to Type it's own classifier box, unless one was picked first.
+  const classifierAsked = drill || (typing && !spokenIn && !classifier.picked) ? undefined : classifier.question;
+  const front = rendered && (boxes.length || classifierAsked) ? { ...rendered.front, blocks: rendered.front.blocks.filter((b) => b.role !== 'asks') } : rendered?.front;
   const typedWord = nounAsk ? typedWordOf(nounAsk, typed) : typed;
   const nounCheck = nounAsk && typed.trim() ? checkNounTyped(nounAsk, typed, typeItAnswers(note, current)) : undefined;
   // The footer's one microphone: Answer by speaking where the card asks for a typed word and iOS can hear the language
@@ -1851,6 +1857,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       parts={nounCheck?.parts}
     />
   ) : null;
+  const classifierChoices = classifierAsked ? <ClassifierChoices question={classifierAsked} picked={classifier.picked} revealed={revealed} onPick={classifier.pick} /> : null;
   // At the end of the answer: the offer to show the card sooner, the words it's mixed up with, and the hook.
   const extras = revealed ? (
     <>
@@ -1879,7 +1886,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
 
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled. All of it right outlines Good.
-  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) ?? (typedRight ? 3 : undefined) : typedWrong ? 1 : typedMissed || typedRight ? 3 : undefined);
+  const typedRating = revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) ?? (typedRight ? 3 : undefined) : typedWrong ? 1 : typedMissed || typedRight ? 3 : undefined;
+  // A wrong classifier outlines Hard where nothing typed says otherwise, over the Good of a right word.
+  const pickedRating = revealed && current && classifierAsked ? classifierRating(classifierAsked, classifier.picked, current.kind, shown.includes(2)) : undefined;
+  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : pickedRating && (typedRating ?? 3) === 3 ? pickedRating : typedRating);
   // More's menu: Hard and Easy as the buttons setting allows, then Again with a reason. A suggested Hard or Easy outlines More and is named in the menu.
   const moreRatings = buttons.filter((b) => b.r === 2 || b.r === 4);
   const moreOptions = [
@@ -2399,6 +2409,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
               <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={front!} which="front" markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? cardJump.jump : undefined} revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
+              {/* Under the word or meaning while it's asked, then under the answer's word (`check`, below). */}
+              {revealed ? null : classifierChoices}
               {asked ? null : <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />}
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
@@ -2422,7 +2434,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. The small question (AskedAgain) needs no line under it. */}
                 <View {...cardJump.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardBack key={current.id} markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? undefined : cardJump.jump} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
+                <CardBack key={current.id} markWord={rendered.frontShowsWord || !note || !isOmnilanguage(note) ? undefined : cardJump.jump} parts={backParts} check={<>{check}{classifierChoices}</>} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>
