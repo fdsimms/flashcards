@@ -12,6 +12,8 @@ export type Media = {
   seek: (seconds: number) => void;
   play: () => void;
   pause: () => void;
+  /** Where the player is now, in milliseconds; null while it's playing something else. A video's can only be heard (`onTime`). */
+  at?: () => number | null;
 };
 
 /**

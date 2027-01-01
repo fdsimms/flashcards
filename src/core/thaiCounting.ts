@@ -35,7 +35,7 @@ export const THAI_COUNTING_WORDS: Record<string, ThaiCountingWord> = {
   คู่: { roman: 'khûu', counts: 'pairs' },
   ฟอง: { roman: 'faawng', counts: 'eggs' },
   หวี: { roman: 'wǐi', counts: 'bunches of bananas' },
-  ดอก: { roman: 'dàawk', counts: 'flowers' },
+  ดอก: { roman: 'dàawk', counts: 'flowers and mushrooms' },
   ต้น: { roman: 'dtôn', counts: 'trees and plants' },
   ห้อง: { roman: 'hâwng', counts: 'rooms' },
   จาน: { roman: 'jaan', counts: 'plates of food' },

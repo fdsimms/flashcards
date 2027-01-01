@@ -94,6 +94,10 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   of its own under its name (`nounBoxes`; the article goes in the word's box) and checks each part
   on its own (`checkNounTyped`): a right word with a missed part outlines Hard (`nounRating`), a missed word Again.
   Thai's classifier skill cards are retired for it (`RETIRED_GROUPS`, set aside by `useSkillRelease`).
+  **Both of a Thai noun's word cards also offer four classifiers to pick from before the answer** (`classifierQuestion`,
+  `src/core/classifierPick.ts`; the owner's choice from a mock, 1 January 2027, over only the meaning → word card's line to
+  fill in, which is easy to skip). In Review the choices replace that line. A pick never rates: a wrong one outlines Hard
+  on the meaning → word card alone. อัน is never a wrong choice, and a noun that is its own classifier isn't asked.
 - **A listening card 21 days or more out plays one of its note's example sentences instead of the word** (`readyForSentence`,
   `src/reader/heardSentence.ts`; 23 December 2026, the owner, from a mock), since a word is easier to catch alone than inside
   what somebody says. The card's own interval decides, never the written card's, and a miss brings the word back. Only a

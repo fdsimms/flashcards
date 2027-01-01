@@ -843,7 +843,7 @@ function LanguageCard({ skill, hearing, talk, picture, revealed, say, autoSay, p
           {question.kind === 'replying' ? <ReplyingFace key={talk.key} skill={skill} talk={talk} mark={answerScroll.mark} /> : null}
           {question.kind === 'contrast' || isTalk(question) || question.kind === 'heard' || question.kind === 'sound' || question.kind === 'picture' || question.kind === 'takes' || question.kind === 'spell' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {named ? <FormBand band={named} /> : null}
-          {cue && tense ? <TenseCueFace cue={cue} language={drill.language} entry={tense.entry} meaning={tense.meaning} sentence={!!tense.sentence} ink={cueInk} /> : null}
+          {cue && tense ? <TenseCueFace cue={cue} language={drill.language} entry={tense.entry} meaning={tense.meaning} sentence={!!tense.sentence} ink={cueInk} filled={skill.typed ? tense.answers[0]?.slice(leadInAnswer(tense).length) : undefined} /> : null}
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'spell' ? <SpellingFace key={question.entry} word={question} copy={!!drill.spell?.copy} language={drill.language} hint={skill.hint} typed={skill.typed?.given} autoSay={autoSay} mark={answerScroll.mark} play={speech ? <RoundPlay label="Play the word" onPress={() => say(question.entry, speech)} /> : null} /> : null}
@@ -1180,7 +1180,7 @@ function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the re
       {typed ? (
         // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
         <View {...mark}>
-        <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
+        <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge, ...((typed.verdict === 'right' || typed.counted) && c.cards ? { backgroundColor: c.cards.rightFace, borderColor: c.cards.rightEdge } : null) }}>
           {typed.verdict === 'right' ? (
             <>
               <Status tone="good">Right.</Status>

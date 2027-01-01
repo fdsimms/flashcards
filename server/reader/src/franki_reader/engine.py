@@ -309,6 +309,9 @@ class Engine:
         # Videos and episodes being translated again (`retranslate`).
         # and how many of each one's lines have their new English so far.
         self._retranslating: dict[int, int] = {}
+        # Texts whose lines are about to change (an episode being transcribed again,
+        # transcripts.py): not translated until they have.
+        self.held: set[int] = set()
         self._writing_points: set[Code] = set()
 
     # ==== Lexicon ====
@@ -1866,11 +1869,30 @@ class Engine:
             raise NotAvailable("The server has no Claude API key yet.")
         if text_id in self._retranslating or text_id in self._translating:
             raise Retranslating("This text is already being translated again.")
-        changed = recut(self.conn, text)
+        if text_id in self.held:
+            raise Retranslating("This episode is being transcribed again, then translated.")
+        self._start_retranslating(text_id, recut(self.conn, text))
+
+    def cut_again(self, text_id: int) -> None:
+        """Cuts an episode's lines again from a transcript just made (transcripts.py), and translates
+        them in the background if any came out different. Its times are put right either way."""
+        text = store.get_text(self.conn, text_id)
+        if text is not None and recut(self.conn, text):
+            self._start_retranslating(text_id, True)
+
+    def _start_retranslating(self, text_id: int, changed: bool) -> None:
         self._retranslating[text_id] = store.own_done(self.conn, text_id)
         task = asyncio.create_task(self._retranslate(text_id, changed))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
+
+    def translating(self, text_id: int) -> bool:
+        """Whether a text is being made, or translated again, now."""
+        return (
+            text_id in self._translating
+            or text_id in self._retranslating
+            or store.text_status(self.conn, text_id) == "pending"
+        )
 
     def retranslation(self, text_id: int) -> tuple[int, int] | None:
         """How far a text being translated again has got, as (lines done, lines in all), or None
@@ -1974,7 +1996,12 @@ class Engine:
                     continue
                 # Being translated by a tap on Translate again, or done by one, or removed from the
                 # shelf, since the list was read: not worth a call.
-                if text_id in self._translating or text_id in self._retranslating:
+                # An episode being transcribed again is translated once it has been.
+                if (
+                    text_id in self._translating
+                    or text_id in self._retranslating
+                    or text_id in self.held
+                ):
                     continue
                 if text_id not in store.untranslated_own_texts(self.conn, OWN_TRANSLATION_TRIES):
                     continue

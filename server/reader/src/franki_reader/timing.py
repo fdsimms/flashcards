@@ -10,17 +10,29 @@ once. Only letters and digits count, not Thai's vowel and tone marks written abo
 (unicode category M), since those don't lengthen the word much; it's an estimate within the run,
 Azure giving no finer time. A word Azure reported that can't be found (a respelling in the SSML, a
 number it read out) is skipped; the words around it still have their times.
+
+A podcast episode's words are timed the same way from what Azure heard in it (`add_heard_times`).
 """
 
 from __future__ import annotations
 
 import unicodedata
+from bisect import bisect_left, bisect_right
+from collections.abc import Sequence
 from typing import Any
 
 from franki_speech import WordMark, unspelled
 
+from franki_reader.video import Cue
+
 # Left in a word a voice reports by older recordings (a respelling once joined its syllables with it).
 _ZWSP = "\u200b"
+# How many characters on a word is looked for, so one that isn't in the text isn't found far along it,
+# taking the words in between with it.
+_REACH = 200
+# The longest stretch of an episode shared out over its words by letters. Over more than this the
+# wrong word would be lit.
+MAX_SHARED_MS = 5000
 
 
 def word_times(pieces: list[str], marks: list[WordMark]) -> list[tuple[int, int] | None]:
@@ -34,17 +46,22 @@ def word_times(pieces: list[str], marks: list[WordMark]) -> list[tuple[int, int]
         word = unicodedata.normalize("NFC", unspelled(mark.text.replace(_ZWSP, ""))).strip()
         if not word:
             continue
-        i = text.find(word, at)
+        i = text.find(word, at, at + len(word) + _REACH)
         if i < 0:
             continue
         found.append((i, i + len(word), mark))
         at = i + len(word)
+    starts = [s for s, _, _ in found]
+    ends = [e for _, e, _ in found]
     out: list[tuple[int, int] | None] = []
     start = 0
     for piece in pieces:
         end = start + len(piece)
         over = (
-            [_share(text, s, e, m, start, end) for s, e, m in found if s < end and e > start]
+            [
+                _share(text, s, e, m, start, end)
+                for s, e, m in found[bisect_right(ends, start) : bisect_left(starts, end)]
+            ]
             if piece.strip()
             else []
         )
@@ -79,3 +96,37 @@ def add_times(words: list[dict[str, Any]], marks: list[WordMark] | None) -> None
     for word, time in zip(words, word_times([w["text"] for w in words], marks), strict=True):
         if time is not None and word["status"] is not None:
             word["time"] = list(time)
+
+
+def _closed_up(text: str) -> str:
+    """`text` with no spaces: lines are joined and cut without regard to the spaces between cues."""
+    return "".join(text.replace(_ZWSP, "").split())
+
+
+def add_heard_times(
+    lines: list[dict[str, Any]], times: Sequence[tuple[int, int]], heard: Sequence[Cue]
+) -> None:
+    """Gives the words of an episode's rendered lines their `time`, in milliseconds from where their
+    line starts, from the words Azure heard in the episode (podcast_store.words). `times` is when
+    each line starts and ends in the episode. A line gets them only when every word in it has one,
+    and none was worked out from too long a stretch: the app then lights the line alone."""
+    if not heard:
+        return
+    marks = [WordMark(_closed_up(c.text), c.start_ms, c.end_ms) for c in heard]
+    rough = [c for c in heard if c.end_ms - c.start_ms > MAX_SHARED_MS]
+    found = word_times([_closed_up(w["text"]) for line in lines for w in line["words"]], marks)
+    at = 0
+    for line, (start, end) in zip(lines, times, strict=True):
+        words = line["words"]
+        said = [
+            (word, time)
+            for word, time in zip(words, found[at : at + len(words)], strict=True)
+            if word["status"] is not None
+        ]
+        at += len(words)
+        if any(c.start_ms < end and c.end_ms > start for c in rough):
+            continue
+        if all(time is not None for _, time in said):
+            for word, time in said:
+                if time is not None:
+                    word["time"] = [max(0, t - start) for t in time]

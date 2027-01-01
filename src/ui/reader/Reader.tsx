@@ -5,7 +5,7 @@ import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Length
 import { heardIn } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
 import { marksIn, withMark, type HideableMark, type Mark } from '../../reader/marks';
-import { lineSide, scrollTarget } from '../../reader/follow';
+import { lineSide, scrollsOn, scrollTarget } from '../../reader/follow';
 import { saidAs } from '../../reader/wordAudio';
 import { readFont, scaledFontSize, type TextSize } from '../../reader/fonts';
 import { useTextFont, textRows } from '../textMenu';
@@ -56,6 +56,7 @@ import { WelcomeBack } from './ReadStorySoFar';
 import { welcomeBackDue } from '../../reader/welcomeBack';
 import { Speaker, speakerSize } from './ReadSpeaker';
 import { useKeepPlaying } from './useKeepPlaying';
+import { useFollowing } from './useFollowing';
 import { useKeepPlace } from './useKeepPlace';
 import { useLinePlayback } from './useLinePlayback';
 import { LinePitchLine } from './LinePitchLine';
@@ -119,7 +120,7 @@ import { grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts
  * lines (`keepAudioSessionActive`), or iOS can suspend the app in the gap with the screen locked,
  * and plays in the background while this screen is open. A line that fails to load counts as
  * finished, so Play moves on. When the playing line changes, the text scrolls to it if it's out of
- * view (`scrollTarget`).
+ * view (`scrollTarget`), until it's scrolled away from (`scrollsOn`).
  *
  * Loading: `/next` answers 202 while the server writes a text, so `load` asks again every few
  * seconds. `loadId` and `mounted` make a load that's been superseded (Next, then Back) drop its result.
@@ -298,25 +299,33 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   // Which way the current line lies from what's on screen, for the button that scrolls back to it.
   const [lineOff, setLineOff] = useState<'above' | 'below' | null>(null);
+  const lies = useRef(lineOff);
+  const { following, moving, handlers: followHandlers } = useFollowing();
   const currentRow = current === null ? -1 : paras ? rangeOf(paras, current) : current;
   const currentBox = () => (currentRow < 0 ? undefined : lineBoxes.current[currentRow]);
   const updateLineOff = () => {
     const box = currentBox();
-    const side = listenOnly || !box || !viewHeight.current ? null : lineSide(box, scrollY.current, viewHeight.current);
+    const side = listenOnly || following.current || !box || !viewHeight.current ? null : lineSide(box, scrollY.current, viewHeight.current);
+    lies.current = side;
     setLineOff((prev) => (prev === side ? prev : side));
   };
   const followCurrent = () => {
     const box = currentBox();
     if (!box || !viewHeight.current) return;
+    following.current = true;
     const y = scrollTarget(box, scrollY.current, viewHeight.current);
     if (y !== null) scroller.current?.scrollTo({ y, animated: true });
+    updateLineOff();
   };
+  // A line asked for by a button is gone to, wherever the text was scrolled.
+  const goTo = (play: () => void) => { following.current = true; updateLineOff(); play(); };
+  // The lines' scroll view is mounted fresh, at the top.
+  const atTop = () => { scrollY.current = 0; following.current = true; moving.current = false; };
 
   useEffect(() => {
     // Listening without the text there's nothing to follow: the rows are only labels.
     if (listenOnly) return;
-    followCurrent();
-    updateLineOff();
+    if (scrollsOn(moving.current, lies.current)) followCurrent(); else updateLineOff();
   }, [current]);
 
   const load = async () => {
@@ -351,7 +360,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     byEar.reset();
     baseLength.current = settings?.lines ?? 8;
     lineBoxes.current = [];
-    scrollY.current = 0;
+    atTop();
     logged.current = false;
     try {
       if (source.kind === 'past' || source.kind === 'shelf') {
@@ -425,7 +434,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const showText = () => {
     setListenGate(0);
     setListenOnly(false);
-    scrollY.current = 0; // the lines' scroll view is mounted fresh, at the top
+    atTop();
   };
 
   // A new text opens with its words hidden, with the setting on, or if it was written to be heard first.
@@ -623,7 +632,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setListenOnly(true);
     setPhrase(null);
     setEnded(false);
-    scrollY.current = 0; // the lines' scroll view is mounted fresh, at the top
+    atTop();
     const start = firstLine(text.lines);
     if (start !== null) playLine(start, true);
   };
@@ -734,8 +743,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     </View>
   );
   const controls = text && hasAudio ? (
-    <PlayerBar playing={sounding} loading={loading} current={current} total={text.lines.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) playLine(to, true); }}
-      rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
+    <PlayerBar playing={sounding} loading={loading} current={current} total={text.lines.length} skippable={paras !== null} onSkip={(by) => goTo(() => skip(by))} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) goTo(() => playLine(to, true)); }}
+      rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={() => goTo(startOver)}
       rec={current !== null ? self : null}
       pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />
   ) : <Help>No audio for this text.</Help>;
@@ -801,6 +810,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           // Room under the last control for the jump-to-line pill (ReaderJumpToLine), which floats over the bottom edge.
           contentContainerStyle={{ ...readable, paddingBottom: JUMP_CLEARANCE }}
           onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; }}
+          {...followHandlers}
           onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; updateLineOff(); }}
           scrollEventThrottle={100}
           // Off while a phrase is dragged, or the scroll takes the finger back on its first move.
@@ -1018,7 +1028,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                 <LinePlay
                   playing={shaded === i}
                   accessibilityLabel={shaded === i ? `Pause line ${i + 1}` : `Play line ${i + 1}`}
-                  onPress={() => (shaded === i ? togglePlay() : playLine(i, false))}
+                  onPress={() => (shaded === i ? togglePlay() : goTo(() => playLine(i, false)))}
                 />
               ) : null}
             </View>

@@ -536,11 +536,13 @@ CREATE TABLE IF NOT EXISTS podcast_texts (
 );
 
 -- An episode's transcript made by Azure (podcast.py, Transcribe), kept so it's never paid for twice:
--- its cues as JSON [[start, end, text], ...], and what it cost.
+-- its cues as JSON [[start, end, text], ...], each word it heard the same way (null when the cues are
+-- the words, and for one made before 1 January 2027), and what it cost.
 CREATE TABLE IF NOT EXISTS podcast_transcripts (
     feed TEXT NOT NULL,
     guid TEXT NOT NULL,
     cues TEXT NOT NULL,
+    words TEXT,
     cost_usd REAL NOT NULL,
     made_at TEXT NOT NULL,
     PRIMARY KEY (feed, guid)
@@ -1073,6 +1075,8 @@ def connect(path: Path | str) -> sqlite3.Connection:
         conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")
     if "description" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_texts)")}:
         conn.execute("ALTER TABLE podcast_texts ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+    if "words" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_transcripts)")}:
+        conn.execute("ALTER TABLE podcast_transcripts ADD COLUMN words TEXT")
     if "plan" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
         # Where a story's season is heading, in a few sentences; empty until an episode gives one.
         conn.execute("ALTER TABLE stories ADD COLUMN plan TEXT NOT NULL DEFAULT ''")

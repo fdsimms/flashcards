@@ -24,7 +24,7 @@ import { lineAt, loopBack, videoLength, youtubeLink } from '../../reader/video';
 import type { MediaRate } from '../../reader/playbackRate';
 import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
-import { besideNumber, wrapGroups } from '../../reader/wordLayout';
+import { besideNumber } from '../../reader/wordLayout';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
@@ -33,6 +33,7 @@ import { sheetFooter } from '../SheetScroll';
 import { LookContext, readable, space, type, usePaper } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
+import { TranscribingAgain } from './TranscribingAgain';
 import { TranslatingAgain } from './TranslatingAgain';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
 import { usePhraseDrag } from './usePhraseDrag';
@@ -54,11 +55,13 @@ import { WatchControls } from './WatchControls';
 import { WatchHidden } from './WatchHidden';
 import { WatchLine } from './WatchLine';
 import { WatchPage } from './WatchPage';
+import { WatchWords } from './WatchWords';
 import { WatchBarSkeleton, WatchSkeleton } from './WatchSkeleton';
 import { isEpisodeText, textFor } from './episodeTextStore';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
+import { useTranscribeAgain } from './useTranscribeAgain';
 import { VideoPane, VideoPaneBlank, type Media } from './VideoPane';
 import { WATCH_PLAY_CLEARANCE, WatchPlayButton } from './WatchPlayButton';
 import { JUMP_CLEARANCE, ReaderJumpToLine } from './ReaderJumpToLine';
@@ -185,16 +188,17 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   }, [api, textId]);
   useEffect(() => { void load(); }, [load]);
 
-  // While the server translates it again, ask how far it has got every few seconds, and show the
-  // new English once it finishes (the text is read again then, which drops `retranslating`).
-  const retranslating = !!text?.retranslating;
+  // While the server transcribes or translates it again, ask how far it has got every few seconds, and show the
+  // new lines and English once they're in (the text read then has neither `transcribing_again` nor `retranslating`).
+  const transcribing = useTranscribeAgain({ api, text, setText });
+  const beingRedone = !!text?.transcribing_again || !!text?.retranslating;
   useEffect(() => {
-    if (!retranslating) return;
+    if (!beingRedone) return;
     const timer = setInterval(() => {
       api.text(textId).then(setText, () => undefined);
     }, 3000);
     return () => clearInterval(timer);
-  }, [api, textId, retranslating]);
+  }, [api, textId, beingRedone]);
 
   const times = text?.video?.times ?? text?.podcast?.times ?? [];
   const timesNow = useRef(times);
@@ -238,6 +242,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
 
   const scroll = useWatchScroll({ line, english, hidden, covered: searching || theater.on, still: () => !!phraseNow.current });
   const toggleEnglish = () => { scroll.hold(); setEnglish((e) => !e); };
+  // Shadow's own buttons pick its lines.
+  useEffect(() => { if (shadow.line >= 0) scroll.resume(); }, [shadow.line]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** How far the player is into a line that starts at `start`. */
+  const lineMs = (start: number) => { const ms = media.current?.at?.() ?? null; return ms === null ? null : ms - start; };
 
   const chooseRate = (r: MediaRate) => { setRate(r); savePrefs({ watchRate: r }); };
   const stopOnce = () => { onceNow.current = null; setOnce(null); };
@@ -250,6 +258,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     setLooping(null);
     onceNow.current = { line: i, begun: false };
     setOnce(i);
+    scroll.resume();
     media.current?.seek(t[0] / 1000);
     media.current?.play();
   };
@@ -268,6 +277,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     setLooping((l) => (l === null ? null : i));
     const t = times[i];
     if (!t) return;
+    scroll.resume();
     media.current?.seek(t[0] / 1000);
     media.current?.play();
   };
@@ -456,7 +466,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   // Its progress bar comes up as it's asked for, before the server has a line to count.
   const again = text.retranslating ?? (askingAgain ? { done: 0, total: text.lines.length } : null);
   // What's on the page over the lines, which then start under it instead of under the page's rounded top.
-  const overLines = !!playerError || (searching && !hidden) || !!again || (shadow.on && shadow.line >= 0);
+  const overLines = !!playerError || (searching && !hidden) || !!again || transcribing.busy || (shadow.on && shadow.line >= 0);
 
   const toolbar = steadyBuild(toolbarCache.current, {
     episode: episode ? {
@@ -470,6 +480,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       onUpNext: () => router.push('/up-next'),
     } : null,
     onTranslateAgain: () => void translateAgain(),
+    onTranscribeAgain: transcribing.ask,
   }, watchToolbar);
 
   return (
@@ -502,12 +513,12 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
-        {again ? <TranslatingAgain {...again} /> : null}
+        {transcribing.busy ? <TranscribingAgain /> : again ? <TranslatingAgain {...again} /> : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           <WatchHidden title={text.title} episode={episode}>{finishedButton}</WatchHidden>
         ) : (
-          <ScrollView {...scroll.scrollProps} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} onScrollBeginDrag={() => { scroll.onDrag(); if (episode && !smallPlayer) resizePlayer(true); }} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: video ? bottomInset + (shadow.on ? JUMP_CLEARANCE : space.xl + WATCH_PLAY_CLEARANCE) : JUMP_CLEARANCE, gap: space.xs }}>
+          <ScrollView {...scroll.scrollProps} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} onScrollBeginDrag={() => { scroll.scrollProps.onScrollBeginDrag(); if (episode && !smallPlayer) resizePlayer(true); }} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: video ? bottomInset + (shadow.on ? JUMP_CLEARANCE : space.xl + WATCH_PLAY_CLEARANCE) : JUMP_CLEARANCE, gap: space.xs }}>
             {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
             {video?.generated ? <Text style={{ ...type.footnote, color: paper.textSecondary, paddingHorizontal: space.s, paddingBottom: space.xs }}>Automatic subtitles, so a word may be misheard.</Text> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
@@ -524,29 +535,31 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                 viewRef={scroll.rowRef(i)}
                 onBox={(box) => scroll.onBox(i, box)}
               >
-                    {wrapGroups(l.words).map((chunk, j) => (
-                      <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        {chunk.map((word, m) => (
-                          <WordView
-                            key={m}
-                            word={word}
-                            besideNumber={besideNumber(l.words, word)}
-                            textStyle={textStyle}
-                            grammar={null}
-                            flagged={false}
-                            highlighted={false}
-                            named={false}
-                            selected={tapped?.word === word}
-                            heard={isHeard(i, word)}
-                            found={found.get(i)?.words.has(l.words.indexOf(word))}
-                            phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
-                            onPress={tap}
-                            onLongPress={phraseDrag.begin}
-                            viewRef={phraseDrag.wordRef(word)}
-                          />
-                        ))}
-                      </View>
-                    ))}
+                <WatchWords
+                  words={l.words}
+                  at={i === line && times[i] ? () => lineMs(times[i][0]) : null}
+                  draw={(word, key, spoken) => (
+                    <WordView
+                      key={key}
+                      word={word}
+                      besideNumber={besideNumber(l.words, word)}
+                      textStyle={textStyle}
+                      grammar={null}
+                      flagged={false}
+                      highlighted={false}
+                      named={false}
+                      selected={tapped?.word === word}
+                      heard={isHeard(i, word)}
+                      found={found.get(i)?.words.has(l.words.indexOf(word))}
+                      spoken={spoken}
+                      shaded
+                      phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
+                      onPress={tap}
+                      onLongPress={phraseDrag.begin}
+                      viewRef={phraseDrag.wordRef(word)}
+                    />
+                  )}
+                />
               </WatchLine>
             ); })}
             {finishedButton}

@@ -2,7 +2,8 @@ from typing import Any
 
 from franki_speech import WordMark
 
-from franki_reader.timing import add_times, word_times
+from franki_reader.timing import MAX_SHARED_MS, add_heard_times, add_times, word_times
+from franki_reader.video import Cue
 
 
 def test_each_word_takes_the_time_azure_spoke_it() -> None:
@@ -124,3 +125,60 @@ def test_add_times_gives_words_their_time_and_leaves_punctuation_and_untimed_lin
     add_times(untimed, None)
     add_times(untimed, [])
     assert "time" not in untimed[0]
+
+
+def test_a_word_isnt_looked_for_far_along_the_text() -> None:
+    # "nie" was heard where the text has nothing, and is in it again much later.
+    pieces = ["tak", *["dobrze"] * 60, "nie"]
+    marks = [WordMark("tak", 0, 100), WordMark("nie", 100, 200)]
+    marks += [WordMark("dobrze", 200 + i * 100, 300 + i * 100) for i in range(60)]
+    times = word_times(pieces, marks)
+    assert times[1] == (200, 300) and times[60] == (6100, 6200) and times[61] is None
+
+
+def rendered(*words: str) -> dict[str, Any]:
+    return {"words": [{"text": w, "status": None if w in (" ", ",") else "known"} for w in words]}
+
+
+def timed(line: dict[str, Any]) -> list[list[int] | None]:
+    return [w.get("time") for w in line["words"]]
+
+
+def test_an_episodes_words_are_timed_from_the_start_of_their_line() -> None:
+    lines = [rendered("คน", "ไทย", " ", "เยอะ"), rendered("ไป", "เที่ยว")]
+    heard = [
+        Cue(200, 500, "คน"),
+        Cue(500, 900, "ไทย"),
+        Cue(910, 1400, "เยอะ"),
+        # Azure heard one word where the line has two.
+        Cue(2900, 3400, "ไปเที่ยว"),
+    ]
+    add_heard_times(lines, [(200, 1400), (2900, 3400)], heard)
+    assert timed(lines[0]) == [[0, 300], [300, 700], None, [710, 1200]]
+    assert timed(lines[1]) == [[0, 167], [167, 500]]
+
+
+def test_a_few_words_heard_together_share_their_time_even_across_two_lines() -> None:
+    # A transcript made before each word's time was kept: a group of words, and the line cut inside it.
+    lines = [rendered("aa", " ", "bb"), rendered("cc", ",", " ", "dd")]
+    add_heard_times(lines, [(1000, 1900), (1950, 3000)], [Cue(1000, 3000, "aa bb cc, dd")])
+    assert timed(lines[0]) == [[0, 500], None, [500, 1000]]
+    # A little before its line, which was worked out from every character, commas and spaces too.
+    assert timed(lines[1]) == [[50, 550], None, None, [550, 1050]]
+
+
+def test_a_line_with_a_word_of_no_known_time_has_none() -> None:
+    lines = [rendered("aa", " ", "bb"), rendered("cc")]
+    add_heard_times(lines, [(0, 1000), (1000, 1500)], [Cue(0, 400, "aa"), Cue(1000, 1500, "cc")])
+    assert timed(lines[0]) == [None, None, None] and timed(lines[1]) == [[0, 500]]
+    bare = [rendered("aa")]
+    add_heard_times(bare, [(0, 1000)], [])
+    assert timed(bare[0]) == [None]
+
+
+def test_a_line_in_a_phrase_too_long_to_share_out_has_none() -> None:
+    long = MAX_SHARED_MS + 1
+    lines = [rendered("aa", " ", "bb"), rendered("cc"), rendered("dd")]
+    heard = [Cue(0, long, "aa bb cc"), Cue(long, long + 400, "dd")]
+    add_heard_times(lines, [(0, 3000), (3000, long), (long, long + 400)], heard)
+    assert [timed(line) for line in lines] == [[None, None, None], [None], [[0, 400]]]

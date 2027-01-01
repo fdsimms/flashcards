@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { heldRow, lineSide, scrollTarget } from '../../src/reader/follow';
+import { heldRow, lineSide, scrollsOn, scrollTarget } from '../../src/reader/follow';
 
 const height = 500;
 
@@ -26,6 +26,15 @@ test('lineSide says which way the line lies, and null when it is in view', () =>
   expect(lineSide({ y: 900, height: 80 }, 200, height)).toBe('below');
   // Cut off at the bottom edge is still below.
   expect(lineSide({ y: 650, height: 80 }, 200, height)).toBe('below');
+});
+
+test('the lines scroll on to the next one only while the last was on screen and nothing is moving them', () => {
+  expect(scrollsOn(false, null)).toBe(true);
+  // Scrolled away from it, either way: they stay.
+  expect(scrollsOn(false, 'above')).toBe(false);
+  expect(scrollsOn(false, 'below')).toBe(false);
+  // Under a finger, they aren't taken from it.
+  expect(scrollsOn(true, null)).toBe(false);
 });
 
 const rows = [0, 200, 400, 600, 800, 1000].map((y) => ({ y, height: 200 }));
