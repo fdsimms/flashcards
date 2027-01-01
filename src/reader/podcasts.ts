@@ -110,11 +110,31 @@ export const transcribePrice = (usd: number): string => `$${usd.toFixed(2)}`;
 /** Whether an episode can be picked: it has a transcript, or it can be transcribed. */
 export const canPick = (e: ListedEpisode): boolean => e.transcript || e.transcribe_usd != null;
 
+/** "31 minutes of audio, about $0.52", or the price alone where the length isn't known. */
+function audioPrice(seconds: number | null | undefined, usd: number): string {
+  const price = transcribePrice(usd);
+  if (!seconds) return `About ${price}`;
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} of audio, about ${price}`;
+}
+
+/** How long Azure takes, said while it does. */
+export const TRANSCRIBE_TIME = 'About a minute for a half-hour episode.';
+
+/** Shown when a transcription the phone was waiting for is neither going nor done, which happens when the server restarted meanwhile. */
+export const TRANSCRIBE_LOST = "Couldn't transcribe the episode. The server lost track of it, probably because it restarted. Try again.";
+
+/** What the confirmation says before an episode transcribed before each word's time was kept is transcribed again (Watch). */
+export const transcribeAgainAsk = ({ seconds, usd }: { seconds?: number | null; usd: number }): string =>
+  `${audioPrice(seconds, usd)} with Azure and Claude. You pay when you tap Transcribe again.\n\nEach word will light when it's said. Lines that come out different are translated again, and any explanations you asked for on them are removed.`;
+
+/** Why an episode asked to be transcribed again wasn't, once the server isn't at it anymore, or null when it was: it's offered (`transcribe_again_usd`) only until it has been. */
+export const transcribeAgainFailure = (text: { transcribe_again_usd?: number | null; transcribe_error?: string }): string | null =>
+  text.transcribe_again_usd == null ? null : text.transcribe_error ?? TRANSCRIBE_LOST;
+
 /** What the confirmation says before Azure is paid to transcribe an episode. */
 export function transcribeAsk(e: ListedEpisode): string {
-  const price = transcribePrice(e.transcribe_usd ?? 0);
-  const lead = e.seconds ? `${Math.max(1, Math.round(e.seconds / 60))} minutes of audio, about ${price}` : `About ${price}`;
-  return `${lead} with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.`;
+  return `${audioPrice(e.seconds, e.transcribe_usd ?? 0)} with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.`;
 }
 
 /** The episode's text when it can be read along now (made, and not being remade), else null. ReadPodcast and Now Playing both open Watch on it. */

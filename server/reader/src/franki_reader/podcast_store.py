@@ -85,8 +85,7 @@ def keep_transcript(
                 feed,
                 guid,
                 kept(cues),
-                # Thai's cues are its words already.
-                None if words == cues else kept(words),
+                kept(words),
                 cost_usd,
                 now.isoformat(),
             ),
@@ -109,6 +108,15 @@ def words(conn: sqlite3.Connection, feed: str, guid: str) -> list[Cue]:
         (feed, guid),
     ).fetchone()
     return [] if row is None else [Cue(a, b, t) for a, b, t in json.loads(row[0])]
+
+
+def lacks_words(conn: sqlite3.Connection, feed: str, guid: str) -> bool:
+    """Whether Azure made an episode's transcript before its words were kept, so when each is said
+    is only estimated (timing.add_heard_times)."""
+    row = conn.execute(
+        "SELECT words IS NULL FROM podcast_transcripts WHERE feed = ? AND guid = ?", (feed, guid)
+    ).fetchone()
+    return row is not None and bool(row[0])
 
 
 def transcribed(conn: sqlite3.Connection, feed: str) -> set[str]:

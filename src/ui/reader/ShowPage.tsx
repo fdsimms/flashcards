@@ -7,7 +7,7 @@ import { isAuto, savedOf } from '../../reader/episodeDownloads';
 import { placeLabel, placeOf } from '../../reader/episodePlaces';
 import { viewOf } from '../../reader/episodeView';
 import { itemState, MAX_BATCH, prepareLabel } from '../../reader/library';
-import { newEpisodeGuids, newestWithTranscript, readableTextId, rememberShow, showPlayFrom, transcribeAsk } from '../../reader/podcasts';
+import { newEpisodeGuids, newestWithTranscript, readableTextId, rememberShow, showPlayFrom, TRANSCRIBE_LOST, TRANSCRIBE_TIME, transcribeAsk } from '../../reader/podcasts';
 import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { prefs } from '../../reader/storage';
 import { failureText } from '../../core/failure';
@@ -219,7 +219,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
       if (state.state !== 'ready') {
         setBusy(null);
         // "none" means the server no longer knows this job, which happens when it restarted meanwhile.
-        setError(state.error ?? "Couldn't transcribe the episode. The server lost track of it, probably because it restarted. Try again.");
+        setError(state.error ?? TRANSCRIBE_LOST);
         return;
       }
       await check(g);
@@ -405,7 +405,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
 
   const transcribing = (
     <Section title="Transcribing">
-      <Help>About a minute for a half-hour episode. You can leave this page: it carries on, and the episode shows as transcribed next time.</Help>
+      <Help>{TRANSCRIBE_TIME} You can leave this page: it carries on, and the episode shows as transcribed next time.</Help>
       <Loading />
     </Section>
   );

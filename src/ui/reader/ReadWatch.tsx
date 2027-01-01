@@ -33,6 +33,7 @@ import { sheetFooter } from '../SheetScroll';
 import { LookContext, readable, space, type, usePaper } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
+import { TranscribingAgain } from './TranscribingAgain';
 import { TranslatingAgain } from './TranslatingAgain';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
 import { usePhraseDrag } from './usePhraseDrag';
@@ -60,6 +61,7 @@ import { isEpisodeText, textFor } from './episodeTextStore';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
+import { useTranscribeAgain } from './useTranscribeAgain';
 import { VideoPane, VideoPaneBlank, type Media } from './VideoPane';
 import { WATCH_PLAY_CLEARANCE, WatchPlayButton } from './WatchPlayButton';
 import { JUMP_CLEARANCE, ReaderJumpToLine } from './ReaderJumpToLine';
@@ -186,16 +188,17 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   }, [api, textId]);
   useEffect(() => { void load(); }, [load]);
 
-  // While the server translates it again, ask how far it has got every few seconds, and show the
-  // new English once it finishes (the text is read again then, which drops `retranslating`).
-  const retranslating = !!text?.retranslating;
+  // While the server transcribes or translates it again, ask how far it has got every few seconds, and show the
+  // new lines and English once they're in (the text read then has neither `transcribing_again` nor `retranslating`).
+  const transcribing = useTranscribeAgain({ api, text, setText });
+  const beingRedone = !!text?.transcribing_again || !!text?.retranslating;
   useEffect(() => {
-    if (!retranslating) return;
+    if (!beingRedone) return;
     const timer = setInterval(() => {
       api.text(textId).then(setText, () => undefined);
     }, 3000);
     return () => clearInterval(timer);
-  }, [api, textId, retranslating]);
+  }, [api, textId, beingRedone]);
 
   const times = text?.video?.times ?? text?.podcast?.times ?? [];
   const timesNow = useRef(times);
@@ -463,7 +466,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   // Its progress bar comes up as it's asked for, before the server has a line to count.
   const again = text.retranslating ?? (askingAgain ? { done: 0, total: text.lines.length } : null);
   // What's on the page over the lines, which then start under it instead of under the page's rounded top.
-  const overLines = !!playerError || (searching && !hidden) || !!again || (shadow.on && shadow.line >= 0);
+  const overLines = !!playerError || (searching && !hidden) || !!again || transcribing.busy || (shadow.on && shadow.line >= 0);
 
   const toolbar = steadyBuild(toolbarCache.current, {
     episode: episode ? {
@@ -477,6 +480,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       onUpNext: () => router.push('/up-next'),
     } : null,
     onTranslateAgain: () => void translateAgain(),
+    onTranscribeAgain: transcribing.ask,
   }, watchToolbar);
 
   return (
@@ -509,7 +513,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
-        {again ? <TranslatingAgain {...again} /> : null}
+        {transcribing.busy ? <TranscribingAgain /> : again ? <TranslatingAgain {...again} /> : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           <WatchHidden title={text.title} episode={episode}>{finishedButton}</WatchHidden>

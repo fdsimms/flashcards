@@ -2900,6 +2900,15 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   share out, so its lines are lit whole. So are a video's, whose subtitles give no word times here, and an
   episode's with its show's own transcript. Only the line being said is drawn again as its words light
   (`WatchWords`), since an episode has hundreds.
+- **Transcribe again gives an older episode exact word times** (1 January 2027, the owner asked for it). It's in
+  Watch's ••• menu only where Azure made the transcript before its words were kept (`podcast_store.lacks_words`),
+  since any other would cost the same and change nothing. A tap asks first with the length and the price, Azure's
+  and the translation's together (`Transcripts.again_usd`, sent as `transcribe_again_usd`). The server then
+  transcribes the episode from the address it plays from (`POST /api/texts/{id}/transcribe-again`), replaces the
+  kept transcript, and cuts the lines again in the same step, so a restart can't leave the new one with old lines
+  (`Engine.cut_again`, `recut.py`). If any came out different they're all translated again. Until then the episode
+  reads as it did, Watch says "Transcribing again" (`transcribing_again`), and Translate again is refused. One that
+  fails changes nothing and says why, when Watch is next opened if it was closed (`useTranscribeAgain`).
 - **A video starts where it stopped, and the mini player is the way back to the last one** (19
   December 2026, the owner choosing from a mock). A video plays only in YouTube's player on Watch, so
   it can't be in Up Next, and leaving Watch used to lose the place. Watch keeps each video's id, text,
@@ -2945,7 +2954,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   has no price to show, so it isn't offered, and the server refuses it. The server has Azure's fast
   transcription fetch the episode's audio itself (`audioUrl`, so nothing is downloaded), in the
   background, and the app asks `/api/podcasts/transcript` until it's ready; the phrases become cues,
-  kept in `podcast_transcripts` so an episode is never paid for twice (a tap on Transcribe and
+  kept in `podcast_transcripts` so an episode is never paid for twice unless the owner asks for it
+  (Transcribe again, under "Videos"; a tap on Transcribe and
   automatic preparing share one call, `transcripts.py`, when both ask at once), and the cost goes in
   `call_costs` ("transcribe"). Then it's checked and added as any episode. Podcasts only: a video
   without subtitles would need its audio taken from YouTube, which its terms don't allow.

@@ -452,6 +452,12 @@ export type ReaderText = {
   video?: VideoRef & { times: [number, number][] };
   /** Present while a video or an episode is being translated again: how many of its lines have their new English. Missing from a server older than this. */
   retranslating?: { done: number; total: number };
+  /** About what transcribing an episode again would cost, with translating it (Transcribe again). Missing where nothing would be gained, and from a server older than this. */
+  transcribe_again_usd?: number;
+  /** True while Azure is transcribing the episode again. */
+  transcribing_again?: boolean;
+  /** Why it last failed, until it's tried again. */
+  transcribe_error?: string;
   /** A text made from a podcast episode's transcript: the episode, and each line's [start, end] in ms. Missing for any other text. */
   /** `feed` and `guid` say which episode it is (Up Next's places match it to the show's list); missing from a server older than them. */
   podcast?: PodcastRef & { audio: string; times: [number, number][]; feed?: string; guid?: string };
@@ -1167,6 +1173,8 @@ export function createApi(
       call<OwnTextPreview>('POST', '/api/own-texts/preview', { language, text, title }),
     /** Translates a video's or an episode's lines again on the server, which takes a few minutes and replaces the English as it goes. */
     translateAgain: (id: number) => call<{ started: boolean }>('POST', `/api/texts/${id}/translate-again`),
+    /** Has Azure transcribe an episode again on the server, then cuts its lines again and translates them. Reading the text says how it's going (`transcribing_again`, then `retranslating`). */
+    transcribeAgain: (id: number) => call<{ started: boolean }>('POST', `/api/texts/${id}/transcribe-again`),
     addOwnText: (language: GlossLanguage, text: string, title: string) =>
       call<Schemas['OwnAddedOut']>('POST', '/api/own-texts', { language, text, title }),
     // Books (server/reader routes/books.py): an EPUB's chapters, read on the phone (src/reader/epub.ts), kept on the

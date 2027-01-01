@@ -16,6 +16,7 @@ from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.views import instant
+from franki_reader.transcripts import NO_AZURE
 from franki_reader.video import Cue
 
 log = logging.getLogger(__name__)
@@ -363,11 +364,7 @@ def router(ctx: AppContext) -> APIRouter:
         """Has Azure transcribe an episode with no transcript, in the background; ask
         /api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` ("transcribe")."""
         if transcripts is None:
-            raise HTTPException(
-                503,
-                "Azure isn't set up on the server, so it can't transcribe an episode"
-                " (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in server/.env turn this on).",
-            )
+            raise HTTPException(503, NO_AZURE)
         language = language_of(body.language)
         try:
             feed = await ready().feed(podcast.public_url(body.feed))
