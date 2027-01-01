@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { lineSide, scrollTarget } from '../../src/reader/follow';
+import { heldRow, lineSide, scrollTarget } from '../../src/reader/follow';
 
 const height = 500;
 
@@ -26,4 +26,29 @@ test('lineSide says which way the line lies, and null when it is in view', () =>
   expect(lineSide({ y: 900, height: 80 }, 200, height)).toBe('below');
   // Cut off at the bottom edge is still below.
   expect(lineSide({ y: 650, height: 80 }, 200, height)).toBe('below');
+});
+
+const rows = [0, 200, 400, 600, 800, 1000].map((y) => ({ y, height: 200 }));
+
+test('the current line is held still while any of it is on screen', () => {
+  expect(heldRow(rows, 3, 400, height)).toBe(3);
+  // Only its last words, then only its first.
+  expect(heldRow(rows, 2, 590, height)).toBe(2);
+  expect(heldRow(rows, 4, 310, height)).toBe(4);
+});
+
+test('scrolled away from the current line, the first line on screen is held', () => {
+  expect(heldRow(rows, 5, 250, height)).toBe(1);
+  expect(heldRow(rows, 0, 200, height)).toBe(1);
+  expect(heldRow(rows, -1, 0, height)).toBe(0);
+});
+
+test('with the end of the text on screen and every line above it, the last line is held', () => {
+  expect(heldRow(rows, 2, 1300, height)).toBe(5);
+});
+
+test('a line that is not drawn is never held', () => {
+  expect(heldRow([rows[0], undefined, undefined, rows[3]], 2, 350, height)).toBe(3);
+  expect(heldRow([], 0, 0, height)).toBe(-1);
+  expect(heldRow([undefined], 0, 0, height)).toBe(-1);
 });

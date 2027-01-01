@@ -41,7 +41,7 @@ export function WatchSkeleton({ video, listed, episode, language, rate }: { vide
           ) : (
           <Ghost style={{ ...readable, flex: 1, overflow: 'hidden', paddingHorizontal: space.m, paddingTop: space.l, gap: space.xs }}>
             {[28, 40, 22, 34, 46, 26, 38, 30].map((n, i) => (
-              <WatchLine key={i} time="0:00" now={false} alone={false} onJump={nothing} onPlay={nothing} english={null} found={[]} lineProps={{}} onTop={nothing}>
+              <WatchLine key={i} time="0:00" now={false} alone={false} onJump={nothing} onPlay={nothing} english={null} found={[]} lineProps={{}}>
                 <Text style={{ fontSize, lineHeight: fontSize * info.lineHeight, color: c.text }}>{ghostWords(n, language)}</Text>
               </WatchLine>
             ))}

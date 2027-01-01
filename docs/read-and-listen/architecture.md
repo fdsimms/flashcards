@@ -2867,6 +2867,12 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   (a handle, the seek line, then Loop line, back 15, play, forward 30 and English) until the handle is
   tapped. The lines following the audio don't shrink it. Turned down: one small size with a button for
   everything else, and leaving every control up.
+- **English keeps your place, and a button goes back to the line being said** (1 January 2027, the owner asked
+  for both). Showing or hiding English changes every line's height, so the line being said (or the first
+  on screen, once it's been scrolled away) is held where it was (`useKeepPlace`, `heldRow` in
+  `src/reader/follow.ts`). The reader does the same for English, Paragraphs and the text size. Once the
+  line being said has been scrolled out of view, the reader's pill (`ReaderJumpToLine`) says Current line,
+  since Watch's lines have times and no numbers.
 - **A video starts where it stopped, and the mini player is the way back to the last one** (19
   December 2026, the owner choosing from a mock). A video plays only in YouTube's player on Watch, so
   it can't be in Up Next, and leaving Watch used to lose the place. Watch keeps each video's id, text,

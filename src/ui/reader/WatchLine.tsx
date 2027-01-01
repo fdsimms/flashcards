@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, type ViewProps } from 'react-native';
+import { View, type ViewInstance, type ViewProps } from 'react-native';
+import type { Box } from '../../reader/follow';
 import { markedPieces } from '../../reader/transcriptSearch';
 import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
@@ -8,7 +9,7 @@ import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 const PLAY = 32;
 
 /** One line of Watch's transcript: when it's said and a button that plays only it, then its words (`children`) and their English. The one being said is shaded. */
-export function WatchLine({ time, now, alone, onJump, onPlay, english, found, lineProps, onTop, children }: {
+export function WatchLine({ time, now, alone, onJump, onPlay, english, found, lineProps, viewRef, onBox, children }: {
   time: string;
   /** It's being said, or the player stopped on it. */
   now: boolean;
@@ -24,14 +25,16 @@ export function WatchLine({ time, now, alone, onJump, onPlay, english, found, li
   found: Parameters<typeof markedPieces>[1];
   /** The touch handlers for selecting a phrase in it (usePhraseDrag). */
   lineProps: ViewProps;
-  /** Where it starts among the lines, for the list to keep it in view. */
-  onTop: (y: number) => void;
+  /** Its place among the lines, for the list to keep it in view (useWatchScroll). */
+  viewRef?: (v: ViewInstance | null) => void;
+  onBox?: (box: Box) => void;
   children: React.ReactNode;
 }) {
   const c = useTheme();
   return (
     <View
-      onLayout={(e) => onTop(e.nativeEvent.layout.y)}
+      ref={viewRef}
+      onLayout={onBox ? (e) => { const { y, height } = e.nativeEvent.layout; onBox({ y, height }); } : undefined}
       style={{ flexDirection: 'row', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.s, borderRadius: radius.l, ...smooth, backgroundColor: now ? c.accentFill : 'transparent' }}
     >
       <View style={{ alignItems: 'center', minWidth: MIN_TAP }}>

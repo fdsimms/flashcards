@@ -17,3 +17,15 @@ export function lineSide(line: Box, scrollY: number, height: number): 'above' | 
   if (scrollTarget(line, scrollY, height) === null) return null;
   return line.y < scrollY ? 'above' : 'below';
 }
+
+/**
+ * The row to hold still on screen while every row's height changes at once (English shown or hidden): the
+ * current one while any of it is in view, else the first that isn't above the view, else the last, with the
+ * end of the text on screen. `rows` has nothing for a row that isn't drawn. -1 when none is.
+ */
+export function heldRow(rows: readonly (Box | undefined)[], current: number, scrollY: number, height: number): number {
+  const row = rows[current];
+  if (row && row.y + row.height > scrollY && row.y < scrollY + height) return current;
+  const first = rows.findIndex((r) => !!r && r.y + r.height > scrollY);
+  return first >= 0 ? first : rows.findLastIndex((r) => !!r);
+}
