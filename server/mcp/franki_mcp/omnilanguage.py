@@ -887,8 +887,8 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
     elif "<" in raw("Icon") or (icon and not is_emoji(icon) and not is_drawing(icon)):
         try_instead = similar_names(icon) if ours or tabler else []
         add("icon-format", "Icon", "format",
-            "Icon is one emoji that pictures exactly this thing, or a Tabler icon whose name is exactly this thing "
-            "(tabler:umbrella), or a drawing of it as SVG path data (d strings joined by |), or empty. No words or markup."
+            "Icon is one of Franki's drawings (drawing:horse), or one emoji that pictures exactly this thing, or a Tabler icon "
+            "whose name is exactly this thing (tabler:umbrella), or a drawing of it as SVG path data (d strings joined by |), or empty. No words or markup."
             + (f" {'Franki has no drawing' if ours else 'Tabler has no icon'} of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
     ipa = txt("Pronunciation")
     if ipa and not re.fullmatch(r"/[^/]+/|\[[^\]]+\]", ipa):
@@ -1077,7 +1077,11 @@ KeyForms: what the card's Grammar box shows, one "label: form" to a line (<br>).
   present, past, perfect, participle, future, imperative, perfective, imperfective. Never a form with no label.
 Pronunciation: one IPA transcription between slashes. fill_pronunciation fills it; write it only when sure.
 Stress: Russian only, the Entry with its stress mark (говори́ть). fill_stress fills it; write it only when sure.
-Icon: a picture of the word, only for a thing that can be pictured. One emoji when an emoji shows exactly it
+Icon: a picture of what the word means in general, whatever its example sentence is about. One of Franki's own
+  drawings first, written drawing:name: a thing (drawing:horse), an action (drawing:to-run) or a quality
+  (drawing:tall, drawing:hot). A name Franki doesn't have is refused, with the names that contain it. Franki puts a
+  verb's on an arrow and an adjective's on a tag, from PartOfSpeech. With no drawing, and only for a thing that can be
+  pictured: one emoji when an emoji shows exactly it
   (ร่ม ☂️, ช้าง 🐘, กุญแจ 🔑). When none does, a Tabler icon whose name is exactly the word, written tabler:name
   (tabler:bike, tabler:bread). It has to be the thing itself: never an icon of a related thing, a place where it
   happens, a tool for it or a symbol of it (a stadium is not a running track, a ruler is not a mile, trees are
@@ -1086,7 +1090,7 @@ Icon: a picture of the word, only for a thing that can be pictured. One emoji wh
   box, drawn as round strokes 1.6 wide with no fill (M3 12h18|M12 3v18). Anyone should name the thing from it at a
   glance. Show the user each drawing beside its word and write it only once they say yes. Otherwise leave it
   empty. Franki shows it with the meaning on an answer side and first on the meaning-to-word card, the English behind a tap. Nothing for an
-  action, a quality or an idea. Empty for most notes.
+  idea, or for an action or a quality Franki has no drawing of.
 Notes: at most two short lines of what helps use the word: what it takes ("Takes the dative."), a collocation
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +
   บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ...", "Also: to invest", "Literally: ..."):

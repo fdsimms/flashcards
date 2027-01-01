@@ -102,4 +102,6 @@ def test_similar_names_point_at_what_to_try() -> None:
     assert names and all("building" in n for n in names)
     assert similar_names("") == [] and similar_names("drawing:") == []
     assert similar_names("drawing:pan") == ["frying-pan"]
-    assert similar_names("drawing:pant")[0] == "pants"
+    assert similar_names("drawing:sock")[0] == "socks"
+    assert similar_names("drawing:to-hang-laundry") == ["to-hang-up"]
+    assert similar_names("drawing:to-vacuum") == ["vacuum-cleaner"]

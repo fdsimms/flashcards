@@ -109,10 +109,15 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **A drawing is of exactly the word's meaning, and the owner sees it before it goes on a card** (the owner's choice, 31 December
   2026, over emoji and Tabler icons, whose picture is of whatever the set has). Words that mean the same thing share one, in every
   language. A word that means something nearer or wider gets its own: a street in town isn't a road, and a bedroom isn't a bed.
+  It shows what the word means in general, not what its example sentence is about (the owner's rule).
 - **A verb's drawing is on a blue arrow and an adjective's on a purple tag** (`notePicture`, `SIGNS`, `src/core/noteIcon.ts`; the
   owner's choice, 31 December 2026, over the word "verb" or "adjective" under the picture, and over a small symbol in its corner),
   from the note's PartOfSpeech, wherever a note's picture shows. A noun's is on nothing. A screen that shows a note's picture gets it
   from `notePicture`, never `parsePicture` alone, or the sign is missing there.
+- **A verb is the same person in a red shirt every time** (`side`, `front` and `lookAt`, `drawings/person.ts`), with someone else in
+  teal, what moves in blue (`mv`, `go`), and what isn't the point in gray (`pale`). **An adjective is the thing that has it beside one
+  that doesn't**, the other one without its colors (`faded`, `drawings/props.ts`), or a face. A hand big enough to see its fingers
+  comes from `drawings/hands.ts`: the owner turned down two sets before it, for a boxy fist and for black lines round each finger.
 - **Drawings are written in `drawings/`**, with the helpers the pictures in practice use (`src/reader/picture/ink.ts`), and
   `npm run catalog:drawings` writes the server's copy, which `tests/drawings.test.ts` checks is up to date. A note keeps the drawing
   itself, so changing one here doesn't change the cards that already have it: say so, and write those notes again.
