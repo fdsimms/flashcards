@@ -70,8 +70,9 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   const [starts, setStarts] = useState(0);
   // The start screen to come back to, with the list of scenes behind it.
   const [reopened, setReopened] = useState<Game>();
-  // A Just talk call or an evening at the bar (its `picture`) about to start, the mistakes to get right showing first (MistakesFirst.tsx).
-  const [soon, setSoon] = useState<{ language: Language; spoken: boolean; picture?: ChatPicture } | null>(null);
+  // What's about to start, the mistakes to get right showing first (MistakesFirst.tsx): a Just talk call, an evening at
+  // the bar (its `picture`), or a scene played again (`scene`), which has no start screen to show them on.
+  const [soon, setSoon] = useState<{ language: Language; spoken: boolean; picture?: ChatPicture; scene?: Chat } | null>(null);
   const begin = (next: Chat) => { setStarts((n) => n + 1); setReopened(undefined); setSoon(null); setChatState(next); };
   // Who says the first line, picked on a start screen and kept for the next one.
   const [starter, setStarterState] = useState<Starter>(prefs().conversationStart);
@@ -157,7 +158,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     );
   }
   if (soon) {
-    const { picture, spoken } = soon;
+    const { picture, scene, spoken } = soon;
     const { name } = FRIENDS[soon.language];
     return (
       <MistakesFirst
@@ -168,8 +169,8 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         onLanguage={(l) => { setSoon(null); setReopened(undefined); setChatState(null); setFeedback(null); setLanguage(l); }}
         earlier={earlier}
         tonight={!!picture}
-        go={picture ? 'Go in' : spoken ? `Call ${name}` : `Talk with ${name}`}
-        onGo={() => { if (picture) play(soon.language, picture, spoken); else void callFriend(soon.language, spoken); }}
+        go={picture ? 'Go in' : scene ? 'Start' : spoken ? `Call ${name}` : `Talk with ${name}`}
+        onGo={() => { if (picture) play(soon.language, picture, spoken); else if (scene) start(scene); else void callFriend(soon.language, spoken); }}
         onBack={() => { setSoon(null); if (picture && !chat) setReopened('meet'); }}
       />
     );
@@ -235,7 +236,9 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         if (chat.friend) { toCall(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
         const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;
-        start(past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared));
+        const next = past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared);
+        if (earlier.shown.length) setSoon({ language: chat.language, spoken: handsFree, scene: next });
+        else start(next);
       }}
       onNothing={() => {
         if (!before) { onClose(); return; }

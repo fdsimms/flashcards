@@ -484,7 +484,8 @@ journal's mistakes only.
 - **Their ids go with each turn** (`earlier`), and the prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
   correct them, and to leave one out when nothing leads to it. One that didn't come up last time is asked for in one of their first few lines (`_chances`).
 - **The bar brings them back too**, on a page of their own after Listen and speak or With the text, and only when there's one not said right yet
-  (`MistakesFirst.tsx`; the owner's choice from a mock, 1 January 2027, over on the start screen). Just talk has the same page before a call (the owner, the same day). Before a scene or a rehearsal they stay on the start screen. The
+  (`MistakesFirst.tsx`; the owner's choice from a mock, 1 January 2027, over on the start screen). Just talk has the same page before a call, and so does Play it again after a
+  scene or a rehearsal, which skips the start screen (the owner, the same day). Otherwise a scene or a rehearsal has them on its start screen. The
   other games don't bring them back: they're about what's in the picture.
 - **How it went says what happened to each** ("Mistakes from before"), with a dot for each day it's been said right and when it comes back. One said from memory that never came up isn't
   named, since that would show it before the next try. Claude judges them with the feedback, and one it says nothing usable of counts as not having come up.
