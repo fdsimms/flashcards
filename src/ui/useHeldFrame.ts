@@ -15,7 +15,8 @@ const SHOWING_MS = 100;
  * the difference, which is how far a centered page's content moves when the box is resized, so the
  * content slides with the keyboard instead of waiting. The box clips what hangs out.
  *
- * `onLayout` goes on the box (it reports the final size at once, while the box is still animating).
+ * `onLayout` goes on the box (it reports the final size at once, while the box is still animating); `take`
+ * is the same for a size measured by hand (usePageFit).
  * `size` is undefined until the first layout: the web view fills the box then.
  *
  * A `hidden` page, and one only just shown, takes a new size at once. A page loaded ahead can sit in
@@ -35,8 +36,7 @@ export function useHeldFrame(hidden: boolean) {
     return () => clearTimeout(shown);
   }, [hidden]);
 
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
+  const take = useCallback((width: number, height: number) => {
     const now = held.current;
     if (!now) {
       held.current = { width, height };
@@ -62,7 +62,8 @@ export function useHeldFrame(hidden: boolean) {
       setSize({ width, height });
     }, SETTLE_MS);
   }, [shift]);
+  const onLayout = useCallback((e: LayoutChangeEvent) => take(e.nativeEvent.layout.width, e.nativeEvent.layout.height), [take]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
-  return { size, shift, onLayout };
+  return { size, shift, onLayout, take };
 }

@@ -186,7 +186,7 @@ def router(ctx: AppContext) -> APIRouter:
             learner=learner_of(body.language, body.speaker, body.particle),
         )
         try:
-            answer, used = await ctx.check_unit_reply(reply)
+            answer, used = await unit_cards.corrected_reply(ctx.check_unit_reply, reply)
         except SituationFailed as e:
             ctx.keep_failed_cost("unit_cards", body.language, e.usage)
             raise HTTPException(503, str(e)) from e
