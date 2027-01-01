@@ -6,6 +6,8 @@ import type { Way } from '../../core/levelLine';
 import { markList, recordMark, weightOf, type Marks, type Tally } from '../../tools/marks';
 
 export const PAIRS_TITLE = 'Which one did you say?';
+/** What happens in it, under its name in Situations' list and in Today's plan. `name`: the friend who draws. */
+export const pairsAbout = (name: string): string => `${name} draws the word you say. With the wrong tone, it's a different word.`;
 
 export type PairWord = 'tiger' | 'shirt' | 'white' | 'rice' | 'look' | 'five';
 

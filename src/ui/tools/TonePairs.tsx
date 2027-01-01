@@ -3,6 +3,8 @@ import { ScrollView, View } from 'react-native';
 import { whichWay } from '../../core/levelLine';
 import { LANGUAGES } from '../../reader/languages';
 import { drewFrom, drewSays, firstTime, markPair, PAIR_WORDS, pairRound, PAIRS_TITLE, wordAbout, type Drew, type PairWord } from '../../reader/picture/tonePairs';
+import { gameRef } from '../../tools/planGames';
+import { recordPlanItem } from '../../tools/planStorage';
 import { loadToolMarks, saveToolMarks, toolMarks } from '../../tools/storage';
 import { useApp } from '../AppContext';
 import { drillClip } from '../drillClips';
@@ -69,7 +71,11 @@ export function TonePairs({ onDone }: { onDone: () => void }) {
         // After the stored tallies are in, so they don't write over it.
         void loadToolMarks().then(() => saveToolMarks(markPair(toolMarks(), word, drew, Date.now())));
       }}
-      onNext={() => setAt(at + 1)}
+      onNext={() => {
+        // A round to its end, for Today's plan (src/tools/planGames.ts).
+        if (at + 1 === round.words.length) recordPlanItem(gameRef('pairs'), LANGUAGE);
+        setAt(at + 1);
+      }}
     />
   );
 }

@@ -9,7 +9,7 @@ import { pastOf } from '../../reader/sceneHistory';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
-import { gameOf, type ChatPicture, type Game } from '../../reader/picture/games';
+import { gameOf, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
 import { pictureAgain } from '../../reader/picture/picture';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { prefs, savePrefs } from '../../reader/storage';
@@ -34,7 +34,8 @@ import { Talk } from './SituationsTalk';
  * asks for feedback on each of the owner's lines and words worth adding. The conversation lives here and
  * goes to the server with each turn; what needed a fix is kept for the Mistakes page and brought back before
  * the next one (SituationEarlier.tsx). Nothing grades a card or writes a note (Add only puts a word in the
- * note queue, for the note editor). `params.past` opens How it went for a conversation kept on the phone.
+ * note queue, for the note editor). `params.past` opens How it went for a conversation kept on the phone, and
+ * `params.game` a game's start screen (Today's plan).
  */
 export function SituationsTool(props: ToolScreenProps) {
   const { past } = props.params;
@@ -169,6 +170,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         onStart={(scene, hands, past) => { setHandsFree(hands); start(past ? startAgain(past, { focus }) : startChat(language, scene, focus)); }}
         earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
+        first={focus ? undefined : GAMES.find((g) => g === params.game)}
         onPicture={focus ? undefined : (picture, spoken) => play(language, picture, spoken)}
       />
     );

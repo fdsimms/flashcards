@@ -2,7 +2,7 @@
 // things go (moving.ts) and finding what's different (differing.ts), and the stalls to buy something at (selling.ts).
 // Everything that treats them alike asks here which is which. Pure, so it's tested.
 import type { Language, SituationRoles } from '../api';
-import { friendRoles } from '../justTalk';
+import { FRIENDS, friendRoles } from '../justTalk';
 import type { Chat } from '../situations';
 import { differingAnswer, differingSent, foundBy, readDiffering, type Differences } from './differing';
 import { movingAnswer, movingSent, readMoving, roomNow, type MovingDay } from './moving';
@@ -23,6 +23,19 @@ export const gameOf = (picture: ChatPicture): Game => (picture.game === 'shop' ?
 
 /** Its name in Situations and in Past conversations. */
 export const gameTitle = (game: Game, language: Language): string => (isStall(game) ? STALLS[game].title : game === 'tell' ? pictureScene(language) : game === 'move' ? 'Moving day' : 'Spot the difference');
+
+/** What happens in it, under its name in Situations' list (the stalls are tiles there, with no room for it) and in Today's plan. */
+export function gameAbout(game: Game, language: Language): string {
+  const { name, gender } = FRIENDS[language];
+  switch (game) {
+    case 'tell': return `You get a picture. ${name} draws it from what you say.`;
+    case 'move': return `You say what goes where, and ${name} carries it in.`;
+    case 'differ': return `Ask ${name} about ${gender === 'female' ? 'her' : 'his'} picture to find what isn't the same.`;
+    case 'noodles': return 'Order noodles and something to drink.';
+    case 'clothes': return 'Buy something to wear. You can ask for a lower price.';
+    case 'fruit': return 'Buy fruit by the piece, the kilo or the bunch.';
+  }
+}
 
 /** Who the learner talks with: the friend, or a stall's seller, whose name nobody gives and who is the woman in the drawing. */
 export const rolesIn = (picture: ChatPicture, language: Language): SituationRoles => (picture.game === 'shop' ? { you: 'a customer', them: `the seller at ${STALLS[picture.stall].place}`, name: 'The seller', gender: 'female' } : friendRoles(language));

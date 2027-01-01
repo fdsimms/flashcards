@@ -19,6 +19,7 @@ import { planUnit, scenePhrases, sceneUnit } from '../tools/courseCard';
 import {
   FOCUS_REF, TALK_REF, UNIT_READ_WORDS, dayNumberOf, markDone, newWordsDone, parseUnitRef, outcomeOf, pickLanguage, planDay, plannedMinutes, recordDay, talkItem, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState, type SavedPlan,
 } from '../tools/plan';
+import { gameRef, parseGameRef, planGames } from '../tools/planGames';
 import { carryOver } from '../tools/planSwap';
 import { nextToDo } from '../tools/todayCard';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
@@ -42,6 +43,7 @@ import { useStudyDay } from './useStudyDay';
 import { useStudyPace } from './useStudyPace';
 import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
+import { canPlayPairs } from './tools/TonePairsRow';
 import { useTalkToday } from './tools/useTalkToday';
 
 /** What the planner picks from (`PlanOffer`) that isn't the deck's, nor asked for only when a plan is made. */
@@ -53,7 +55,7 @@ const OPEN_GAP_MS = OPEN_AGAIN_MS;
 /**
  * Today's plan (src/tools/plan.ts) for the Today tab and the end of a review: the language to plan in,
  * what's on offer in it (its deck's reviews and new words, a running cram, the shelf's texts and its
- * videos and podcasts, an easy text to listen to, a Your words lesson, the drill missed most, a scene, an entry, the grammar points
+ * videos and podcasts, an easy text to listen to, a Your words lesson, the drill missed most, a scene, a game, an entry, the grammar points
  * due), the day's items kept once made so the list holds still, and which are done, from what Franki
  * records. Needs Read & Listen's deck settings to know which deck is which language, so it plans
  * nothing while those aren't there. Only in a language being learned; a maintained one's easy text comes beside it
@@ -184,6 +186,10 @@ export function useTodayPlan() {
   // The One-minute talk (src/reader/talk.ts), a turn of Speak, ahead of the others while its topic is under way. Never in Quiet mode, like Review's microphone.
   const talk = useTalkToday(api && !quiet ? language : null, day);
 
+  // The Situations games, a turn of Speak. The tone pairs are said out loud and heard, so not in Quiet mode.
+  const played = plan?.state.done;
+  const games = useMemo(() => (api && language && played ? planGames(language, played, canPlayPairs(language) && !quiet, new Date()) : []), [api, language, played, quiet, day]); // eslint-disable-line react-hooks/exhaustive-deps -- worked out again each study day
+
   // What's on offer besides the deck's own reviews and new words. Known with a plan kept too, since what part of it can be swapped for comes from it.
   const others = useMemo<OtherOffer | null>(() => {
     if (!language || !shelfIn || talk === undefined || words === null || !marksIn || !collection.loaded) return null;
@@ -197,6 +203,7 @@ export function useTodayPlan() {
       ...(api && words.length >= 3 ? { listen: { words: words.length, minutes: listenMinutes(words) } } : {}),
       ...(drills[0] ? { drill: drills[0] } : {}),
       speak: !!api,
+      games,
       write: !!api,
       ...(talk ? { talk } : {}),
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
@@ -204,7 +211,7 @@ export function useTodayPlan() {
       ...(course ? { course } : {}),
       ...(api ? fromCourse : {}),
     };
-  }, [language, shelfIn, shelf, words, talk, marksIn, collection.loaded, drills, api, focus, focusTarget, cram, course, fromCourse]);
+  }, [language, shelfIn, shelf, words, talk, marksIn, collection.loaded, drills, api, games, focus, focusTarget, cram, course, fromCourse]);
   const offer = useMemo<PlanOffer | null>(() => (!others || !deck || ear === undefined || pace === undefined ? null : {
     ...others,
     due: deck.due,
@@ -249,8 +256,10 @@ export function useTodayPlan() {
         return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language }, since);
       // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
       case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
-      // The talk keeps its own days; a scene doesn't stand in for it.
-      case 'speak': return item.ref === TALK_REF ? !!talk?.done : recorded();
+      // The talk keeps its own days; a scene doesn't stand in for it. Nor for the tone pairs, which aren't a conversation.
+      case 'speak':
+        if (item.ref === gameRef('pairs')) return (plan?.state.done[`${item.ref}|${language}`] ?? 0) >= since;
+        return item.ref === TALK_REF ? !!talk?.done : recorded();
       default: return recorded();
     }
   }, [language, deck, extraState, plan, start, cram, cramStep?.kind, talk?.done]);
@@ -326,6 +335,12 @@ export function useTodayPlan() {
       if (!api) return 'Turn on your server in Settings to practice speaking.';
       saveToolPrefs({ language });
       router.push({ pathname: '/tool', params: { ...rehearsalParams(language, fromUnit.unit.scene, scenePhrases(fromUnit)), partner: 'scene' } });
+      return undefined;
+    }
+    const game = parseGameRef(item.ref);
+    if (game) {
+      saveToolPrefs({ language });
+      router.push(game === 'pairs' ? '/tone-pairs' : { pathname: '/tool', params: { id: 'situations', game } });
       return undefined;
     }
     switch (item.kind) {

@@ -4,7 +4,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Language } from '../../reader/api';
 import { friendRoles } from '../../reader/justTalk';
 import { LANGUAGES } from '../../reader/languages';
-import { gameTitle, type ChatPicture, type FriendGame, type Game } from '../../reader/picture/games';
+import { gameAbout, gameTitle, type ChatPicture, type FriendGame, type Game } from '../../reader/picture/games';
 import { layOut, type Spot } from '../../reader/picture/layout';
 import { DIFFER_SAMPLE, DIFFER_THEIRS, MOVE_SAMPLE, ROW_SAMPLE, START_DRAWING, START_SAMPLE } from '../../reader/picture/samples';
 import { isStall } from '../../reader/picture/stalls';
@@ -38,7 +38,6 @@ interface Shown {
   mine: readonly Spot[];
   theirs?: { spots: readonly Spot[]; drawn?: boolean };
   rings?: ReadonlySet<ThingId>;
-  about: (friend: Friend) => string;
   how: (friend: Friend) => string[];
 }
 
@@ -48,7 +47,6 @@ const SHOWN: Record<FriendGame, Shown> = {
     row: { spots: layOut(ROW_SAMPLE) },
     mine: TOLD,
     theirs: { spots: layOut(START_DRAWING, TOLD), drawn: true },
-    about: ({ name }) => `You get a picture. ${name} draws it from what you say.`,
     how: ({ name, they }) => [
       `You get a picture that ${name} can't see. Say what's in it, and ${they} draws it.`,
       "Don't know a word? Tap the thing in your picture, then ask what it's called.",
@@ -58,7 +56,6 @@ const SHOWN: Record<FriendGame, Shown> = {
   move: {
     row: { spots: MOVED },
     mine: MOVED,
-    about: ({ name }) => `You say what goes where, and ${name} carries it in.`,
     how: ({ name }) => [
       `Your things are waiting outside a new room. Say what each one is and where it goes, and ${name} carries it in.`,
       "Don't know a word? Tap the thing, then ask what it's called.",
@@ -70,7 +67,6 @@ const SHOWN: Record<FriendGame, Shown> = {
     mine: DIFFERENT,
     theirs: { spots: layOut(DIFFER_THEIRS, DIFFERENT) },
     rings: SHIRT,
-    about: ({ name, their }) => `Ask ${name} about ${their} picture to find what isn't the same.`,
     how: ({ name, their }) => [
       `You and ${name} each have a picture of the same room, and can't see each other's. Three things in them aren't the same.`,
       `Ask ${name} about ${their} picture. When something isn't like yours, tap it in yours.`,
@@ -81,8 +77,8 @@ const SHOWN: Record<FriendGame, Shown> = {
 
 /** One of them in Situations' list: opens its start screen. The stalls are tiles under these (StallStart.tsx). */
 export function PictureRow({ game, language, onPress }: { game: FriendGame; language: Language; onPress: () => void }) {
-  const { row, about } = SHOWN[game];
-  return <GameRow title={gameTitle(game, language)} about={about(friendIn(language))} onPress={onPress} picture={(style) => <PictureView {...row} mine style={style} />} />;
+  const { row } = SHOWN[game];
+  return <GameRow title={gameTitle(game, language)} about={gameAbout(game, language)} onPress={onPress} picture={(style) => <PictureView {...row} mine style={style} />} />;
 }
 
 /** A row of the list, for these and for Which one did you say? (TonePairsRow.tsx): a picture, what it's called and what happens in it. */

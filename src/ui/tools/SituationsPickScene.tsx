@@ -42,7 +42,7 @@ type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
  * Where a Situation is picked: Just talk on top, then the ones with a picture and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
-export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, onPicture }: {
+export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, onPicture }: {
   tool: ToolScreenProps['tool'];
   repo: ToolScreenProps['repo'];
   api: Api;
@@ -60,6 +60,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   onStart: (scene: string, handsFree: boolean, past?: PastScene) => void;
   /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
   onJustTalk?: (handsFree: boolean) => void;
+  /** The game whose start screen is open to begin with, from Today's plan: Back leaves it for Today rather than the list. */
+  first?: Game;
   /** The games with a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
   onPicture?: (picture: ChatPicture, spoken: boolean) => void;
 }) {
@@ -67,7 +69,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   const table = useTheme();
   const dark = useColorScheme() === 'dark';
   const [own, setOwn] = useState('');
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpen] = useState<Open>(first ?? null);
+  const [listed, setListed] = useState(!first);
   const [scenes, setScenes] = useState<{ language: Language; list: SceneChoice[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
@@ -94,7 +97,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
     return () => { live = false; };
   }, [api, language, loads]);
   // A start screen isn't a screen of its own, so Back would leave Situations: it closes to the list instead.
-  usePreventRemove(open !== null, () => setOpen(null));
+  usePreventRemove(open !== null && listed, () => setOpen(null));
 
   const speech = LANGUAGES[language].speech;
   const now = new Date();
@@ -103,7 +106,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   const game = GAMES.find((g) => g === open);
   const done = scene ? pastScene(history ?? [], language, scene.scene) : undefined;
   const past = scene?.fresh ? undefined : done;
-  const choose = (l: Language) => { setOpen(null); onLanguage(l); };
+  const choose = (l: Language) => { setOpen(null); setListed(true); onLanguage(l); };
   const start = (handsFree: boolean) => {
     if (open === 'own') { if (own.trim()) onStart(own, handsFree); } else if (scene) onStart(scene.scene, handsFree, past);
   };
