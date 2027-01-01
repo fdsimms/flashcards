@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { parsePastConversations, pastConversation } from '../../../src/reader/pastConversations';
 import type { Differences } from '../../../src/reader/picture/differing';
-import { answersGame, FRIEND_GAMES, gameAbout, gameOf, gameTitle, GAMES, inPicture, nameOver, nameWaitedFor, othersIn, readPicture, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
+import { answersGame, FRIEND_GAMES, gameAbout, gameOf, gameTitle, GAMES, inPicture, isPoint, nameOver, nameWaitedFor, othersIn, readPicture, seenSaid, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
 import type { MovingDay } from '../../../src/reader/picture/moving';
 import type { Change } from '../../../src/reader/picture/picture';
 import type { Met } from '../../../src/reader/picture/meeting';
+import { withCaught } from '../../../src/reader/picture/orders';
 import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
 import { makeStall } from '../../../src/reader/picture/selling';
 import { STALL_IDS } from '../../../src/reader/picture/stalls';
 import type { Meeting } from '../../../src/reader/picture/strangers';
-import { canSend, conversationOf, finishedOf, gettingLong, readTurn, startPictureChat, titleOf, tryAgain, withMine, withTheirs } from '../../../src/reader/situations';
+import { answered, canSend, conversationOf, finishedOf, gettingLong, readTurn, startPictureChat, titleOf, tryAgain, withMine, withTheirs } from '../../../src/reader/situations';
 
 const TOLD: ChatPicture = { things: [{ thing: 'cat', state: 'sleeping' }] };
 const MOVE: MovingDay = { game: 'move', things: [{ thing: 'bed' }, { thing: 'basket' }], carried: [{ thing: 'shoes', color: 'red' }, { thing: 'hat' }], cat: 1 };
@@ -125,6 +126,20 @@ describe('a game with a picture', () => {
       expect(canSend(theirs(long(startPictureChat('th', MOVE), 40)), 'ครับ')).toBe(false);
       expect([canSend(theirs(long(start, 40)), 'ครับ'), gettingLong(long(start, 40))]).toEqual([true, false]);
       expect([canSend(theirs(long(start, 78)), 'ครับ'), canSend(theirs(long(start, 80)), 'ครับ'), gettingLong(long(start, 76))]).toEqual([false, false, true]);
+    });
+
+    it('has what was pointed at on the menu beside the line, and says it aloud', () => {
+      const chat = withMine(said(start, { order: [] }), 'ขออันนี้ครับ', 'fish');
+      expect(inPicture(chat, 'fish')).toEqual({ food: 'fish' });
+      expect([seenSaid({ food: 'fish' }), seenSaid({ ware: 'shrimp' }), seenSaid({ thing: 'cat' })]).toEqual(['Pointing at the grilled fish', 'Pointing at the shrimp', 'About the cat']);
+      expect([isPoint(PLOY, 'fish'), isPoint(PLOY, 'mango'), isPoint({ ...PLOY, menu: undefined }, 'fish')]).toEqual([true, false, false]);
+    });
+
+    it("isn't over while the waiter's amount is still to be picked out, whatever Claude says", () => {
+      const over = (did: Partial<Met>) => readTurn(start, { ...sent({ order: [], ...did }), done: true }).done;
+      expect([over({}), over({ who: 'waiter', bill: true })]).toEqual([true, false]);
+      const bill = said(said(start, {}), { who: 'waiter', order: [], bill: true }), caught = withCaught(bill, 1, 180);
+      expect([answered(bill, 1), answered(caught, 1), answered(caught, 0)]).toEqual([false, true, false]);
     });
 
     it('is read back from Past conversations with who it was', () => {

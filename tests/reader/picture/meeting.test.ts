@@ -41,8 +41,8 @@ describe('what’s known at the bar', () => {
 
   it('is what the newest line changed', () => {
     const lines = [met({ told: ['from'] }), mine(), met({ told: ['from', 'work'], heard: [dog] })];
-    expect(freshIn(chat(...lines), PLOY)).toEqual({ facts: ['work'], about: ['pet'] });
-    expect(freshIn(chat(...lines, mine()), PLOY)).toEqual({ facts: [], about: [] });
+    expect(freshIn(chat(...lines), PLOY)).toEqual({ facts: ['work'], about: ['pet'], spots: [] });
+    expect(freshIn(chat(...lines, mine()), PLOY)).toEqual({ facts: [], about: [], spots: [] });
     // The bubbles start empty again over the friend, which isn't something new.
     expect(freshIn(chat(...FRIEND), PLOY).facts).toEqual([]);
   });

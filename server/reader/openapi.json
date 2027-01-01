@@ -17074,6 +17074,11 @@
             "type": "boolean",
             "title": "Friend",
             "default": false
+          },
+          "waiter": {
+            "type": "boolean",
+            "title": "Waiter",
+            "default": false
           }
         },
         "type": "object",
@@ -17226,6 +17231,16 @@
             "type": "boolean",
             "title": "Soon",
             "default": false
+          },
+          "menu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationMenu"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17248,6 +17263,158 @@
         ],
         "title": "SituationMeeting",
         "description": "Someone at the bar (strangers.py), all of it from the app, and where things stand before the next\nline."
+      },
+      "SituationMenu": {
+        "properties": {
+          "money": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Money"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SituationMenuItem"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "room": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Room"
+          },
+          "ordered": {
+            "items": {
+              "$ref": "#/components/schemas/SituationMenuCount"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Ordered"
+          },
+          "dishes": {
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Dishes"
+          },
+          "billed": {
+            "type": "boolean",
+            "title": "Billed",
+            "default": false
+          },
+          "treated": {
+            "type": "boolean",
+            "title": "Treated",
+            "default": false
+          },
+          "slip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationMenuSlip"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "money",
+          "items",
+          "room"
+        ],
+        "title": "SituationMenu",
+        "description": "What there is to order at the bar (bar_menu.py), and how the table stands before the next line."
+      },
+      "SituationMenuCount": {
+        "properties": {
+          "thing": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Thing"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing",
+          "count"
+        ],
+        "title": "SituationMenuCount"
+      },
+      "SituationMenuItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Price"
+          },
+          "drink": {
+            "type": "boolean",
+            "title": "Drink"
+          },
+          "hated": {
+            "type": "boolean",
+            "title": "Hated",
+            "default": false
+          },
+          "loved": {
+            "type": "boolean",
+            "title": "Loved",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "price",
+          "drink"
+        ],
+        "title": "SituationMenuItem"
+      },
+      "SituationMenuSlip": {
+        "properties": {
+          "asked": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Asked"
+          },
+          "brought": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Brought"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asked",
+          "brought"
+        ],
+        "title": "SituationMenuSlip"
       },
       "SituationPhraseIn": {
         "properties": {

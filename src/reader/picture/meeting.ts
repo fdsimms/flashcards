@@ -5,7 +5,8 @@
 import type { SituationFeedback, SituationTurn } from '../api';
 import { FRIENDS } from '../justTalk';
 import type { Chat } from '../situations';
-import type { Bubble, BubbleId } from './bar';
+import type { Bubble, BubbleId, Spot } from './bar';
+import { afterServed, clearedFor, menuSent, newTab, owes, putDown, readServed, slipNote, tableSaid, totalOf, unsaid, withCaught, wrongOn, type Served, type Tab } from './orders';
 import type { Mood } from './people';
 import { FACTS, factDrawing, factOf, isFact, JOBS, LIKES, personSent, type Fact, type Meeting } from './strangers';
 
@@ -14,12 +15,13 @@ export const MEETING_LINES = 80;
 /** How many times the learner speaks before the friend walks in, whatever is still unknown. */
 const SOON = 16;
 
-export type Who = 'stranger' | 'friend';
+/** Who a line can be by. The waiter is heard and not drawn. */
+export type Who = 'stranger' | 'friend' | 'waiter';
 /** Something the stranger took the learner to have said of themselves: what it's about, and what it was, in English, with its drawing where there's one. */
 interface Understood { about: string; what: string; picture?: string; fixed?: true }
 interface Introduced { fact: Fact; what: string; right: boolean }
-/** What one of their lines did, as the server sends it (meeting.py). */
-export interface Met {
+/** What one of their lines did, as the server sends it (meeting.py), with what it did with the menu (orders.ts). */
+export interface Met extends Served {
   who: Who;
   /** What it told the learner about the stranger. */
   told: Fact[];
@@ -54,13 +56,14 @@ export interface Evening {
   here: boolean;
   /** What the friend has been told, or what the learner has tried to tell them. */
   told: Partial<Record<Fact, Told & { right: boolean; what: string }>>;
+  /** What's been ordered, and what's on the table. */
+  tab: Tab;
 }
 
 type Lines = Pick<Chat, 'lines'>;
-const START: Evening = { known: new Set(), heard: [], here: false, told: {} };
 
 /** How things stand after what's been said. */
-export const eveningOf = (chat: Lines, m: Meeting): Evening => chat.lines.reduce<Evening>((was, l, i) => (l.speaker === 'them' && l.turn.met ? after(was, l.turn, l.turn.met, i - 1, m) : was), START);
+export const eveningOf = (chat: Lines, m: Meeting): Evening => chat.lines.reduce<Evening>((was, l, i) => (l.speaker === 'them' && l.turn.met ? after(was, l.turn, l.turn.met, i - 1, m) : was), { known: new Set(), heard: [], here: false, told: {}, tab: newTab(m) });
 
 /** Whether their name is in a line: one of its words, since in Thai and Japanese nothing stands between them. */
 const saysName = (turn: Pick<SituationTurn, 'line' | 'words'>, name: string): boolean => turn.words.some((w) => w.text === name) || new RegExp(`(?<![\\p{L}\\p{M}])${name}(?![\\p{L}\\p{M}])`, 'u').test(turn.line);
@@ -86,27 +89,29 @@ function after(was: Evening, turn: Pick<SituationTurn, 'line' | 'words'>, met: M
   if (met.who === 'stranger') {
     // A name said without the server marking it is a name told all the same: it's on the screen.
     for (const fact of [...met.told, ...(saysName(turn, m.spelled) ? ['name' as const] : [])]) {
-      // Putting the learner right isn't being asked again.
-      if (was.here && was.known.has(fact) && !told[fact]?.right && !met.introduced.some((i) => i.fact === fact)) told[fact] = { what: '', right: false, ...told[fact], again: true };
+      // Putting the learner right isn't being asked again, and neither is saying no to something ordered.
+      if (was.here && was.known.has(fact) && !told[fact]?.right && !met.refused && !met.introduced.some((i) => i.fact === fact)) told[fact] = { what: '', right: false, ...told[fact], again: true };
       known.add(fact);
     }
   }
-  return { known, heard, here, told };
+  const tab = afterServed(here && !was.here ? clearedFor(was.tab) : was.tab, met, m, { here, told: was.known.has('hates') });
+  return { known, heard, here, told, tab };
 }
 
-const mineIn = (chat: Lines): number => chat.lines.filter((l) => l.speaker === 'you').length;
+/** What they've said to the stranger: what was said to the waiter takes nothing off the time there is to get to know someone. */
+const mineIn = (chat: Lines): number => chat.lines.filter((l, i) => l.speaker === 'you' && whoSaid(chat, i + 1) !== 'waiter').length;
 const longEnough = (chat: Lines): boolean => mineIn(chat) >= SOON;
 
-/** Whether the friend has just walked in: everything there is to find out has been, or it's gone on long enough, and it's the learner's turn. They come over once the learner says so (`conversationOf`). */
+/** Whether the friend has just walked in: everything there is to find out has been, or it's gone on long enough, and it's the learner's turn, with no waiter to answer. They come over once the learner says so (`conversationOf`). */
 export function walkedIn(chat: Pick<Chat, 'lines' | 'done'>, m: Meeting): boolean {
   const last = chat.lines[chat.lines.length - 1], now = eveningOf(chat, m);
-  return !chat.done && last?.speaker === 'them' && !now.here && (now.known.size === FACTS.length || longEnough(chat));
+  return !chat.done && last?.speaker === 'them' && last.turn.met?.who !== 'waiter' && !now.here && (now.known.size === FACTS.length || longEnough(chat));
 }
 
 /** What the button that brings them over says. */
 export const introduceLabel = (now: Evening, m: Meeting): string => `Introduce ${now.known.has('name') ? m.name : they(m).them} to ${friendOf(m)}`;
 /** Who an answer being waited for can come from, as a name in a sentence. */
-export const whoAnswers = (chat: Lines, m: Meeting): string => { const now = eveningOf(chat, m), name = strangerName(now, m); return now.here ? `${name} or ${friendOf(m)}` : name; };
+export const whoAnswers = (chat: Lines, m: Meeting): string => { const now = eveningOf(chat, m), name = strangerName(now, m), to = chat.lines[chat.lines.length - 1]; return to?.speaker === 'you' && to.about ? `${name} or the waiter` : now.here ? `${name} or ${friendOf(m)}` : name; };
 /** Over what the stranger has understood of the learner. */
 export const heardTitle = (now: Evening, m: Meeting): string => `What ${now.known.has('name') ? `${m.name} knows` : 'they know'} about you`;
 /** One of those, for a tap on its picture: "Pet: a horse". */
@@ -115,15 +120,30 @@ export const heardLabel = ({ about, what }: Heard): string => `${about[0]!.toUpp
 /** Who said the line at `index`. */
 export function whoSaid(chat: Lines, index: number): Who {
   const l = chat.lines[index];
-  return l?.speaker === 'them' && l.turn.met?.who === 'friend' ? 'friend' : 'stranger';
+  return (l?.speaker === 'them' && l.turn.met?.who) || 'stranger';
 }
 
 export const friendOf = (m: Meeting): string => FRIENDS[m.language].name;
 /** What the stranger is called before the learner has asked. */
 const NO_NAME = 'Someone new';
 export const strangerName = (now: Evening, m: Meeting): string => (now.known.has('name') ? m.name : NO_NAME);
+/** What the one who takes the orders is called, over their lines. */
+const WAITER = 'Waiter';
+/** Under the picture once the waiter has just put down something that wasn't ordered, until they answer what's said next. */
+export function slipNow(chat: Lines, m: Meeting): string | undefined {
+  const i = chat.lines.map((l) => l.speaker).lastIndexOf('them');
+  const dish = i < 0 ? undefined : wrongOn(eveningOf({ lines: chat.lines.slice(0, i + 1) }, m).tab);
+  return dish && !wrongOn(eveningOf({ lines: chat.lines.slice(0, i) }, m).tab) ? slipNote(dish) : undefined;
+}
+
+/** The chat with an amount picked as what the waiter said (`checkWaiting`). Picking the right one once the friend has been told everything ends the evening, as nobody has more to say. */
+export function pickedAmount<C extends Chat>(chat: C, m: Meeting, index: number, n: number): C {
+  const next = withCaught(chat, index, n), now = eveningOf(next, m);
+  return allTold(now) && n === totalOf(now.tab, m) ? { ...next, done: true } : next;
+}
+
 /** Who a line of theirs is by, as the screen writes it: a name once it's known, on the lines from before too. */
-export const nameAbove = (chat: Lines, index: number, m: Meeting): string => (whoSaid(chat, index) === 'friend' ? friendOf(m) : strangerName(eveningOf(chat, m), m));
+export const nameAbove = (chat: Lines, index: number, m: Meeting): string => { const who = whoSaid(chat, index); return who === 'friend' ? friendOf(m) : who === 'waiter' ? WAITER : strangerName(eveningOf(chat, m), m); };
 
 // ==== as the picture shows it ====
 
@@ -135,41 +155,44 @@ export const bubblesOf = (now: Evening, m: Meeting): Partial<Record<BubbleId, Bu
 /** A place's name, with a line for each of its words. */
 export const bubbleWords = (m: Meeting, fact: Fact): string[] => (factDrawing(m, fact) ? [] : factOf(m, fact).split(' '));
 
-/** What the newest line changed, for what drops into place: facts, and what was understood of the learner. */
-export function freshIn(chat: Lines, m: Meeting): { facts: Fact[]; about: string[] } {
-  if (chat.lines[chat.lines.length - 1]?.speaker !== 'them') return { facts: [], about: [] };
+/** What the newest line changed, for what drops into place: facts, what was understood of the learner, and what was put on the table. */
+export function freshIn(chat: Lines, m: Meeting): { facts: Fact[]; about: string[]; spots: Spot[] } {
+  if (chat.lines[chat.lines.length - 1]?.speaker !== 'them') return { facts: [], about: [], spots: [] };
   const was = eveningOf({ lines: chat.lines.slice(0, -1) }, m), now = eveningOf(chat, m);
   const had = was.here === now.here ? shownFacts(was) : shownFacts(now);
-  return { facts: shownFacts(now).filter((f) => !had.includes(f)), about: now.heard.filter((h) => was.heard.find((w) => w.about === h.about)?.what !== h.what).map((h) => h.about) };
+  return { facts: shownFacts(now).filter((f) => !had.includes(f)), about: now.heard.filter((h) => was.heard.find((w) => w.about === h.about)?.what !== h.what).map((h) => h.about), spots: putDown(was.tab, now.tab) };
 }
 
-/** How the two of them look: whoever spoke last as their line says, and the other one listening. */
-export function moodsIn(chat: Pick<Chat, 'lines' | 'done'>): Record<Who, Mood> {
+/** How the two of them look: whoever spoke last as their line says, and the other one listening, as both do to the waiter. */
+export function moodsIn(chat: Pick<Chat, 'lines' | 'done'>): Record<'stranger' | 'friend', Mood> {
   const last = chat.lines.map((l, i) => ({ l, who: whoSaid(chat, i) })).filter(({ l }) => l.speaker === 'them').at(-1);
   const mood = last?.l.speaker === 'them' ? last.l.turn.met?.mood ?? 'talking' : 'talking';
   // Everything told, they both laugh at what they have in common.
   const other: Mood = chat.done ? 'laughing' : 'listening';
-  return last?.who === 'friend' ? { stranger: other, friend: mood } : { stranger: mood, friend: other };
+  return last?.who === 'waiter' ? { stranger: other, friend: other } : last?.who === 'friend' ? { stranger: other, friend: mood } : { stranger: mood, friend: other };
 }
 
 const they = (m: Meeting) => (m.gender === 'female' ? { they: 'she', them: 'her', their: 'her' } : { they: 'he', them: 'him', their: 'his' });
+
+/** The friend has been told everything there is to tell. */
+export const allTold = (now: Evening): boolean => now.here && !untold(now).length;
 
 /** The line under the picture: what there is to do with the friend there, or that they've walked in. */
 export function barNote(now: Evening, m: Meeting, done: boolean): string {
   const friend = friendOf(m), name = strangerName(now, m);
   const left = FACTS.filter((f) => !now.told[f]?.right);
-  if (!left.length) return `${friend} knows all about ${m.name}.`;
+  if (!left.length) return owes(now.tab) && !done ? 'Ask for the check.' : `${friend} knows all about ${m.name}.`;
   if (done) return `You told ${friend} ${shownFacts(now).length} of ${FACTS.length} things.`;
   // A name has no bubble that's still empty to see.
   return left.length === 1 ? `One thing left: ${lower(trayTitle(left[0]!, now, m))}.` : `Tell ${friend} what you remember about ${name === NO_NAME ? 'them' : name}.`;
 }
 
-/** What VoiceOver says of the picture: who is there and what's known of them. */
+/** What VoiceOver says of the picture: who is there, what's known of them and what's on the table. */
 export function barSaid(now: Evening, m: Meeting): string {
   const friend = friendOf(m), known = shownFacts(now).filter((f) => f !== 'name').map((f) => `${LABELS[f]}: ${factOf(m, f)}`);
   const who = now.here ? `${strangerName(now, m)} and ${friend} at the bar.` : `${strangerName(now, m)} at the bar.`;
   const what = now.here ? `What ${friend} knows: ` : 'What you know: ';
-  return `${who} ${what}${known.length ? `${known.join('. ')}.` : 'nothing yet.'}`;
+  return `${who} ${what}${known.length ? `${known.join('. ')}.` : 'nothing yet.'}${now.tab.open ? ` ${tableSaid(now.tab)}` : ''}`.trim();
 }
 
 const lower = (s: string) => s[0]!.toLowerCase() + s.slice(1);
@@ -200,9 +223,10 @@ export function meetingSent(chat: Lines, m: Meeting) {
   return {
     things: FACTS.length,
     meeting: {
-      ...personSent(m), here, soon: !now.here && longEnough(chat), known: FACTS.filter((f) => now.known.has(f)),
+      ...personSent(m, now.tab.glasses), here, soon: !now.here && longEnough(chat), known: FACTS.filter((f) => now.known.has(f)),
       heard: now.heard.slice(-MOST_HEARD).map(({ about, what }) => ({ about, what })),
       told: FACTS.flatMap((fact) => { const t = now.told[fact]; return t?.what ? [{ fact, what: t.what, right: t.right }] : []; }),
+      ...menuSent(now.tab, m),
     },
   };
 }
@@ -221,12 +245,12 @@ export function factSaid(m: Meeting, fact: Fact): string {
 /** What the friend never heard, once they were there to. */
 const untold = (now: Evening): Fact[] => (now.here ? FACTS.filter((f) => !now.told[f]?.right) : []);
 
-/** What the feedback is sent besides: what the stranger understood of the learner, and what the friend never heard. */
+/** What the feedback is sent besides: what the stranger understood of the learner, and what the friend never heard, then what the waiter didn't. */
 export function meetingAnswer(chat: Lines, m: Meeting) {
   const now = eveningOf(chat, m);
   return {
     shows: now.heard.slice(-MOST_HEARD).map((h) => `${h.about}: ${h.first ? `${h.first}, until the learner put it right: ` : ''}${h.what}`),
-    off: untold(now).map((f) => factSaid(m, f)),
+    off: [...untold(now).map((f) => factSaid(m, f)), ...unsaid(now.tab)],
   };
 }
 
@@ -252,6 +276,8 @@ export interface Went {
   title: string;
   said: string[];
   told: ToldLine[];
+  /** How to say it wasn't what they ordered, where they never did; '' where Claude gave none. */
+  wrongDish: string;
   heard: Heard[];
   mixed: MixUp[];
 }
@@ -283,7 +309,7 @@ export function wentAtBar(chat: Lines, m: Meeting, feedback: Fed): Went {
     if (!at) return [];
     return [{ heard: at, words: [{ word: meant, english: meant_english }, { word: heard, english: heard_english }], said: at.first ? `${m.name} heard “${heard_english}” first. You corrected ${them}.` : `${m.name} heard “${heard_english}”, not “${meant_english}”, and still thinks so.` }];
   });
-  return { title, said, told, heard: now.heard, mixed };
+  return { title, said, told, wrongDish: feedback.said?.[missing.length] ?? '', heard: now.heard, mixed };
 }
 
 // ==== reading one back ====
@@ -296,11 +322,12 @@ const isText = (v: unknown): v is string => typeof v === 'string' && !!v;
 export function readMet(v: unknown): Met {
   const r = v as Partial<Record<keyof Met, unknown>> | null | undefined;
   return {
-    who: r?.who === 'friend' ? 'friend' : 'stranger',
+    who: r?.who === 'friend' || r?.who === 'waiter' ? r.who : 'stranger',
     told: (Array.isArray(r?.told) ? r.told : []).filter(isFact),
     heard: items(r?.heard).flatMap(({ about, what, picture, fixed }) => (isText(about) && isText(what) ? [{ about, what, ...(isText(picture) ? { picture } : {}), ...(fixed === true ? { fixed } : {}) }] : [])),
     introduced: items(r?.introduced).flatMap(({ fact, what, right }) => (isFact(fact) && isText(what) ? [{ fact, what, right: right === true }] : [])),
     mood: MOODS.find((x) => x === r?.mood) ?? 'talking',
+    ...readServed(v),
   };
 }
 

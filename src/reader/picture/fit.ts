@@ -48,6 +48,14 @@ const BAR_TALLEST = 0.36, BESIDE = 114;
 /** Nearly as wide as the page, it's as wide, where that leaves this much under it: on a small phone it doesn't. */
 const NEARLY = 0.9, UNDER = 460;
 
+/** The menu's rows of four stand over the microphone where there's this much height, or eight in a row where it's this wide; otherwise they're one row to scroll along. */
+const TWO_ROWS = 760, ONE_ROW = 700;
+/** How the menu at the bar (BarPointed.tsx) is laid out: how many across, or in a row that scrolls. */
+export function menuFits({ width, height, textScale, keyboard }: { width: number; height: number; textScale: number; keyboard: number }): { across: number; scrolls: boolean } {
+  const across = width >= ONE_ROW ? 8 : 4;
+  return { across, scrolls: across === 4 && (!!keyboard || height < TWO_ROWS || textScale > 1.3) };
+}
+
 /**
  * The same for the bar (BarTalk.tsx), which has words in its bubbles and so stays as big as it can: as wide as the page, or
  * as the height leaves room for, with what's otherwise under it beside it then.

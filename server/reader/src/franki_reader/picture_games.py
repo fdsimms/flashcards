@@ -40,7 +40,7 @@ def shown_as(about: str, picture: Picture, to: str = "you") -> str:
 def can_pick(about: str, picture: Picture) -> bool:
     """Whether it's something the learner can have picked in this picture."""
     if picture.meeting is not None:
-        return False
+        return bool(meeting.name_of(about, picture))
     if picture.stall is None:
         return about in describing.THINGS
     return bool(selling.name_of(about, picture))

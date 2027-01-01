@@ -5,6 +5,8 @@ what has been said from the lines (src/reader/picture/meeting.ts)."""
 from dataclasses import dataclass
 from typing import Literal
 
+from franki_reader.bar_menu import Menu
+
 # What there is to find out about them, and then to tell the friend.
 Fact = Literal["name", "from", "work", "loves", "hates"]
 FACTS: tuple[Fact, ...] = ("name", "from", "work", "loves", "hates")
@@ -49,3 +51,4 @@ class Meeting:
     here: Here = "no"
     told: tuple[Told, ...] = ()
     soon: bool = False  # the friend walks in after this line, whatever is still unknown
+    menu: Menu | None = None  # what there is to order; None from an app older than the menu

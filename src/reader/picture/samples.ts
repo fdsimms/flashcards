@@ -1,5 +1,6 @@
 // The pictures that stand for each game before it begins: on its row in Situations and on its start screen. Always
 // the same, so what a new one will show isn't given away.
+import type { Dish } from './orders';
 import type { Placed } from './picture';
 import type { Meeting } from './strangers';
 
@@ -28,4 +29,6 @@ export const DIFFER_SAMPLE: readonly Placed[] = [
 export const DIFFER_THEIRS: readonly Placed[] = DIFFER_SAMPLE.map((p) => (p.thing === 'shirt' ? { ...p, color: 'green' } : p));
 
 /** At the bar. */
-export const BAR_SAMPLE: Omit<Meeting, 'language'> = { game: 'meet', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'cheerful', home: 'Chiang Mai', work: 'nurse', loves: 'dogs', hates: 'spicy', shared: 'loves', drink: 'orange', snacks: ['peanuts', 'skewers'] };
+export const BAR_SAMPLE: Omit<Meeting, 'language'> = { game: 'meet', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'cheerful', home: 'Chiang Mai', work: 'nurse', loves: 'dogs', hates: 'spicy', shared: 'loves', drink: 'orange', snacks: [], menu: [{ id: 'fish', price: 180 }] };
+/** With something ordered, and the menu still there. */
+export const BAR_SAMPLE_DISH: Dish = { id: 'fish', asked: 'fish' };

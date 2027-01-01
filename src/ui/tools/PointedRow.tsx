@@ -11,7 +11,7 @@ import { PlayDot } from '../PlayCircle';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useParticle } from '../useParticle';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
-import { BarTray } from './BarTray';
+import { BarPointed } from './BarPointed';
 import { ThingPicture } from './PictureView';
 import type { TextLook } from './SituationLineResult';
 import { StallPointed } from './StallPointed';
@@ -44,13 +44,13 @@ export function Question({ question, english, small, unsaid, look, lang, keyboar
 }
 
 /**
- * Over the microphone while a thing in the picture is picked: the thing, and what to do with it (at a stall, StallPointed.tsx; at the bar, BarTray.tsx). The question is the
+ * Over the microphone while a thing in the picture is picked: the thing, and what to do with it (at a stall, StallPointed.tsx; at the bar, BarPointed.tsx). The question is the
  * learner's to say, so it waits behind How do I ask? `differs`: says it's different in the friend's picture
  * (useSpotting.ts), which is `name`'s.
  */
 export function PointedRow({ chat, pointing, name, differs, ...asking }: Asking & { chat: Chat; pointing: Pointing; name: string; differs?: () => void }) {
-  const { thing, fact } = pointing, { picture } = chat;
-  if (picture?.game === 'meet') return fact ? <BarTray key={fact} chat={chat} meeting={picture} fact={fact} onClose={pointing.clear} {...asking} /> : null;
+  const { thing } = pointing, { picture } = chat;
+  if (picture?.game === 'meet') return <BarPointed chat={chat} meeting={picture} pointing={pointing} {...asking} />;
   if (picture?.game === 'shop') return isStallPoint(thing) ? <StallPointed key={thing} chat={chat} shop={picture} point={thing} onClose={pointing.clear} {...asking} /> : null;
   if (!isThing(thing)) return null;
   return (

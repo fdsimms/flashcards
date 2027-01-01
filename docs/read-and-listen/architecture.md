@@ -1038,8 +1038,8 @@ bar, whom the learner gets to know and then introduces to their friend. Also a S
   a job, a love, a hate and a way of being (`MANNERS`), sent with every turn so they stay the same person. Jobs and likes are ones with a
   drawing already made for cards, mostly (`MOSTLY`) words the learner knows, and nobody met in the last four conversations comes back. What
   they love or what they can't stand is true of the friend too, which neither knows until the learner says it.
-- **Claude is told what the picture shows**, so the learner can talk about it: how each of the three looks, what they drink and the two
-  snacks on the table (the owner, 1 January 2027: a bar should have food). A snack is never the thing that person can't stand.
+- **Claude is told what the picture shows**, so the learner can talk about it: how each of the three looks, what they drink and what's on
+  the table.
 - **What they understood of the learner is shown**, going by the words that were said and not by what was probably meant: a dog said with
   the wrong tone is a horse in the strip. Nothing points it out. It's for the learner to notice and put right, and How it went has both
   words side by side to hear (the feedback's `mixed`).
@@ -1051,7 +1051,29 @@ bar, whom the learner gets to know and then introduces to their friend. Also a S
   (`barLines.ts`, written out for every language). Somebody older is asked formally where the language does that.
 - **Up to 80 lines**, more than the other conversations (`MEETING_LINES` and the server's `MAX_LINES`).
 - **The drawings are a copy of the cards' own** (`barDrawings.json`, `npm run catalog:bar`), so a card's drawing that changes needs that run
-  again. A new face goes in `faces.ts` and `PEOPLE`, a new snack in `snacks.ts`, and the owner sees it first.
+  again. A new face goes in `faces.ts` and `PEOPLE`, a new thing to order in `foods.ts`, and the owner sees it first.
+
+**The menu** (1 January 2027, the owner, from a mock; `foods.ts`, `menu.ts`, `orders.ts`, `orderLines.ts`; `bar_menu.py`, `ordering.py`).
+One lies on the table, and the learner can order from it. Ordering is optional: an evening can be had without it.
+
+- **The food is words from the learner's own decks** (the owner's choice, over the bar snacks there were first): eight things, mostly ones
+  known, one still to learn where the deck has any, then other food, with the bar's own snacks filling in. They're drawn as the
+  cards have them, on plates. Where a card shows a live fish, raw meat or a raw potato, the menu has a grilled fish, skewers or fries.
+- **It has pictures and prices, and no words.** What something is called is the learner's to know or to ask. A tap points at it, and the
+  line sent says "this one", as at the stalls. A word asked for is in How it went, and changes no card.
+- **A waiter takes the order, heard and not drawn** ("Waiter" over the line, with a voice nobody else there has where the language has
+  one). The phone works out what's on the table, who has which glass and what it all comes to (`Tab`), and every turn tells Claude. The
+  server sends a line back that gets one of them wrong, like an amount that isn't the total.
+- **Two dishes fit on the table**, and then the menu is gone. When the friend comes over there's room for one again. A drink takes the
+  place of the glass in front of whoever it's for, so "two beers" is one each.
+- **The first dish is the wrong one about half the time** (`wrongDish`, decided before the first line). A line under the picture says what was
+  ordered, since a picture can't, and the learner has to say so or keep it. It's never the thing that person can't stand.
+- **Food for the stranger is from memory.** Once the friend is there, they suggest ordering something for everyone to share. Ordered what
+  they can't stand, the stranger says so and it isn't brought, and How it went says whether the learner had been told.
+- **The check is a number to catch.** The waiter's line has no text until the learner picks what it came to out of three amounts that
+  sound alike (`amountsNear`, `CheckAmounts.tsx`). The evening ends once everything has been told and, if anything was ordered, paid for.
+- **Either side can be older.** An app from before the menu sends none, and the server has no waiter then. A server from before it answers
+  with no `order`, and the app takes the menu off the table.
 
 ### Which one did you say?
 

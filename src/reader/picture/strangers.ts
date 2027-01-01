@@ -3,10 +3,15 @@
 // conversation. What they do, love and can't stand are mostly words in the learner's deck. Pure, so it's tested.
 import type { Language } from '../api';
 import { FRIENDS } from '../justTalk';
-import type { Bar, DrinkId } from './bar';
+import type { Bar } from './bar';
 import DRAWINGS from './barDrawings.json';
+import type { DrinkId } from './drinks';
 import type { FaceId } from './faces';
+import { FOODS, isFood, type FoodId } from './foods';
+import { makeMenu, NO_WORDS, readMenu, wrongDish, type DeckWords, type MenuItem } from './menu';
+import type { Guest } from './orders';
 import type { SnackId } from './snacks';
+import { MONEY } from './stalls';
 
 type Gender = 'male' | 'female';
 
@@ -214,14 +219,12 @@ export const likeNames = (id: LikeId): string[] => withBare([asMeaning(LIKES[id]
 // ==== what's on the table ====
 
 const DRINK_NAMES: Record<Exclude<DrinkId, 'lime'>, string> = { orange: 'an orange soda', cola: 'a cola', beer: 'a beer', wine: 'a glass of red wine' };
+/** The bowls on the table in the conversations from before there was a menu. */
 const SNACK_NAMES: Record<SnackId, string> = {
   peanuts: 'peanuts', fries: 'fries', wings: 'chicken wings', chips: 'chips with guacamole', edamame: 'edamame', olives: 'olives', skewers: 'grilled pork skewers', rolls: 'spring rolls', popcorn: 'popcorn', pizza: 'pizza',
 };
-/** What's in each, so nobody has the thing they can't stand in front of them. */
-const SNACK_HAS: Partial<Record<SnackId, readonly LikeId[]>> = { wings: ['spicy', 'garlic'], chips: ['onions', 'spicy', 'garlic'], skewers: ['garlic'], rolls: ['garlic', 'onions', 'mushrooms', 'shrimp'], pizza: ['milk', 'garlic', 'onions', 'mushrooms'] };
 type TheirDrink = keyof typeof DRINK_NAMES;
-const DRINK_IDS = Object.keys(DRINK_NAMES) as TheirDrink[], SNACK_IDS = Object.keys(SNACK_NAMES) as SnackId[];
-const SNACKS_OUT = 2;
+const DRINK_IDS = Object.keys(DRINK_NAMES) as TheirDrink[];
 
 // ==== someone new ====
 
@@ -243,6 +246,10 @@ export interface Meeting {
   shared: 'loves' | 'hates';
   drink: TheirDrink;
   snacks: SnackId[];
+  /** What there is to order (menu.ts). Without one it's a conversation from before there was. */
+  menu?: MenuItem[];
+  /** What the waiter brings instead of the first dish ordered, where they get it wrong (orders.ts). */
+  wrong?: FoodId;
 }
 
 /** How often each of the three is a word the learner knows, where they know one. */
@@ -259,10 +266,10 @@ export function goTogether(work: JobId, loves: LikeId, hates: LikeId): boolean {
 const canDo = (id: JobId, language: Language, { gender, young }: Person): boolean => !!JOBS[id].drawing[gender] && (!JOBS[id].young || (!!young && language !== 'ru'));
 
 /**
- * Someone to meet. `known`: the meanings of the words the learner knows (`knownMeanings`), which most of it is made of.
- * `met`: who they've met lately, newest first, so this one is somebody else.
+ * Someone to meet. `words`: what the words in the learner's deck mean (`deckWords`), which most of it is made of, the menu
+ * too. `met`: who they've met lately, newest first, so this one is somebody else.
  */
-export function makeStranger(language: Language, known: ReadonlySet<string>, met: readonly Meeting[] = [], random: () => number = Math.random): Meeting {
+export function makeStranger(language: Language, words: DeckWords = NO_WORDS, met: readonly Meeting[] = [], random: () => number = Math.random): Meeting {
   const one = <T>(of: readonly T[]): T => of[Math.floor(random() * of.length)]!;
   /** One of them, and not one that somebody met lately had while there are others. */
   const fresh = <T>(of: readonly T[], had: (m: Meeting) => T): T => {
@@ -270,8 +277,8 @@ export function makeStranger(language: Language, known: ReadonlySet<string>, met
     return one(left.length ? left : of);
   };
   const leaning = <T extends JobId | LikeId>(of: readonly T[], names: (id: T) => string[], had: (m: Meeting) => T): T => {
-    const words = of.filter((id) => names(id).some((n) => known.has(n)));
-    return fresh(words.length && random() < MOSTLY ? words : of, had);
+    const said = of.filter((id) => names(id).some((n) => words.known.has(n)));
+    return fresh(said.length && random() < MOSTLY ? said : of, had);
   };
   const genders = gendersIn(language);
   const face = fresh(FACE_IDS.filter((id) => genders.includes(PEOPLE[id].gender)), (m) => m.face), person: Person = PEOPLE[face];
@@ -279,12 +286,17 @@ export function makeStranger(language: Language, known: ReadonlySet<string>, met
   const work = leaning(JOB_IDS.filter((id) => canDo(id, language, person)), jobNames, (m) => m.work);
   const loves = leaning(LIKE_IDS.filter((id) => LIKES[id].can.includes('loves') && JOBS[work].own !== id), likeNames, (m) => m.loves);
   const hates = leaning(LIKE_IDS.filter((id) => LIKES[id].can.includes('hates') && goTogether(work, loves, id)), likeNames, (m) => m.hates);
-  const snacks: SnackId[] = [];
-  while (snacks.length < SNACKS_OUT) snacks.push(one(SNACK_IDS.filter((id) => !snacks.includes(id) && !SNACK_HAS[id]?.includes(hates))));
+  const menu = makeMenu(words, { loves, hates }, MONEY[language], random), wrong = wrongDish(menu, hates, random);
   return {
     game: 'meet', language, name, spelled: namesIn(language, person.gender).find((n) => n.name === name)!.spelled, gender: person.gender, face,
-    manner: one(Object.keys(MANNERS) as Manner[]), home: fresh(HOMES[language], (m) => m.home), work, loves, hates, shared: one(EITHER), drink: one(DRINK_IDS), snacks,
+    manner: one(Object.keys(MANNERS) as Manner[]), home: fresh(HOMES[language], (m) => m.home), work, loves, hates, shared: one(EITHER), drink: one(DRINK_IDS), snacks: [], menu, ...(wrong ? { wrong } : {}),
   };
+}
+
+/** A saved menu and what's brought wrong, which has to be on it. */
+function menuOf(r: { menu?: unknown; wrong?: unknown }): Pick<Meeting, 'menu' | 'wrong'> {
+  const menu = readMenu(r.menu);
+  return menu ? { menu, ...(isFood(r.wrong) && menu.some((i) => i.id === r.wrong) ? { wrong: r.wrong } : {}) } : {};
 }
 
 /** A saved one, or undefined when it isn't one this app knows. */
@@ -295,28 +307,32 @@ export function readStranger(v: unknown): Meeting | undefined {
   if (!r || !isText(r.name) || !isText(r.spelled) || !isText(r.home) || !isOne(r.language, HOMES) || !isOne(r.face, PEOPLE) || !isOne(r.manner, MANNERS) || !isOne(r.work, JOBS) || !isOne(r.loves, LIKES) || !isOne(r.hates, LIKES) || !isOne(r.drink, DRINK_NAMES)) return undefined;
   const { language, name, spelled, face, manner, home, work, loves, hates, drink } = r as Meeting, { gender } = PEOPLE[face];
   if (!JOBS[work].drawing[gender] || (r.shared !== 'loves' && r.shared !== 'hates')) return undefined;
-  return { game: 'meet', language, name, spelled, gender, face, manner, home, work, loves, hates, shared: r.shared, drink, snacks: (Array.isArray(r.snacks) ? r.snacks : []).filter((s): s is SnackId => isOne(s, SNACK_NAMES)) };
+  return { game: 'meet', language, name, spelled, gender, face, manner, home, work, loves, hates, shared: r.shared, drink, ...menuOf(r), snacks: (Array.isArray(r.snacks) ? r.snacks : []).filter((s): s is SnackId => isOne(s, SNACK_NAMES)) };
 }
 
 // ==== as it's drawn and as it's told ====
 
-/** The bar with them at it (bar.ts). */
-export const barOf = (m: Meeting): Bar => ({ face: m.face, drink: m.drink, snacks: m.snacks, friend: m.language });
+/** The bar with them at it (bar.ts). `table`: what's been ordered (`tableOn`). */
+export const barOf = (m: Meeting, table: Bar['table']): Bar => ({ face: m.face, drink: m.drink, snacks: m.snacks, friend: m.language, table });
 
 /** One of the facts as it's said of them: "a nurse", "spicy food". */
 export const factOf = (m: Meeting, fact: Fact): string => (fact === 'name' ? m.name : fact === 'from' ? m.home : fact === 'work' ? JOBS[m.work].english : LIKES[m[fact]].english);
 /** Its drawing, for the ones that have one: a name and a place are words. */
 export const factDrawing = (m: Meeting, fact: Fact): string | undefined => (fact === 'work' ? drawingOf(JOBS[m.work].drawing[m.gender]!) : fact === 'loves' || fact === 'hates' ? drawingOf(LIKES[m[fact]].drawing) : undefined);
 
-/** What's to drink and to eat, as Claude is told it. */
-export const tableOf = (m: Meeting): string => `${DRINK_NAMES[m.drink]} in front of ${m.name}, a lime soda in front of the learner${m.snacks.length ? `, and ${m.snacks.map((s) => SNACK_NAMES[s]).join(' and ')} to share` : ''}`;
+/** What each has to drink, as Claude is told it, and the bowls from before there was a menu. What's been ordered to eat is sent by itself (`menuSent`). */
+export function tableOf(m: Meeting, glasses: Partial<Record<Guest, FoodId>> = {}): string {
+  const { learner, stranger, friend } = glasses, one = (id: FoodId) => FOODS[id].one;
+  const there = [`${stranger ? one(stranger) : DRINK_NAMES[m.drink]} in front of ${m.name}`, `${learner ? one(learner) : 'a lime soda'} in front of the learner`, ...(friend ? [`${one(friend)} in front of ${FRIENDS[m.language].name}`] : [])];
+  return `${there.join(', ')}${m.snacks.length ? `, and ${m.snacks.map((s) => SNACK_NAMES[s]).join(' and ')} to share` : ''}`;
+}
 
 /** What the server is told of them, which is all there is. */
-export function personSent(m: Meeting) {
+export function personSent(m: Meeting, glasses?: Partial<Record<Guest, FoodId>>) {
   const { age } = PEOPLE[m.face], friend = FRIENDS[m.language];
   return {
     name: m.name, spelled: m.spelled, gender: m.gender, age, manner: MANNERS[m.manner], looks: PEOPLE[m.face].looks,
     home: m.home, work: factOf(m, 'work'), loves: factOf(m, 'loves'), hates: factOf(m, 'hates'),
-    friend: friend.name, friend_gender: friend.gender, friend_looks: FRIEND_LOOKS[m.language], table: tableOf(m), shared: m.shared,
+    friend: friend.name, friend_gender: friend.gender, friend_looks: FRIEND_LOOKS[m.language], table: tableOf(m, glasses), shared: m.shared,
   };
 }

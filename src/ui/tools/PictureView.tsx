@@ -3,6 +3,7 @@ import { Easing, StyleSheet, useColorScheme, View, type StyleProp, type ViewStyl
 import { SvgXml } from 'react-native-svg';
 import { SHAPE } from '../../reader/picture/fit';
 import type { Spot } from '../../reader/picture/layout';
+import { foodAlone } from '../../reader/picture/foodParts';
 import type { Seen } from '../../reader/picture/games';
 import { factOf, toSay, type Placed } from '../../reader/picture/picture';
 import { alone, backdrop, layersOf, outlineOn, ringsOn, svg } from '../../reader/picture/room';
@@ -58,7 +59,7 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, l
 export function ThingPicture({ thing, size = 44 }: { thing: Seen; size?: number }) {
   const c = useTheme();
   const night = useColorScheme() === 'dark';
-  const xml = useMemo(() => ('ware' in thing ? stoodAlone(thing) : alone(thing, night)), [thing, night]);
+  const xml = useMemo(() => ('food' in thing ? foodAlone(thing.food) : 'ware' in thing ? stoodAlone(thing) : alone(thing, night)), [thing, night]);
   return (
     <View accessibilityElementsHidden style={{ width: size, height: size, borderRadius: radius.s, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, overflow: 'hidden' }}>
       <SvgXml xml={xml} width="100%" height="100%" />

@@ -36,7 +36,7 @@ export function pastConversation(chat: Chat, feedback: SituationFeedback, handsF
     handsFree,
     chat: {
       ...chat,
-      lines: chat.lines.map((l): ChatLine => (l.speaker === 'them' ? { speaker: 'them', turn: { ...l.turn, audio: null } } : l)),
+      lines: chat.lines.map((l): ChatLine => (l.speaker === 'them' ? { ...l, turn: { ...l.turn, audio: null } } : l)),
       ...(chat.friend ? { friend: { memory: [], remember: chat.friend.remember } } : {}),
       ...(chat.again ? { again: { ...chat.again, last: [] } } : {}),
     },
@@ -66,12 +66,12 @@ function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles 
 }
 
 function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
-  const v = l as { speaker?: unknown; text?: unknown; about?: unknown; turn?: Partial<SituationTurn> } | null;
+  const v = l as { speaker?: unknown; text?: unknown; about?: unknown; turn?: Partial<SituationTurn>; caught?: unknown } | null;
   if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}) };
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
 }
 
 /** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */

@@ -203,8 +203,9 @@ def test_it_ends_once_the_friend_has_been_told_all_five() -> None:
 )
 def test_two_people_never_share_a_voice(gender: str, friend: str, stranger: str, hers: str) -> None:
     there = at(here="yes", gender=gender, friend_gender=friend)
-    assert voice(did(who="stranger"), there) == stranger and voice(did(who="friend"), there) == hers
-    assert voice(None, at(gender=gender, friend_gender=friend)) == stranger
+    assert voice(did(who="stranger"), there, "th") == stranger
+    assert voice(did(who="friend"), there, "th") == hers
+    assert voice(None, at(gender=gender, friend_gender=friend), "th") == stranger
 
 
 # ==== A turn ====

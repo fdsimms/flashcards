@@ -3,6 +3,7 @@
 import { leadingArticle } from '../../core/gender';
 import type { SituationFeedback } from '../api';
 import type { Chat } from '../situations';
+import { FOODS } from './foods';
 import { inPicture, isPoint, type Seen } from './games';
 import { meaningAt } from './selling';
 import { WARES } from './stalls';
@@ -17,7 +18,7 @@ export interface AskedWord {
   meaning: string;
   /** Where the learner went on to use it: in their next line, or in a later one; null when it wasn't found in any. */
   used: 'next' | 'later' | null;
-  /** Whether it can be in another picture, where it comes up more. */
+  /** Whether it can be in another picture, where it comes up more. A menu is made from the deck's words, so what's on the bar's doesn't. */
   comesBack: boolean;
 }
 
@@ -37,7 +38,7 @@ export function askedWords(chat: Pick<Chat, 'lines' | 'picture'>, feedback: Pick
     const after = chat.lines.slice(at + 1).flatMap((l) => (l.speaker === 'you' ? [l.text] : []));
     const where = after.findIndex((text) => hasWord(text, word));
     const seen = inPicture({ ...chat, lines: chat.lines.slice(0, at) }, thing);
-    return [{ seen, word, ...('ware' in seen ? { meaning: meaningAt(seen), comesBack: !seen.served && !!WARES[seen.ware].thing } : { meaning: meaningOf(seen.thing), comesBack: true }), used: where < 0 ? null : where === 0 ? 'next' : 'later' }];
+    return [{ seen, word, ...('food' in seen ? { meaning: FOODS[seen.food].names[0]!, comesBack: false } : 'ware' in seen ? { meaning: meaningAt(seen), comesBack: !seen.served && !!WARES[seen.ware].thing } : { meaning: meaningOf(seen.thing), comesBack: true }), used: where < 0 ? null : where === 0 ? 'next' : 'later' }];
   });
 }
 

@@ -3,11 +3,12 @@ import type { Language } from '../../../src/reader/api';
 import { FRIENDS } from '../../../src/reader/justTalk';
 import { barLines, waysToSay } from '../../../src/reader/picture/barLines';
 import type { Evening } from '../../../src/reader/picture/meeting';
+import { newTab } from '../../../src/reader/picture/orders';
 import { FACTS, LIKE_IDS, LIKES, makeStranger, type Fact, type Meeting } from '../../../src/reader/picture/strangers';
 
 const LANGUAGES = Object.keys(FRIENDS) as Language[];
 const PLOY: Meeting = { game: 'meet', language: 'th', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'shy', home: 'Chiang Mai', work: 'nurse', loves: 'singing', hates: 'spicy', shared: 'hates', drink: 'beer', snacks: [] };
-const evening = (known: readonly Fact[], here = false): Evening => ({ known: new Set(known), heard: [], here, told: {} });
+const evening = (known: readonly Fact[], here = false): Evening => ({ known: new Set(known), heard: [], here, told: {}, tab: newTab(PLOY) });
 const before = evening([]), friend = evening(FACTS, true);
 const said = (m: Meeting, fact: Fact, now: Evening) => waysToSay(m, fact, now, 'khrap').lines.map((l) => l.line);
 
@@ -33,7 +34,7 @@ describe('asking for what there is to find out', () => {
 
   it('is there in every language, for anybody there can be', () => {
     for (const language of LANGUAGES) {
-      const m = makeStranger(language, new Set());
+      const m = makeStranger(language);
       for (const face of [m.face]) for (const like of LIKE_IDS) for (const fact of FACTS) for (const now of [before, friend, evening([], true)]) {
         const kind = LIKES[like].can[0]!, { lines, ask } = waysToSay({ ...m, face, [kind]: like }, fact, now, 'kha');
         const all = [...lines, ...(ask ? [ask] : [])];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../src/reader/api';
 import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, parsePastConversations, pastConversation, withConversation, type PastConversation } from '../../src/reader/pastConversations';
+import { makeStranger } from '../../src/reader/picture/strangers';
 import { startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
@@ -30,6 +31,14 @@ describe('a conversation kept', () => {
     const one = pastConversation(described, { ...feedback('right'), said: ['c'], called: [{ thing: 'cat', word: 'แมว' }] }, true, 1);
     expect(parsePastConversations(JSON.parse(JSON.stringify([one])))).toEqual([one]);
     expect(parsePastConversations([{ ...one, chat: { ...one.chat, picture: { things: [{ thing: 'lamp' }] } } }])).toEqual([]);
+  });
+
+  it('keeps what was pointed at on the bar’s menu, and the amounts a bill was taken for', () => {
+    const bar = { ...makeStranger('th'), menu: [{ id: 'fish' as const, price: 180 }] };
+    const met = { who: 'waiter' as const, told: [], heard: [], introduced: [], mood: 'talking' as const, order: [], bill: true as const };
+    const chat = { ...startPictureChat('th', bar), lines: [{ speaker: 'you' as const, text: 'b', about: 'fish' as const }, { speaker: 'them' as const, turn: { ...turn('a'), met }, caught: [160, 180] }], done: true };
+    const one = pastConversation(chat, feedback('right'), true, 1);
+    expect(parsePastConversations(JSON.parse(JSON.stringify([one])))[0]?.chat.lines).toMatchObject(chat.lines.map((l) => ('turn' in l ? { ...l, turn: { met } } : l)));
   });
 
   it('keeps a try again as its own, with what was said the time before', () => {

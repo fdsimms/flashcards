@@ -345,8 +345,9 @@ class Line:
     repeat: bool = False
     # The one thing in the picture (describing.THINGS) the learner showed them with it.
     about: str = ""
-    # Said by the learner's friend, where there's someone else as well (meeting.py).
+    # Said by the learner's friend, or by a waiter, where there's someone else as well (meeting.py).
     friend: bool = False
+    waiter: bool = False
 
 
 @dataclass(frozen=True)
@@ -633,6 +634,8 @@ def _named(conversation: Conversation) -> str:
 
 def _said_by(line: Line, conversation: Conversation) -> str:
     """Who said a line of theirs, by name."""
+    if line.waiter:
+        return "Waiter"
     there = conversation.picture.meeting if conversation.picture else None
     if line.friend and there is not None:
         return there.friend
@@ -854,7 +857,7 @@ async def _next_line(
     line, used = await _fit_gender(play, entries, conversation, line, used)
     line, used = await _fit_picture(play, entries, conversation, line, used)
     unknown = unknown_words(line["line"], checker)
-    if len(unknown) <= MAX_UNKNOWN:
+    if len(unknown) <= MAX_UNKNOWN or _is_exact(conversation, line):
         return line, unknown, used
     feedback = (
         f"Your line used {len(unknown)} words outside the list: {', '.join(unknown)}. Say it again "
@@ -879,7 +882,7 @@ def voice_in(conversation: Conversation, did: Any) -> VoiceSlot | None:
     it's the one in `roles`. `did` is what the line did in the picture."""
     picture = conversation.picture
     voice = rules_of(picture).voice if picture else None
-    return voice(did, picture) if voice and picture else None
+    return voice(did, picture, conversation.language) if voice and picture else None
 
 
 def _speaker_gender(conversation: Conversation, line: dict[str, Any]) -> str | None:
@@ -934,6 +937,11 @@ def _picture_problem(conversation: Conversation, line: dict[str, Any]) -> str:
         return ""
     rules = rules_of(conversation.picture)
     return rules.problem(line.get(rules.did), conversation.picture)
+
+
+def _is_exact(conversation: Conversation, line: dict[str, Any]) -> bool:
+    picture = conversation.picture
+    return picture is not None and rules_of(picture).exact(line.get("did"), picture)
 
 
 async def _fit_picture(

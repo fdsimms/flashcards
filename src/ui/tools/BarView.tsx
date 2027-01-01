@@ -1,30 +1,35 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, layoutOf, PICKED_EDGE, PLATE, PLATE_ROOM, WORDS, wordSize, type BubbleId } from '../../reader/picture/bar';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, layoutOf, PICKED_EDGE, PLATE, PLATE_ROOM, WORDS, wordSize, type BubbleId, type Spot } from '../../reader/picture/bar';
 import { BAR_SHAPE } from '../../reader/picture/fit';
-import { bubblesOf, bubbleWords, friendOf, LABELS, waysLabel, type Evening, type Who } from '../../reader/picture/meeting';
+import { bubblesOf, bubbleWords, friendOf, LABELS, waysLabel, type Evening } from '../../reader/picture/meeting';
+import { tableOn } from '../../reader/picture/orders';
 import type { Mood } from '../../reader/picture/people';
 import { barOf, type Fact, type Meeting } from '../../reader/picture/strangers';
 import { Text } from '../kit';
 import { radius, type } from '../theme';
+import { TableSpots, TableThings, type TableTaps } from './BarTable';
 import { Falling, Layer } from './PictureView';
 
-const NONE: readonly Fact[] = [];
+const NONE: readonly Fact[] = [], NOTHING: readonly Spot[] = [];
 /** Narrower than this, on a row of the list, the words in the bubbles couldn't be read. */
 const READABLE = 180;
 
 /**
  * The bar and who is at it (src/reader/picture/bar.ts), as wide as what it's in: a bubble for each thing there is to find
- * out, filled as it is, and a plate for each name. With `onPick`, a tap on an empty one picks it. What's in `fresh` falls into
- * place. `label` is what VoiceOver says of it; without one it's only an example, and is passed over.
+ * out, filled as it is, a plate for each name, and what's been ordered. With `onPick`, a tap on an empty one picks it, and with
+ * `taps` the menu and the dishes take one too (BarTable.tsx). What's in `fresh`, and what's just been `put` on the table, falls
+ * into place. `label` is what VoiceOver says of it; without one it's only an example, and is passed over.
  */
-export function BarView({ meeting: m, now, moods, fresh = NONE, picked, onPick, bubbles = true, label, style }: {
+export function BarView({ meeting: m, now, moods, fresh = NONE, put = NOTHING, picked, onPick, taps, bubbles = true, label, style }: {
   meeting: Meeting;
   now: Evening;
-  moods: Readonly<Record<Who, Mood>>;
+  moods: Readonly<Record<'stranger' | 'friend', Mood>>;
   fresh?: readonly Fact[];
+  put?: readonly Spot[];
   picked?: Fact;
   onPick?: (fact: Fact) => void;
+  taps?: TableTaps;
   /** Left out once it's over, when what was told is in a list under it. */
   bubbles?: boolean;
   label?: string;
@@ -33,7 +38,8 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, picked, onPick, 
   const [width, setWidth] = useState(0);
   const px = width / BAR_WIDTH;
   const { here } = now, { stranger, friend } = moods;
-  const behind = useMemo(() => barSvg(barBehind(barOf(m), stranger, here ? friend : undefined)), [m, stranger, friend, here]);
+  const bar = useMemo(() => barOf(m, tableOn(now.tab)), [m, now.tab]);
+  const behind = useMemo(() => barSvg(barBehind(bar, stranger, here ? friend : undefined)), [bar, stranger, friend, here]);
   const full = useMemo(() => bubblesOf(now, m), [now, m]);
   const falling = BUBBLES.filter((id) => fresh.includes(id)), still = BUBBLES.filter((id) => !fresh.includes(id));
   const over = (ids: readonly BubbleId[]) => barSvg(barBubbles(here, full, BUBBLES.find((id) => id === picked), ids));
@@ -43,6 +49,7 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, picked, onPick, 
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: BAR_SHAPE, overflow: 'hidden' }, style]}>
       <View accessible={!!label} accessibilityElementsHidden={!label} accessibilityRole="image" accessibilityLabel={label} style={StyleSheet.absoluteFill}>
         <Layer xml={behind} />
+        <TableThings bar={bar} friend={here} fresh={put} dish={taps?.dish} />
         {bubbles && still.length ? <Layer xml={over(still)} /> : null}
         {bubbles ? still.map(words) : null}
         {bubbles && falling.length ? <Falling key={falling.join(' ')} xml={over(falling)}>{falling.map(words)}</Falling> : null}
@@ -64,6 +71,7 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, picked, onPick, 
           />
         );
       }) : null}
+      {taps ? <TableSpots bar={bar} friend={here} taps={taps} /> : null}
     </View>
   );
 }
