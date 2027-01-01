@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { SWIPE_DISTANCE, swipeRating } from '../core/session';
 import type { RatingValue } from '../core/scheduler';
 import { pileLayers } from '../core/cardPile';
+import { CardOutcome, useCardOutcome } from './cardOutcome';
 import { haptic } from './haptics';
 import { useReduceMotion } from './motion';
 import { CardScrolled, LanguagePill, type CardLanguage } from './LanguagePill';
@@ -23,8 +24,10 @@ export const cardMargins = (c: Colors, top?: number) => (c.cards
   : { top: top ?? space.xxl, side: space.l, bottom: space.xs });
 
 /** The card itself: a raised sheet that fills the space between the header and the buttons, or on the table the top card of the pile. */
-export function CardSurface({ children, color, language, top, header }: {
+export function CardSurface({ children, color, language, top, header, right }: {
   children: React.ReactNode;
+  /** Answered right: the card turns green (the owner's choice from a mock, 1 January 2027, over a green panel around the answer or a solid green card). Only on the table. */
+  right?: boolean;
   /** The gap above the card (under a progress bar, say). */
   top?: number;
   /** Fills the card instead of the theme's surface (WaniKani's subject colors). */
@@ -38,11 +41,12 @@ export function CardSurface({ children, color, language, top, header }: {
   const [scrolled, setScrolled] = useState(false);
   const at = cardMargins(c, top);
   const corners = { borderRadius: c.cards ? radius.card : radius.xl, ...smooth };
+  const green = right ? c.cards : undefined;
   return (
     <View
       style={{
         flex: 1, marginHorizontal: at.side, marginTop: at.top, marginBottom: at.bottom, ...corners,
-        backgroundColor: color ? undefined : c.surface, borderWidth: hairline, borderColor: color ? 'transparent' : c.cards?.edge ?? c.border, ...(c.cards ? null : lift(c)),
+        backgroundColor: color ? undefined : green?.rightFace ?? c.surface, borderWidth: hairline, borderColor: color ? 'transparent' : green?.rightEdge ?? c.cards?.edge ?? c.border, ...(c.cards ? null : lift(c)),
       }}
     >
       {/* Clipped inside the shadow's box: a view that clips can't also cast one. A subject color fills this clipped view, not the outer one: under it, the color showed as a thin outline around a band of another color at the card's foot. */}
@@ -121,8 +125,10 @@ const ARRIVE_MS = 160;
  * the finger even while the screen is busy rendering the next card; only the decision to answer
  * and the haptic hop back to JS.
  */
-export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, top, offstage = false, header, children }: {
+export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, top, offstage = false, header, unfinished, children }: {
   enabled: boolean;
+  /** More of the question is still to answer, so a right first part doesn't turn the card green yet. */
+  unfinished?: boolean;
   /** How many cards come after this one, drawn under it on the table. */
   waiting?: number;
   /**
@@ -146,6 +152,8 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
   children: React.ReactNode;
 }) {
   const c = useTheme();
+  // The card turns green once what's on it says the answer was right (`Status`, cardOutcome.ts).
+  const outcome = useCardOutcome();
   const reduce = useReduceMotion();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
@@ -246,10 +254,12 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
       {offstage ? null : <CardsUnder waiting={waiting} top={top} />}
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, cardStyle]}>
-          <CardSurface language={language} top={top} header={header ? <>{header}{overlays}</> : undefined}>
-            {children}
-            {header ? null : overlays}
-          </CardSurface>
+          <CardOutcome value={outcome.report}>
+            <CardSurface language={language} right={outcome.right && !unfinished} top={top} header={header ? <>{header}{overlays}</> : undefined}>
+              {children}
+              {header ? null : overlays}
+            </CardSurface>
+          </CardOutcome>
         </Animated.View>
       </GestureDetector>
     </View>

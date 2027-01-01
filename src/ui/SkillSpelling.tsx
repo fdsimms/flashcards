@@ -4,6 +4,7 @@ import { compareTyped } from '../core/typedCompare';
 import { nextLetter, shownLetter, type SpellingWord } from '../tools/spellingCards';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
+import { useReportTone } from './cardOutcome';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { Button, Help, Text } from './kit';
 import { haptic } from './haptics';
@@ -50,6 +51,7 @@ export function SpellingFace({ word, copy, language, hint, typed, autoSay, play,
 function Result({ word, compared, speech, mark }: { word: string; compared: ReturnType<typeof compareTyped>; speech: string; mark: object }) {
   const c = useTheme();
   const style = useComparisonStyle(compared, 'title', speech);
+  useReportTone(compared.exact ? 'good' : 'bad');
   return (
     <View {...mark} style={{ alignItems: 'center', gap: space.xs }}>
       {compared.exact ? null : (

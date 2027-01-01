@@ -11,6 +11,7 @@ import { answered, HEIGHT, isSaid, pictureLabel, pictureSaid, pictureText, putIn
 import { ground, layersOf, markBox, nearestSpot, openIn, pictureFit, pieceOf, ringOn, spotMarks, tapsIn, type Box, type OpenSpot } from '../tools/pictureCard/draw';
 import { voiced } from '../tools/phrase';
 import type { Said } from '../tools/pictureCard/sentences';
+import { useReportTone } from './cardOutcome';
 import { AnswerButton } from './AnswerButton';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { haptic } from './haptics';
@@ -207,6 +208,7 @@ function Spot({ box, label, onPress }: { box: Box; label: string; onPress: () =>
 function Asking({ question, told, picked, speech, short }: { short: boolean; question: PictureQuestion; told?: Told; /** Once it's over. */ picked?: number; speech: string }) {
   const c = useTheme();
   const line = { ...type.subhead, textAlign: 'center' } as const;
+  useReportTone(picked === undefined || picked < 0 ? undefined : picked ? 'warn' : 'good');
   return (
     <View accessibilityLiveRegion="polite" style={{ minHeight: !short && picked === undefined ? 48 : undefined, alignItems: 'center', justifyContent: 'center' }}>
       {picked !== undefined ? (picked < 0 ? null : <Text style={{ ...type.headline, color: picked ? c.textSecondary : c.goodInk, textAlign: 'center' }}>{picked ? 'Right, but not on the first try.' : 'Right.'}</Text>)
@@ -226,6 +228,7 @@ function Asking({ question, told, picked, speech, short }: { short: boolean; que
 /** What the phone heard, or what was typed, and whether that's the answer. Only a suggestion: the learner marks it. */
 function HeardAs({ skill, speech }: { skill: SkillDrillState; speech: string }) {
   const c = useTheme();
+  useReportTone(!skill.heard ? undefined : skill.heard.right ? 'good' : 'bad');
   if (!skill.heard) return null;
   const { text, right, typed } = skill.heard;
   return (
