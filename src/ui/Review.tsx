@@ -2368,7 +2368,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
                   <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onScrolled={cardJump.jump.pageScrolled} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
                   <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
                 ]) : []),
-              ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
+              ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onScrolled={cardJump.jump.pageScrolled} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} /> : null,
             ]}
             {pageLookUp.popover}
             {/* Over the page's foot, so the card doesn't change size when it goes at the reveal. */}
