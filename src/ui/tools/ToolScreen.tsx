@@ -6,6 +6,7 @@ import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Repo } from '../../db/repo';
 import { japaneseFont, romanLanguage } from '../../core/script';
+import { useReportTone, type Tone } from '../cardOutcome';
 import type { Language } from '../../reader/api';
 import { LANGUAGES, flaggedName } from '../../reader/languages';
 import { FLAG_IMAGES } from '../flagImages';
@@ -237,8 +238,9 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
  * How an answer went, the same in every Practice quiz: a symbol, then "Right.", or after a miss "Incorrect. It's …"
  * for a pick among a few choices (right or not, nothing in between) and "Not quite. It's …" for a typed or spoken answer, which can be partly right.
  */
-export function Status({ tone, children }: { tone: 'good' | 'warn' | 'bad'; children: string }) {
+export function Status({ tone, children }: { tone: Tone; children: string }) {
   const c = useTheme();
+  useReportTone(tone);
   const color = tone === 'good' ? c.countDue : tone === 'warn' ? c.warning : c.danger;
   const name = tone === 'good' ? 'checkmark.circle.fill' : tone === 'warn' ? 'exclamationmark.circle.fill' : 'xmark.circle.fill';
   return (

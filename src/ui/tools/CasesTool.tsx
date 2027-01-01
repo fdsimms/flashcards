@@ -248,6 +248,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
           questionKey={governorId(g)}
           cardKey={`${governorId(g)}|${step}`}
           swipe={false}
+          unfinished={step !== 'done'}
           motion={motion}
           onMark={() => {}}
           onPlay={step === 'done' ? () => answer.speak({ text: form ? `${g.word} ${form}` : g.word }) : undefined}
