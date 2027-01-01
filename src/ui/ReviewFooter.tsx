@@ -19,7 +19,9 @@ export const REVIEW_FOOTER_STYLE = { paddingTop: space.xs } as const;
  * room for the tallest state, and a taller one seen (larger text, the typing field) raises that
  * for that kind of card for the rest of the session. `kind` names the kind of card (a typed answer, a skill
  * drill, an ordinary card): each keeps its own tallest, so one typed card doesn't leave a gap under every
- * ordinary card after it. Content sits at the bottom, so the buttons stay where they are.
+ * ordinary card after it. Hearing sounds and Listening have one for each number of answers to pick from, and other
+ * drills one for each kind of question: shared, a three-word question left an empty row under every two-word one, and
+ * that card too short for its play button. Content sits at the bottom, so the buttons stay where they are.
  * What the footer holds is one small row over one row of buttons, on both sides of every card, and that's all it reserves: a second small row
  * was empty on most cards. So something new here takes a place in one of the two rows, as the pills do (useCardJump.tsx), not a row of its own.
  * `compact` (a field is being typed in with the keyboard up) drops the reserved height and doesn't count towards the tallest, so the card keeps the room.

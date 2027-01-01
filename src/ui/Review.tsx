@@ -2309,7 +2309,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ))}
       footerStyle={REVIEW_FOOTER_STYLE}
       footer={(
-        <ReviewFooter compact={typingUp} passing={!revealed && (typing || talk.typing || picture.typing || !!spoken.problem)} kind={hearing.asked ? 'hearing' : talkAsking && talk.asked?.kind === 'listening' ? 'listening' : skill.ear ? 'ear' : drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
+        <ReviewFooter compact={typingUp} passing={!revealed && (typing || talk.typing || picture.typing || !!spoken.problem)} kind={hearing.asked ? `hearing-${hearing.asked.words.length}` : talkAsking && talk.asked?.kind === 'listening' ? `listening-${talk.asked.talk.choices.length}` : skill.ear ? 'ear' : drill ? `drill-${skill.question?.kind}` : page?.typeAnswer ? 'type' : 'plain'}>
           <JumpPills
             on={revealed && !!rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused}
             card={showing}

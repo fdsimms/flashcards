@@ -112,7 +112,7 @@ export function SoundFace({ skill, hearing, mark }: { skill: SkillDrillState; he
   const right = skill.picked === target;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xl }}>
-      <ListenPrompt wave beside={words.length > 2} answered={skill.shown} label="Play the word again" question="Which did you hear?" hint={hearing.unplayed ? stuckLine(skill) : hearing.line} loading={!skill.shown && hearing.loading} onPlay={hearing.again} />
+      <ListenPrompt wave beside answered={skill.shown} label="Play the word again" question="Which did you hear?" hint={hearing.unplayed ? stuckLine(skill) : hearing.line} loading={!skill.shown && hearing.loading} onPlay={hearing.again} />
       {skill.shown ? (
         <View style={{ gap: space.m }}>
           <View {...mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
