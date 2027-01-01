@@ -6,12 +6,14 @@ import { AnswerButton } from './AnswerButton';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { haptic } from './haptics';
 import { Tappable, Text, TextButton } from './kit';
+import { NotAMistake, sayNotAMistake } from './NotAMistake';
 import { Reveal } from './motion';
 import type { SkillDrillState } from './SkillDrill';
 import { ListeningNote } from './SpeakButton';
 import { SaidLine, TalkPlay } from './TalkParts';
 import { emptyBubble, theirBubble } from './tools/bubble';
 import { FootButton } from './tools/PracticeCard';
+import { useApp } from './AppContext';
 import type { useAnswerScroll } from './useAnswerScroll';
 import type { SkillTalk } from './useSkillTalk';
 import { useGlossAhead } from './useSentenceGloss';
@@ -80,14 +82,20 @@ export function ReplyingFace({ skill, talk, mark }: { skill: SkillDrillState; ta
 /** Under the line once it's answered: what was said and how it should have gone, or an example, and what they say back. */
 function ReplyBack({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk }) {
   const c = useTheme();
+  const { api } = useApp().reader;
   if (!skill.drill || !skill.reply || talk.asked?.kind !== 'replying') return null;
   const { language } = skill.drill;
   const { opener } = talk.asked;
-  const { said, spoken, check, problem } = skill.reply;
+  const { said, spoken, check, problem, dismissed = false } = skill.reply;
   const label = { ...type.footnote, color: c.textSecondary };
   // Good answers in the language that don't answer the line have nothing to correct, and a note that says so.
   const fine = !!check && check.right && !check.missed;
   const back = check ? { text: check.reply, english: check.reply_english, written: false } : said === undefined ? { text: opener.reply, english: opener.reply_english, written: true } : undefined;
+  // It shows at once, and goes back when it couldn't be saved. With it gone, Good is the rating outlined (`talkRating`).
+  const mark = async (on: boolean) => {
+    skill.notMistake(on);
+    if (!await sayNotAMistake(api!, language, { id: check!.correction!, case: check!.mistake?.case, governor: check!.mistake?.governor }, on)) skill.notMistake(!on);
+  };
   return (
     <>
       {fine ? <Text style={{ ...type.headline, color: c.goodInk, textAlign: 'center' }}>Nothing to correct.</Text> : null}
@@ -98,7 +106,7 @@ function ReplyBack({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk })
           {check?.right && check.corrected_english ? <Text style={label}>{check.corrected_english}</Text> : null}
         </View>
       )}
-      {check && !check.right && check.corrected ? (
+      {check && !check.right && check.corrected && !dismissed ? (
         <View>
           <Text style={label}>Corrected</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -108,7 +116,8 @@ function ReplyBack({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk })
           <Text style={label}>{check.corrected_english}</Text>
         </View>
       ) : null}
-      {check?.note ? <Text style={{ ...type.subhead, color: c.text }}>{check.note}</Text> : null}
+      {check?.note && !dismissed ? <Text style={{ ...type.subhead, color: c.text }}>{check.note}</Text> : null}
+      {typeof check?.correction === 'number' && api ? <NotAMistake dismissed={dismissed} onChange={(on) => void mark(on)} /> : null}
       {problem ? <Text style={{ ...type.subhead, color: c.text }}>{problem}</Text> : null}
       {/* What it could have been: with nothing given, nothing corrected, or an answer nobody could make out. */}
       {check?.corrected ? null : (

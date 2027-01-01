@@ -523,10 +523,12 @@ def test_a_reply_is_corrected_and_its_mistake_kept_with_the_others() -> None:
     app, engine, _ = client(check_unit_reply=check)
     got = app.post("/api/unit-cards/reply", json=reply_body(speaker="feminine"), headers=AUTH)
     assert got.status_code == 200, got.text
-    assert got.json()["corrected"] == "Vivo con mi hermano." and "mistake" not in got.json()
+    assert got.json()["corrected"] == "Vivo con mi hermano."
     assert (seen[0].said, seen[0].learner) == ("Vivo mi hermano", "female")
     back = app.get("/api/corrections?language=es", headers=AUTH).json()["corrections"]
     assert [(c["source"], c["corrected"]) for c in back] == [("replies", "Vivo con mi hermano.")]
+    # What the app needs to count it, and to say that it was no mistake.
+    assert got.json()["correction"] == back[0]["id"] and got.json()["mistake"]["case"] is None
     week = app.get("/api/week?language=es&start=2026-12-14T04:00:00", headers=AUTH).json()
     assert sum(m["count"] for m in week["replies"]) == 1 and week["talk"] == []
     assert spent(engine.conn) == ["unit_cards"]

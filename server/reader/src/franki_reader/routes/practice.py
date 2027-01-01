@@ -89,8 +89,11 @@ def router(ctx: AppContext) -> APIRouter:
         if mistake is not None:
             note = answer["notes"][0] if answer["notes"] else ""
             found = corrections.NewCorrection(request.attempt, answer["corrected"], note, mistake)
-            if corrections.keep(engine.conn, body.language, "sentences", [found], engine.clock()):
+            now = engine.clock()
+            (kept,) = corrections.keep(engine.conn, body.language, "sentences", [found], now)
+            if kept is not None and not kept.dismissed:
                 answer["mistake"] = mistake
+                answer["correction"] = kept.id
         return answer
 
     def practiced(language: Code) -> tuple[str, ...]:

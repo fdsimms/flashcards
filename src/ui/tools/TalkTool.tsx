@@ -108,7 +108,7 @@ export function TalkTool({ tool, repo, readerApi, params, onClose }: ToolScreenP
         : !now ? <TalkCard key="before"><Ghost style={{ gap: space.xl }}><TalkBefore now={talkNow(NO_TALKS, language, today)} today={today} language={language} problem={null} /></Ghost></TalkCard>
           : (
             <TalkCard key={done ? 'after' : 'before'}>
-              {done ? <TalkAfter now={now} done={done} language={language} checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} repo={repo} readerApi={readerApi} /> : (
+              {done ? <TalkAfter now={now} done={done} language={language} checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} onMark={talks.mark} repo={repo} readerApi={readerApi} /> : (
                 <TalkBefore now={now} today={today} language={language} problem={problem}>
                   {talks.unchecked ? <TalkChecking what="Checking what you said last time" checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} /> : null}
                 </TalkBefore>

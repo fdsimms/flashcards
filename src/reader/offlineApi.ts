@@ -52,7 +52,7 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
   };
 
   /** Sends now, or holds when the server can't be reached or something for this text is already waiting (so a choice goes before its reading). */
-  const sendOrHold = async (action: Exclude<HeldReaderAction, { kind: 'language' } | { kind: 'lessonHeard' } | { kind: 'speaking' } | { kind: 'heard' }>, send: () => Promise<void>): Promise<void> => {
+  const sendOrHold = async (action: Extract<HeldReaderAction, { textId: number }>, send: () => Promise<void>): Promise<void> => {
     if (deps.unreachable() || deps.held().some((a) => 'textId' in a && a.textId === action.textId)) return deps.hold(action);
     try {
       await send();
@@ -141,6 +141,18 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
         await api.lessonHeard(id);
       } catch (e) {
         if (isOffline(e)) return deps.hold(action);
+        throw e;
+      }
+    },
+    // A correction said to be no mistake (or that taken back) isn't counted or brought back, whenever the server hears of it. In the order said.
+    notAMistake: async (id, dismissed) => {
+      const action = { kind: 'notMistake' as const, correction: id, dismissed };
+      const wait = async () => { await deps.hold(action); return []; };
+      if (deps.unreachable() || deps.held().some((a) => a.kind === 'notMistake' && a.correction === id)) return wait();
+      try {
+        return await api.notAMistake(id, dismissed);
+      } catch (e) {
+        if (isOffline(e)) return wait();
         throw e;
       }
     },

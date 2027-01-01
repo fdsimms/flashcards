@@ -4,6 +4,7 @@
 import type { AskTurn } from '../core/askCard';
 import { canonicalText } from '../core/letters';
 import type { Api, PhraseExplanation, SituationFeedback, SituationPhrase } from './api';
+import { lineRight } from './notMistake';
 import { othersIn } from './picture/games';
 import type { Chat } from './situations';
 
@@ -46,7 +47,7 @@ export function saidPhrase(chat: Chat, feedback: Pick<SituationFeedback, 'lines'
     lines: chat.lines.map((l, i) => {
       if (l.speaker === 'them') return { speaker: 'them', text: canonicalText(l.turn.line), english: l.turn.english.slice(0, ENGLISH_MAX), corrected: '' };
       const j = judged.get(i);
-      const corrected = j && j.verdict !== 'right' ? canonicalText(j.corrected) : '';
+      const corrected = j && !lineRight(j) ? canonicalText(j.corrected) : '';
       return { speaker: 'you', text: canonicalText(l.text), english: ((corrected ? j?.corrected_english : j?.meant) ?? '').slice(0, ENGLISH_MAX), corrected };
     }),
     index: at.index,

@@ -1,13 +1,14 @@
 // Corrections brought back (docs/read-and-listen/architecture.md, "Mistakes that come back"): each line that
 // needed a fix in Situations, Sentences, One-minute talk or a Replying card is kept by the server (corrections.py) as its check comes back. The
-// next scene shows a couple before it starts, Claude gives a chance to say each right, and How it went says
-// whether that happened. Theme ideas aim at them too. Pure, so it's tested; nothing here grades a card, and a
-// correction never becomes one.
-import type { Correction, EarlierOutcome, Language } from './api';
+// next conversation shows a couple before it starts and brings back a couple more, said right once already, from
+// memory. Claude gives a chance to say each right, and How it went says whether that happened: on three days, and
+// it's fixed. Theme ideas aim at them too. Pure, so it's tested; nothing here grades a card, and a correction never
+// becomes one.
+import type { Correction, EarlierOutcome, Language, SituationFeedback } from './api';
 
-/** How many come back before a scene: few enough to hold in mind while talking. */
+/** How many come back in a conversation at once, of the ones shown before it and of the ones said from memory: few enough to hold in mind while talking. */
 export const BRING_BACK = 2;
-/** A correction kept on the phone is dropped after this many days, as the server stops bringing its own back. */
+/** A correction kept on the phone for theme ideas is dropped after this many days. */
 export const KEPT_DAYS = 60;
 /** The most lines of corrections a theme request carries, and the longest one (the server's `MAX_WEAK_CHARS`). */
 export const KEPT_LINES_MAX = 4;
@@ -15,26 +16,71 @@ export const KEPT_LINE_CHARS = 120;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The line under the ones shown before a scene. */
-export const chanceLine = (n: number): string => (n === 1 ? 'Claude will give you a chance to use it.' : 'Claude will give you a chance to use both.');
+/** On how many days one has been said right since it was made; an older server doesn't say. */
+const daysRight = (c: Correction): number => c.right ?? 0;
+
+/**
+ * What the next conversation brings back, from the server's list (the ones to say first come first). One not said right
+ * yet is `shown` before it starts. One that has been is for saying from memory, so nothing shows it until the end.
+ */
+export function broughtBack(list: readonly Correction[]): { shown: Correction[]; hidden: Correction[] } {
+  return { shown: list.filter((c) => !daysRight(c)).slice(0, BRING_BACK), hidden: list.filter(daysRight).slice(0, BRING_BACK) };
+}
+
+/** What's sent with the conversation: all of them but any the learner has just said was no mistake. */
+export const toBring = ({ shown, hidden }: ReturnType<typeof broughtBack>, dismissed: ReadonlySet<number>): Correction[] => [...shown, ...hidden].filter((c) => !dismissed.has(c.id));
+
+/** Over the ones shown before a conversation: none is left once each was said to be no mistake. */
+export const getRightTitle = (n: number): string => (!n ? 'Nothing to get right this time' : n === 1 ? 'Get this right this time' : 'Get these right this time');
+
+/** That it can be said, before the conversation. `tonight`: before an evening at the bar. */
+export const chanceLine = (n: number, tonight = false): string => `You'll get a chance to say ${n === 1 ? 'it' : 'both'}${tonight ? ' tonight' : ''}.`;
+
+/** Under one whose kind of mistake (the genitive, a word's gender) was made more than once lately, in this line or others; nothing for a first time. */
+export const timesLine = (c: Pick<Correction, 'times'>): string | undefined => ((c.times ?? 1) < 2 ? undefined : `You've made this kind of mistake ${c.times === 2 ? 'twice' : `${c.times} times`}.`);
 
 /** Under the lines checked: how many of them are on the Mistakes page now. */
 export const keptLine = (n: number): string => (n === 1 ? '1 correction kept in Mistakes.' : `${n} corrections kept in Mistakes.`);
 
-/** How one went, in How it went. */
-export function outcomeLine(outcome: EarlierOutcome['outcome']): string {
+/** When one comes back, said after "It comes back". */
+function inDays(days: number): string {
+  if (days < 1) return 'next time';
+  if (days === 1) return 'tomorrow';
+  return days < 7 ? 'in a few days' : `in about ${days} days`;
+}
+
+/** How one went, in How it went, and when it comes back. */
+export function outcomeLine({ correction, went }: BroughtBack): string {
+  const { outcome, right, of = 3, days } = went;
+  // An older server says neither, and one said right is over there.
+  if (right === undefined) return { right: 'You got it right this time.', missed: 'You missed it again. It comes back next time.', unused: "It didn't come up. It comes back next time." }[outcome];
+  const since = typeof days === 'number' ? days : undefined;
   switch (outcome) {
-    case 'right': return 'You got it right this time.';
-    case 'missed': return 'You missed it again. It comes back next time.';
-    case 'unused': return "It didn't come up. It comes back next time.";
+    case 'right':
+      if (right >= of) return `Right ${of} times. You've fixed this one.`;
+      if (since === undefined) return 'Right this time.';
+      return right === of - 1 ? `Right again. It comes back once more, ${inDays(since)}.` : `Right this time. It comes back ${inDays(since)}, and you won't see it first.`;
+    case 'missed': return daysRight(correction) ? 'You missed it again, so it starts over. It comes back next time.' : 'You missed it again. It comes back next time.';
+    case 'unused':
+      if (since === undefined) return "It didn't come up. It comes back later.";
+      return right ? "It didn't come up. It comes back next time." : "It didn't come up. It comes first next time.";
   }
 }
 
-/** The corrections shown before a conversation with how each went, in the order they were shown; none for an older server's answer. */
-export function outcomesOf(shown: readonly Correction[], outcomes: readonly EarlierOutcome[] | undefined): { correction: Correction; outcome: EarlierOutcome['outcome'] }[] {
-  return shown.flatMap((correction) => {
-    const found = outcomes?.find((o) => o.id === correction.id);
-    return found ? [{ correction, outcome: found.outcome }] : [];
+/** A correction brought back in a conversation, and how it went. */
+export interface BroughtBack { correction: Correction; went: EarlierOutcome }
+
+/**
+ * The corrections brought back in a conversation with how each went, the ones shown before it first; none for an older
+ * server's answer. Left out: one to say from memory that never came up, since naming it here would show it before the next
+ * try, and one missed again only in a line the learner says was no mistake.
+ */
+export function outcomesOf(earlier: readonly Correction[], feedback: Pick<SituationFeedback, 'earlier' | 'lines'>): BroughtBack[] {
+  return earlier.flatMap((correction) => {
+    const went = feedback.earlier?.find((o) => o.id === correction.id);
+    if (!went || (went.outcome === 'unused' && daysRight(correction))) return [];
+    if (went.outcome === 'missed' && typeof went.by === 'number' && feedback.lines.some((l) => l.dismissed && l.correction === went.by)) return [];
+    return [{ correction, went }];
   });
 }
 

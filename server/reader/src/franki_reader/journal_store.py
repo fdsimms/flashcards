@@ -41,6 +41,8 @@ class Tally:
     note: str
     source: Literal["journal", "situations", "sentences", "talk", "replies"]  # where it was made
     at: datetime
+    # Its id where the example is one of corrections.py's, to mark it as no mistake with.
+    correction: int | None = None
 
 
 _COLUMNS = "id, language, prompt, text, check_json, tries, created_at, checked_at"
@@ -161,7 +163,7 @@ def tallies(conn: sqlite3.Connection, language: Code, since: datetime | None) ->
              FROM journal_mistakes WHERE language = ? AND at >= ?
            UNION ALL
            SELECT grp, kind, '', '', written, corrected, note, source, at, id AS n
-             FROM corrections WHERE language = ? AND at >= ?
+             FROM corrections WHERE language = ? AND at >= ? AND dismissed_at IS NULL
            ORDER BY at DESC, n DESC""",
         (*window, *window),
     ).fetchall()
@@ -173,9 +175,12 @@ def tallies(conn: sqlite3.Connection, language: Code, since: datetime | None) ->
     order = sorted(counts, key=lambda g: (-counts[g], list(latest).index(g)))
     out = []
     for g in order:
-        _, kind, was, now, written, corrected, note, source, at, _ = latest[g]
+        _, kind, was, now, written, corrected, note, source, at, n = latest[g]
         made = datetime.fromisoformat(at)
-        out.append(Tally(g, kind, counts[g], was, now, written, corrected, note, source, made))
+        correction = None if source == "journal" else int(n)
+        out.append(
+            Tally(g, kind, counts[g], was, now, written, corrected, note, source, made, correction)
+        )
     return out
 
 

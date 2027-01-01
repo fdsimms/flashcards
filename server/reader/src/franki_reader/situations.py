@@ -40,8 +40,8 @@ from franki_reader.corrections import (
     KIND_PROPERTIES,
     OUTCOMES,
     Correction,
+    Judged,
     NewCorrection,
-    Outcome,
     kind_ask,
     mistake_of,
 )
@@ -297,8 +297,9 @@ def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
                 "properties": {
                     "number": {"type": "integer"},
                     "outcome": {"type": "string", "enum": list(OUTCOMES)},
+                    "line": {"type": "integer"},
                 },
-                "required": ["number", "outcome"],
+                "required": ["number", "outcome", "line"],
                 "additionalProperties": False,
             },
         }
@@ -431,6 +432,29 @@ def _earlier_list(earlier: tuple[Correction, ...]) -> str:
     )
 
 
+def _chances(earlier: tuple[Correction, ...]) -> str:
+    """What to do with the learner's earlier mistakes while talking. One that never came up last time, or
+    was made again, is owed a place near the start."""
+    owed = [str(i) for i, c in enumerate(earlier, 1) if c.first]
+    which = " and ".join(owed)
+    early = (
+        f" Start with {which}: in one of your first few lines, ask something that can't be answered "
+        "well without it, something small about their day, the place or what's in front of you if "
+        "nothing else leads there."
+        if owed
+        else ""
+    )
+    return (
+        "The learner got these wrong in earlier conversations (what they said, then how it is "
+        f"said):\n{_earlier_list(earlier)}\n"
+        "Give them a natural chance to say each one right this time: at a moment that fits, say "
+        "or ask something whose natural answer calls for the same structure or word, one at a "
+        f"time and not all at the start.{early} Say it in your own words, never in theirs: when your "
+        "line has the structure in it, they only have to repeat it. Never quote these lines, never "
+        "mention or correct the mistakes, and leave one out when nothing in the conversation leads to it."
+    )
+
+
 def play_intro(conversation: Conversation) -> str:
     """The cached start of a turn's system prompt: the role, the scene and, when the owner is
     practicing a structure or rehearsing words, a sentence asking the other person to work them in."""
@@ -467,14 +491,7 @@ def play_intro(conversation: Conversation) -> str:
             "learner has a natural chance to use it too. Never name it or explain it during the scene."
         )
     if conversation.earlier:
-        notes.append(
-            "The learner got these wrong in earlier conversations (what they said, then how it is "
-            f"said):\n{_earlier_list(conversation.earlier)}\n"
-            "Give them a natural chance to say each one right this time: at a moment that fits, say "
-            "or ask something whose natural answer calls for the same structure or word, one at a "
-            "time and not all at the start. Never quote these lines, never mention or correct the "
-            "mistakes, and leave one out when nothing in the conversation leads to it."
-        )
+        notes.append(_chances(conversation.earlier))
     if conversation.words:
         listed = "; ".join(conversation.words)
         notes.append(
@@ -585,7 +602,8 @@ def feedback_system(conversation: Conversation) -> str:
             "Give `earlier`: for each, its `number` and its `outcome` in this conversation:"
             ' "right" when a line of the learner\'s used the same structure or word correctly,'
             ' "missed" when one got the same thing wrong again (even if another line had it right),'
-            ' and "unused" when none of their lines needed it.'
+            ' and "unused" when none of their lines needed it. `line` is the index of the line of'
+            " theirs that shows it, and -1 when it's unused."
         )
     return text + kind_ask(conversation.language, "each of the learner's lines")
 
@@ -1163,33 +1181,30 @@ def clean_feedback(
             out["named"] = selling.clean_named(answer.get("named"), pointed)
         if conversation.picture.meeting:
             out["mixed"] = meeting.clean_mixed(answer.get("mixed"), conversation.picture)
-    if conversation.earlier:
-        out["earlier"] = [
-            {"id": i, "outcome": outcome}
-            for i, outcome in earlier_outcomes(answer.get("earlier"), conversation.earlier).items()
-        ]
     return out
 
 
-def earlier_outcomes(raw: Any, earlier: tuple[Correction, ...]) -> dict[int, Outcome]:
+def judged_of(raw: Any, earlier: tuple[Correction, ...]) -> dict[int, Judged]:
     """How each earlier mistake went, by its id. One Claude said nothing usable of never came up."""
-    said: dict[int, Outcome] = {}
+    said: dict[int, Judged] = {}
     for item in raw if isinstance(raw, list) else []:
         if not isinstance(item, dict):
             continue
         outcome = next((o for o in OUTCOMES if o == item.get("outcome")), None)
-        number = item.get("number")
+        number, line = item.get("number"), item.get("line")
         if outcome and isinstance(number, int) and number not in said:
-            said[number] = outcome
-    return {c.id: said.get(i, "unused") for i, c in enumerate(earlier, 1)}
+            said[number] = Judged(outcome, line if isinstance(line, int) else None)
+    return {c.id: said.get(i, Judged("unused")) for i, c in enumerate(earlier, 1)}
 
 
-def corrections_of(feedback: dict[str, Any], conversation: Conversation) -> list[NewCorrection]:
-    """The lines worth keeping from cleaned feedback: those with a mistake Claude named. A line
+def corrections_of(
+    feedback: dict[str, Any], conversation: Conversation
+) -> dict[int, NewCorrection]:
+    """The lines worth keeping from cleaned feedback, by their place: those with a mistake Claude named. A line
     written in Latin letters is kept as it was heard, in the language's script, since the mistake is
     in what was said and not in how it was spelled."""
-    return [
-        NewCorrection(
+    return {
+        ln["index"]: NewCorrection(
             ln["heard"] or conversation.lines[ln["index"]].text,
             ln["corrected"],
             ln["note"],
@@ -1197,7 +1212,7 @@ def corrections_of(feedback: dict[str, Any], conversation: Conversation) -> list
         )
         for ln in feedback["lines"]
         if ln["mistake"] is not None
-    ]
+    }
 
 
 def clean_remember(raw: Any, memory: tuple[str, ...]) -> list[str]:

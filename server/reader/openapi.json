@@ -4905,7 +4905,7 @@
     "/api/corrections": {
       "get": {
         "summary": "Corrections To Say",
-        "description": "Lines corrected in Situations, Sentences and One-minute talk in the last 60 days and not said right since,\nthe newest of each kind of mistake first: what the next scene brings back. Reads only.",
+        "description": "What the next conversation brings back, in the order to take it: lines corrected in Situations,\nSentences, One-minute talk and Replying cards and not said right since, then those said right\nthat are to be said again (corrections.to_bring_back). Reads only.",
         "operationId": "corrections_to_say_api_corrections_get",
         "parameters": [
           {
@@ -4954,6 +4954,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CorrectionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corrections/{correction_id}/dismissed": {
+      "post": {
+        "summary": "Not A Mistake",
+        "description": "Marks a correction as no mistake, or takes that back: a dismissed one is never counted or\nbrought back. Asking twice is the same as once. Never grades a card.",
+        "operationId": "not_a_mistake_api_corrections__correction_id__dismissed_post",
+        "parameters": [
+          {
+            "name": "correction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Correction Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotMistakeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotMistakeOut"
                 }
               }
             }
@@ -5137,7 +5203,7 @@
     "/api/situations/feedback": {
       "post": {
         "summary": "Situation Feedback",
-        "description": "The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`\nis how many. Never grades a card.",
+        "description": "The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`\nis how many, and a line's `correction` is its id, to mark it as no mistake with. Never grades\na card.",
         "operationId": "situation_feedback_api_situations_feedback_post",
         "parameters": [
           {
@@ -11617,6 +11683,27 @@
           "at": {
             "type": "string",
             "title": "At"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times",
+            "default": 1
+          },
+          "right": {
+            "type": "integer",
+            "title": "Right",
+            "default": 0
+          },
+          "case": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case"
           }
         },
         "type": "object",
@@ -13277,6 +13364,17 @@
           "at": {
             "type": "string",
             "title": "At"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction"
           }
         },
         "type": "object",
@@ -14400,6 +14498,35 @@
         },
         "type": "object",
         "title": "NextIn"
+      },
+      "NotMistakeIn": {
+        "properties": {
+          "dismissed": {
+            "type": "boolean",
+            "title": "Dismissed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dismissed"
+        ],
+        "title": "NotMistakeIn"
+      },
+      "NotMistakeOut": {
+        "properties": {
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/WentOut"
+            },
+            "type": "array",
+            "title": "Earlier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "earlier"
+        ],
+        "title": "NotMistakeOut"
       },
       "NoteQueueIn": {
         "properties": {
@@ -15796,6 +15923,27 @@
           "reply_english": {
             "type": "string",
             "title": "Reply English"
+          },
+          "mistake": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TalkMistakeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction"
           }
         },
         "type": "object",
@@ -15807,7 +15955,9 @@
           "note",
           "missed",
           "reply",
-          "reply_english"
+          "reply_english",
+          "mistake",
+          "correction"
         ],
         "title": "ReplyOut"
       },
@@ -18266,6 +18416,17 @@
                 "type": "null"
               }
             ]
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction"
           }
         },
         "type": "object",
@@ -18394,7 +18555,7 @@
           "governor"
         ],
         "title": "TalkMistakeOut",
-        "description": "The journal's kind of mistake a fix is of (journal.named_kind)."
+        "description": "The journal's kind of mistake a fix, or a reply's correction, is of (journal.named_kind)."
       },
       "TalkOut": {
         "properties": {
@@ -19489,6 +19650,63 @@
           "replies"
         ],
         "title": "WeekOut"
+      },
+      "WentOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "right",
+              "missed",
+              "unused"
+            ],
+            "title": "Outcome"
+          },
+          "right": {
+            "type": "integer",
+            "title": "Right"
+          },
+          "of": {
+            "type": "integer",
+            "title": "Of",
+            "default": 3
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "outcome",
+          "right",
+          "days"
+        ],
+        "title": "WentOut",
+        "description": "How one brought back went, and where it is now (corrections.Went)."
       },
       "WordIn": {
         "properties": {

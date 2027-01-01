@@ -161,6 +161,29 @@ describe('withOffline: a lesson heard', () => {
   });
 });
 
+describe('withOffline: not a mistake', () => {
+  it('is sent when the server answers, with what it changed, and held when it cannot be reached', async () => {
+    const went = [{ id: 4, outcome: 'unused', right: 2, of: 3, days: 0 }];
+    const on = setup({ server: { '/api/corrections/7/dismissed': { earlier: went } } });
+    expect(await on.api.notAMistake(7, true)).toEqual(went);
+    expect([on.calls, on.held]).toEqual([['POST /api/corrections/7/dismissed'], []]);
+    for (const off of [setup({ unreachable: true }), setup({ server: 'down' })]) {
+      expect(await off.api.notAMistake(7, true)).toEqual([]);
+      expect(off.held).toEqual([{ kind: 'notMistake', correction: 7, dismissed: true }]);
+    }
+  });
+
+  it('waits behind one held for the same correction, so an undo never arrives first', async () => {
+    const held: HeldReaderAction[] = [{ kind: 'notMistake', correction: 7, dismissed: true }];
+    const same = setup({ held });
+    await same.api.notAMistake(7, false);
+    expect([same.calls, same.held.length]).toEqual([[], 2]);
+    const other = setup({ held, server: { '/api/corrections/8/dismissed': { earlier: [] } } });
+    await other.api.notAMistake(8, true);
+    expect(other.calls).toHaveLength(1);
+  });
+});
+
 describe('withOffline: a listen', () => {
   it('is held with an id of its own, and sent with that id', async () => {
     const off = setup({ unreachable: true });

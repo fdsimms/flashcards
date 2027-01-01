@@ -535,6 +535,8 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
       if (!live || live.shown || live.question.kind !== 'replying') return;
       setState({ ...live, shown: true, reply, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, !!reply.spoken] });
     },
+    /** Replying: its correction was no mistake, or that's taken back. */
+    notMistake: (dismissed: boolean) => { setState((s) => (s && s === live && s.reply ? { ...s, reply: { ...s.reply, dismissed } } : s)); },
     /** Ear training: the steps tapped so far. */
     given: live?.given ?? [],
     /** Ear training: a step tapped. The last one the question asks for shows the answer; Next marks it. */

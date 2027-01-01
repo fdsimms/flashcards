@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  anotherTopicAsks, comparedTalks, dayLabel, filesOf, fixesToUse, isCorrected, NO_TALKS, parseTalks, pruned, speakingSpeed, talkIsWaiting, talkNow, talkPlanDetail, TALK_TOPICS, unchecked,
-  withAnotherTopic, withCheck, withTalk, wordsAMinute, type TalkDay, type TalkRun, type TalkState,
+  anotherTopicAsks, comparedTalks, dayLabel, filesOf, fixesHeading, fixesToUse, isCorrected, NO_TALKS, parseTalks, pruned, speakingSpeed, talkIsWaiting, talkNow, talkPlanDetail, TALK_TOPICS, unchecked,
+  withAnotherTopic, withCheck, withFixDismissed, withTalk, wordsAMinute, type TalkDay, type TalkRun, type TalkState,
 } from '../../src/reader/talk';
 
 let at = 0;
@@ -132,6 +132,22 @@ describe('checking', () => {
     expect(unchecked(checked, 'pl')).toEqual([]);
     // A second answer for the same talk changes nothing.
     expect(withCheck(checked, 'pl', day.at, { words: [], fixes: [] })).toEqual(checked);
+  });
+
+  it('leaves out of the next day a fix said to be no mistake, which can be taken back', () => {
+    const day = raw('2026-12-01');
+    const mistake = { kind: 'case', name: 'Locative ending', case: 'locative', governor: 'w' };
+    const two = { ...check, fixes: [{ ...check.fixes[0], mistake, correction: 7 }, { ...check.fixes[0], said: 'film', correction: null }] };
+    const checked = withCheck(after(day), 'pl', day.at, two);
+    const fixes = (s: TalkState) => s.runs.pl![0].days[0].fixes;
+    expect(fixes(checked)[0]).toMatchObject({ correction: 7, case: 'locative', governor: 'w' });
+    expect(fixes(checked)[1]).not.toHaveProperty('correction');
+    const marked = withFixDismissed(checked, 'pl', 7, true);
+    expect(fixesToUse(talkNow(marked, 'pl', '2026-12-02'), '2026-12-02')?.fixes.map((f) => f.said)).toEqual(['film']);
+    expect([checked, marked, withFixDismissed(after(day), 'pl', 7, true)].map((s) => fixesHeading(fixes(s)))).toEqual(['Fix these for tomorrow', 'Fix this for tomorrow', 'Nothing to fix for tomorrow']);
+    // Kept with the talk, and gone once taken back.
+    expect(parseTalks(JSON.parse(JSON.stringify(marked)))).toEqual(marked);
+    expect(withFixDismissed(marked, 'pl', 7, false)).toEqual(checked);
   });
 
   it('asks for corrections only when there is another day to use them', () => {

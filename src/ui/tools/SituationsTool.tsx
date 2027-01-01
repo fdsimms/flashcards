@@ -18,12 +18,14 @@ import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { keepMissed, newPicture } from './newPicture';
+import { BarMistakes } from './BarMistakes';
 import { keepConversation } from './keepConversation';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
 import { useToolLanguage } from './ToolScreen';
 import { PickScene } from './SituationsPickScene';
 import { Talk } from './SituationsTalk';
+import { useLineMarks } from './useLineMarks';
 
 /**
  * Situations (server/reader situations.py): the scenes in a list, the ones done first (SituationsPickScene.tsx), or
@@ -66,17 +68,21 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   // Each conversation started is a new Talk (its key), so Play it again asks for a first line and starts
   // with nothing left over from the last one; Talk itself asks only when it mounts.
   const [starts, setStarts] = useState(0);
-  const begin = (next: Chat) => { setStarts((n) => n + 1); setChatState(next); };
+  // The start screen to come back to, with the list of scenes behind it.
+  const [reopened, setReopened] = useState<Game>();
+  const begin = (next: Chat) => { setStarts((n) => n + 1); setReopened(undefined); setChatState(next); };
   // Who says the first line, picked on a start screen and kept for the next one.
   const [starter, setStarterState] = useState<Starter>(prefs().conversationStart);
   const setStarter = (s: Starter) => { setStarterState(s); savePrefs({ conversationStart: s }); };
-  const start = (next: Chat) => { setFeedback(null); setBefore(null); begin(startedBy(withEarlier(next, earlier), starter)); };
+  const start = (next: Chat) => { setFeedback(null); setBefore(null); begin(startedBy(withEarlier(next, earlier.sent), starter)); };
   const [heardOnly, setHeardOnly] = useState(false);
   // Talk hands-free (src/reader/handsFree.ts): the microphone opens by itself after each of their lines.
   const [handsFree, setHandsFree] = useState(opened?.handsFree ?? false);
   const [feedback, setFeedback] = useState<SituationFeedback | null>(opened?.feedback ?? null);
+  // When it came, which the conversation is kept under.
+  const [keptAt, setKeptAt] = useState(opened?.at);
   // How it went, for a line of it being tried again: Finish with nothing said comes back to it.
-  const [before, setBefore] = useState<{ chat: Chat; feedback: SituationFeedback } | null>(null);
+  const [before, setBefore] = useState<{ chat: Chat; feedback: SituationFeedback; at: number | undefined } | null>(null);
   const going = useRef(false);
   // Opened from a grammar topic's page (Your topics): the scene practices that topic.
   const focus = focusOf(params.focus);
@@ -87,33 +93,40 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   const [sceneRegister, setSceneRegister] = useState<RegisterLevel | undefined>(rehearsal?.register);
   const [partner, setPartner] = useState<Partner>(rehearsal?.partner ?? 'scene');
   const settingsRegister = useApp().reader.settings?.register;
-  // What was corrected last time, shown before a conversation and brought back in it.
+  // The mistakes the next conversation brings back, some of them shown before it.
   const { earlier, reload } = useEarlier(readerApi, chat?.language ?? (rehearsal && !other ? rehearsal.language : language));
+  const markLine = useLineMarks({ api: readerApi, language: chat?.language ?? language, feedback, at: keptAt, onChange: setFeedback, onSaved: reload });
+  // An evening at the bar about to start, its mistakes to get right showing first (BarMistakes.tsx).
+  const [evening, setEvening] = useState<{ language: Language; picture: ChatPicture; spoken: boolean } | null>(null);
   // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
   const callFriend = async (l: Language, hands: boolean) => {
     const memory = await loadMemory();
     setHandsFree(hands);
     start(startFriendChat(l, memorySent(memory, l), memory.on));
   };
-  // A game with a picture: the friend says the first line, and mistakes from other conversations aren't brought back.
+  // A game with a picture: the other person says the first line. Only the bar brings mistakes back: the others are about what's in the picture.
   const play = (l: Language, picture: ChatPicture, spoken: boolean) => {
     setHandsFree(spoken);
     setFeedback(null);
     setBefore(null);
-    begin(startPictureChat(l, picture));
+    begin(withEarlier(startPictureChat(l, picture), picture.game === 'meet' ? earlier.sent : []));
+  };
+  const toPlay = (l: Language, picture: ChatPicture, spoken: boolean) => {
+    if (picture.game === 'meet' && earlier.shown.length) setEvening({ language: l, picture, spoken });
+    else play(l, picture, spoken);
   };
   const playNew = async (l: Language, game: Game) => {
     if (going.current) return;
     going.current = true;
     const picture = await newPicture(repo, l, game);
     going.current = false;
-    play(l, picture, handsFree);
+    toPlay(l, picture, handsFree);
   };
   // The picture just described, told again from the start. Finish with nothing said comes back to how it went.
   const describeAgain = () => {
     if (!chat?.picture || chat.picture.game || !feedback || going.current) return;
     play(chat.language, pictureAgain(chat, chat.picture, feedback), handsFree);
-    setBefore({ chat, feedback });
+    setBefore({ chat, feedback, at: keptAt });
   };
   // Back to just before a line of How it went's. A friend is sent what they remember as it is now.
   const tryFrom = async (index: number) => {
@@ -122,7 +135,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     going.current = true;
     const memory = next.friend ? await loadMemory() : null;
     going.current = false;
-    setBefore({ chat, feedback });
+    setBefore({ chat, feedback, at: keptAt });
     setFeedback(null);
     begin(memory ? { ...next, friend: { memory: memorySent(memory, next.language), remember: memory.on } } : next);
   };
@@ -134,6 +147,20 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
           <NeedsReadAndListen name={tool.title} body={tool.summary} />
         </ScrollView>
       </Screen>
+    );
+  }
+  if (evening) {
+    return (
+      <BarMistakes
+        tool={tool}
+        repo={repo}
+        readerApi={readerApi}
+        language={evening.language}
+        onLanguage={(l) => { setEvening(null); setReopened(undefined); setChatState(null); setFeedback(null); setLanguage(l); }}
+        earlier={earlier}
+        onGo={() => { setEvening(null); play(evening.language, evening.picture, evening.spoken); }}
+        onBack={() => { setEvening(null); if (!chat) setReopened('meet'); }}
+      />
     );
   }
   if (!chat && rehearsal && !other) {
@@ -171,7 +198,8 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
         first={focus ? undefined : GAMES.find((g) => g === params.game)}
-        onPicture={focus ? undefined : (picture, spoken) => play(language, picture, spoken)}
+        reopened={focus ? undefined : reopened}
+        onPicture={focus ? undefined : (picture, spoken) => toPlay(language, picture, spoken)}
       />
     );
   }
@@ -187,7 +215,8 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); keepMissed(whole, f); }}
+      onFeedback={(f, whole) => { const at = Date.now(); setFeedback(f); setKeptAt(at); setBefore(null); reload(); void keepConversation(whole, f, handsFree, at); keepMissed(whole, f); }}
+      onMarkLine={markLine}
       onTryAgain={(index) => void tryFrom(index)}
       onSamePicture={describeAgain}
       onAgain={() => {
@@ -200,6 +229,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       onNothing={() => {
         if (!before) { onClose(); return; }
         setFeedback(before.feedback);
+        setKeptAt(before.at);
         setBefore(null);
         begin(before.chat);
       }}

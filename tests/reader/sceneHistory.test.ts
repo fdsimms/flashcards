@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../src/reader/api';
-import { BEFORE_MAX, didItText, isScene, lastDoneText, parseSceneHistory, pastOf, pastScene, rightShort, rightText, sceneSections, SCENES_KEPT, withScene, type PastScene } from '../../src/reader/sceneHistory';
+import { BEFORE_MAX, didItText, isScene, lastDoneText, parseSceneHistory, pastOf, pastScene, rightShort, rightText, sceneSections, SCENES_KEPT, withRight, withScene, type PastScene } from '../../src/reader/sceneHistory';
 import { conversationOf, startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
@@ -37,6 +37,13 @@ describe('a scene done', () => {
     expect(all.map((p) => [p.language, p.scene])).toEqual([['th', 'Ordering street food'], ['th', 'At the gym'], ['pl', 'At the gym']]);
     expect(pastScene(all, 'th', 'AT THE GYM')?.scene).toBe('At the gym');
     expect(pastScene(all, 'de', 'At the gym')).toBeUndefined();
+  });
+
+  it('counts its lines right again once one was said to be no mistake, unless it was done again since', () => {
+    const lines = [{ ...line(1, 'wrong'), dismissed: true }, line(3, 'right'), line(5, 'wrong')];
+    const all = [past('At the gym', { at: 5, right: 1 }), past('At the market', { at: 6, right: 1 })];
+    expect(withRight(all, 5, { lines }).map((p) => p.right)).toEqual([2, 1]);
+    expect(withRight(all, 4, { lines })).toEqual(all);
   });
 
   it('drops the oldest past the most kept, and only in its own language', () => {

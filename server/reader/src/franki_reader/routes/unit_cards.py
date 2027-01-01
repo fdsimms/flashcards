@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from franki_reader import corrections, store, unit_cards
 from franki_reader.languages import Code, Gender
 from franki_reader.routes.context import NO_CLAUDE, AppContext
+from franki_reader.routes.talk import TalkMistakeOut
 from franki_reader.situations import SituationFailed
 from franki_reader.speaker import Speaker, learner_of
 
@@ -109,6 +110,10 @@ class ReplyOut(BaseModel):
     # What they say back; empty when there's nothing to say.
     reply: str
     reply_english: str
+    # What kind of mistake it was, None when Claude named none, and the correction's id where it's kept
+    # (corrections.py), to mark it as no mistake with.
+    mistake: TalkMistakeOut | None
+    correction: int | None
 
 
 def _unit(unit: UnitIn) -> unit_cards.Unit:
@@ -188,9 +193,9 @@ def router(ctx: AppContext) -> APIRouter:
         now = engine.clock()
         store.save_call_cost(engine.conn, "unit_cards", body.language, now, used.cost_usd())
         read = unit_cards.read_reply(answer, reply)
-        corrections.keep(
-            engine.conn, body.language, "replies", unit_cards.corrections_of(read), now
-        )
-        return ReplyOut.model_validate(read)
+        found = unit_cards.corrections_of(read)
+        kept = corrections.keep(engine.conn, body.language, "replies", found, now)
+        correction = next((k.id for k in kept if k is not None and not k.dismissed), None)
+        return ReplyOut.model_validate({**read, "correction": correction})
 
     return routes

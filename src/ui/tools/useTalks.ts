@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, Language } from '../../reader/api';
 import { listenKey } from '../../reader/offlineApi';
-import { talkNow, unchecked, withAnotherTopic, withCheck, type TalkNow, type TalkState } from '../../reader/talk';
+import { talkNow, unchecked, withAnotherTopic, withCheck, withFixDismissed, type TalkFix, type TalkNow, type TalkState } from '../../reader/talk';
 import { changeTalks, loadTalks, saveTalk, subscribeTalks, talks } from '../../reader/talkStorage';
 import { mistakesFound } from '../mistakesFound';
+import { sayNotAMistake } from '../NotAMistake';
 import { loadParticle } from '../speakerPref';
 import { soundOf } from './talkSound';
 import type { TalkHeard } from './useTalkMic';
@@ -78,6 +80,16 @@ export function useTalks(api: Api | null, language: Language, today: string) {
       await saveTalk(language, { at, day, seconds, pauses, text, marks, fixes: [] }, await soundOf(heard.parts));
       api?.logSpeaking({ language, kind: 'talk', seconds, key: listenKey() }).catch(() => undefined);
       void check();
+    },
+    /** Says that a fix was no mistake, or takes that back: at once, and back again when it couldn't be saved. */
+    mark: (fix: TalkFix, dismissed: boolean) => {
+      const id = fix.correction;
+      if (!api || id === undefined) return;
+      const put = (on: boolean) => changeTalks((s) => withFixDismissed(s, language, id, on), today);
+      void put(dismissed)
+        .then(() => sayNotAMistake(api, language, { id, case: fix.case, governor: fix.governor }, dismissed))
+        .then((went) => (went ? undefined : put(!dismissed)))
+        .catch((e) => Alert.alert("Couldn't save this change", failureText(e, { next: 'Try again.' })));
     },
     anotherTopic: () => changeTalks((s) => withAnotherTopic(s, language, today), today),
   };

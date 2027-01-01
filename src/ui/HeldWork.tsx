@@ -49,7 +49,7 @@ export function HeldWork() {
       if (server && actions.length) {
         const result = await sendHeld(actions, (a: HeldReaderAction) => (
           a.kind === 'reading' ? server.logReading(a.textId, a.log) : a.kind === 'listen' ? server.logListen(a.textId, a.seconds, a.key)
-            : a.kind === 'choice' ? server.chooseNext(a.textId, a.choice) : a.kind === 'lessonHeard' ? server.lessonHeard(a.lessonId) : a.kind === 'speaking' ? server.logSpeaking(a.log) : a.kind === 'heard' ? server.logHeard(a.log) : server.updateSettings({ language: a.language }).then(() => undefined)
+            : a.kind === 'choice' ? server.chooseNext(a.textId, a.choice) : a.kind === 'lessonHeard' ? server.lessonHeard(a.lessonId) : a.kind === 'notMistake' ? server.notAMistake(a.correction, a.dismissed).then(() => undefined) : a.kind === 'speaking' ? server.logSpeaking(a.log) : a.kind === 'heard' ? server.logHeard(a.log) : server.updateSettings({ language: a.language }).then(() => undefined)
         ), canStillSend);
         // One the server refuses has nothing left to do: the text was deleted (404), or its episode
         // was read before the choice arrived (409). One it couldn't take now (it was restarting, or

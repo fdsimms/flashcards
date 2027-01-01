@@ -187,6 +187,8 @@ describe('reading back', () => {
     expect(parseIndex(null)).toEqual(EMPTY_INDEX);
     expect(parseHeldReader([{ kind: 'choice', textId: 1, choice: 2 }, { kind: 'reading', textId: 1 }, { kind: 'listen', textId: 3 }, { kind: 'language', language: 'th' }])).toHaveLength(3);
     expect(parseHeldReader([{ kind: 'lessonHeard', lessonId: 4 }, { kind: 'lessonHeard' }])).toEqual([{ kind: 'lessonHeard', lessonId: 4 }]);
+    const marked = { kind: 'notMistake', correction: 3, dismissed: false };
+    expect(parseHeldReader([marked, { kind: 'notMistake', correction: 3 }])).toEqual([marked]);
     const log = { language: 'pl', kind: 'situation', seconds: 300, key: 'k' };
     expect(parseHeldReader([{ kind: 'speaking', log }, { kind: 'speaking' }])).toEqual([{ kind: 'speaking', log }]);
     const heard = { language: 'pl', kind: 'podcast', seconds: 300, key: 'k' };

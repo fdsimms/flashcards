@@ -4,6 +4,7 @@
 // tested; nothing here grades a card.
 import type { Language, SituationFeedback, SituationLine, SituationRoles } from './api';
 import { writtenWhen } from './journal';
+import { linesRight } from './notMistake';
 import type { Chat } from './situations';
 
 export interface PastScene {
@@ -48,7 +49,7 @@ export function pastOf(chat: Chat, feedback: Pick<SituationFeedback, 'lines'>, a
     language: chat.language,
     scene: chat.scene,
     at,
-    right: feedback.lines.filter((l) => l.verdict === 'right').length,
+    right: linesRight(feedback),
     asked: feedback.lines.length,
     roles: chat.roles,
     last: chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line } : { speaker: 'you', text: l.text })),
@@ -63,6 +64,10 @@ export function withScene(history: SceneHistory, past: PastScene): PastScene[] {
   let kept = 0;
   return [past, ...rest].filter((p) => p.language !== past.language || ++kept <= SCENES_KEPT);
 }
+
+/** The history with the scene done at `at` counted again from this feedback, as `withFeedback` (pastConversations.ts). Done again since, nothing changes. */
+export const withRight = (history: SceneHistory, at: number, feedback: Pick<SituationFeedback, 'lines'>): PastScene[] =>
+  history.map((p) => (p.at === at ? { ...p, right: linesRight(feedback) } : p));
 
 /** A scene as it was last done, or undefined when it hasn't been. */
 export const pastScene = (history: SceneHistory, language: Language, scene: string): PastScene | undefined => history.find((p) => same(p, language, scene));

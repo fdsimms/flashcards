@@ -9,9 +9,8 @@ import { RegisterPicker } from '../reader/RegisterPicker';
 import { CardStack } from '../CardPile';
 import { SheetScroll } from '../SheetScroll';
 import { space, type, usePaper } from '../theme';
-import type { Correction } from '../../reader/api';
 import { HandsFreeStart } from './HandsFreeBar';
-import { FromLastTime } from './SituationEarlier';
+import { FromLastTime, type Earlier } from './SituationEarlier';
 import { StarterChoice } from './SituationOpening';
 
 /**
@@ -29,8 +28,8 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
   /** Who Claude plays: the person the learner is talking with, who asks about the scene ('tutor'), or a person the scene calls for. */
   partner: Partner;
   onPartner: (partner: Partner) => void;
-  /** What was corrected last time, which this conversation brings back. */
-  earlier: readonly Correction[];
+  /** The mistakes this conversation brings back. */
+  earlier: Earlier;
   /** Who says the first line. */
   starter: Starter;
   onStarter: (starter: Starter) => void;

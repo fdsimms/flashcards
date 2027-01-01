@@ -3,8 +3,9 @@
 // by asking about the friend's. What's different, what's been said of it and what counts as found are worked out here, never
 // by Claude, who is never told the learner's picture. Pure, so it's tested; nothing here grades a card.
 import type { SituationFeedback } from '../api';
+import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { asSent, factOf, holding, linesRight, noneOf, readThings, SHOWN_COLORS, statesAt, toSay, type Placed } from './picture';
+import { asSent, factOf, holding, noneOf, readThings, SHOWN_COLORS, statesAt, toSay, type Placed } from './picture';
 import { canBe, isThing, RELATIONS, THINGS, type ThingId } from './things';
 
 export interface Differences {

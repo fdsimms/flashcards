@@ -55,6 +55,12 @@ export interface TalkFix {
   /** Where it is in the recording, in seconds, for Yours; none when it couldn't be found. */
   from?: number;
   to?: number;
+  /** The correction kept for it on the server, to say it was no mistake, and for a case mistake the case and the word that decides it. */
+  correction?: number;
+  case?: string;
+  governor?: string;
+  /** The learner said it was no mistake (src/reader/notMistake.ts): it isn't one to say right next time. */
+  dismissed?: boolean;
 }
 
 /** One minute of talking. */
@@ -197,8 +203,15 @@ export const talkPlanDetail = (day: TalkNow['day']): string => (day === 'again' 
 export function fixesToUse(now: TalkNow, today: string): { label: string; fixes: TalkFix[] } | undefined {
   if (now.day === 'again') return undefined;
   const last = now.run?.days[now.day - 2];
-  if (!last?.fixes.length) return undefined;
-  return { label: daysBetween(last.day, today) === 1 ? 'From yesterday' : 'From last time', fixes: last.fixes };
+  const fixes = last?.fixes.filter((f) => !f.dismissed);
+  if (!last || !fixes?.length) return undefined;
+  return { label: daysBetween(last.day, today) === 1 ? 'From yesterday' : 'From last time', fixes };
+}
+
+/** Over a talk's fixes: how many there still are for the next day. */
+export function fixesHeading(fixes: readonly TalkFix[]): string {
+  const left = fixes.filter((f) => !f.dismissed).length;
+  return !left ? 'Nothing to fix for tomorrow' : left === 1 ? 'Fix this for tomorrow' : 'Fix these for tomorrow';
 }
 
 /** Whether a talk is corrected: the days that have another one after them. */
@@ -218,6 +231,22 @@ export function unchecked(state: TalkState, language: Language): Unchecked[] {
     .map(({ talk, fix }) => ({ language, topic: topicOf(run.topic)?.title ?? run.topic, talk, fix })));
 }
 
+/** What's kept of a fix to say it was no mistake. */
+const keptFor = ({ correction, mistake }: TalkCheck['fixes'][number]): Pick<TalkFix, 'correction' | 'case' | 'governor'> => ({
+  ...(typeof correction === 'number' ? { correction } : {}), ...(mistake?.case ? { case: mistake.case } : {}), ...(mistake?.governor ? { governor: mistake.governor } : {}),
+});
+
+/** The state with a fix of one of its talks said to be no mistake, or that taken back. */
+export function withFixDismissed(state: TalkState, language: Language, correction: number, dismissed: boolean): TalkState {
+  const mark = (fix: TalkFix): TalkFix => {
+    if (fix.correction !== correction) return fix;
+    const { dismissed: _, ...rest } = fix;
+    return dismissed ? { ...rest, dismissed } : rest;
+  };
+  const marked = (talk: TalkDay): TalkDay => ({ ...talk, fixes: talk.fixes.map(mark) });
+  return withRuns(state, language, (state.runs[language] ?? []).map((r) => ({ ...r, days: r.days.map(marked) })));
+}
+
 /** The state with a talk's words counted (thinking sounds aren't words) and its fixes found in the recording. Its text goes: nothing needs it now. */
 export function withCheck(state: TalkState, language: Language, at: number, check: TalkCheck): TalkState {
   const checked = (talk: TalkDay): TalkDay => {
@@ -226,7 +255,7 @@ export function withCheck(state: TalkState, language: Language, at: number, chec
     return {
       ...rest,
       words: check.words.filter((w) => !onlyHesitation(w)).length,
-      fixes: check.fixes.map((f) => ({ said: f.said, corrected: f.corrected, english: f.corrected_english, note: f.note, ...spanOf(text, f.said, marks, talk.seconds) })),
+      fixes: check.fixes.map((f) => ({ said: f.said, corrected: f.corrected, english: f.corrected_english, note: f.note, ...spanOf(text, f.said, marks, talk.seconds), ...keptFor(f) })),
     };
   };
   return withRuns(state, language, (state.runs[language] ?? []).map((r) => ({ ...r, days: r.days.map(checked), ...(r.again ? { again: checked(r.again) } : {}) })));
@@ -311,7 +340,8 @@ function dayFrom(v: unknown): TalkDay | null {
   if (!isRecord(v) || !num(v.at) || typeof v.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.day) || !num(v.seconds) || !num(v.pauses)) return null;
   const fixes = (Array.isArray(v.fixes) ? v.fixes : []).flatMap((f): TalkFix[] => (
     isRecord(f) && typeof f.said === 'string' && typeof f.corrected === 'string' && typeof f.english === 'string'
-      ? [{ said: f.said, corrected: f.corrected, english: f.english, note: typeof f.note === 'string' ? f.note : '', ...(num(f.from) && num(f.to) ? { from: f.from, to: f.to } : {}) }]
+      ? [{ said: f.said, corrected: f.corrected, english: f.english, note: typeof f.note === 'string' ? f.note : '', ...(num(f.from) && num(f.to) ? { from: f.from, to: f.to } : {}),
+        ...(num(f.correction) ? { correction: f.correction } : {}), ...(typeof f.case === 'string' ? { case: f.case } : {}), ...(typeof f.governor === 'string' ? { governor: f.governor } : {}), ...(f.dismissed === true ? { dismissed: true } : {}) }]
       : []));
   const marks = (Array.isArray(v.marks) ? v.marks : []).filter((m): m is Mark => Array.isArray(m) && num(m[0]) && num(m[1]));
   return {

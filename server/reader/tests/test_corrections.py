@@ -1,8 +1,9 @@
-"""Corrections kept from Situations, Sentences and One-minute talk (corrections.py): what's kept, what the next scene
-brings back, and where they're counted."""
+"""Corrections kept from Situations, Sentences, One-minute talk and Replying cards (corrections.py): what's kept, what
+the next conversation brings back and until when, what's no mistake, and where they're counted."""
 
 import json
 import random
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -26,6 +27,7 @@ from franki_reader.situations import (
     feedback_system,
     play_intro,
 )
+from franki_reader.study_day import study_day_start
 
 NOW = datetime(2026, 12, 14, 9)
 COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
@@ -145,7 +147,37 @@ def test_feedback_asked_for_twice_keeps_its_corrections_once() -> None:
     assert len(kept(engine)) == 2
 
 
-def test_earlier_mistakes_reach_the_scene_and_come_back_until_theyre_said_right() -> None:
+def missed(corrected: str, kind: str = "spelling", case: str = "") -> corrections.NewCorrection:
+    mistake = {"kind": kind, "name": "", "case": case or None, "governor": None}
+    return corrections.NewCorrection(f"not {corrected}", corrected, "", mistake)
+
+
+def add(engine: Engine, corrected: str, kind: str, days_ago: float, case: str = "") -> int:
+    at = NOW - timedelta(days=days_ago)
+    (got,) = corrections.keep(engine.conn, "pl", "sentences", [missed(corrected, kind, case)], at)
+    assert got is not None
+    return got.id
+
+
+def day_start(at: datetime) -> datetime:
+    return study_day_start(at, 4, UTC)
+
+
+def went(
+    engine: Engine, number: int, outcome: corrections.Outcome, at: datetime
+) -> corrections.Went:
+    """A conversation in which the correction came back and nothing else was corrected."""
+    earlier = corrections.by_ids(engine.conn, "pl", [number])
+    judged = {number: corrections.Judged(outcome)}
+    (got,) = corrections.settle(engine.conn, earlier, judged, {}, at, day_start)
+    return got
+
+
+def coming(engine: Engine, at: datetime) -> list[str]:
+    return [c.corrected for c in corrections.to_bring_back(engine.conn, "pl", at)]
+
+
+def test_earlier_mistakes_reach_the_scene_and_how_each_went_comes_back() -> None:
     first = {
         "lines": [
             line(1, "Mam psa.", "case", "accusative"),
@@ -155,50 +187,242 @@ def test_earlier_mistakes_reach_the_scene_and_come_back_until_theyre_said_right(
     # The first was said right; the second was missed again, in another line.
     second = {
         "lines": [line(1, "Mam kota."), line(3, "Nie mam chleba.", "case", "genitive")],
-        "earlier": [{"number": 1, "outcome": "right"}, {"number": 2, "outcome": "missed"}],
+        "earlier": [
+            {"number": 1, "outcome": "right", "line": 1},
+            {"number": 2, "outcome": "missed", "line": 3},
+        ],
     }
     # Neither usable: the one asked about never came up.
     third: dict[str, Any] = {"lines": [], "earlier": [{"number": 9, "outcome": "right"}, "x"]}
     feedback, seen = answering(first, second, third)
-    app, engine, clock = client(give_feedback=feedback)
+    app, _, clock = client(give_feedback=feedback)
     app.post("/api/situations/feedback", json=scene("Mam pies.", "Nie mam czas."), headers=AUTH)
     ids = {c["corrected"]: c["id"] for c in back(app)}
+    assert {c["case"] for c in back(app)} == {"accusative", "genitive"}
     earlier = [ids["Mam psa."], ids["Nie mam czasu."], 999]
 
     clock.now += timedelta(days=1)
     body = scene("Mam kota.", "Nie mam chleb.", earlier=earlier)
     got = app.post("/api/situations/feedback", json=body, headers=AUTH).json()
     assert [c.corrected for c in seen[1].earlier] == ["Mam psa.", "Nie mam czasu."]
+    chleba = got["lines"][1]["correction"]
     assert got["earlier"] == [
-        {"id": earlier[0], "outcome": "right"},
-        {"id": earlier[1], "outcome": "missed"},
+        {"id": earlier[0], "outcome": "right", "right": 1, "of": 3, "days": 3, "by": None},
+        {"id": earlier[1], "outcome": "missed", "right": 0, "of": 3, "days": 0, "by": chleba},
     ]
     # The one missed again comes back as it was made this time.
     assert [c["corrected"] for c in back(app)] == ["Nie mam chleba."]
-    assert [r[4] for r in kept(engine)] == [1, 1, 0]
 
     body = scene("Tak.", earlier=[back(app)[0]["id"]])
     got = app.post("/api/situations/feedback", json=body, headers=AUTH).json()
-    assert [e["outcome"] for e in got["earlier"]] == ["unused"]
+    assert [(e["outcome"], e["days"]) for e in got["earlier"]] == [("unused", 0)]
     assert [c["corrected"] for c in back(app)] == ["Nie mam chleba."]
+    # The one said right comes back three days after, now from memory.
+    clock.now += timedelta(days=3)
+    assert [(c["corrected"], c["right"]) for c in back(app)] == [
+        ("Nie mam chleba.", 0),
+        ("Mam psa.", 1),
+    ]
 
 
-def test_what_comes_back_is_the_newest_of_each_kind_first_for_sixty_days() -> None:
+def test_a_mistake_is_fixed_once_its_said_right_on_three_days_further_and_further_apart() -> None:
     _, engine, _ = client()
+    psa = add(engine, "psa", "case", 1, "accusative")
+    other = add(engine, "kota", "case", 2, "accusative")
+    assert coming(engine, NOW) == ["psa", "kota"]
 
-    def add(corrected: str, kind: str, days_ago: int) -> None:
-        mistake = {"kind": kind, "name": "", "case": None, "governor": None}
-        made = corrections.NewCorrection("x", corrected, "", mistake)
-        corrections.keep(engine.conn, "pl", "sentences", [made], NOW - timedelta(days=days_ago))
+    assert went(engine, psa, "right", NOW) == corrections.Went(psa, "right", 1, 3)
+    # Until then it isn't asked for, nor is another line with the same mistake, which would give it away.
+    later = datetime(2026, 12, 17, 3, 59)
+    assert coming(engine, later) == []
+    # Saying it right again meanwhile, or asking for the same feedback twice, counts once.
+    assert went(engine, psa, "right", later) == corrections.Went(psa, "right", 1, 1)
 
-    add("old", "spelling", 61)
-    add("tense 1", "tense", 5)
-    add("gender 1", "gender", 4)
-    add("gender 2", "gender", 3)
-    add("gender 3", "gender", 2)
+    # From the start of the third study day after, whatever the time it was said.
+    at = datetime(2026, 12, 17, 4)
+    assert coming(engine, at) == ["psa"]
+    # Never needed: nothing changes, and it comes back next time.
+    assert went(engine, psa, "unused", at) == corrections.Went(psa, "unused", 1, 0)
+    assert coming(engine, at) == ["psa"]
+    assert went(engine, psa, "right", at) == corrections.Went(psa, "right", 2, 10)
+    assert coming(engine, at + timedelta(days=9)) == []
+
+    at += timedelta(days=10)
+    assert went(engine, psa, "right", at) == corrections.Went(psa, "right", 3, None)
+    # The same mistake in the other line is fixed with it.
+    assert coming(engine, at) == []
+    assert went(engine, other, "right", at) == corrections.Went(other, "right", 0, None)
+    assert went(engine, psa, "right", at) == corrections.Went(psa, "right", 3, None)
+
+
+def test_making_it_again_anywhere_starts_it_over() -> None:
+    _, engine, _ = client()
+    psa = add(engine, "psa", "case", 3, "accusative")
+    spelled = add(engine, "ołówek", "spelling", 3)
+    went(engine, psa, "right", NOW)
+    went(engine, spelled, "right", NOW)
+    at = NOW + timedelta(days=1)
+    # In Sentences, where nothing was brought back.
+    made = [missed("kota", "case", "accusative"), missed("żółw")]
+    corrections.keep(engine.conn, "pl", "sentences", made, at)
+    assert set(coming(engine, at)) == {"kota", "żółw"}
+    # Two of a general kind have nothing in common, so the other one still rests.
+    assert set(coming(engine, at + timedelta(days=3))) == {"kota", "żółw", "ołówek"}
+
+
+def test_one_missed_with_no_line_to_show_for_it_isnt_counted_as_missed() -> None:
+    _, engine, _ = client()
+    psa = add(engine, "psa", "case", 1, "accusative")
+    assert went(engine, psa, "missed", NOW) == corrections.Went(psa, "unused", 0, 0)
+    went(engine, psa, "right", NOW)
+    at = NOW + timedelta(days=3)
+    assert went(engine, psa, "missed", at) == corrections.Went(psa, "unused", 1, 0)
+
+
+def test_one_that_never_comes_up_goes_first_a_few_times_then_waits_for_the_others() -> None:
+    _, engine, _ = client()
+    old = add(engine, "old", "tense", 9)
+    for i in range(3):
+        add(engine, f"new {i}", "gender", i)
+    assert coming(engine, NOW)[0] == "new 0"
+    assert went(engine, old, "unused", NOW).days == 0
+    assert coming(engine, NOW)[0] == "old"
+    assert went(engine, old, "unused", NOW).days == 0
+    assert went(engine, old, "unused", NOW).days is None
+    assert coming(engine, NOW)[:2] == ["new 0", "old"]
+
+
+def test_what_comes_back_is_repeated_mistakes_first_then_the_newest_then_the_oldest() -> None:
+    _, engine, _ = client()
+    add(engine, "too old", "spelling", 181)
+    add(engine, "oldest", "article", 150)
+    add(engine, "older", "aspect", 90)
+    add(engine, "gender 1", "gender", 40)
+    add(engine, "gender 2", "gender", 30)
+    add(engine, "newest", "tense", 1)
     found = corrections.to_bring_back(engine.conn, "pl", NOW)
-    assert [c.corrected for c in found] == ["gender 3", "tense 1", "gender 2", "gender 1"]
+    assert [(c.corrected, c.times) for c in found] == [
+        ("gender 2", 2),
+        ("newest", 1),
+        ("oldest", 1),
+        ("older", 1),
+        ("gender 1", 2),
+    ]
     assert corrections.to_bring_back(engine.conn, "th", NOW) == []
+    # One being worked on isn't dropped for its age.
+    went(engine, found[2].id, "right", NOW)
+    assert "oldest" in coming(engine, NOW + timedelta(days=60))
+
+
+def dismissing(app: TestClient, number: int, dismissed: bool = True) -> list[dict[str, Any]]:
+    url = f"/api/corrections/{number}/dismissed"
+    answer = app.post(url, json={"dismissed": dismissed}, headers=AUTH)
+    assert answer.status_code == 200, answer.text
+    got: list[dict[str, Any]] = answer.json()["earlier"]
+    return got
+
+
+def test_one_that_was_no_mistake_is_counted_nowhere_and_never_comes_back() -> None:
+    feedback, _ = answering(*[{"lines": [line(1, "Mam psa.", "case", "accusative")]}] * 2)
+    app, engine, clock = client(give_feedback=feedback)
+
+    def said() -> dict[str, Any]:
+        got: dict[str, Any] = app.post(
+            "/api/situations/feedback", json=scene("Mam pies."), headers=AUTH
+        ).json()
+        return got
+
+    def counted() -> list[int]:
+        kinds = app.get("/api/journal", params={"language": "pl"}, headers=AUTH).json()["kinds"]
+        week = week_store.correction_misses(
+            engine.conn, "pl", NOW - timedelta(days=1), NOW + timedelta(days=1)
+        )
+        points = app.get("/api/corrections/points", headers=AUTH).json()["points"]
+        return [len(kinds), len(week["situations"]), len(points), len(back(app))]
+
+    got = said()
+    number = got["lines"][0]["correction"]
+    assert got["lines"][0]["dismissed"] is False and counted() == [1, 1, 1, 1]
+    kinds = app.get("/api/journal", params={"language": "pl"}, headers=AUTH).json()["kinds"]
+    assert kinds[0]["correction"] == number
+
+    assert dismissing(app, number) == [] and dismissing(app, number) == []
+    assert counted() == [0, 0, 0, 0]
+    # The same answer heard the same way a minute later is still no mistake.
+    clock.now += timedelta(minutes=1)
+    got = said()
+    assert got["lines"][0] | {"correction": number, "dismissed": True} == got["lines"][0]
+    assert got["kept"] == 0 and counted() == [0, 0, 0, 0]
+
+    assert dismissing(app, number, False) == [] and dismissing(app, number, False) == []
+    assert counted() == [1, 1, 1, 1]
+    url = "/api/corrections/999/dismissed"
+    assert app.post(url, json={"dismissed": True}, headers=AUTH).status_code == 404
+    assert app.post(url, json={"dismissed": True}).status_code == 401
+
+
+def test_one_missed_again_by_mistake_was_said_right_after_all() -> None:
+    first = {"lines": [line(1, "Mam psa.", "case", "accusative")]}
+    second = {
+        "lines": [line(1, "Mam kota.", "case", "accusative")],
+        "earlier": [{"number": 1, "outcome": "missed", "line": 1}],
+    }
+    feedback, _ = answering(first, second, second)
+    app, _, clock = client(give_feedback=feedback)
+    app.post("/api/situations/feedback", json=scene("Mam pies."), headers=AUTH)
+    psa = back(app)[0]["id"]
+    clock.now += timedelta(days=1)
+    body = scene("Mam kot.", earlier=[psa])
+    got = app.post("/api/situations/feedback", json=body, headers=AUTH).json()
+    kota = got["lines"][0]["correction"]
+    assert [(e["outcome"], e["right"], e["by"]) for e in got["earlier"]] == [("missed", 0, kota)]
+    assert [c["corrected"] for c in back(app)] == ["Mam kota."]
+
+    right = [{"id": psa, "outcome": "right", "right": 1, "of": 3, "days": 3, "by": None}]
+    clock.now += timedelta(minutes=2)
+    assert dismissing(app, kota) == right and back(app) == []
+    assert dismissing(app, kota) == right
+    # The feedback asked for again says the same.
+    got = app.post("/api/situations/feedback", json=body, headers=AUTH).json()
+    assert got["earlier"] == right and got["kept"] == 0
+    assert back(app) == []
+
+    missed_again = [{"id": psa, "outcome": "missed", "right": 0, "of": 3, "days": 0, "by": kota}]
+    assert dismissing(app, kota, False) == missed_again
+    assert [c["corrected"] for c in back(app)] == ["Mam kota."]
+    clock.now += timedelta(days=4)
+    assert [c["corrected"] for c in back(app)] == ["Mam kota."]
+
+
+def test_taking_it_back_much_later_leaves_what_has_happened_since() -> None:
+    _, engine, _ = client()
+    psa = add(engine, "psa", "case", 5, "accusative")
+    went(engine, psa, "right", NOW - timedelta(days=4))
+    kota = add(engine, "kota", "case", 1, "accusative")
+    got = corrections.dismiss(engine.conn, kota, NOW, day_start)
+    assert got == [corrections.Went(psa, "right", 2, 10)]
+    went(engine, psa, "right", NOW + timedelta(days=10))
+    assert corrections.undismiss(engine.conn, kota) == []
+    state = engine.conn.execute(
+        "SELECT times_right, done_at IS NOT NULL FROM corrections WHERE id = ?", (psa,)
+    ).fetchone()
+    assert state == (3, 1)
+
+
+def test_an_older_database_takes_the_new_columns(tmp_path: Any) -> None:
+    path = str(tmp_path / "reader.db")
+    conn = store.connect(path)
+    for column in ("times_right", "due_at", "put_first", "replaced_by", "dismissed_at", "undo"):
+        conn.execute(f"ALTER TABLE corrections DROP COLUMN {column}")
+    conn.execute(
+        "INSERT INTO corrections (language, source, grp, kind, written, corrected, note, at)"
+        " VALUES ('pl', 'talk', 'tense', 'tense', 'x', 'y', '', ?)",
+        (NOW.isoformat(),),
+    )
+    conn.commit()
+    conn.close()
+    (c,) = corrections.to_bring_back(store.connect(path), "pl", NOW)
+    assert (c.corrected, c.right, c.first) == ("y", 0, 0)
 
 
 def test_the_prompts_name_earlier_mistakes_only_when_there_are_some() -> None:
@@ -212,6 +436,10 @@ def test_the_prompts_name_earlier_mistakes_only_when_there_are_some() -> None:
     assert "Mam pies. -> Mam psa. (Why.)" in play_intro(with_one)
     assert play_intro(with_one).endswith("Y young):\n")
     assert "earlier conversations" not in play_intro(plain)
+    # One that never came up last time is led to early; the others aren't.
+    assert "Start with" not in play_intro(with_one)
+    owed = replace(with_one, earlier=(earlier, replace(earlier, id=5, first=1)))
+    assert "Start with 2: in one of your first few lines" in play_intro(owed)
     assert "1. Mam pies. -> Mam psa." in feedback_system(with_one)
     assert "`earlier`" not in feedback_system(plain)
     assert "earlier" in feedback_schema(with_one)["required"]
@@ -257,6 +485,7 @@ def test_a_sentences_first_check_keeps_its_correction() -> None:
         "case": "genitive",
         "governor": "Potrzebuję",
     }
+    assert got["correction"] == back(app)[0]["id"]
     assert "kind" not in got
     assert kept(engine) == [
         ("sentences", "case:genitive", "Potrzebuję narzędzie.", "Potrzebuję narzędzia.", 0)

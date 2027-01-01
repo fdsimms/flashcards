@@ -14,6 +14,7 @@ import { useOffline } from './connection';
 import { drillClip, voiceClip } from './drillClips';
 import { haptic } from './haptics';
 import { startIdleSession } from './listeningAudio';
+import { mistakesFound } from './mistakesFound';
 import type { SkillDrillState } from './SkillDrill';
 import { loadParticle } from './speakerPref';
 import type { useDrillSound } from './useDrillSound';
@@ -276,6 +277,8 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
           language: drill!.language, unit: talkUnit(unit), who: opener.who, place: opener.place, gender: opener.gender, text: opener.text, english: opener.english,
           said, spoken: aloud, particle: drill!.language === 'th' ? await loadParticle() : undefined,
         });
+        // Kept by the server whether or not the card is still showing.
+        if (check.mistake) mistakesFound(api, drill!.language, [check.mistake]);
         if (!still()) return;
         if (check.missed) haptic.wrong(); else haptic.right();
         answered({ said: check.said || said, spoken: aloud, check });

@@ -99,6 +99,8 @@ class JournalKindOut(BaseModel):
     # Where the example was made, and when.
     source: Literal["journal", "situations", "sentences", "talk", "replies"]
     at: str
+    # The example's id where it can be marked as no mistake (/api/corrections/{id}/dismissed).
+    correction: int | None = None
 
 
 class JournalIdeaWordOut(BaseModel):
@@ -187,6 +189,7 @@ def router(ctx: AppContext) -> APIRouter:
                     note=t.note,
                     source=t.source,
                     at=instant(t.at),
+                    correction=t.correction,
                 )
                 for t in journal_store.tallies(engine.conn, language, since)
             ],

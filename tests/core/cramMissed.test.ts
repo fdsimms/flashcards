@@ -18,7 +18,7 @@ describe('the lines that can go on a cram', () => {
       { index: 1, verdict: 'wrong', corrected: 'เท่าไหร่ครับ', meant: 'How much is it?' },
       { index: 3, verdict: 'right', corrected: 'ขอบคุณครับ', meant: 'Thank you.' },
       { index: 5, verdict: 'wrong', corrected: 'y', meant: '' },
-      { index: 7, verdict: 'unnatural', corrected: ' เท่าไหร่ครับ ', meant: 'How much?' },
+      { index: 7, verdict: 'almost', corrected: ' เท่าไหร่ครับ ', meant: 'How much?' },
       { index: 9, verdict: 'wrong', corrected: 'z', meant: 'No line of theirs.' },
     ], said)).toEqual([{ text: 'เท่าไหร่ครับ', english: 'How much?', youSaid: 'กี่บาทนะ' }]);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../src/reader/api';
-import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, parsePastConversations, pastConversation, withConversation, type PastConversation } from '../../src/reader/pastConversations';
+import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, parsePastConversations, pastConversation, withConversation, withFeedback, type PastConversation } from '../../src/reader/pastConversations';
 import { makeStranger } from '../../src/reader/picture/strangers';
 import { startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
@@ -47,6 +47,16 @@ describe('a conversation kept', () => {
     const all = withConversation([first], pastConversation(second, feedback('right'), true, 2));
     expect(all.map((p) => p.chat.retry)).toEqual([{ from: 1, said: 'ขอมะม่วงครับ', corrected: 'c' }, undefined]);
     expect(parsePastConversations(JSON.parse(JSON.stringify(all)))).toEqual(all);
+  });
+});
+
+describe('a line said to be no mistake', () => {
+  it('counts as right in the one it was in, and is still so once read back', () => {
+    const all = [past(2), past(1)];
+    const marked = { ...all[1].feedback, lines: all[1].feedback.lines.map((l) => ({ ...l, correction: 9, dismissed: true })) };
+    const got = parsePastConversations(JSON.parse(JSON.stringify(withFeedback(all, 1, marked))));
+    expect(got.map((p) => conversationRow(p, new Date(2026, 11, 23, 12), 4).right)).toEqual(['1 of 2 right', '2 of 2 right']);
+    expect(got[1].feedback).toEqual(marked);
   });
 });
 
