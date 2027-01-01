@@ -16801,6 +16801,40 @@
         "title": "SituationAgain",
         "description": "A scene done again with the same person (its `roles`, sent from the first turn)."
       },
+      "SituationBack": {
+        "properties": {
+          "was": {
+            "items": {
+              "$ref": "#/components/schemas/SituationWas"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Was"
+          },
+          "remembered": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "from",
+                "work",
+                "loves",
+                "hates"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Remembered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "was"
+        ],
+        "title": "SituationBack",
+        "description": "What's different about someone the learner has met before (regulars.py)."
+      },
       "SituationFocus": {
         "properties": {
           "title": {
@@ -17236,6 +17270,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/SituationMenu"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "back": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationBack"
               },
               {
                 "type": "null"
@@ -17758,6 +17802,32 @@
           "right"
         ],
         "title": "SituationTold"
+      },
+      "SituationWas": {
+        "properties": {
+          "fact": {
+            "type": "string",
+            "enum": [
+              "work",
+              "loves",
+              "hates"
+            ],
+            "title": "Fact"
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "What"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "what"
+        ],
+        "title": "SituationWas",
+        "description": "How one of them was the last time the learner talked with this person."
       },
       "SlowClipIn": {
         "properties": {

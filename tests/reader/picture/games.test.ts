@@ -97,7 +97,7 @@ describe('a game with a picture', () => {
     const said = (chat: typeof start, did: Partial<Met>) => withTheirs(chat, readTurn(chat, sent(did)));
 
     it('is a conversation between two people who have never met', () => {
-      expect([gameOf(PLOY), gameTitle('meet', 'th'), start.scene, gameAbout('meet', 'pl')]).toEqual(['meet', 'Meet someone at the bar', 'At the bar', 'Get to know someone new, then introduce them to Kasia.']);
+      expect([gameOf(PLOY), gameTitle('meet', 'th'), start.scene, gameAbout('meet', 'pl')]).toEqual(['meet', 'Meet someone at the bar', 'At the bar', 'Get to know someone, then introduce them to Kasia.']);
       expect(start.roles).toMatchObject({ name: 'Ploy', gender: 'female' });
       expect(titleOf(start)).toBe('At the bar with Ploy');
     });
@@ -108,6 +108,14 @@ describe('a game with a picture', () => {
       expect(first.did).toBeUndefined();
       expect(() => readTurn(start, turn(undefined, 'meet'))).toThrow();
       expect(() => readTurn(start, turn([]))).toThrow();
+    });
+
+    it('with somebody met before, needs a server that knows they can come back', () => {
+      const again: Meeting = { ...PLOY, work: 'teacher', back: { at: 0, times: 1, wait: 0, was: { work: 'nurse' }, heard: [] } };
+      const back = startPictureChat('th', again);
+      expect(back.roles?.them).toBe('someone they met at the bar before');
+      expect(() => readTurn(back, sent({ told: ['from'] }))).toThrow();
+      expect(readTurn(back, sent({ told: ['from'], recalled: [{ fact: 'from', what: 'Chiang Mai', right: true }] })).met?.recalled).toEqual([{ fact: 'from', what: 'Chiang Mai', right: true }]);
     });
 
     it('names whoever said each line', () => {

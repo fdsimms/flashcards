@@ -64,3 +64,6 @@ export function fitBar({ width, height, keyboard }: { width: number; height: num
   const most = Math.round((height - keyboard) * BAR_TALLEST * BAR_SHAPE), beside = most < width * NEARLY || height - width / BAR_SHAPE < UNDER;
   return { beside, wide: beside ? Math.min(most, width - BESIDE) : width };
 }
+
+/** A start screen in a window shorter than this has a smaller picture and its last two buttons side by side, which leaves room for what it says. */
+export const SHORT_WINDOW = 700;

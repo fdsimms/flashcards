@@ -1,10 +1,11 @@
 """The Situations with a picture: three games with the language's friend, telling them what is in one
 (describing.py), saying where things go (moving.py) and finding what is different (differing.py), the
-stalls to buy something at (selling.py), and someone to get to know at the bar (meeting.py)."""
+stalls to buy something at (selling.py), and someone to get to know at the bar (meeting.py), or to see
+again there (regulars.py)."""
 
 from typing import Any
 
-from franki_reader import describing, differing, meeting, moving, selling
+from franki_reader import describing, differing, meeting, moving, regulars, selling
 from franki_reader.describing import Game, Picture, Rules
 
 RULES: dict[Game, Rules] = {
@@ -17,6 +18,8 @@ RULES: dict[Game, Rules] = {
 
 
 def rules_of(picture: Picture) -> Rules:
+    if picture.meeting is not None and picture.meeting.back is not None:
+        return regulars.RULES
     return RULES[picture.game]
 
 

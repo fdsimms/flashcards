@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, layoutOf, PICKED_EDGE, PLATE, PLATE_ROOM, WORDS, wordSize, type BubbleId, type Spot } from '../../reader/picture/bar';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, layoutOf, NEW_TAG, PICKED_EDGE, PLATE, PLATE_ROOM, WORDS, wordSize, type BubbleId, type Spot } from '../../reader/picture/bar';
 import { BAR_SHAPE } from '../../reader/picture/fit';
 import { bubblesOf, bubbleWords, friendOf, LABELS, waysLabel, type Evening } from '../../reader/picture/meeting';
 import { tableOn } from '../../reader/picture/orders';
@@ -43,7 +43,7 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, put = NOTHING, p
   const full = useMemo(() => bubblesOf(now, m), [now, m]);
   const falling = BUBBLES.filter((id) => fresh.includes(id)), still = BUBBLES.filter((id) => !fresh.includes(id));
   const over = (ids: readonly BubbleId[]) => barSvg(barBubbles(here, full, BUBBLES.find((id) => id === picked), ids));
-  const words = (id: BubbleId) => (width < READABLE ? null : <Words key={id} id={id} lines={full[id] ? bubbleWords(m, id) : LABELS[id].split(' ')} empty={!full[id]} here={here} px={px} />);
+  const words = (id: BubbleId) => (width < READABLE ? null : <Words key={id} id={id} lines={full[id] ? bubbleWords(m, id) : LABELS[id].split(' ')} empty={!full[id]} isNew={full[id]?.isNew} here={here} px={px} />);
   const layout = layoutOf(here);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: BAR_SHAPE, overflow: 'hidden' }, style]}>
@@ -78,15 +78,30 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, put = NOTHING, p
 
 const part = (n: number, of: number) => `${(n / of) * 100}%` as const;
 
-/** What a bubble is for, or a place's name in it. They stay in it at any text size. */
-function Words({ id, lines, empty, here, px }: { id: BubbleId; lines: readonly string[]; empty: boolean; here: boolean; px: number }) {
+/** What a bubble is for, or a place's name in it, and the word on its tag. They stay in it at any text size. */
+function Words({ id, lines, empty, isNew, here, px }: { id: BubbleId; lines: readonly string[]; empty: boolean; isNew?: boolean; here: boolean; px: number }) {
   const { fontScale } = useWindowDimensions();
   const { bubbles, scale } = layoutOf(here), [x, y] = bubbles[id];
-  if (!lines.length) return null;
+  const tag = isNew ? <NewTag x={(x + NEW_TAG.x * scale) * px} y={(y + NEW_TAG.y * scale) * px} px={scale * px} /> : null;
+  if (!lines.length) return tag;
   const size = wordSize(lines, BUBBLE_ROOM, px * scale, (empty ? type.subhead : type.callout).fontSize * fontScale), w = BUBBLE_BOX.width * scale * px, h = BUBBLE_BOX.height * scale * px;
   return (
-    <View style={{ position: 'absolute', left: x * px - w / 2, top: y * px - h / 2, width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-      {lines.map((line) => <Text key={line} allowFontScaling={false} numberOfLines={1} style={{ fontSize: size, lineHeight: size * 1.16, fontWeight: empty ? '600' : '700', color: empty ? WORDS.empty : WORDS.full }}>{line}</Text>)}
+    <>
+      <View style={{ position: 'absolute', left: x * px - w / 2, top: y * px - h / 2, width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
+        {lines.map((line) => <Text key={line} allowFontScaling={false} numberOfLines={1} style={{ fontSize: size, lineHeight: size * 1.16, fontWeight: empty ? '600' : '700', color: empty ? WORDS.empty : WORDS.full }}>{line}</Text>)}
+      </View>
+      {tag}
+    </>
+  );
+}
+
+/** On a bubble whose answer isn't what it was last time. */
+function NewTag({ x, y, px }: { x: number; y: number; px: number }) {
+  const { fontScale } = useWindowDimensions();
+  const size = Math.min(NEW_TAG.height * px * 0.62, type.footnote.fontSize * fontScale), w = size * 3.4, h = size * 1.6;
+  return (
+    <View style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: PICKED_EDGE, borderWidth: 2, borderColor: WORDS.full }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: size, lineHeight: size * 1.2, fontWeight: '700', color: WORDS.full }}>New</Text>
     </View>
   );
 }

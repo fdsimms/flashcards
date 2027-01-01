@@ -13,7 +13,7 @@ import { GameRow } from './PictureStart';
 const MOODS: Record<'stranger' | 'friend', Mood> = { stranger: 'talking', friend: 'listening' };
 /** As it begins, and with two of the bubbles filled and something to eat. */
 const TAB = newTab({ ...BAR_SAMPLE, language: 'th' });
-const EMPTY: Evening = { known: new Set(), heard: [], here: false, told: {}, tab: TAB }, HALF: Evening = { ...EMPTY, known: new Set(['work', 'loves']), tab: { ...TAB, dishes: [BAR_SAMPLE_DISH] } };
+const EMPTY: Evening = { known: new Set(), recalled: {}, heard: [], here: false, told: {}, tab: TAB }, HALF: Evening = { ...EMPTY, known: new Set(['work', 'loves']), tab: { ...TAB, dishes: [BAR_SAMPLE_DISH] } };
 
 /** The bar with somebody at it, always the same one, so who there is to meet isn't given away. */
 export function BarExample({ language, half, style }: { language: Language; half?: boolean; style?: StyleProp<ViewStyle> }) {
