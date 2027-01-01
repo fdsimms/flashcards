@@ -6,7 +6,7 @@ its English translation, the romanization of the sentence and word where the lan
 Japanese word's reading in kana instead, its KanaReading), the Register, PartOfSpeech, a Notes line
 (usage, compounds, a contrast with a near word), plus what each language's finished notes carry
 (`EXTRAS`: genders, German plurals and verb classes, Russian aspect partners, the forms and the pattern
-line of an inflecting word's KeyForms, Thai classifiers, Japanese kanji), and the Language every note carries. Which cards the note makes beside its word-to-meaning one is judged per word (the owner's rule, 21 November 2026: production and listening practice only for a word they'd actually say or hear): GenerateReverse for a word they'd say, GenerateAudioCard for one they'd hear. The Audio field isn't written here: the app records it when the owner
+line of an inflecting word's KeyForms, Thai classifiers, Japanese kanji), and the Language every note carries. A word whose meaning can be seen gets its picture: one of Franki's drawings by name, or one drawn for it (`card_pictures`). Which cards the note makes beside its word-to-meaning one is judged per word (the owner's rule, 21 November 2026: production and listening practice only for a word they'd actually say or hear): GenerateReverse for a word they'd say, GenerateAudioCard for one they'd hear. The Audio field isn't written here: the app records it when the owner
 saves the note, as it does for any note (src/core/recording.ts). Nothing here creates an Anki note or
 grades a card. A word that has been filled in waits in `ready` until the owner opens it in the note
 editor in the app, where saving is the approval.
@@ -39,7 +39,7 @@ from typing import Any, Protocol, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
-from franki_speech.icons import icon_drawing, is_drawing, may_draw
+from franki_speech.icons import drawing_names, drawing_of, is_drawing
 from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     THAI_SCHEME,
@@ -49,7 +49,7 @@ from franki_speech.thai_romanization import (
     wrong_syllables,
 )
 
-from franki_reader import store
+from franki_reader import card_pictures, store
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import Usage, usage_of
 from franki_reader.kana_ipa import first_reading, ipa_of_reading
@@ -62,10 +62,8 @@ MAX_QUEUED = 50  # words one Quick add can queue, and the most suggested from ea
 BATCH = 10  # words in one call to Claude
 MAX_ATTEMPTS = 3  # tries a word gets before it stays failed until the owner asks again
 RETRY_AFTER = timedelta(minutes=10)  # between one try of a word and the next
-# Newer than `generator.MODEL`, at the same price, because it may draw a word's picture (`may_draw`).
 MODEL = "claude-sonnet-5-6"
-# Its thinking counts toward this, and ten words can each have a drawing.
-MAX_TOKENS = 16000
+MAX_TOKENS = 16000  # its thinking counts toward this
 # Other words a romanized or misspelled entry could be, at most.
 MAX_ALTERNATIVES = 3
 MAX_MEANING = 80  # characters
@@ -411,27 +409,19 @@ when there is nothing worth saying; never filler
 - say: "yes" if the learner would plausibly say or write this themselves, in everyday conversation, \
 travel or their own messages; "no" if it is a word to recognize only: literary, technical, dated or \
 rare, or met on signs, menus, forms and in the news
-- icon: one emoji, only when the entry is a thing that can be pictured and an emoji shows exactly it \
-(an umbrella, an elephant, a key). An empty string otherwise, and whenever the nearest emoji only \
-suggests it
-- icon_name: only when `icon` is empty and the entry is a thing that can be pictured: the name of a \
-Tabler outline icon that is exactly the entry (lowercase, words joined by hyphens: umbrella, key, \
-bike, bread). It has to be the thing itself. An icon of a related thing, a place where it happens, \
-a tool for it or a symbol of it is wrong (a stadium is not a running track, a ruler is not a mile, \
-trees are not a park). An empty string when no icon is exactly it, for an action, a quality or an \
-idea, and when `icon` has an emoji. A name that is not a Tabler icon is dropped
-- drawing: only when `icon` is empty, the entry is a thing that can be pictured, and you gave no \
-`icon_name` or aren't sure the set has it: draw the thing yourself. At most 8 SVG path d strings joined \
-by |, in a 24 by 24 box with nothing outside it, drawn as round strokes 1.6 wide with no fill \
-(M3 12h18|M12 3v18), at most 1,200 characters. Someone who has never seen the word should name the \
-thing from it at a glance, so draw what sets it apart from what looks like it (a hood and a front \
-pocket for a hoodie, or it is a shirt). An empty string when a few lines can't show exactly it, and \
-for an action, a quality or an idea
+- picture: a picture of what the entry means in general, whatever your sentence is about. The name of one \
+of the drawings listed at the end when it shows exactly that: a thing (horse), an action (to-run) or a \
+quality (tall). It has to be the thing itself. A related thing, a place where it happens, a tool for it or \
+a symbol of it is wrong (a stadium is not a running track, a ruler is not a mile, trees are not a park), \
+and so is a name that is the same English word for something else. "draw" when no name is exactly it, and \
+someone who has never seen the word could name what it means at a glance from one small drawing. An empty \
+string for an idea, and for anything one small drawing can't show
 - hear: "yes" if they would plausibly hear it said to them or around them in everyday speech; "no" if \
 it is met almost only in writing
 {extras}{aspect}{keep}
 Leave any field not described for {language} as an empty string. Plain text apart from the <b> tags: \
-no `|` (but in `drawing`), no asterisks, no em dashes. Entries:
+no `|`, no asterisks, no em dashes. The drawings: {drawings}
+Entries:
 {entries}"""
 
 # Asked only when a batch has words from WaniKani, which the learner didn't choose: whether each is worth
@@ -486,9 +476,7 @@ SCHEMA: dict[str, Any] = {
                     "register": {"type": "string"},
                     "part_of_speech": {"type": "string"},
                     "notes": {"type": "string"},
-                    "icon": {"type": "string"},
-                    "icon_name": {"type": "string"},
-                    "drawing": {"type": "string"},
+                    "picture": {"type": "string"},
                     "category": {"type": "string", "enum": list(CATEGORIES)},
                     "english_noun": {"type": "string", "enum": [*ENGLISH_NOUNS, ""]},
                     "say": {"type": "string", "enum": ["yes", "no"]},
@@ -510,9 +498,7 @@ SCHEMA: dict[str, Any] = {
                     "register",
                     "part_of_speech",
                     "notes",
-                    "icon",
-                    "icon_name",
-                    "drawing",
+                    "picture",
                     "category",
                     "english_noun",
                     "say",
@@ -589,32 +575,13 @@ def request_message(
         aspect=_ASPECT_ASK if language in ASPECT_LANGUAGES else "",
         keep=_KEEP_ASK if any(entry in wanikani for entry, _ in asked) else "",
         transliteration=transliteration,
+        drawings=", ".join(drawing_names()),
         entries="\n".join(
             f"{i}. {entry}"
             + (f" (the learner's meaning: {meaning})" if meaning else "")
             + (" (from WaniKani)" if entry in wanikani else "")
             for i, (entry, meaning) in enumerate(asked, 1)
         ),
-    )
-
-
-# What an emoji is made of: the pictographs, with the joiner, variation selector, skin tones and
-# flag letters that build one out of several code points. The MCP lints an Icon the same way
-# (`is_emoji`, server/mcp/franki_mcp/omnilanguage.py).
-_EMOJI = re.compile(
-    "(?:[\u2190-\u21ff\u2300-\u23ff\u2460-\u27bf\u2900-\u297f\u2b00-\u2bff\u3030\u303d\u3297\u3299"
-    "\U0001f000-\U0001faff]|[\u200d\ufe0f\u20e3]|[\U0001f3fb-\U0001f3ff]|[\U0001f1e6-\U0001f1ff])+"
-)
-MAX_ICON_CODEPOINTS = 8
-
-
-def is_emoji(value: str) -> bool:
-    """Whether `value` is one emoji and nothing else: at most a few code points, all of them an
-    emoji's, with a pictograph among them."""
-    return (
-        0 < len(value) <= MAX_ICON_CODEPOINTS
-        and _EMOJI.fullmatch(value) is not None
-        and any(ch not in "\u200d\ufe0f\u20e3" for ch in value)
     )
 
 
@@ -733,16 +700,9 @@ def checked(
         fields["GenerateReverse"] = "y"
     if raw.get("hear") == "yes":
         fields["GenerateAudioCard"] = "y"
-    # A picture: one emoji, else the path data of the Tabler icon named, else Claude's own drawing
-    # (which `claude_notes` has taken out when the model that answered may not draw). A name the set
-    # doesn't have is left out, never repaired to a near one: the picture has to be exactly the thing.
-    icon, icon_name, drawn = raw.get("icon"), raw.get("icon_name"), raw.get("drawing")
-    if isinstance(icon, str) and is_emoji(icon.strip()):
-        fields["Icon"] = icon.strip()
-    elif isinstance(icon_name, str) and (drawing := icon_drawing(icon_name)):
-        fields["Icon"] = drawing
-    elif isinstance(drawn, str) and is_drawing(drawn.strip()):
-        fields["Icon"] = drawn.strip()
+    # A picture: one of Franki's drawings by its name, else the one drawn for it (`claude_notes`).
+    if picture := picture_of(raw):
+        fields["Icon"] = picture
     # What follows is a nice-to-have: one that doesn't pass is left out, never repaired or a reason to
     # fail the word.
     part = _plain(raw.get("part_of_speech"), MAX_REGISTER)
@@ -765,6 +725,32 @@ def checked(
     for name, labeled in lines.items():
         fields[name] = "<br>".join(labeled)
     return (entry, fields), ""
+
+
+def picture_of(raw: dict[str, Any]) -> str | None:
+    """A word's picture in one answer, as its note keeps it: Franki's drawing of the name given, else the one
+    Claude drew for it, or None."""
+    name, drawn = raw.get("picture"), raw.get("drawing")
+    if isinstance(name, str) and (ours := drawing_of(name)):
+        return ours
+    return drawn.strip() if isinstance(drawn, str) and is_drawing(drawn.strip()) else None
+
+
+def wants_drawing(raw: object) -> bool:
+    """Whether a word in an answer is one to draw: it said so, or named a drawing there isn't, which says as
+    much. Not a WaniKani word that isn't worth a card."""
+    if not isinstance(raw, dict) or not isinstance(name := raw.get("picture"), str):
+        return False
+    return bool(name.strip()) and drawing_of(name) is None and keep_of(raw)[0] != "no"
+
+
+def word_to_draw(raw: dict[str, Any]) -> card_pictures.Word:
+    spelling = _plain(raw.get("spelling"), MAX_MEANING) or _plain(raw.get("entry"), MAX_MEANING)
+    return card_pictures.Word(
+        _plain(raw.get("meaning"), MAX_MEANING) or spelling or "",
+        spelling or "",
+        _plain(raw.get("part_of_speech"), MAX_REGISTER) or "",
+    )
 
 
 def _unbolded(value: object) -> object:
@@ -891,6 +877,12 @@ def due(note: store.QueuedNote, now: datetime) -> bool:
     if note.state == "waiting":
         return True
     return retrying(note) and (note.tried_at is None or now - note.tried_at >= RETRY_AFTER)
+
+
+def fields_now(note: store.QueuedNote) -> dict[str, str]:
+    """A word's fields as the app gets them. One filled in before January 2027 may hold an emoji or a line
+    icon as its picture, which no card shows anymore: it's left out, not saved to the note unseen."""
+    return {k: v for k, v in note.fields.items() if k != "Icon" or is_drawing(v)}
 
 
 def retrying(note: store.QueuedNote) -> bool:
@@ -1051,6 +1043,9 @@ def _rejected(reason: str | None) -> str:
 
 
 def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
+    """Writes the fields, and then draws a picture for each word that should have one and isn't among
+    Franki's drawings (`card_pictures`), since drawing takes instructions of its own."""
+    draw = card_pictures.claude_pictures(client)
     output_config: BetaOutputConfigParam = {
         "effort": "medium",
         "format": {"type": "json_schema", "schema": SCHEMA},
@@ -1090,9 +1085,12 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
         except (json.JSONDecodeError, AttributeError) as e:
             raise FillFailed("Claude's answer wasn't valid JSON.", used) from e
         notes = notes if isinstance(notes, list) else []
-        # A refusal is answered by an older model (`fallbacks`), which may not draw.
-        if not may_draw(response.model):
-            notes = [{**n, "drawing": ""} if isinstance(n, dict) else n for n in notes]
+        to_draw = [n for n in notes if wants_drawing(n)]
+        drawn, cost = await draw(language, [word_to_draw(n) for n in to_draw])
+        for note, drawing in zip(to_draw, drawn, strict=True):
+            note["drawing"] = drawing
+        if cost is not None:
+            used = used + cost
         return notes, used
 
     return write

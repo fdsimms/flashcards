@@ -107,7 +107,7 @@ describe('the question once it is answered', () => {
   });
 
   it('keeps the meaning that waited behind a picture', () => {
-    const line = asked({ Meaning: 'dog', Icon: '🐕' });
+    const line = asked({ Meaning: 'dog', Icon: '#fff M0,0H9Z' });
     expect(line?.picture).toBeDefined();
     expect(line?.lines).toEqual(['dog']);
   });

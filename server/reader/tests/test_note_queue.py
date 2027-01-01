@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from franki_speech.icons import icon_drawing
+from franki_speech.icons import drawing_names, drawing_of
 from test_app import AUTH, started
 from test_generator import FakeClient, finish, response
 
@@ -31,6 +31,7 @@ from franki_reader.note_queue import (
     check,
     checked,
     claude_notes,
+    fields_now,
     fill_pending,
     keep_of,
     request_message,
@@ -128,70 +129,93 @@ def test_production_and_listening_cards_follow_whether_the_word_is_said_or_heard
     assert switches() == (True, False)
 
 
-def test_a_picture_is_kept_only_when_it_is_one_emoji() -> None:
-    def icon(value: object) -> str | None:
-        got = check(filled("ricane", icon=value), {"ricane": ""}, "fr")
-        assert got is not None
-        return got[1].get("Icon")
-
-    assert icon("☂️") == "☂️"
-    assert icon(" 🐘 ") == "🐘"
-    assert icon("👨‍⚕️") == "👨‍⚕️"
-    for not_one in ("", "umbrella", "☂️ umbrella", "🐘🐘🐘🐘🐘🐘🐘🐘🐘", "\ufe0f", None):
-        assert icon(not_one) is None
+SQUIRREL = "#d9772b~2.4 M10,10H110V110Z|~3 M40,10V60"
 
 
-def test_a_tabler_icon_is_kept_by_name_when_there_is_no_emoji() -> None:
+def test_a_picture_is_one_of_frankis_drawings_by_name_or_the_one_drawn_for_the_word() -> None:
     def icon(**over: object) -> str | None:
         got = check(filled("ricane", **over), {"ricane": ""}, "fr")
         assert got is not None
         return got[1].get("Icon")
 
-    umbrella = icon_drawing("umbrella")
-    assert umbrella
-    # The name is stored as the icon's path data, which is what the app draws.
-    assert icon(icon="", icon_name="umbrella") == umbrella
-    assert icon(icon="", icon_name=" Tabler:Umbrella ") == umbrella
-    # The emoji wins when both come back.
-    assert icon(icon="☂️", icon_name="umbrella") == "☂️"
-    # A name the set doesn't have, path data and markup are left out, never repaired to a near icon.
-    for bad in (
-        "running-track",
-        "M3 12a9 9 0 0 1 18 0z|M12 12v7a2 2 0 0 1-4 0",
-        '<svg><path d="M0 0"/></svg>',
-        "umbrella-off",
-        "",
-        None,
-    ):
-        assert icon(icon="", icon_name=bad) is None
+    laugh = drawing_of("to-laugh")
+    assert laugh
+    # The name is stored as the drawing itself, which is what the app draws.
+    assert icon(picture="to-laugh") == laugh
+    assert icon(picture=" drawing:To Laugh ") == laugh
+    assert icon(picture="draw", drawing=f" {SQUIRREL} ") == SQUIRREL
+    # Franki's own wins: the owner has seen it.
+    assert icon(picture="to-laugh", drawing=SQUIRREL) == laugh
+    for none in ("", "draw", "to-snigger", "\U0001f418", None):
+        assert icon(picture=none) is None
+    for bad in ("\U0001f418", "M3 12h18|M12 3v18", "a squirrel", "", None):
+        assert icon(picture="draw", drawing=bad) is None
 
 
-def test_a_drawing_is_kept_when_there_is_no_emoji_or_tabler_icon() -> None:
-    def icon(**over: object) -> str | None:
-        got = check(filled("ricane", **over), {"ricane": ""}, "fr")
-        assert got is not None
-        return got[1].get("Icon")
-
-    ladle = "M3 14h11a5 5 0 0 1-11 0z|M14 14 17 5"
-    assert icon(icon="", icon_name="", drawing=f" {ladle} ") == ladle
-    # Asked for beside a name the set might not have, and used only when it hasn't.
-    assert icon(icon="", icon_name="running-track", drawing=ladle) == ladle
-    assert icon(icon="", icon_name="umbrella", drawing=ladle) == icon_drawing("umbrella")
-    assert icon(icon="☂️", icon_name="", drawing=ladle) == "☂️"
-    for bad in ('<svg><path d="M0 0"/></svg>', "a ladle", "L3 4", "", None):
-        assert icon(icon="", icon_name="", drawing=bad) is None
+def test_the_request_names_every_drawing_there_is() -> None:
+    message = request_message("fr", [("ricane", "")])
+    assert ", ".join(drawing_names()) in message
+    # "draw" asks for a new one, so it can't be one's name.
+    assert "draw" not in drawing_names()
 
 
-@pytest.mark.parametrize(
-    ("model", "kept"),
-    [(MODEL, "M3 14h11"), ("claude-sonnet-5-5", "")],  # the second is who answers a refusal
-)
-def test_a_drawing_is_kept_only_from_a_model_that_may_draw(model: str, kept: str) -> None:
-    reply = json.dumps({"notes": [filled("ricane", drawing="M3 14h11")]})
-    fake = FakeClient(SimpleNamespace(**{**vars(response("end_turn", reply)), "model": model}))
-    notes, _ = finish(claude_notes(fake)("fr", [("ricane", "")], None))  # type: ignore[arg-type]
-    assert notes[0]["drawing"] == kept
-    assert fake.calls[0]["model"] == MODEL
+class Answers:
+    """A client that gives each call its own answer: the fields first, then the pictures."""
+
+    def __init__(self, *answers: Any) -> None:
+        self.answers = list(answers)
+        self.calls: list[dict[str, Any]] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+
+    async def create(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def answer(body: dict[str, Any], model: str = MODEL) -> Any:
+    return SimpleNamespace(**{**vars(response("end_turn", json.dumps(body))), "model": model})
+
+
+def pictures(*drawn: str) -> dict[str, Any]:
+    return {"pictures": [{"number": n, "picture": p} for n, p in enumerate(drawn, 1)]}
+
+
+def test_only_the_words_with_no_drawing_of_their_own_are_drawn() -> None:
+    notes = [
+        filled("cheval", meaning="horse", part_of_speech="noun", picture="horse"),
+        filled("idée", meaning="idea", part_of_speech="noun", picture=""),
+        filled("écureuil", meaning="squirrel", part_of_speech="noun", picture="draw"),
+        # A name there isn't says the same as "draw".
+        filled("phare", meaning="lighthouse", part_of_speech="noun", picture="lighthouse-tower"),
+        filled("一億円", keep="no", picture="draw"),
+    ]
+    fake = Answers(answer({"notes": notes}), answer(pictures(SQUIRREL, SQUIRREL)))
+    got, used = finish(claude_notes(fake)("fr", [(n["entry"], "") for n in notes], None))  # type: ignore[arg-type]
+    assert [n.get("drawing") for n in got] == [None, None, SQUIRREL, SQUIRREL, None]
+    asked = fake.calls[1]["messages"][0]["content"]
+    assert asked.endswith(
+        "1. squirrel (French: écureuil, noun)\n2. lighthouse (French: phare, noun)"
+    )
+    # Both calls are in what the words cost.
+    assert used.output_tokens == 1800
+
+
+def test_nothing_is_drawn_when_no_word_needs_it() -> None:
+    fake = Answers(answer({"notes": [filled("ricane", picture="to-laugh")]}))
+    finish(claude_notes(fake)("fr", [("ricane", "")], None))  # type: ignore[arg-type]
+    assert len(fake.calls) == 1
+
+
+def test_a_word_filled_in_when_pictures_were_emoji_is_shown_without_one() -> None:
+    conn = conn_with(("ricane", ""), ("bouder", ""))
+    first, second = store.queued_notes(conn)
+    old, new = {"Meaning": "horse", "Icon": "\U0001f434"}, {"Meaning": "horse", "Icon": SQUIRREL}
+    store.save_queue_result(conn, first.id, "fr", old, "", NOW, 0)
+    store.save_queue_result(conn, second.id, "fr", new, "", NOW, 0)
+    assert [fields_now(n) for n in store.queued_notes(conn)] == [{"Meaning": "horse"}, new]
 
 
 def test_the_owners_meaning_is_kept() -> None:

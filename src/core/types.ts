@@ -225,7 +225,7 @@ export interface RenderedSide {
      * On a listening card that played a sentence (reader/heardSentence.ts), `heard` is that sentence with its word marked, `heardMeaning` and `heardRomanized` go with it, `ask` is the question on its front, and `rate` says what the rating is about. `soundAlikes` names the words a listening card's word sounds the same as (`rows`: label the word, value its meaning; soundAlikes.ts).
      */
     role?: 'answerPill' | 'heard' | 'heardMeaning' | 'heardRomanized' | 'ask' | 'rate' | 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend' | 'asks' | 'aspect' | 'soundAlikes';
-    /** A `picture` block's drawing or emoji (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
+    /** A `picture` block's drawing (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
     field?: 'Mnemonic' | 'Notes';

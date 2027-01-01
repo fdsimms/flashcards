@@ -121,6 +121,9 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **Drawings are written in `drawings/`**, with the helpers the pictures in practice use (`src/reader/picture/ink.ts`), and
   `npm run catalog:drawings` writes the server's copy, which `tests/drawings.test.ts` checks is up to date. A note keeps the drawing
   itself, so changing one here doesn't change the cards that already have it: say so, and write those notes again.
+- **A picture is a drawing in color and nothing else**: an emoji or a line icon in the field shows as no picture (`parsePicture`), and the MCP
+  refuses one. A new word with no drawing of its own gets one Claude draws (`card_pictures.py`), by the same instructions the MCP's draw-a-picture guide
+  gives (`server/speech/franki_speech/drawing_guide.py`): change how pictures look there, not in a prompt.
 - **What a picture may be is checked in the app and on the server** (`src/core/noteIcon.ts`, `server/speech/franki_speech/icons.py`):
   the same pattern and limits, which `server/speech/tests/test_icons.py` compares. A picture the installed app can't read isn't shown at
   all, so a new kind reaches cards only after the owner has a build that draws it.
