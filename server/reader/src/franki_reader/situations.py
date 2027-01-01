@@ -51,6 +51,7 @@ from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, VoiceSlot
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
+from franki_reader.mishearing import BY_SOUND
 from franki_reader.picture_games import rules_of, shown_as, turn_schema
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
@@ -226,9 +227,9 @@ FEEDBACK_SYSTEM = (
     " เอ่อ, えっと), sometimes run into the word beside them, and a word they started over. Those are not"
     " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
     " leave them out of `corrected` when something else in the line needed fixing. It was also written"
-    " out by a phone, which mishears: a word that makes no sense there may be one that sounds like it,"
-    " so work out which from its sound and the conversation, and say in the `note` that it is a guess."
-    " When you can't, leave that part out of `corrected`: never add something they didn't say."
+    f" out by a phone, which mishears. {BY_SOUND} Say in the `note` that it is a guess."
+    " When you can't tell which word it was, leave that part out of `corrected`: never add something"
+    " they didn't say."
 )
 
 FEEDBACK_SCHEMA: dict[str, Any] = {

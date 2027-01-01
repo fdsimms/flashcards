@@ -3,6 +3,7 @@ set is written, and a reply corrected."""
 
 import asyncio
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -17,6 +18,7 @@ from franki_reader.comprehension import Checked, QuestionsFailed
 from franki_reader.editor import EditFailed
 from franki_reader.japanese import JapaneseLexicon
 from franki_reader.languages import Code
+from franki_reader.mishearing import BY_SOUND
 from franki_reader.situations import SituationFailed
 from franki_reader.spaced import SpacedLexicon
 from franki_reader.unit_cards import (
@@ -24,6 +26,7 @@ from franki_reader.unit_cards import (
     QUICK_TRIES,
     RETRY_AFTER,
     RETRY_LATER,
+    UNHEARD,
     Reply,
     SetRequest,
     Unit,
@@ -32,6 +35,7 @@ from franki_reader.unit_cards import (
     claude_set_check,
     claude_sets,
     confirmed,
+    corrected_reply,
     read_conversation,
     read_opener,
     read_reply,
@@ -440,6 +444,7 @@ def test_a_reply_in_the_other_genders_words_is_left_out() -> None:
 
 def test_the_prompt_says_how_it_was_answered_and_whose_forms_are_right() -> None:
     assert "speech recognition" in reply_system(reply())
+    assert BY_SOUND in reply_system(reply()) and BY_SOUND not in reply_system(reply(spoken=False))
     typed = reply_system(reply(spoken=False, language="th", learner="male"))
     assert "They typed" in typed and "ผม and ครับ are right for him" in typed
     assert "- la madre: mother" in typed
@@ -447,6 +452,55 @@ def test_the_prompt_says_how_it_was_answered_and_whose_forms_are_right() -> None
     fake = FakeClient(response("end_turn", json.dumps(answer())))
     got, _ = finish(claude_replies(fake)(reply()))  # type: ignore[arg-type]
     assert got == answer()
+
+
+# The phone wrote ทราย (sand) for ใส่ ("put it in"), and the first try took that as ไม่ใส่ ("don't").
+SAND = reply("ทรายครับขอบคุณนะครับ", language="th", gender="male", text="ข้าวผัดใส่พริกไหมครับ")
+NO_CHILI = answer(heard="ไม่ใส่ครับขอบคุณนะครับ", corrected="ไม่ใส่ครับ ขอบคุณครับ", reply="ได้ครับ")
+CHILI = answer(heard="ใส่ครับขอบคุณนะครับ", corrected="ใส่ครับ ขอบคุณนะครับ", missed=False, reply="ได้ครับ")
+
+
+class Tries:
+    """Answers a reply with each of `answers` in turn."""
+
+    def __init__(self, *answers: dict[str, Any]) -> None:
+        self.answers, self.asked = list(answers), list[Reply]()
+
+    async def __call__(self, said: Reply) -> tuple[dict[str, Any], Any]:
+        self.asked.append(said)
+        if not self.answers:
+            raise SituationFailed("Claude didn't answer. Try again in a moment.", COST)
+        return self.answers.pop(0), COST
+
+
+def test_a_misheard_yes_taken_as_a_no_is_asked_again() -> None:
+    check = Tries(NO_CHILI, CHILI)
+    got, used = finish(corrected_reply(check, SAND))
+    read = read_reply(got, SAND)
+    assert (read["said"], read["right"], read["missed"]) == ("ใส่ครับขอบคุณนะครับ", True, False)
+    assert "ไม่ใส่ครับขอบคุณนะครับ" not in reply_message(check.asked[0])
+    assert "took this as ไม่ใส่ครับขอบคุณนะครับ" in reply_message(check.asked[1])
+    assert used.cost_usd() == 2 * COST.cost_usd()
+
+
+def test_a_no_that_was_never_heard_is_not_shown_as_what_they_said() -> None:
+    got, _ = finish(corrected_reply(Tries(NO_CHILI, NO_CHILI), SAND))
+    read = read_reply(got, SAND)
+    assert (read["said"], read["corrected"], read["reply"]) == (SAND.said, "", "")
+    assert read["note"] == UNHEARD and unit_cards.corrections_of(read) == []
+
+
+def test_an_answer_that_adds_no_no_is_asked_once() -> None:
+    typed = replace(SAND, said="mai sai krap", spoken=False)
+    for first, said in ((CHILI, SAND), (answer(), reply()), (NO_CHILI, typed)):
+        check = Tries(first)
+        assert finish(corrected_reply(check, said))[0] == first and len(check.asked) == 1
+
+
+def test_both_tries_are_paid_for_when_the_second_fails() -> None:
+    with pytest.raises(SituationFailed) as failed:
+        finish(corrected_reply(Tries(NO_CHILI), SAND))
+    assert failed.value.usage.cost_usd() == 2 * COST.cost_usd()
 
 
 # ==== Through the API ====

@@ -26,7 +26,7 @@ import random
 import re
 import sqlite3
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any, Literal, cast
 
@@ -42,8 +42,9 @@ from franki_reader.generator import Usage
 from franki_reader.languages import LANGUAGES, Code, Gender
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
+from franki_reader.mishearing import BY_SOUND, adds_a_no
 from franki_reader.production import MAX_CHARS
-from franki_reader.situations import ask_claude, word_list
+from franki_reader.situations import SituationFailed, ask_claude, word_list
 from franki_reader.typography import written
 
 log = logging.getLogger(__name__)
@@ -637,6 +638,8 @@ class Reply:
     said: str  # what the learner answered
     spoken: bool  # out loud, so a phone's speech recognition wrote it down
     learner: Learner | None = None
+    # What a first try took a misheard answer as, when it can't be right (`corrected_reply`).
+    doubted: str = ""
 
 
 CheckReply = Callable[[Reply], Awaitable[tuple[dict[str, Any], Usage]]]
@@ -651,7 +654,8 @@ As the tutor give:
 {language}'s own script, or a phone misheard it (below). Then it is what they said, in the right script, \
 with their mistakes left in.
 - `corrected`: their answer with only its mistakes fixed, and exactly their answer when it has none. \
-Never correct style: a plain answer that a speaker would accept is right, and so is a short one. Never \
+Never correct style: a plain answer that a speaker would accept is right, and so is a short one, and a \
+softening or polite word that can be said there stays (the นะ in ขอบคุณนะครับ). Never \
 add something they didn't say. An empty string when you can't tell what they meant.
 - `corrected_english`: what `corrected` says in English, all of it.
 - `note`: when something was wrong, one short plain English sentence on the most important thing that \
@@ -674,10 +678,14 @@ Keep `note` under {most} characters. Do not use em dashes.
 
 _SPOKEN = (
     "They answered out loud and a phone's speech recognition wrote it down, with no punctuation. It"
-    " mishears: when a word makes no sense there and one that sounds just like it does, they said the"
-    " one that fits, so give their answer with that word in `heard`. The sounds people make while"
-    " thinking (um, อ่า, เอ่อ) and a word started over aren't mistakes: leave them out of `heard` and"
-    " `corrected`."
+    f" mishears. {BY_SOUND} Give their answer with that word in `heard`. A misheard word is the phone's"
+    " mistake and not theirs: never write a `note` about one, and `missed` is never true because of one."
+    " The sounds people make while thinking (um, อ่า, เอ่อ) and a word started over aren't mistakes:"
+    " leave them out of `heard` and `corrected`."
+)
+_DOUBTED = (
+    "\n\nA first try took this as {heard}, which has a no in it that the phone wrote no word for. They"
+    " didn't say that. Take it as words that sound like what the phone wrote, adding none."
 )
 _TYPED = "They typed their answer. Missing punctuation and capital letters aren't mistakes."
 
@@ -708,6 +716,7 @@ def reply_message(reply: Reply) -> str:
         f"{reply.who} ({who}). {reply.place}.\n"
         f"{reply.who} said: {reply.text} ({reply.english})\n"
         f"The learner answered: {reply.said}"
+        + (_DOUBTED.format(heard=reply.doubted) if reply.doubted else "")
     )
 
 
@@ -746,6 +755,35 @@ def read_reply(answer: dict[str, Any], reply: Reply) -> dict[str, Any]:
         "reply_english": got["reply_english"] if back else "",
         "mistake": None if right or not corrected else mistake_of(answer, said, reply.language),
     }
+
+
+# Shown over an example answer, in place of a guess that can't be right.
+UNHEARD = "This is what your phone wrote down, and it isn't clear from it what you said."
+
+
+async def corrected_reply(check: CheckReply, reply: Reply) -> tuple[dict[str, Any], Usage]:
+    """Claude's answer about a reply, asked once more when it took a misheard yes as a no (`adds_a_no`).
+    A second try that does the same is left as an answer nobody could make out, never shown as what
+    the learner said."""
+
+    def doubted(answer: dict[str, Any]) -> str:
+        """What it took the answer as, when that can't be right, else nothing."""
+        raw = answer.get("heard")
+        heard = " ".join(raw.split()) if isinstance(raw, str) and reply.spoken else ""
+        return heard if adds_a_no(reply.language, reply.said, heard) else ""
+
+    answer, used = await check(reply)
+    if not (heard := doubted(answer)):
+        return answer, used
+    log.info("A reply in %s was taken as a no the phone never wrote.", reply.language)
+    try:
+        answer, more = await check(replace(reply, doubted=heard))
+    except SituationFailed as e:
+        raise SituationFailed(str(e), used + e.usage) from e
+    if doubted(answer):
+        nothing = dict.fromkeys(("heard", "corrected", "corrected_english", "reply"), "")
+        answer = {**answer, **nothing, "note": UNHEARD}
+    return answer, used + more
 
 
 def corrections_of(read: dict[str, Any]) -> list[NewCorrection]:
