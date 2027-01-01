@@ -2816,8 +2816,11 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   is what automatic subtitles need. Thai is the exception (19 December 2026, the owner): a cue ends
   where the timing says, even inside วันอังคาร (Tuesday), and the dictionary reads วัน + อังคาร as two
   words, so a cue's edge can't be trusted. Its cues are run together until a sentence ends or a new
-  speaker starts, then cut between words at the longest line (`_thai_lines`), each line timed by where
-  its first word falls in its cue. Each line's start and end are kept beside the text
+  speaker starts, then cut between words into lines of at most 70 characters (`_thai_lines`). **Where a
+  line may end is chosen by what makes the next one start exactly when it's said** (`_thai_cut`,
+  1 January 2027, the owner: playing a line began halfway through ไทย): the longest pause, else a word
+  that begins a cue, whose time is known. A line that begins inside a cue starts at a guess shared out
+  by letters, so that is only for a cue longer than a line. Each line's start and end are kept beside the text
   (`video_texts`, `video_store.py`).
 - **A video is translated knowing what it is** (29 November 2026). Subtitles rarely say who is
   speaking, and the translator, given only the lines, read two teachers' greetings as one person's.
@@ -2841,6 +2844,10 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again", "12 of 80 lines" and a progress bar (`TranslatingAgain`), and to read the text again when it ends. It uses the title and channel kept
   with the video, which for an old one is all there is (no description or turns). An episode's
   context is its title, show and the start of its feed notes (`podcast_texts.description`).
+  **Translate again also cuts an episode's lines again** when Azure made its transcript (`recut.py`,
+  1 January 2027), so one added before its lines started exactly can be put right for the price of its
+  translation: the transcript is kept, so Azure isn't paid twice. A line that comes out as it was keeps its
+  English and its explanations; the explanations of one that's gone go, their cost kept with the text's.
 - **It's an own text** (`reason = 'own'`, on Listen's Videos row, never moving the difficulty), made
   as a pasted one is (`own_text.preview_lines`, `Engine.add_video`): translated a part's worth at a
   time, glossed, and not recorded, since the video is its sound. Its cover says Video, it opens on
@@ -2926,8 +2933,10 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   without subtitles would need its audio taken from YouTube, which its terms don't allow.
   A phrase can run to half a minute in Thai, so a phrase that comes with its words' times is cut into
   cues at the pauses between them (`podcast.cues_of`, `WORD_GAP_MS`, `WORD_GROUP_CHARS`), and a line
-  starts when Azure heard its first word, not at a time shared out by length (20 December 2026). A
-  transcript kept before that has only whole phrases and keeps the shared-out times; the shape of the
+  starts when Azure heard its first word, not at a time shared out by length (20 December 2026). Thai has
+  a cue for each word (1 January 2027), since its lines are cut from words and not from these groups, and a
+  cue starts up to `LEAD_IN_MS` (100) early where it's quiet, so the first sound of a line isn't clipped. A
+  transcript kept before 20 December has only whole phrases and keeps the shared-out times; the shape of the
   words in Azure's answer is unverified until a live call.
 - **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
   a transcript), and only from a public web address, redirects included, so a feed
@@ -2946,7 +2955,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   an episode, retries included). Its cover says Podcast and the show; it opens on Watch and is left
   out of the shelf's reading order and Up Next (`isWatched`).
 - **Playing**: `expo-audio`, with the lock screen's controls (back 15, forward 30) and playing on
-  with the screen locked while Watch is open. Opening Watch stops whatever Up Next was playing
+  with the screen locked while Watch is open. Going to a line is exact (`seekExactly`): given no tolerance,
+  expo-audio passes iOS an unlimited one, and it may start anywhere near. Opening Watch stops whatever Up Next was playing
   (`claim`), for videos too; leaving Watch while an episode plays carries it on in Up Next ("Playing
   an episode"), and a video stops.
 

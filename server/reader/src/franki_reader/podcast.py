@@ -21,7 +21,7 @@ import shutil
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -79,14 +79,17 @@ Transcribe = Callable[[str, str], Awaitable[Transcription]]
 
 
 # Azure's words are grouped into one cue at a pause this long, or before a group passes this many
-# characters, so a line starts at a time Azure measured rather than one shared out by length.
+# characters, so a line starts at a time Azure measured rather than one shared out by length. Thai
+# has a cue for each word: its lines are cut from its words (video.lines_of), and one that began
+# inside a group started at a guess.
 WORD_GAP_MS = 350
 WORD_GROUP_CHARS = 36
-# Written with no space between words (video.lines_of joins them the same way).
-_UNSPACED = ("th", "ja")
+# A cue starts this much before its first word when it's quiet then, since the time given for a word
+# can be a little late. In a shorter quiet it starts halfway through it.
+LEAD_IN_MS = 100
 
 
-def _word_cues(words: Sequence[Word], gap: str) -> list[Cue]:
+def _word_cues(words: Sequence[Word], gap: str, longest: int) -> list[Cue]:
     cues: list[Cue] = []
     group: list[Word] = []
 
@@ -97,27 +100,37 @@ def _word_cues(words: Sequence[Word], gap: str) -> list[Cue]:
 
     for w in words:
         size = sum(len(x.text) for x in group)
-        if group and (
-            w.start_ms - group[-1].end_ms >= WORD_GAP_MS or size + len(w.text) > WORD_GROUP_CHARS
-        ):
+        if group and (w.start_ms - group[-1].end_ms >= WORD_GAP_MS or size + len(w.text) > longest):
             close()
         group.append(w)
     close()
     return cues
 
 
+def _led_in(cues: Sequence[Cue]) -> list[Cue]:
+    said = 0
+    led: list[Cue] = []
+    for cue in cues:
+        quiet = max(0, cue.start_ms - said)
+        led.append(replace(cue, start_ms=cue.start_ms - min(LEAD_IN_MS, quiet // 2)))
+        said = max(said, cue.end_ms)
+    return led
+
+
 def cues_of(found: Transcription, language: Code) -> list[Cue]:
     """Azure's phrases as cues, cleaned as a transcript's are. A phrase that came with its words'
     times is cut into short groups at the pauses between them: in a language with no spaces a
     phrase can run to half a minute, and its lines would start at guesses."""
-    gap = "" if language in _UNSPACED else " "
+    # Japanese is written with no space between words, as video.lines_of joins it.
+    gap = "" if language == "ja" else " "
+    longest = 0 if language == "th" else WORD_GROUP_CHARS
     cues: list[Cue] = []
     for p in found.phrases:
         if p.words:
-            cues.extend(_word_cues(p.words, gap))
+            cues.extend(_word_cues(p.words, gap, longest))
         elif t := clean_cue(p.text):
             cues.append(Cue(p.start_ms, p.end_ms, t))
-    return cues
+    return _led_in(cues)
 
 
 class PodcastRefused(ValueError):

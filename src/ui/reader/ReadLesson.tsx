@@ -18,6 +18,7 @@ import { lessonAudioMode } from '../useLessonTurns';
 import { endListening } from '../listeningActivity';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { useAudioQueue } from '../useAudioQueue';
+import { seekExactly } from '../seekExactly';
 import { LessonTranscript } from './LessonTranscript';
 import { LessonControls } from './LessonControls';
 import { LessonTurnPanel } from './LessonTurnPanel';
@@ -126,7 +127,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     // A text's Live Activity goes: a lesson has only iOS's own Now Playing card.
     endListening();
     if (resumeAt > 0) {
-      await player.seekTo(resumeAt).catch(() => undefined);
+      await seekExactly(player, resumeAt).catch(() => undefined);
       waits.moved();
     }
   };
@@ -270,7 +271,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
         <LessonTranscript entries={script} seconds={status.currentTime} language={lesson.language} shown={showTranscript} onShown={setShowTranscript} onSeek={(ms) => {
           if (!owned.current) return;
           waits.moved();
-          player.seekTo(ms / 1000).catch(() => undefined);
+          seekExactly(player, ms / 1000).catch(() => undefined);
         }} />
 
         <Group>

@@ -8,6 +8,7 @@ import { firstLine } from '../reader/playback';
 import { lineAudio } from '../reader/lineAudio';
 import { LOOP_BREAK_SOURCE } from './loopBreak';
 import { useOutputWake } from './useOutputWake';
+import { seekExactly } from './seekExactly';
 import { SKIP_SECONDS, skipTo as skipLessonTo } from '../reader/lessons';
 import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../reader/podcasts';
 import { createPreloader, type Preloader } from '../reader/preload';
@@ -429,7 +430,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     p.setActiveForLockScreen(true, { title: lesson.title, artist: 'Franki', albumTitle: 'Audio lessons' }, LESSON_LOCK_SCREEN);
     setTrackCommands(true);
     if (at > 0) {
-      await p.seekTo(at).catch(() => undefined);
+      await seekExactly(p, at).catch(() => undefined);
       waits.moved();
     }
     if (carryingLesson.current !== lesson) return;
@@ -459,7 +460,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (carryingEpisode.current !== episode) return;
     p.setActiveForLockScreen(true, { title: episode.title, artist: episode.show, albumTitle: 'Podcasts', artworkUrl: episode.artwork || undefined }, EPISODE_LOCK_SCREEN);
     setTrackCommands(true);
-    if (at > 0) await p.seekTo(at).catch(() => undefined);
+    if (at > 0) await seekExactly(p, at).catch(() => undefined);
     if (carryingEpisode.current !== episode) return;
     await wake();
     if (carryingEpisode.current !== episode) return;

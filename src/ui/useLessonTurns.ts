@@ -5,6 +5,7 @@ import { File } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { levelTake, TAKE_FORMAT } from './levelTake';
 import { useOutputWake } from './useOutputWake';
+import { seekExactly } from './seekExactly';
 import type { Api, AudioLesson, Language } from '../reader/api';
 import { listenKey } from '../reader/offlineApi';
 import { MIN_SPEAKING_SECONDS } from './useSpeakingTime';
@@ -251,7 +252,7 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
     void stopRecording(false);
     note(turn, 'again');
     heldAt.current = null;
-    player.seekTo(turn.replay / 1000).then(() => waitsRef.current.moved(), () => undefined);
+    seekExactly(player, turn.replay / 1000).then(() => waitsRef.current.moved(), () => undefined);
   }, [player, note, stopRecording]);
 
   const replayAnswer = useCallback(() => {
@@ -268,7 +269,7 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
       : script.filter((e) => e.kind === 'say' && e.end <= t.turn.start).pop()?.start;
     if (from === undefined) return;
     if (asked) t.played = false;
-    player.seekTo(from / 1000).then(async () => { await wake(); player.play(); }, () => undefined);
+    seekExactly(player, from / 1000).then(async () => { await wake(); player.play(); }, () => undefined);
   }, [player, wake]);
 
   const canAgain = waits.held && !!lesson.current?.script && !!turnAt(lesson.current.script, player.currentTime);
