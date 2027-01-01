@@ -247,13 +247,27 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
   // An empty field checked from the button is shown its answer: the way past a form you don't know.
   const band = lessonBand(language, tense, group.id);
   const checkAll = () => { haptic.select(); setCells(Object.fromEntries(keys.map((k) => [k, marked(k, at(k))]))); };
-  const onward = () => { haptic.select(); onNext(keys.filter((k) => at(k).verdict !== 'right')); };
+  // Cells missed before the table was emptied again: they still come back in the mix, whatever's typed the next time.
+  const missedBefore = useRef(new Set<string>());
+  const notRight = () => keys.filter((k) => at(k).verdict !== 'right');
+  const onward = () => { haptic.select(); onNext([...new Set([...missedBefore.current, ...notRight()])]); };
+  const again = () => {
+    haptic.select();
+    for (const key of notRight()) missedBefore.current.add(key);
+    setCells({});
+    fields.current[keys[0]]?.focus();
+  };
   return (
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
-      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? onward : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />)}
+      {...sheetFooter(c, (
+        <View style={{ gap: space.m }}>
+          <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? onward : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />
+          {checked ? <Button variant="secondary" label="Practice again" onPress={again} /> : null}
+        </View>
+      ))}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
         <View style={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s, gap: space.s }}>

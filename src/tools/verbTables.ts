@@ -16,6 +16,8 @@ export interface TableShape {
   rows: readonly {
     person: string;
     labels: readonly string[];
+    /** Who says each column's form, where one is asked by itself: the row and the column's names together don't read ("he / she (woman)"). */
+    said?: readonly string[];
     /** What `person` is in English, where it's a phrase of the language ("en bil"). */
     english?: string;
     /** The word as the dictionary has it: shown in the table, never typed. */
@@ -27,12 +29,12 @@ export interface TableShape {
 const POLISH_PAST: TableShape = {
   columns: ['Man', 'Woman'],
   rows: [
-    { person: 'I', labels: ['ja (m)', 'ja (f)'] },
-    { person: 'you', labels: ['ty (m)', 'ty (f)'] },
-    { person: 'he / she', labels: ['on', 'ona'] },
-    { person: 'we', labels: ['my (m)', 'my (f)'] },
-    { person: 'you all', labels: ['wy (m)', 'wy (f)'] },
-    { person: 'they', labels: ['oni', 'one'] },
+    { person: 'I', labels: ['ja (m)', 'ja (f)'], said: ['I (man)', 'I (woman)'] },
+    { person: 'you', labels: ['ty (m)', 'ty (f)'], said: ['you (man)', 'you (woman)'] },
+    { person: 'he / she', labels: ['on', 'ona'], said: ['he', 'she'] },
+    { person: 'we', labels: ['my (m)', 'my (f)'], said: ['we (men or mixed)', 'we (women)'] },
+    { person: 'you all', labels: ['wy (m)', 'wy (f)'], said: ['you all (men or mixed)', 'you all (women)'] },
+    { person: 'they', labels: ['oni', 'one'], said: ['they (men or mixed)', 'they (women)'] },
   ],
 };
 /** Each made label: the line it comes from, the letters taken off its end, and the ones put on (grałem → grałeś, grali → graliśmy). */
