@@ -26,7 +26,7 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from franki_speech.icons import DRAWING_PREFIX, drawing_of, icon_drawing, is_drawing, similar_names
+from franki_speech.icons import DRAWING_PREFIX, drawing_of, is_drawing, similar_names
 from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
@@ -52,32 +52,6 @@ SWITCHES = ("GenerateReverse", "GenerateAudioCard", "SuppressFrontCard")
 LIST_FIELDS = ("Language", "Register", "PartOfSpeech", "Gender", "VerbClass", "Auxiliary")
 # Fields no rule reads for punctuation: machine-written tables and file names.
 NOT_PROSE = frozenset({"Audio", "AudioCredit", "SourceAudio", "Forms", "Pronunciation", "Stress", "Icon", *SWITCHES})
-
-# What an emoji is made of: the pictographs, with the joiner, variation selector, skin tones and
-# flag letters that build one out of several code points. Read & Listen's note queue checks an
-# Icon the same way (`is_emoji`, server/reader/src/franki_reader/note_queue.py).
-_EMOJI = re.compile(
-    "(?:[\u2190-\u21ff\u2300-\u23ff\u2460-\u27bf\u2900-\u297f\u2b00-\u2bff\u3030\u303d\u3297\u3299"
-    "\U0001f000-\U0001faff]|[\u200d\ufe0f\u20e3]|[\U0001f3fb-\U0001f3ff]|[\U0001f1e6-\U0001f1ff])+"
-)
-MAX_ICON_CODEPOINTS = 8
-
-
-def is_emoji(value: str) -> bool:
-    """Whether `value` is one emoji and nothing else: at most a few code points, all of them an
-    emoji's, with a pictograph among them."""
-    return (
-        0 < len(value) <= MAX_ICON_CODEPOINTS
-        and _EMOJI.fullmatch(value) is not None
-        and any(ch not in "\u200d\ufe0f\u20e3" for ch in value)
-    )
-
-# A picture for a thing no emoji shows exactly is a Tabler icon (franki_speech.icons), stored as its
-# path data, which src/core/noteIcon.ts draws. Written `tabler:umbrella`, which `fix` turns into that
-# path data. Where the set has none, a drawing Claude made is path data too. Which models may make one
-# is in the guide below, since a check can't tell (franki_speech.icons says why they may). One of Franki's
-# own drawings is written the same way, `drawing:horse`.
-TABLER_PREFIX = "tabler:"
 
 # An example sentence keeps its own language's punctuation (Russian's dash for "is", a French dialogue
 # dash), and its translation follows it: the no-em-dash rule is for the notes written about a word.
@@ -218,7 +192,7 @@ RULES: dict[str, str] = {
     "verbclass-unknown": "VerbClass is not a value this language uses",
     "auxiliary-unknown": "Auxiliary is not a value this language uses",
     "pronunciation-format": "Pronunciation is not IPA between slashes or brackets",
-    "icon-format": "Icon is neither one emoji nor a drawing",
+    "icon-format": "Icon isn't a drawing",
     "icon-name": "Icon is a picture's name, not the picture",
     "pronunciation-castilian": "Spanish IPA with Castilian θ",
     "em-dash": "An em dash",
@@ -879,17 +853,17 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
 
     # -- pronunciation and punctuation --
     icon = txt("Icon")
-    ours, tabler = (icon.lower().startswith(prefix) for prefix in (DRAWING_PREFIX, TABLER_PREFIX))
-    drawing = drawing_of(icon) if ours else icon_drawing(icon) if tabler else None
+    ours = icon.lower().startswith(DRAWING_PREFIX)
+    drawing = drawing_of(icon) if ours else None
     if drawing:
         add("icon-name", "Icon", "format", "Icon is stored as the picture itself, not its name.", {"Icon": drawing})
     # Markup is a problem even where it strips to nothing: the field holds text only.
-    elif "<" in raw("Icon") or (icon and not is_emoji(icon) and not is_drawing(icon)):
-        try_instead = similar_names(icon) if ours or tabler else []
+    elif "<" in raw("Icon") or (icon and not is_drawing(icon)):
+        try_instead = similar_names(icon) if ours else []
         add("icon-format", "Icon", "format",
-            "Icon is one of Franki's drawings (drawing:horse), or one emoji that pictures exactly this thing, or a Tabler icon "
-            "whose name is exactly this thing (tabler:umbrella), or a drawing of it as SVG path data (d strings joined by |), or empty. No words or markup."
-            + (f" {'Franki has no drawing' if ours else 'Tabler has no icon'} of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
+            "Icon is one of Franki's drawings (drawing:horse), or one drawn for this word as get_franki_skill's draw-a-picture says, or "
+            "empty. No emoji, words or markup."
+            + (f" Franki has no drawing of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
     ipa = txt("Pronunciation")
     if ipa and not re.fullmatch(r"/[^/]+/|\[[^\]]+\]", ipa):
         add("pronunciation-format", "Pronunciation", "format", "Pronunciation is one IPA transcription between slashes: /ˈbluːtʊŋ/.")
@@ -1078,19 +1052,15 @@ KeyForms: what the card's Grammar box shows, one "label: form" to a line (<br>).
 Pronunciation: one IPA transcription between slashes. fill_pronunciation fills it; write it only when sure.
 Stress: Russian only, the Entry with its stress mark (говори́ть). fill_stress fills it; write it only when sure.
 Icon: a picture of what the word means in general, whatever its example sentence is about. One of Franki's own
-  drawings first, written drawing:name: a thing (drawing:horse), an action (drawing:to-run) or a quality
+  drawings, written drawing:name: a thing (drawing:horse), an action (drawing:to-run) or a quality
   (drawing:tall, drawing:hot). A name Franki doesn't have is refused, with the names that contain it. Franki puts a
-  verb's on an arrow and an adjective's on a tag, from PartOfSpeech. With no drawing, and only for a thing that can be
-  pictured: one emoji when an emoji shows exactly it
-  (ร่ม ☂️, ช้าง 🐘, กุญแจ 🔑). When none does, a Tabler icon whose name is exactly the word, written tabler:name
-  (tabler:bike, tabler:bread). It has to be the thing itself: never an icon of a related thing, a place where it
-  happens, a tool for it or a symbol of it (a stadium is not a running track, a ruler is not a mile, trees are
-  not a park). When neither fits exactly, you may draw it yourself if you are Claude Opus or Sonnet 5.6 or
-  newer, which earlier models didn't do well enough: at most 8 SVG path d strings joined by |, in a 24 by 24
-  box, drawn as round strokes 1.6 wide with no fill (M3 12h18|M12 3v18). Anyone should name the thing from it at a
-  glance. Show the user each drawing beside its word and write it only once they say yes. Otherwise leave it
-  empty. Franki shows it with the meaning on an answer side and first on the meaning-to-word card, the English behind a tap. Nothing for an
-  idea, or for an action or a quality Franki has no drawing of.
+  verb's on an arrow and an adjective's on a tag, from PartOfSpeech. It has to be the thing itself: never a
+  related thing, a place where it happens, a tool for it or a symbol of it (a stadium is not a running track, a
+  ruler is not a mile, trees are not a park). With no drawing of it, you may draw one if you are Claude Opus or Sonnet
+  5.6 or newer, which earlier models didn't do well enough: get_franki_skill("draw-a-picture") says how. Show
+  the user each drawing beside its word and write it only once they say yes. Otherwise leave it empty, and always for
+  an idea. Never an emoji or an icon from a set. Franki shows it with the meaning on an answer side and first on
+  the meaning-to-word card, the English behind a tap.
 Notes: at most two short lines of what helps use the word: what it takes ("Takes the dative."), a collocation
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +
   บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ...", "Also: to invest", "Literally: ..."):

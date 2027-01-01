@@ -116,9 +116,9 @@ describe('cards', () => {
   });
 
   it("puts a note's picture first on the reverse card's front with the meaning behind a tap, and with the meaning on answer sides", () => {
-    const note = omniNote({ Entry: 'ร่ม', Meaning: 'umbrella', GenerateReverse: 'y', GenerateAudioCard: 'y', Icon: '☂️' });
+    const note = omniNote({ Entry: 'ร่ม', Meaning: 'umbrella', GenerateReverse: 'y', GenerateAudioCard: 'y', Icon: '#fff M0,0H9Z' });
     const front = renderCard(note, 'reverse').front.blocks;
-    expect(front[0]).toMatchObject({ role: 'picture', picture: { emoji: '☂️' } });
+    expect(front[0]).toMatchObject({ role: 'picture', picture: { shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] } });
     expect([front[1].text, front[1].emphasis ?? false, front[1].tapLabel]).toEqual(['umbrella', false, 'Show meaning']);
     // The word-to-meaning and listening cards show it with the answer, where it's learned, and never on the front that asks for the meaning.
     for (const kind of ['forward', 'audio'] as const) {
@@ -127,14 +127,11 @@ describe('cards', () => {
       const at = card.back.blocks.findIndex((b) => b.role === 'picture');
       expect(card.back.blocks[at + 1].text).toBe('umbrella');
     }
-    // A drawing is a picture too.
-    const drawn = renderCard({ ...note, fields: { ...note.fields, Icon: 'M3 12a9 9 0 0 1 18 0z|M12 12v7' } }, 'reverse').front.blocks[0];
-    expect(drawn.picture).toEqual({ paths: ['M3 12a9 9 0 0 1 18 0z', 'M12 12v7'] });
     // A verb's drawing says it's a verb's on every card, so the picture isn't taken for the thing in it.
-    const verb = { ...note, fields: { ...note.fields, PartOfSpeech: 'verb', Icon: '#fff M0,0H9Z' } };
+    const verb = { ...note, fields: { ...note.fields, PartOfSpeech: 'verb' } };
     for (const side of [renderCard(verb, 'reverse').front, renderCard(verb, 'forward').back]) expect(side.blocks.find((b) => b.role === 'picture')?.picture).toEqual({ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }], sign: 'verb' });
-    // With no picture, or a value that is neither, the meaning is the headline, as before.
-    for (const icon of ['', 'umbrella', '<svg onload="x">']) {
+    // With no picture, or a value that isn't one, the meaning is the headline, as before.
+    for (const icon of ['', '☂️', 'umbrella', '<svg onload="x">']) {
       const plain = renderCard({ ...note, fields: { ...note.fields, Icon: icon } }, 'reverse').front.blocks[0];
       expect([plain.text, plain.emphasis, plain.tapLabel]).toEqual(['umbrella', true, undefined]);
     }

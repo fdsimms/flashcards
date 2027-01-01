@@ -15,6 +15,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
+from franki_speech.drawing_guide import how_to_draw
+
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 
 
@@ -115,6 +117,33 @@ Never add a word the collection already has, a word the user didn't name, or a m
 word's sense in the source is unclear.
 """,
     ),
+    AgentSkill(
+        name="draw-a-picture",
+        description=(
+            "Draw a picture for a card whose word none of Franki's own drawings is exactly of. Use when the user "
+            "wants a picture on a word and `drawing:` and its name was refused."
+        ),
+        body="""
+# Draw a picture
+
+Only if you are Claude Opus or Sonnet 5.6 or newer: earlier models drew things that were near the word and not
+it. If you aren't, say so and leave the picture out.
+
+1. Try Franki's own first: `update_notes` with the field Icon as drawing:name (drawing:horse, drawing:to-run,
+   drawing:tall), once the user agrees to that picture. A name it doesn't have is refused, with the names that are close.
+2. With none that is exactly the word, draw it as said below. Leave it out when one small drawing can't show it.
+3. Show the user the drawing beside its word, as an SVG or a page with one: a viewBox of 0 0 120 120, and a path for
+   each shape with its fill, its stroke (#2a1c0b when it names no color), stroke-width, and round caps and joins. Look
+   at it yourself when you can, and draw it again if it could be taken for something else.
+4. Once they say yes to that drawing, write the string itself to Icon with `update_notes`.
+
+Never write a drawing the user hasn't seen, and never an emoji or an icon from a set.
+
+## How to draw
+
+"""
+        + how_to_draw(),
+    ),
 )
 
 BY_NAME = {s.name: s for s in SKILLS}
@@ -138,8 +167,8 @@ def register(server: MCPServer) -> None:
     @server.tool(annotations=READ)
     async def get_franki_skill(name: str | None = None) -> str:
         """Step-by-step guides for Franki's routines. Without a name, lists them. Read the one that fits
-        before starting a study session, working through flagged cards, or adding words the user met somewhere:
-        study-session, flagged-cards, words-from-media."""
+        before starting a study session, working through flagged cards, adding words the user met somewhere, or drawing
+        a card's picture: study-session, flagged-cards, words-from-media, draw-a-picture."""
         if name is None:
             return catalog()
         skill = BY_NAME.get(name)

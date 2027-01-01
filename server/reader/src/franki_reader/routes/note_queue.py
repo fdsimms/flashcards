@@ -125,7 +125,7 @@ def router(ctx: AppContext) -> APIRouter:
                     "entry": n.entry,
                     "meaning": n.meaning,
                     "state": n.state,
-                    "fields": n.fields,
+                    "fields": note_queue.fields_now(n),
                     "error": n.error,
                     "retrying": note_queue.retrying(n),
                     # Only the romanization of a failed word, for the owner to use, edit or have asked again.

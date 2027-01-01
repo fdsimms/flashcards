@@ -535,7 +535,7 @@ reaches their devices at their next sync. Each tool's own description holds its 
 - Sentence frames are patterns with a slot, drilled with the user's own words: suggest_frames says how
   to write one, and the user approves each before add_frames. odd_sentences lists the ones they said
   are odd.
-- Step-by-step guides (study-session, flagged-cards, words-from-media) are skill://franki/ resources
+- Step-by-step guides (study-session, flagged-cards, words-from-media, draw-a-picture) are skill://franki/ resources
   and get_franki_skill's answer: read the one that fits before starting that routine.
 """
 
