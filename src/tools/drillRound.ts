@@ -3,6 +3,7 @@ import { contrastSet } from './contrasts';
 import { frameById } from './frames';
 import { askEarAgain, isEarTrainingQuestion } from './earTraining/questions';
 import { askPairAgain, heardOf, type SoundQuestion } from './hearingCards';
+import { isPictureQuestion } from './pictureCard/deal';
 import { isTalkQuestion } from './unitTalk';
 import type { PracticeRecord, Verdict } from '../core/forms';
 
@@ -164,6 +165,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     // A conversation or a line to answer, kept whole in the round.
     case 'listening':
     case 'replying': return isTalkQuestion(v);
+    // A picture whose drawings this version still has, with every word in it.
+    case 'picture': return isPictureQuestion(v);
     // A question of a step this version still has.
     case 'ear': return isEarTrainingQuestion(v);
     default: return false;

@@ -107,7 +107,10 @@ import { AnswerExtras, useReviewForms } from './ReviewForms';
 import type { Language } from '../reader/api';
 import { useConjugationGate, type LessonCard } from './useConjugationGate';
 import { useTableState } from './useTableState';
+import { useSkillPicture } from './useSkillPicture';
 import { useSkillTalk } from './useSkillTalk';
+import { pictureWordsIn } from '../tools/pictureCard/waits';
+import { pictureMissing } from '../tools/pictureCard/words';
 import { useTalksAhead, useTalkSet } from './useUnitTalks';
 import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
 import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
@@ -670,6 +673,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       const fillers = frameFillers(notes.values(), cards, deck);
       return adjectiveMissing(found.language, (found.step as ArticleStep).rung, verbs, fillers, true) ? undefined : { ...found, verbs, fillers };
     }
+    // A Picture card shows the learner's words that have a drawing; with too few (words forgotten since, and the card not put back to waiting yet) it shows as a plain card.
+    if (found?.step.group === 'picture') {
+      if (!cards) return undefined;
+      const pictured = pictureWordsIn(found.language, notes.values(), cards);
+      return pictureMissing(found.language, pictured, true).length ? undefined : { ...found, pictured };
+    }
     // Aspect in the learner's own examples asks their verbs' labeled sentences; with too few it shows as a plain card.
     if (found && (found.step as ContrastStep).own) {
       if (!cards) return undefined;
@@ -894,6 +903,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const drillSound = useDrillSound({ showing, hold: holdSound, enabled: presetAutoplay, say: sayPhrase });
   const hearing = useSkillHearing({ skill, showing, repo, sound: drillSound });
   const talk = useSkillTalk({ skill, showing, repo, sound: drillSound, quiet: quiet.active });
+  const picture = useSkillPicture(skill, showing);
   // The keyboard's room is kept for a reply's box as for the others.
   const talkAsking = !!talk.asked && !skill.shown;
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
@@ -955,7 +965,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
   // A box that takes focus by itself (a typed card, Type it, a tense drill) has the keyboard's room from its first frame.
   const tenseBox = !!drill && (skill.question?.kind === 'tense' || skill.question?.kind === 'spell') && !skill.lesson && !skill.shown && !skill.done;
-  const boxComing = !revealed && !spokenIn && (drill ? tenseBox || talk.typing : !!page?.typeAnswer || typing);
+  const boxComing = !revealed && !spokenIn && (drill ? tenseBox || talk.typing || picture.typing : !!page?.typeAnswer || typing);
   const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill?.language ? LANGUAGES[drill.language].speech : typedTag);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
@@ -1898,7 +1908,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   } as const;
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
-    <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} picture={picture} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, kind: 'again', label: 'Missed it' }, { r: 3, kind: 'good', label: 'Got it' }] as const).map((b) => (
@@ -1929,7 +1939,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ))}
     </Reveal>
   ) : drill && (skill.question || skill.unasked || skill.lesson) ? (
-    <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} picture={picture} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {/* Goes away once answered, unlike a drill's box: a word card needs a rating after every answer (the owner's choice, 23 December 2026). */}
@@ -2236,8 +2246,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <Screen
       title={title}
       largeTitle={false}
-      // The stack's swipe-back would take a rightward drag before the card's own swipe, or a meaning being dragged to its pile, sees it.
-      lockGesture={(swipeOn && revealed && (!!page || !!rendered || !!drill)) || board.on || !!skill.sort}
+      // The stack's swipe-back would take a rightward drag before the card's own swipe, or a meaning or a picture's piece being dragged, sees it.
+      lockGesture={(swipeOn && revealed && (!!page || !!rendered || !!drill)) || board.on || !!skill.sort || picture.placing}
       toolbar={steadyBuild(cardToolbar.current, {
         flag: current.flag ? { color: c.flags[current.flag], label: `Flagged ${flagName(current.flag, collection.flagLabels)}. Change the flag`, onPress: chooseFlag } : undefined,
         quiet: quietProps,
@@ -2297,7 +2307,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ))}
       footerStyle={REVIEW_FOOTER_STYLE}
       footer={(
-        <ReviewFooter compact={typingUp} passing={!revealed && (typing || talk.typing || !!spoken.problem)} kind={hearing.asked ? 'hearing' : talkAsking && talk.asked?.kind === 'listening' ? 'listening' : skill.ear ? 'ear' : drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
+        <ReviewFooter compact={typingUp} passing={!revealed && (typing || talk.typing || picture.typing || !!spoken.problem)} kind={hearing.asked ? 'hearing' : talkAsking && talk.asked?.kind === 'listening' ? 'listening' : skill.ear ? 'ear' : drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
           <JumpPills
             on={revealed && !!rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused}
             card={showing}
@@ -2329,7 +2339,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ) : null}
       {drill && (skill.unasked || (skill.question && !skill.lesson)) ? (
         <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} quietChip={!revealed && !quiet.active && needsEars(current, note, noteTypes) ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null} /></CardFontScope>
+          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} picture={picture} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} quietChip={!revealed && !quiet.active && needsEars(current, note, noteTypes) ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

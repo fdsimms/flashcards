@@ -162,7 +162,7 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'consonants', 'vowels', 'contrast', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`), 'spelling']);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'picture', 'consonants', 'vowels', 'contrast', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`), 'spelling']);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'hearing', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     // One card of each per course unit, so none in a language with no course.
     expect(['th', 'ru', 'ja', 'en'].map((l) => skillGroups(l as Language).filter((g) => g.id === 'listening' || g.id === 'replying').map((g) => g.count))).toEqual([[24, 24], [24, 24], [24, 24], []]);
@@ -219,6 +219,17 @@ describe('skill cards in the collection', () => {
     expect(skillFrontKey(tones.fields.Front)).toBe('Thai · Hearing sounds: Tones');
     for (const tone of ['Mid', 'Low', 'Falling', 'High', 'Rising']) expect(tones.fields.Back).toContain(`<div>${tone} `);
     expect(skillDrafts('en', 'English', ['hearing'])).toEqual([]);
+  });
+
+  it('writes one Picture card, waiting for words, with the words for on, under and in on its back for Anki on a computer', () => {
+    const [card, ...more] = skillDrafts('th', 'Thai', ['picture']);
+    expect(more).toEqual([]);
+    expect(card!.tags).toEqual([SKILL_TAG, 'skill::drill::picture-th', 'skill::lang::th']);
+    expect(card!.suspended).toBe(true);
+    expect(skillFrontKey(card!.fields.Front)).toBe('Thai · Picture: Where things are');
+    expect(card!.fields.Back).toContain('<div><b>ใต้</b> (under)</div>');
+    expect(['th', 'el', 'pl', 'en'].map((l) => skillGroups(l as Language).some((g) => g.id === 'picture'))).toEqual([true, true, false, false]);
+    expect(skillDrafts('pl', 'Polish', ['picture'])).toEqual([]);
   });
 
   it('writes a card per consonant, none suspended, and none for a language without them', () => {

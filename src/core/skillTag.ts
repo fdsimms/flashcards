@@ -53,6 +53,8 @@ export const isSpellingNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote
 
 /** What a Hearing sounds step id starts with (`hearing-pl-sz-si`, src/tools/hearingCards.ts). */
 export const HEARING_STEP_PREFIX = 'hearing-';
+/** The start of a Picture card's step id (tools/pictureCard). It can be answered with no sound, so Quiet mode leaves it alone. */
+export const PICTURE_STEP_PREFIX = 'picture-';
 /** What a Listening card's step id starts with, and a Replying card's, before their unit's id (`listening-th-family`, src/tools/unitTalk.ts). */
 export const LISTENING_STEP_PREFIX = 'listening-';
 export const REPLYING_STEP_PREFIX = 'replying-';

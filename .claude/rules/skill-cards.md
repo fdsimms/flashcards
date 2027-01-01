@@ -23,6 +23,7 @@ paths:
   - "src/tools/grammarCards.ts"
   - "src/tools/takesCards.ts"
   - "src/tools/hearingCards.ts"
+  - "src/tools/pictureCard/**"
   - "src/tools/unitTalk.ts"
   - "src/core/skillTag.ts"
   - "src/core/drillLimit.ts"
@@ -31,6 +32,7 @@ paths:
   - "src/anki/skillCards.ts"
   - "src/anki/skillSettings.ts"
   - "src/ui/Skill*.tsx"
+  - "src/ui/useSkillPicture.ts"
   - "src/ui/DrillScore.tsx"
   - "src/ui/Conjugation*.tsx"
   - "src/ui/VerbLesson.tsx"
@@ -93,6 +95,19 @@ starts drills a day, one just corrected in a conversation first, each once the p
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 **A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), as a grammar card does: its pattern, `lesson` text and examples from the deck's words, ended by Got it, which starts the card. It reopens from Review's menu, or from the card's pill once the answer is shown, and never rates.
 **A deck starts `drillsPerDay` new drill cards a day** (Deck options; else 1, or 2 in a deck past `BIG_DECK`; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
+
+**A Picture card makes a picture of the learner's own words and asks five things about it** (`src/tools/pictureCard/`, group `picture`,
+one card for a language with `SCENE_LANGUAGES`; the owner's choice from a mock, 1 January 2027: silly pictures, an elephant on a
+refrigerator, over likely ones). The pictures are put together from the cards' drawings (`cast.ts`; `npm run catalog:cast` after one changes), and the
+sentences are written by rule on the phone (`sentences.ts`), so it needs no server and never says something wrong.
+- **The word is recalled before it's seen.** What's in the ring is named, or where it is said, and marked by the learner. Finding a
+  word in the picture is only for one they recognize and can't say yet (no meaning → word card going). `dealPicture` orders the
+  questions so none gives away a later one's answer, and a wrong tap names what was tapped in English when its word is still to be asked (`later`).
+- **Only words known well enough for a sentence** (`fitsSentences`) are in one, the words for where things are included. It waits for
+  `pictureMissing`'s words, and is put back to waiting only once it's a word short of that (`KEEPS`).
+- **A wrong first try is a miss, even when it's put right.** `picked` is 0, 1 or -1 (shown) for what's tapped or put in.
+- **Something new to put in a picture** has to be told apart at a thumbnail's size from everything else there (`ALIKE`, `Hold.not`, `lip`):
+  a hat in the basket looked like a loaf of bread. Draw every one in every place, in light and dark, and look.
 
 **Spelling cards type a whole word** (`src/tools/spellingCards.ts`, Thai; `skill::spell::<note id>`, not a drill step; the
 owner's choice from a mock, 28 December 2026, over typing only the hard letters: they want to get faster on the keyboard).

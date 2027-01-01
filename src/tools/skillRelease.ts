@@ -7,6 +7,7 @@ import { correctedPlace } from './drillOrder';
 import { earCardStates, earCoverable, earReleasable } from './earTraining/cards';
 import { pointMissing } from './grammarCards';
 import { neededPoints, wordsToCome } from './lessonFirst';
+import { pictureWaits } from './pictureCard/waits';
 import { isTalkStep } from './unitTalk';
 import { coverable, drillMaxDays, drillOfTags, fillerOf, fillersIn, headwordsToCome, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, pointWordsWanted, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
 
@@ -42,6 +43,8 @@ interface SkillCardOf { card: Card; state: SkillCardState }
 function* skillCardStatesSteps(a: SkillCardsInput): Generator<void, SkillCardOf[]> {
   const { cards, notes } = a;
   const missing = yield* missingByCardSteps(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
+  for (const [id, words] of pictureWaits(cards, notes)) missing.set(id, words);
+  yield;
   const toCome = wordsToCome(notes.values(), cards, (n, deck) => fillerOf(n, languageOfDeck(deck)?.language));
   const headwords = headwordsToCome(notes.values(), cards);
   // A lesson short of words whose deck has enough of them still to learn, its own included: it will start, so what comes after it waits.

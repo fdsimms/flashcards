@@ -77,6 +77,13 @@ describe('drillRank', () => {
     withoutCourse('ja', () => { for (const s of DRILL_STEPS.filter((d) => d.group === 'hearing' && stepIn(d, 'ja'))) expect(drillRank('ja', s), s.id).toBe(LAST); });
   });
 
+  it('puts a picture ahead of the rest, since it only waits for words already known', () => {
+    for (const language of ['th', 'el'] as const) {
+      const rest = DRILL_STEPS.filter((s) => s.group !== 'picture' && stepIn(s, language)).map((s) => drillRank(language, s));
+      expect(rank(language, `picture-${language}`)).toBeLessThan(Math.min(...rest));
+    }
+  });
+
   it('gives every card a place', () => {
     for (const language of ['th', 'pl', 'es', 'ja', 'ru'] as const) {
       for (const step of DRILL_STEPS.filter((s) => stepIn(s, language))) expect(Number.isFinite(drillRank(language, step)), `${language} ${step.id}`).toBe(true);
