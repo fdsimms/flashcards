@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from functools import partial
 
 import anyio
 import httpx
@@ -134,7 +135,7 @@ async def call_tune(cm, deck: str, retention: float) -> None:
     await cm.write(run)
 
 
-async def test_the_daily_pass_files_a_word_added_since(cm, desktop):
+async def test_the_running_pass_files_a_word_added_since(cm, desktop):
     omni(desktop)
     async with client_for(cm) as c:
         await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
@@ -144,7 +145,7 @@ async def test_the_daily_pass_files_a_word_added_since(cm, desktop):
     # A retention tuned in Anki since stays: the daily pass doesn't reset it.
     await call_tune(cm, "Español::Tier 1", 0.95)
     async with anyio.create_task_group() as tg:
-        tg.start_soon(tiers.daily_loop, cm, ReaderClient(SETTINGS, reader_http()), 0, 3600)
+        tg.start_soon(tiers.filing_loop, cm, ReaderClient(SETTINGS, reader_http()), 0, 3600)
         with anyio.fail_after(30):
             # Watched from the MCP's own copy, which waits its turn: the other device syncing during the
             # pass is refused ("Only one copy of Anki can sync to your account at once"), or gets the pass refused.
@@ -153,6 +154,43 @@ async def test_the_daily_pass_files_a_word_added_since(cm, desktop):
         tg.cancel_scope.cancel()
     assert decks_of(desktop, [new]) == ["Español::Tier 1"]
     assert retention_of(desktop, "Español::Tier 1")[1] == 0.95
+
+
+async def test_an_hourly_pass_leaves_a_deck_with_nothing_to_file_until_the_daily_one(cm, desktop, monkeypatch):
+    omni(desktop)
+    async with client_for(cm) as c:
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
+    real, full = tiers.file_deck, []
+
+    async def counted(*args, **kwargs):
+        full.append(1)
+        return await real(*args, **kwargs)
+
+    reads = []
+    direct = tiers._direct
+    monkeypatch.setattr(tiers, "file_deck", counted)
+    monkeypatch.setattr(tiers, "_direct", lambda *a: (reads.append(1), direct(*a))[1])
+    async with anyio.create_task_group() as tg:
+        tg.start_soon(tiers.filing_loop, cm, ReaderClient(SETTINGS, reader_http()), 0, 0.01, 1000)
+        with anyio.fail_after(30):
+            while len(reads) < 3:
+                await anyio.sleep(0.05)
+        tg.cancel_scope.cancel()
+    assert len(full) == 1  # the first pass only
+
+
+async def test_add_notes_files_the_new_word_into_its_tier_at_once(cm, desktop):
+    omni(desktop)
+    reader = ReaderClient(SETTINGS, reader_http())
+    server = MCPServer("test")
+    tools.register(server, cm, None, file_new=partial(tiers.file_new, cm, reader))
+    tiers.register(server, cm, reader)
+    async with Client(server) as c:
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
+        out = await call(c, "add_notes", notes=[{"deck": "Español", "note_type": "Omnilanguage", "fields": {"Entry": "hola", "Meaning": "hi", "Language": "spanish"}}],
+                         allow_nonstandard=True, allow_duplicates=True, record_audio=False)
+        assert out["filed_into_tiers"]["Español"] > 0
+    assert decks_of(desktop, [out["results"][0]["note_id"]]) == ["Español::Tier 1"]
 
 
 async def test_says_what_to_fix(cm, desktop):

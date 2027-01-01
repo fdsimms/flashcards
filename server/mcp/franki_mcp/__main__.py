@@ -65,7 +65,7 @@ def build_app(environ=os.environ) -> tuple[Starlette, CollectionManager]:
     reader_settings = None
     if environ.get("READER_URL") and environ.get("READER_PASSPHRASE"):
         reader_settings = ReaderSettings(environ["READER_URL"], environ["READER_PASSPHRASE"])
-    # One client to Read & Listen's server, for its tools and the daily tier pass.
+    # One client to Read & Listen's server, for its tools and the tier filing.
     reader_client = ReaderClient(reader_settings)
     extra = tuple(u for u in environ.get("MCP_EXTRA_REDIRECT_URIS", "").split() if u)
     try:
@@ -112,7 +112,7 @@ def build_app(environ=os.environ) -> tuple[Starlette, CollectionManager]:
             tg.start_soon(leveling.auto_level_loop, cm, leveling.FIRST_RUN_DELAY, leveling.EVERY)
             tg.start_soon(fsrs.auto_optimize_loop, cm, fsrs.FIRST_RUN_DELAY, fsrs.EVERY)
             if reader_settings:
-                tg.start_soon(tiers.daily_loop, cm, reader_client)
+                tg.start_soon(tiers.filing_loop, cm, reader_client)
                 tg.start_soon(pronunciation.auto_fill_loop, cm, reader_client, pronunciation.FIRST_RUN_DELAY, pronunciation.EVERY)
             yield state
             tg.cancel_scope.cancel()
