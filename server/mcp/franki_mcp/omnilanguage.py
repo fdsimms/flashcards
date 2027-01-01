@@ -1051,8 +1051,9 @@ KeyForms: what the card's Grammar box shows, one "label: form" to a line (<br>).
   present, past, perfect, participle, future, imperative, perfective, imperfective. Never a form with no label.
 Pronunciation: one IPA transcription between slashes. fill_pronunciation fills it; write it only when sure.
 Stress: Russian only, the Entry with its stress mark (говори́ть). fill_stress fills it; write it only when sure.
-Icon: a picture of what the word means in general, whatever its example sentence is about. One of Franki's own
-  drawings, written drawing:name: a thing (drawing:horse), an action (drawing:to-run) or a quality
+Icon: a picture of what the word means in general, whatever its example sentence is about. find_pictures says what there
+  is for a list of words, in one call. First the one a card with the same meaning has, in any language, written as it gives it
+  (note:123). Then one of Franki's own drawings, written drawing:name: a thing (drawing:horse), an action (drawing:to-run) or a quality
   (drawing:tall, drawing:hot). A name Franki doesn't have is refused, with the names that contain it. Franki puts a
   verb's on an arrow and an adjective's on a tag, from PartOfSpeech. It has to be the thing itself: never a
   related thing, a place where it happens, a tool for it or a symbol of it (a stadium is not a running track, a

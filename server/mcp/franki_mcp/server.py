@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 from franki_speech.commons import Commons
 
 from . import audits as audits_module
-from . import agent_skills, crams, forms, frames, frequency, known_words, leveling, lint, media, native, pronunciation, skills, stress, takes, tiers, tools, week
+from . import agent_skills, crams, forms, frames, frequency, known_words, leveling, lint, media, native, pictures, pronunciation, skills, stress, takes, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
 from .collection import CollectionManager, unsynced
@@ -86,6 +86,8 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     tiers.register(server, cm, client)
     # Which words the collection already has, matched by the forms each note lists.
     known_words.register(server, cm, client)
+    # The pictures the cards have, so a thing keeps one in every language.
+    pictures.register(server, cm)
     # The weekly review and the week's focus, the cards' side from the review log and the rest from Read & Listen.
     week.register(server, cm, client)
     # Step-by-step guides for the routines (studying, flags, words from media), as skill:// resources and a tool.

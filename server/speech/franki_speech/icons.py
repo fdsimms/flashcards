@@ -3,7 +3,8 @@ choice, 31 December 2026, over emoji and Tabler icons, whose picture is of whate
 
 Franki's own are in drawings.json. Their sources are in drawings/ at the top of the repo, and
 `npm run catalog:drawings` writes the file from them. `drawing:horse` names one, and `drawing_of` is
-what a note keeps for it. A word with none can get one that Claude draws for it (drawing_guide.py).
+what a note keeps for it. A word with none takes the one on a card for the same thing
+(shared_pictures.py), and only then can Claude draw one for it (drawing_guide.py).
 
 A drawing has to come from Opus or Sonnet 5.6 or newer, and the owner sees each one before it's
 written (the owner's choice, 31 December 2026, in place of no drawing by Claude at all, which was for

@@ -8,6 +8,8 @@ real ones are `AnkiDeck.read` and `AnkiDeck.due` in collection.py, and tests pas
 import asyncio
 from collections.abc import Awaitable, Callable
 
+from franki_speech.shared_pictures import CardPicture
+
 from franki_reader.exposure_effect import Review
 from franki_reader.languages import Language
 from franki_reader.lexicon import Entry, ReadDeck
@@ -20,6 +22,9 @@ ReadDue = Callable[[], Awaitable[DueStatus]]
 
 # One language's review log, after a sync (exposure_effect.py; `GET /api/exposure-effect`).
 ReadReviews = Callable[[Language], Awaitable[list[Review]]]
+
+# The pictures on the cards, by the thing each is of, after a sync (note_queue.py).
+ReadPictures = Callable[[], Awaitable[dict[str, list[CardPicture]]]]
 
 
 class AnkiUnavailable(Exception):
@@ -71,5 +76,21 @@ def reviews_with_timeout(read: ReadReviews, seconds: float = TIMEOUT_SECONDS) ->
             raise
         except Exception as e:
             raise AnkiUnavailable(f"Reading the {language.name} review log failed: {e}") from e
+
+    return timed
+
+
+def pictures_with_timeout(read: ReadPictures, seconds: float = TIMEOUT_SECONDS) -> ReadPictures:
+    async def timed() -> dict[str, list[CardPicture]]:
+        try:
+            return await asyncio.wait_for(read(), timeout=seconds)
+        except TimeoutError as e:
+            raise AnkiUnavailable(
+                f"Reading the cards' pictures took longer than {seconds:g} seconds"
+            ) from e
+        except AnkiUnavailable:
+            raise
+        except Exception as e:
+            raise AnkiUnavailable(f"Reading the cards' pictures failed: {e}") from e
 
     return timed

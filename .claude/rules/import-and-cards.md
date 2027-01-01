@@ -108,7 +108,8 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 
 - **A drawing is of exactly the word's meaning, and the owner sees it before it goes on a card** (the owner's choice, 31 December
   2026, over emoji and Tabler icons, whose picture is of whatever the set has). Words that mean the same thing share one, in every
-  language. A word that means something nearer or wider gets its own: a street in town isn't a road, and a bedroom isn't a bed.
+  language: before anything is drawn, the cards are looked at for one (`sharedPictures.ts` on the phone, `franki_speech/shared_pictures.py` on the servers).
+  What makes two words the same thing is in both, so change them together, with a case in `server/speech/tests/same_thing.json`. A word that means something nearer or wider gets its own: a street in town isn't a road, and a bedroom isn't a bed.
   It shows what the word means in general, not what its example sentence is about (the owner's rule).
 - **A verb's drawing is on a blue arrow and an adjective's on a purple tag** (`notePicture`, `SIGNS`, `src/core/noteIcon.ts`; the
   owner's choice, 31 December 2026, over the word "verb" or "adjective" under the picture, and over a small symbol in its corner),

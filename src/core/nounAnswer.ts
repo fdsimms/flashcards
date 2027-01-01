@@ -68,7 +68,7 @@ const isPluralOnly = (gender: string) => /\bm?pl\b/i.test(gender.trim());
 /** The number Thai's answer counts with: the answer shows it before the classifier, and Type it accepts it. */
 export const THAI_COUNT_NUMBER = 'สอง';
 
-const plain = (note: Note, field: string) => htmlToText(note.fields[field] ?? '').trim();
+const plain = (note: Pick<Note, 'fields'>, field: string) => htmlToText(note.fields[field] ?? '').trim();
 
 /** A form's spellings, split where a field lists more than one ("domu / domów" is two forms, not here: only alternatives of one). */
 const spellings = (value: string): string[] => value.split(/\s*[/|]\s*/).map((s) => s.trim()).filter((s) => s && !isNoForm(s));
@@ -90,7 +90,7 @@ export function isNoun(note: Note): boolean {
 }
 
 /** Whether the note is an adjective: its PartOfSpeech says so, or it has none and is tagged as one (as the MCP's forms fill reads it). */
-export function isAdjective(note: Note): boolean {
+export function isAdjective(note: Pick<Note, 'fields' | 'tags'>): boolean {
   const pos = plain(note, 'PartOfSpeech').toLowerCase();
   return pos === 'adjective' || (!pos && note.tags.some((t) => t.toLowerCase() === 'adjective'));
 }

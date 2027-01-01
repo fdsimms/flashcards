@@ -11,12 +11,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from franki_speech.icons import drawing_names, drawing_of
+from franki_speech.shared_pictures import CardPicture
 from test_app import AUTH, started
 from test_generator import FakeClient, finish, response
 
 from franki_reader import store
 from franki_reader.app import create_app
 from franki_reader.engine import Engine
+from franki_reader.gateway import AnkiUnavailable
 from franki_reader.generator import Usage
 from franki_reader.note_queue import (
     BATCH,
@@ -201,6 +203,62 @@ def test_only_the_words_with_no_drawing_of_their_own_are_drawn() -> None:
     )
     # Both calls are in what the words cost.
     assert used.output_tokens == 1800
+
+
+def on_cards(**pictures: str) -> Any:
+    """What the cards have a picture of, as the collection is read for it."""
+
+    async def read() -> dict[str, list[CardPicture]]:
+        return {t.replace("_", " "): [CardPicture(1, t, "german", p)] for t, p in pictures.items()}
+
+    return read
+
+
+def test_a_word_takes_the_picture_a_card_for_the_same_thing_has() -> None:
+    card = "#4fa35a~2.4 M30,30H90V90Z"
+    notes = [
+        filled("ecureuil", spelling="écureuil", meaning="a squirrel; rodent", picture="draw"),
+        # The owner's own meaning is the one the note will have, so it's the one looked for.
+        filled("phare", meaning="headlight", part_of_speech="noun", picture="draw"),
+        # The color, and not the fruit on a card.
+        filled("orange", meaning="orange", part_of_speech="adjective", picture="draw"),
+        filled("cheval", meaning="horse", part_of_speech="noun", picture="horse"),
+    ]
+    asked = [("ecureuil", ""), ("phare", "lighthouse"), ("orange", ""), ("cheval", "")]
+    fake = Answers(answer({"notes": notes}), answer(pictures(SQUIRREL)))
+    read = on_cards(squirrel=card, lighthouse=card, orange=card, horse=card)
+    got, used = finish(claude_notes(fake, read)("fr", asked, None))  # type: ignore[arg-type]
+    assert [n.get("drawing") for n in got] == [card, card, SQUIRREL, None]
+    assert fake.calls[1]["messages"][0]["content"].endswith("1. orange (French: orange, adjective)")
+    assert used.output_tokens == 1800
+
+
+def test_nothing_is_asked_for_when_every_picture_is_on_a_card() -> None:
+    fake = Answers(answer({"notes": [filled("écureuil", meaning="squirrel", picture="draw")]}))
+    write = claude_notes(fake, on_cards(squirrel=SQUIRREL))  # type: ignore[arg-type]
+    got, used = finish(write("fr", [("écureuil", "")], None))
+    assert got[0]["drawing"] == SQUIRREL
+    assert len(fake.calls) == 1 and used.output_tokens == 900
+
+
+def test_a_word_is_drawn_when_the_cards_cant_be_read() -> None:
+    async def down() -> dict[str, list[CardPicture]]:
+        raise AnkiUnavailable("the sync server didn't answer")
+
+    fake = Answers(
+        answer({"notes": [filled("écureuil", meaning="squirrel", picture="draw")]}),
+        answer(pictures(SQUIRREL)),
+    )
+    got, _ = finish(claude_notes(fake, down)("fr", [("écureuil", "")], None))  # type: ignore[arg-type]
+    assert got[0]["drawing"] == SQUIRREL
+
+
+def test_the_cards_arent_read_when_no_word_is_to_draw() -> None:
+    async def unread() -> dict[str, list[CardPicture]]:
+        raise AssertionError("the collection was read for nothing")
+
+    fake = Answers(answer({"notes": [filled("cheval", picture="horse")]}))
+    finish(claude_notes(fake, unread)("fr", [("cheval", "")], None))  # type: ignore[arg-type]
 
 
 def test_nothing_is_drawn_when_no_word_needs_it() -> None:

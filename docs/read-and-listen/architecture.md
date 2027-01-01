@@ -4132,7 +4132,13 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
 - **A thing has one picture in every language** (31 December 2026, the owner: "a way to map a single picture to multiple words across
   languages"). A queued word that has a picture takes the one already on a card with the same first meaning, whatever
   its language (`sharedPictures.ts`, looked up on the phone when the word turns ready, with the check for a duplicate), so the
-  drawing the owner approved once is the one used again. A word with no picture gets none: "orange" the color shares its meaning with the fruit. The things in a picture to describe
+  drawing the owner approved once is the one used again. A word with no picture gets none, and an adjective only takes another adjective's: "orange" the color shares its meaning with the fruit.
+  **The servers look before anything is drawn** (1 January 2027, the owner): the note queue reads the cards' pictures after a sync
+  (`take_pictures`, `AnkiDeck.pictures`) and draws only what no card has, since the phone would have put the card's picture on the word anyway and the
+  new one would be paid for and never seen. With the cards out of reach it draws as before. In a chat, `find_pictures` gives Claude the card's picture or the names of
+  Franki's drawings for a list of words, `note:123` as an Icon is the picture on that note (so a few thousand characters of it aren't copied), and add_notes and
+  update_notes say so when two notes with one meaning would have different pictures. They only say it, since one English word can be two things. What counts as the same
+  thing is worked out twice, here and in `franki_speech/shared_pictures.py`, and both are tested on `server/speech/tests/same_thing.json`. The things in a picture to describe
   work the same way, by the English meaning (`pictureWords.ts`): one drawing of a cat for แมว, γάτα and gato.
 - **The note queue fills in notes from a typed word** (`server/reader/.../note_queue.py`,
   `src/reader/noteQueue.ts`; 13 November 2026, the owner's idea: "I'm never gonna fill these fields out

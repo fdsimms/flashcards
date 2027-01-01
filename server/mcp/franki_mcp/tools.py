@@ -33,7 +33,7 @@ from pydantic import Field
 from franki_speech import icons
 
 from . import native as native_module
-from . import fsrs, omnilanguage
+from . import fsrs, omnilanguage, pictures
 from .articles import article_for, marker_for, with_article
 from .collection import CollectionManager, study_day_start
 from .decks import deck_id
@@ -254,9 +254,9 @@ def _fields(note: Note) -> dict[str, str]:
     return {k: icons.named(v) if k == "Icon" else v for k, v in note.items()}
 
 
-def _stored(fields: dict[str, str]) -> dict[str, str]:
-    """`fields` as they're written: a drawing's name, which `_fields` gives, is the drawing again."""
-    return {k: icons.unnamed(v) if k == "Icon" else v for k, v in fields.items()}
+def _stored(col: Collection, fields: dict[str, str]) -> dict[str, str]:
+    """`fields` as they're written: a drawing's name, which `_fields` gives, is the drawing again, and `note:123` that note's picture."""
+    return {k: pictures.stored(col, v) if k == "Icon" else v for k, v in fields.items()}
 
 
 def _note_dict(col: Collection, note: Note, full: bool = True, fields: list[str] | None = None) -> dict[str, Any]:
@@ -657,7 +657,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         first. What needs no judgment is tidied for you (`tidied` says what), grammar a finished
         note carries and this one lacks is listed in `still_to_fill`, and a note that breaks a rule
         is refused with what to change. A Sense that only repeats the Meaning is saved, with the reason
-        in `to_review`. allow_nonstandard skips that check, for a deliberate
+        in `to_review`, and so is a picture when a card for the same thing has another. allow_nonstandard skips that check, for a deliberate
         exception the user asked for.
 
         An Omnilanguage note with an empty Audio is recorded as it's added, as Franki does for a note
@@ -671,12 +671,13 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             from anki.notes import NoteFieldsCheckResult
 
             results = []
+            there = pictures.Pictures(col)
             for i, n in enumerate(notes):
                 try:
                     nt = _note_type(col, n.note_type)
                     _check_fields(nt, n.fields)
                     did = _deck_id(col, n.deck)
-                    fields, tags, said = _stored(n.fields), list(n.tags), {}
+                    fields, tags, said = _stored(col, n.fields), list(n.tags), {}
                     if nt["name"] == omnilanguage.NOTE_TYPE and not allow_nonstandard:
                         ready = omnilanguage.prepare(fields, tags, field_names=[f["name"] for f in nt["flds"]])
                         if ready.refused:
@@ -694,6 +695,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                             and _repeats_in_language(col, nt, note)):
                         raise ToolError("Another note of this type has the same first field. A word spelled alike is another numbered sense of that note: "
                                     "add it to its Meaning with update_notes. Pass allow_duplicates to add it anyway.")
+                    if other := there.differs(dict(note.items()), note.tags):
+                        said = {**said, "to_review": [*said.get("to_review", []), other]}
                     col.add_note(note, did)
                     results.append({"index": i, "note_id": note.id, "cards": len(note.cards()), **said})
                 except ToolError as e:
@@ -795,6 +798,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
         def run(col: Collection) -> dict[str, Any]:
             results = []
+            there = pictures.Pictures(col)
             for u in updates:
                 try:
                     note = _get_note(col, u.note_id)
@@ -802,7 +806,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     if u.fields:
                         nt = note.note_type()
                         _check_fields(nt, u.fields)
-                        fields = _stored(u.fields)
+                        fields = _stored(col, u.fields)
                         if nt["name"] == omnilanguage.NOTE_TYPE and not allow_nonstandard:
                             ready = omnilanguage.prepare(fields, list(note.tags), existing=dict(note.items()),
                                                          field_names=[f["name"] for f in nt["flds"]])
@@ -818,6 +822,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                         note.add_tag(t)
                     for t in u.remove_tags or []:
                         note.remove_tag(t)
+                    if "Icon" in (u.fields or {}) and (other := there.differs(dict(note.items()), note.tags, note.id)):
+                        said = {**said, "to_review": [*said.get("to_review", []), other]}
                     col.update_note(note)
                     results.append({"note_id": u.note_id, "updated": True, **said})
                 except ToolError as e:
