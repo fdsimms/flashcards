@@ -15,8 +15,9 @@ remember next.
 
 The games with a picture (`picture`, picture_games.py) are others, with the same friend: the learner
 tells them what's in a picture only they can see, says where the things they carry go, or finds what is
-different in the friend's own. In one more they buy something from a stall's seller. Each of the other
-person's lines says what it changes, or tells, of the picture.
+different in the friend's own. In one more they buy something from a stall's seller, and in another they
+get to know someone at a bar and introduce them to the friend. Each of the other person's lines says what
+it changes, or tells, of the picture.
 
 Generate, then verify: each line of the other person's is re-segmented with the texts' writing
 lexicon (words due today and not yet reviewed count as unknown, so a line before their review
@@ -33,7 +34,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import describing, selling, speaker
+from franki_reader import describing, meeting, selling, speaker
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -47,7 +48,7 @@ from franki_reader.corrections import (
 from franki_reader.coverage import Checker, is_word
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
-from franki_reader.languages import LANGUAGES, Code
+from franki_reader.languages import LANGUAGES, Code, VoiceSlot
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
 from franki_reader.picture_games import rules_of, shown_as, turn_schema
@@ -286,6 +287,8 @@ def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
             extra["called"] = describing.CALLED_SCHEMA
             if conversation.picture.stall:
                 extra["named"] = selling.NAMED_SCHEMA
+        if conversation.picture.meeting and conversation.picture.shows:
+            extra["mixed"] = meeting.MIXED_SCHEMA
     if conversation.earlier:
         extra["earlier"] = {
             "type": "array",
@@ -342,6 +345,8 @@ class Line:
     repeat: bool = False
     # The one thing in the picture (describing.THINGS) the learner showed them with it.
     about: str = ""
+    # Said by the learner's friend, where there's someone else as well (meeting.py).
+    friend: bool = False
 
 
 @dataclass(frozen=True)
@@ -626,8 +631,21 @@ def _named(conversation: Conversation) -> str:
     return stranger or (roles.name if roles else "")
 
 
-def _parts_line(roles: Roles, language: Code, stranger: bool = False) -> str:
-    """Who is who, once the parts are set. A `stranger` is someone whose name nobody gives."""
+def _said_by(line: Line, conversation: Conversation) -> str:
+    """Who said a line of theirs, by name."""
+    there = conversation.picture.meeting if conversation.picture else None
+    if line.friend and there is not None:
+        return there.friend
+    return conversation.roles.name if conversation.roles else "Partner"
+
+
+def _parts_line(conversation: Conversation, roles: Roles) -> str:
+    """Who is who, once the parts are set. Someone whose name nobody gives has none here either."""
+    language, picture = conversation.language, conversation.picture
+    people = rules_of(picture).people if picture else None
+    if picture is not None and people is not None:
+        return people(picture, language)
+    stranger = _named(conversation) != roles.name
     return (
         f"The learner is {roles.you}. You are {roles.them}, {'' if stranger else roles.name + ', '}"
         f"{'a woman' if roles.gender == 'female' else 'a man'}."
@@ -721,16 +739,16 @@ def conversation_message(conversation: Conversation) -> str:
         )
     elif conversation.picture is not None and not conversation.lines:
         rules = rules_of(conversation.picture)
-        parts.append(_parts_line(roles, language, bool(rules.partner)))
+        parts.append(_parts_line(conversation, roles))
         parts.extend(rules.turn_parts(conversation.picture))
         first = rules.first(conversation.picture)
         parts.append(f"Start the conversation: say {_named(conversation)}'s first line, {first}.")
     elif conversation.again is not None and chooses_change(conversation):
-        parts.append(_parts_line(roles, language))
+        parts.append(_parts_line(conversation, roles))
         parts.extend(_told_parts(conversation))
         parts.extend(_again_parts(conversation.again, roles, conversation.lines))
     else:
-        parts.append(_parts_line(roles, language, _named(conversation) != roles.name))
+        parts.append(_parts_line(conversation, roles))
         parts.extend(_told_parts(conversation))
         if conversation.again is not None and conversation.again.changed:
             parts.append(f"What is different this time: {conversation.again.changed}")
@@ -740,16 +758,20 @@ def conversation_message(conversation: Conversation) -> str:
             return "\n".join(parts)
         parts.append("The conversation so far:")
         for line in conversation.lines:
-            who = roles.name if line.speaker == "them" else f"Learner{_shown(line, conversation)}"
+            learner = f"Learner{_shown(line, conversation)}"
+            who = _said_by(line, conversation) if line.speaker == "them" else learner
             parts.append(f"{who}: {line.text}")
+        asked = None
         if conversation.picture is not None:
-            parts.extend(rules_of(conversation.picture).turn_parts(conversation.picture))
+            rules = rules_of(conversation.picture)
+            parts.extend(rules.turn_parts(conversation.picture))
+            asked = rules.next_line(conversation.picture) if rules.next_line else None
         if not may_ask_to_repeat(conversation):
             parts.append(
                 "Don't ask the learner to say it again this time: answer what you made of their "
                 "line as well as you can, and keep `repeat` false."
             )
-        parts.append(f"Say {_named(conversation)}'s next line.")
+        parts.append(asked or f"Say {_named(conversation)}'s next line.")
     return "\n".join(parts)
 
 
@@ -852,7 +874,17 @@ async def _next_line(
     return second, unknown_words(second["line"], checker), total
 
 
+def voice_in(conversation: Conversation, did: Any) -> VoiceSlot | None:
+    """Whose voice a line is in, where Claude plays more than one person; None anywhere else, where
+    it's the one in `roles`. `did` is what the line did in the picture."""
+    picture = conversation.picture
+    voice = rules_of(picture).voice if picture else None
+    return voice(did, picture) if voice and picture else None
+
+
 def _speaker_gender(conversation: Conversation, line: dict[str, Any]) -> str | None:
+    if voice := voice_in(conversation, line.get("did")):
+        return voice.removesuffix("2")
     roles = line.get("roles") or (conversation.roles and {"gender": conversation.roles.gender})
     return roles["gender"] if roles else None
 
@@ -886,7 +918,9 @@ async def _fit_gender(
     if second is not None and ("roles" in line) == ("roles" in second):
         if "roles" in second:
             second["roles"]["gender"] = line["roles"]["gender"]
-        if not wrong_gender_words(conversation.language, second["line"], gender or ""):
+        # Where there are two people, it can be the other one's line the second time.
+        now = _speaker_gender(conversation, second)
+        if not wrong_gender_words(conversation.language, second["line"], now or ""):
             return second, total
         line = second
     if "roles" in line:
@@ -1014,7 +1048,7 @@ def feedback_message(conversation: Conversation) -> str:
             who = f"Learner line {i}" if i >= conversation.check_from else CHECKED
             who += _shown(line, conversation, "their partner")
         else:
-            who = roles.name if roles else "Partner"
+            who = _said_by(line, conversation)
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
     if conversation.picture is not None:
         picture, rules = conversation.picture, rules_of(conversation.picture)
@@ -1119,6 +1153,8 @@ def clean_feedback(
         if conversation.picture.stall:
             pointed = {i: ln.text for i in yours if (ln := conversation.lines[i]).about}
             out["named"] = selling.clean_named(answer.get("named"), pointed)
+        if conversation.picture.meeting:
+            out["mixed"] = meeting.clean_mixed(answer.get("mixed"), conversation.picture)
     if conversation.earlier:
         out["earlier"] = [
             {"id": i, "outcome": outcome}

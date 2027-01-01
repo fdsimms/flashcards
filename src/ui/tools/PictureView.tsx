@@ -68,9 +68,9 @@ export function ThingPicture({ thing, size = 44 }: { thing: Seen; size?: number 
 
 const spoken = (things: readonly Placed[]) => toSay(things).map(factOf).join(' ') || "There's nothing in it yet.";
 
-/** Something new in a picture, falling into place. */
-export function Falling({ xml }: { xml: string }) {
-  return <Reveal rise={-FALL} duration={FALL_MS} easing={LAND} style={StyleSheet.absoluteFill}><Layer xml={xml} /></Reveal>;
+/** Something new in a picture, falling into place. `children`: what's laid over it, which falls with it. */
+export function Falling({ xml, children }: { xml: string; children?: React.ReactNode }) {
+  return <Reveal rise={-FALL} duration={FALL_MS} easing={LAND} style={StyleSheet.absoluteFill}><Layer xml={xml} />{children}</Reveal>;
 }
 
 export function Layer({ xml }: { xml: string }) {

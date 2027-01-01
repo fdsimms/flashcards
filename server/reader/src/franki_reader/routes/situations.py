@@ -11,14 +11,14 @@ from franki_reader import clips as clips_module
 from franki_reader import (
     corrections,
     describing,
+    meeting,
     picture_games,
     situations,
     stall,
     store,
+    strangers,
 )
-from franki_reader.languages import (
-    Code,
-)
+from franki_reader.languages import Code, VoiceSlot
 from franki_reader.reader import render_sentence
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
@@ -42,6 +42,8 @@ class SituationLine(BaseModel):
     # The thing in a picture the learner showed them or pointed at with it. One this server doesn't know
     # is left out.
     about: str = Field(default="", max_length=40)
+    # One of theirs that the learner's friend said, at the bar.
+    friend: bool = False
 
 
 class SituationFocus(BaseModel):
@@ -160,12 +162,71 @@ class SituationStall(BaseModel):
         )
 
 
+class SituationHeard(BaseModel):
+    about: str = Field(min_length=1, max_length=meeting.MAX_ABOUT)
+    what: Word
+
+
+class SituationTold(BaseModel):
+    fact: strangers.Fact
+    what: Word
+    right: bool
+
+
+class SituationMeeting(BaseModel):
+    """Someone at the bar (strangers.py), all of it from the app, and where things stand before the next
+    line."""
+
+    name: Word
+    spelled: Word
+    gender: Literal["male", "female"]
+    age: str = Field(min_length=1, max_length=40)
+    manner: Fact
+    looks: Fact
+    home: Word
+    work: Word
+    loves: Word
+    hates: Word
+    friend: Word
+    friend_gender: Literal["male", "female"]
+    friend_looks: Fact
+    table: Fact
+    shared: Literal["loves", "hates"]
+    known: list[strangers.Fact] = Field(default_factory=list, max_length=len(strangers.FACTS))
+    heard: list[SituationHeard] = Field(default_factory=list, max_length=describing.MAX_FACTS)
+    here: strangers.Here = "no"
+    told: list[SituationTold] = Field(default_factory=list, max_length=len(strangers.FACTS))
+    soon: bool = False
+
+    def model(self) -> strangers.Meeting:
+        return strangers.Meeting(
+            self.name,
+            self.spelled,
+            self.gender,
+            self.age,
+            self.manner,
+            self.looks,
+            {"from": self.home, "work": self.work, "loves": self.loves, "hates": self.hates},
+            self.friend,
+            self.friend_gender,
+            self.friend_looks,
+            self.table,
+            self.shared,
+            tuple(self.known),
+            tuple(strangers.Heard(**h.model_dump()) for h in self.heard),
+            self.here,
+            tuple(strangers.Told(**t.model_dump()) for t in self.told),
+            self.soon,
+        )
+
+
 class SituationPicture(BaseModel):
     """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
     being described, how many things it has to tell about and what the friend has drawn; of a room
     being moved into, all of it, and what is still to be carried in; to spot the difference, the
-    friend's own picture and what has been found; at a stall, all of it (`stall`). The feedback adds
-    `shows`, what the picture shows, and `off`, what the learner could have said."""
+    friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
+    (`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
+    have said."""
 
     game: describing.Game = "tell"
     things: int = Field(ge=1, le=describing.MAX_DRAWN)
@@ -184,11 +245,14 @@ class SituationPicture(BaseModel):
         default_factory=list, max_length=describing.MAX_DRAWN
     )
     stall: SituationStall | None = None
+    meeting: SituationMeeting | None = None
 
     @model_validator(mode="after")
-    def has_its_stall(self) -> "SituationPicture":
+    def has_its_own(self) -> "SituationPicture":
         if (self.game == "shop") != (self.stall is not None):
             raise ValueError("a stall goes with the game at one, and with no other")
+        if (self.game == "meet") != (self.meeting is not None):
+            raise ValueError("someone to meet goes with the game at the bar, and with no other")
         return self
 
     def model(self) -> describing.Picture:
@@ -204,6 +268,7 @@ class SituationPicture(BaseModel):
             self.cat,
             tuple(t for t in self.found if t in describing.THINGS),
             self.stall.model() if self.stall else None,
+            self.meeting.model() if self.meeting else None,
         )
 
 
@@ -217,7 +282,8 @@ class SituationIn(BaseModel):
     # ("You ask: ...", "They may ask you: ...", "Your story: ..."), for the other person to steer by.
     prepared: list[str] = Field(default_factory=list, max_length=situations.MAX_PREPARED)
     roles: SituationRoles | None = None
-    lines: list[SituationLine] = Field(default_factory=list, max_length=situations.MAX_LINES)
+    # `situations.MAX_LINES` at most, except at the bar.
+    lines: list[SituationLine] = Field(default_factory=list, max_length=meeting.MAX_LINES)
     # Whether to record their next line with Azure. The app turns it off when it reads their lines
     # with the phone's own voices (Settings, Reading and listening), so nothing is recorded or billed.
     speak: bool = True
@@ -251,11 +317,18 @@ class SituationIn(BaseModel):
     opening: str = Field(default="", max_length=situations.MAX_OPENING)
     # The learner went back to a point in a conversation whose feedback they had: their lines before
     # this one were checked then, so the feedback leaves them out.
-    check_from: int = Field(default=0, ge=0, le=situations.MAX_LINES)
+    check_from: int = Field(default=0, ge=0, le=meeting.MAX_LINES)
     # A game with a picture and the language's friend, or a stall's seller, whose `roles` the app sets from
     # the first turn. Each turn's answer says what their line changes or tells of the picture (`draw`, or at
-    # a stall `did`), and which game it was (`game`), which a server that doesn't know the game leaves out.
+    # a stall or the bar `did`), and which game it was (`game`), which a server that doesn't know the game leaves out.
     picture: SituationPicture | None = None
+
+    @model_validator(mode="after")
+    def is_not_too_long(self) -> "SituationIn":
+        long = self.picture is not None and self.picture.meeting is not None
+        if len(self.lines) > situations.MAX_LINES and not long:
+            raise ValueError(f"at most {situations.MAX_LINES} lines")
+        return self
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
@@ -268,6 +341,7 @@ class SituationIn(BaseModel):
                 ln.about
                 if ln.speaker == "you" and picture and picture_games.can_pick(ln.about, picture)
                 else "",
+                ln.friend and ln.speaker == "them",
             )
             for ln in self.lines
         )
@@ -358,7 +432,7 @@ class ToTeachListOut(BaseModel):
 
 class SlowClipIn(BaseModel):
     language: Code
-    gender: Literal["male", "female"]
+    gender: VoiceSlot  # the turn's `voice`, where it had one
     line: str = Field(min_length=1, max_length=situations.MAX_LINE)
 
 
@@ -387,9 +461,9 @@ def router(ctx: AppContext) -> APIRouter:
         )
 
     async def speak_clip(
-        language: Code, gender: str, line: str, slow: bool = False
+        language: Code, slot: str, line: str, slow: bool = False
     ) -> tuple[str | None, int]:
-        return await clips_module.speak_clip(engine, clips, language, gender, line, slow)
+        return await clips_module.speak_clip(engine, clips, language, slot, line, slow)
 
     def conversation_of(body: SituationIn) -> situations.Conversation:
         conversation = body.conversation(store.load_settings(engine.conn).register)
@@ -463,7 +537,9 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(422, "A scene done again needs its `roles`: the same person.")
         if conversation.picture is not None and conversation.roles is None:
             raise HTTPException(422, "A picture needs its `roles`: the friend's name and gender.")
-        if conversation.lines and conversation.lines[-1].speaker != "you":
+        there = conversation.picture.meeting if conversation.picture else None
+        walks_in = there is not None and there.here == "now"  # and speaks first
+        if conversation.lines and conversation.lines[-1].speaker != "you" and not walks_in:
             raise HTTPException(422, "It's the learner's turn: the last line should be theirs.")
         language = body.language
         # Words due today and not yet reviewed count as unknown, as when a text is written.
@@ -474,8 +550,11 @@ def router(ctx: AppContext) -> APIRouter:
             keep_failed_cost("situations", language, e.usage)
             raise HTTPException(503, str(e)) from e
         roles = line.get("roles") or (body.roles.model_dump() if body.roles else None)
+        voice = situations.voice_in(conversation, line.get("did"))
         audio, chars = (
-            await speak_clip(language, roles["gender"] if roles else "male", line["line"])
+            await speak_clip(
+                language, voice or (roles["gender"] if roles else "male"), line["line"]
+            )
             if body.speak
             else (None, 0)
         )
@@ -503,6 +582,8 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.picture is not None:
             did = picture_games.rules_of(conversation.picture).did
             out |= {did: line[did], "game": conversation.picture.game}
+        if voice:
+            out["voice"] = voice  # for hearing it slowly
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)

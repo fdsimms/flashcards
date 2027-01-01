@@ -9,7 +9,7 @@ Claude chooses what each line changes in the drawing (`draw`), from the things t
 drawings for (picture_catalog.json, written by the app: `npm run catalog:picture`), and `clean_draw`
 keeps only what the phone can show.
 
-The other games with a picture, moving.py, differing.py and selling.py, are built from what's here,
+The other games with a picture, moving.py, differing.py, selling.py and meeting.py, are built from what's here,
 and picture_games.py says which is which.
 """
 
@@ -19,7 +19,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from franki_reader.languages import Code, VoiceSlot
 from franki_reader.stall import Stall
+from franki_reader.strangers import Meeting
 
 Place = Literal["", "on", "under", "in"]
 PLACES: tuple[Place, ...] = ("on", "under", "in")
@@ -69,7 +71,7 @@ class Placed:
     color: str = ""
 
 
-Game = Literal["tell", "move", "differ", "shop"]
+Game = Literal["tell", "move", "differ", "shop", "meet"]
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,8 @@ class Picture:
     found: tuple[str, ...] = ()
     # At a stall: what is on it, what the learner is buying and what is on the counter (selling.py).
     stall: Stall | None = None
+    # At the bar: who the learner is getting to know there, and how far that is (meeting.py).
+    meeting: Meeting | None = None
 
 
 @dataclass(frozen=True)
@@ -118,6 +122,11 @@ class Rules:
     word_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
     # Who the learner is talking with, when it's someone whose name they don't know.
     partner: str = ""
+    # Where Claude plays more than one person: who they are, whose voice a line is in, and whose the
+    # next one is. Everywhere else it's the one in the conversation's `roles`.
+    people: Callable[[Picture, Code], str] | None = None
+    voice: Callable[[Any, Picture], VoiceSlot] | None = None
+    next_line: Callable[[Picture], str] | None = None
 
 
 def can_be(thing: str, place: str, of: str) -> bool:

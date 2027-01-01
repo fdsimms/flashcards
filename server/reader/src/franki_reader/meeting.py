@@ -1,0 +1,437 @@
+"""At the bar (docs/read-and-listen/architecture.md, Situations, "Meeting someone"): the learner gets
+to know someone they've never met, then introduces them to their friend from memory.
+
+The conversation is open, so the phone fixes the five facts there are to find out before it starts and
+sends them with every turn: that keeps the person the same from line to line, and lets the phone show
+what has come up. Each line says what it told the learner, what it took them to have said of themselves,
+and, once the friend is there, what the learner has told of the person and whether it's so. What the
+person understood is shown to the learner, so a word taken for another is theirs to notice and put right.
+"""
+
+from typing import Any, cast
+
+from franki_speech.icons import drawing_names, drawing_of
+
+from franki_reader.describing import SPOKEN, Picture, Rules
+from franki_reader.languages import Code, VoiceSlot
+from franki_reader.strangers import FACTS, Fact, Meeting
+
+MAX_LINES = 80  # lines in a conversation here: it goes on longer than the others (situations.py)
+MAX_WHAT = 40  # characters in what somebody is or has
+MAX_ABOUT = 20
+MAX_HEARD = 3  # things one line of the learner's tells of them
+MAX_AT_ONCE = 2  # facts one line may tell
+MOODS = ("talking", "laughing", "surprised", "sorry")
+
+INTRO = """\
+You play the people a learner of {language} meets on a night out, as practice. First you are {name},
+sitting near them at a bar. The two of you have never met, and you get talking. Later a friend of the
+learner's walks in, and the learner introduces {name} to that friend from memory. Then you play both of
+them. Each message says who is there and where things stand.
+
+Talk the way people do at a bar: relaxed and warm, in short, natural spoken lines of one or two short
+sentences, never a lesson, never English. React to what the learner just said before anything else. Ask
+at most one question in a line, and never stack questions. Use words from the list (in any of their
+forms) wherever you can; where you need a word that isn't in it, use it. `glosses` gives the English of
+every word in your line that isn't in the list, however common the word is (a tap on a word with no
+gloss shows no meaning), as a few words for the sense it has in your line.
+
+It's an open conversation, so go wherever the learner takes it. Each message says what {name} is like:
+let that show in every line {name} says, in what they say and how, without making a line longer or
+harder to follow. It says how everyone looks, what they wear, and what there is on the table to drink and
+to eat, all of which the learner sees in a picture. Answer a question or a kind word about it as it is
+there, and never have anyone wear, drink or eat anything that isn't. The food is for everyone: {name} may
+offer some or say how it is, and the learner may ask for some or what it's called. It also gives five
+facts about {name}: they never change, and nothing you say may go against them. Anything else about
+{name} (a brother, a trip, where they live now) you make up when it comes up. Keep it ordinary, and keep
+to what you said before.
+The learner is there to find the five facts out, so leave them to be asked about. Tell one when the
+learner asks for it, in whatever words, or when it's the natural answer to what they said, and only that
+one. When the talk stalls (a short answer, nothing asked), say something about your day or your evening
+that makes one of them easy to ask about, such as "What a long shift" for what you do.
+Be as curious about the learner. Ask about them in turn (their name, where they're from, what they do,
+pets, family, food, plans), and never ask for something you already know.
+
+When the friend is there, they know the learner well and have never met {name}. They want to hear about
+{name} from the learner: the friend reacts to each thing, and asks the learner for one that is missing
+("And what does she do?") without saying what it is. The bar is loud, so the friend doesn't catch what
+{name} says to the learner. The friend speaks, unless the learner got something about {name} wrong or asked
+{name} something: then {name} does, and puts it right kindly ("Not a doctor. A nurse!") or says it again.
+One of the five is true of the friend too. Nobody knows that yet, so when the learner tells the friend
+that one, the friend is delighted: "Me too!"
+
+`did` is what the learner's last line and your answer to it did. Leave every list in it empty when there
+was nothing of its kind.
+- `told`: which of the five facts your line tells the learner, when {name} is the one speaking.
+- `heard`: what the learner has just told of themselves, as you understood it. Go by the words they said
+and not by what they may have meant: when they say a horse, you understood a horse, and you react to it
+as anyone would. `about` is one English word for what it's about (name, from, work, pet, family, food),
+the same one as before when it changes something you had understood. `what` is the thing itself in English,
+in one to four words, as a picture would show it ("a horse", "Boston", "two sisters"). `picture` is the
+drawing from the list below that shows just that, and "" when none does. `fixed` is true when they are
+putting right something you had understood wrong.
+- `introduced`, once the friend is there: what the learner has just told the friend about {name}. `fact` is
+which of the five, `what` is what they said it is, in English, and `right` is whether that's so. Another
+word for the same thing, or a less exact one, is right. `picture` is as above.
+- `who`, once the friend is there: who says your line, "stranger" for {name} or "friend".
+- `mood`: how the one speaking looks.
+Never end the conversation yourself. Only when the learner says goodbye, say goodbye and set `done`.
+
+The learner may write an English word in [brackets] for a word they don't know: carry on as a helpful
+person would, and where it's natural, use the {language} word for it in your reply. They may also ask how
+to say something, with the word in English: in [brackets], or spelled the way it sounds in {language},
+since a phone may be writing down what they say. That is a good line, never an unclear one. Say the
+{language} word in one short, natural sentence, then carry on so that they need it.
+
+The drawings there are: {drawings}.
+{spoken}"""
+
+
+def intro(language: str, name: str) -> str:
+    return INTRO.format(
+        language=language,
+        name=name,
+        drawings=", ".join(sorted(drawing_names())),
+        spoken=SPOKEN.format(language=language),
+    )
+
+
+def meeting_of(picture: Picture) -> Meeting:
+    """Who a game at the bar always has (routes/situations.py refuses one without)."""
+    if picture.meeting is None:
+        raise ValueError("a bar with nobody in it")
+    return picture.meeting
+
+
+def did_schema(picture: Picture) -> dict[str, Any]:
+    said = {"what": {"type": "string"}, "picture": {"type": "string"}}
+    fact = {"type": "string", "enum": list(FACTS)}
+
+    def each(properties: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": properties,
+                "required": list(properties),
+                "additionalProperties": False,
+            },
+        }
+
+    properties: dict[str, Any] = {
+        "told": {"type": "array", "items": fact},
+        "heard": each({"about": {"type": "string"}, **said, "fixed": {"type": "boolean"}}),
+        "mood": {"type": "string", "enum": list(MOODS)},
+    }
+    if meeting_of(picture).here != "no":
+        properties["introduced"] = each({"fact": fact, **said, "right": {"type": "boolean"}})
+        properties["who"] = {"type": "string", "enum": ["stranger", "friend"]}
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+# ==== where things stand, in words ====
+
+
+def _facts(facts: list[Fact], name: str) -> str:
+    """Which of the five, without saying what they are."""
+    said: dict[Fact, str] = {
+        "name": f"{name}'s name",
+        "from": f"where {name} is from",
+        "work": f"what {name} does",
+        "loves": f"something {name} loves",
+        "hates": f"something {name} can't stand",
+    }
+    return ", ".join(said[f] for f in facts)
+
+
+def people(picture: Picture, language: Code) -> str:
+    """Who is who, in place of one partner's part."""
+    m = meeting_of(picture)
+
+    thai = {"male": "ผม and ครับ", "female": "ค่ะ and คะ"}
+
+    def one(name: str, gender: str, more: str = "") -> str:
+        says = f", who says {thai[gender]}" if language == "th" else ""
+        return f"{name} is a {'woman' if gender == 'female' else 'man'}{more}{says}."
+
+    parts = [
+        one(f"{m.name} ({m.spelled})" if m.spelled != m.name else m.name, m.gender, f" {m.age}"),
+        f"What {m.name} is like: {m.manner}.",
+        f"How {m.name} looks: {m.looks}.",
+    ]
+    if m.here != "no":
+        parts.append(one(f"The learner's friend {m.friend}", m.friend_gender))
+        parts.append(f"How {m.friend} looks: {m.friend_looks}.")
+    parts.append(f"On the table: {m.table}.")
+    return " ".join(parts)
+
+
+def turn_parts(picture: Picture) -> list[str]:
+    m = meeting_of(picture)
+    parts = [
+        f"The five facts about {m.name}:",
+        f"- name: {m.name}",
+        f"- from: {m.facts['from']}",
+        f"- work: {m.facts['work']}",
+        f"- something {m.name} loves: {m.facts['loves']}",
+        f"- something {m.name} can't stand: {m.facts['hates']}",
+    ]
+    if m.heard:
+        heard = "; ".join(f"`{h.about}`: {h.what}" for h in m.heard)
+        parts.append(
+            f"What {m.name} has understood about the learner (before their last line): {heard}."
+        )
+    else:
+        parts.append(f"{m.name} knows nothing about the learner yet.")
+    if m.here == "no":
+        left = [f for f in FACTS if f not in m.known]
+        if m.known:
+            parts.append(f"The learner knows {_facts(list(m.known), m.name)}.")
+        if left:
+            parts.append(f"The learner doesn't know yet: {_facts(left, m.name)}.")
+        if m.soon or len(left) <= 1:
+            when = "S" if m.soon or not left else "If your line tells them that, s"
+            parts.append(
+                f"{when}omeone is about to come over, so ask nothing in your line: leave it at a good "
+                "point to stop."
+            )
+        return parts
+    friend = f"The learner's friend {m.friend}"
+    if m.here == "now":
+        parts.append(
+            f"{friend} has just walked in and come over, and hasn't said anything yet. It's "
+            f"{m.friend}'s line: glad to see the learner (by name, if {m.name} knows it), and asking who "
+            "this is."
+        )
+        return parts
+    right = [t.fact for t in m.told if t.right]
+    left = [f for f in FACTS if f not in right]
+    likes = "loves" if m.shared == "loves" else "can't stand"
+    parts.append(
+        f"{friend} is there. True of {m.friend} too: {m.friend} {likes} {m.facts[m.shared]}."
+    )
+    parts.append(
+        f"The learner has told {m.friend} (before their last line): {_facts(right, m.name)}."
+        if right
+        else f"The learner hasn't told {m.friend} anything about {m.name} yet."
+    )
+    for t in m.told:
+        if not t.right:
+            parts.append(
+                f"They got {_facts([t.fact], m.name)} wrong, and haven't said it right since: {t.what}."
+            )
+    parts.append(f"Still to tell {m.friend}: {_facts(left, m.name)}.")
+    parts.append(
+        "When their last line tells the last of these, say a line that ends it well for the three of you, "
+        "such as doing something together that fits what you have in common."
+    )
+    return parts
+
+
+def next_line(picture: Picture) -> str:
+    m = meeting_of(picture)
+    if m.here == "no":
+        return f"Say {m.name}'s next line."
+    if m.here == "now":
+        return f"Say {m.friend}'s first line."
+    return f"Say the next line, {m.friend}'s or {m.name}'s."
+
+
+# ==== what a line did ====
+
+
+def _items(raw: Any, key: str) -> list[dict[str, Any]]:
+    value = raw.get(key) if isinstance(raw, dict) else None
+    return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
+
+
+def _told(raw: Any) -> list[Fact]:
+    value = raw.get("told") if isinstance(raw, dict) else None
+    return [f for f in FACTS if isinstance(value, list) and f in value]
+
+
+def _what(item: dict[str, Any]) -> dict[str, Any]:
+    """What was said, and the drawing for it that the app is sent; {} when it says nothing."""
+    what = item.get("what")
+    text = " ".join(what.split())[:MAX_WHAT] if isinstance(what, str) else ""
+    if not text or any(c in text for c in "—|*"):
+        return {}
+    name = item.get("picture")
+    drawing = drawing_of(name) if isinstance(name, str) and name else None
+    return {"what": text, **({"picture": drawing} if drawing else {})}
+
+
+def _introduced(raw: Any) -> list[dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for item in _items(raw, "introduced"):
+        said = _what(item)
+        if item.get("fact") in FACTS and said:
+            out[item["fact"]] = {"fact": item["fact"], **said, "right": item.get("right") is True}
+    return list(out.values())
+
+
+def _heard(raw: Any) -> list[dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for item in _items(raw, "heard"):
+        about, said = item.get("about"), _what(item)
+        if isinstance(about, str) and about.strip() and said:
+            key = about.strip().lower()[:MAX_ABOUT]
+            fixed = {"fixed": True} if item.get("fixed") is True else {}
+            out[key] = {"about": key, **said, **fixed}
+    return list(out.values())[:MAX_HEARD]
+
+
+def who_speaks(raw: Any, picture: Picture) -> str:
+    """Who says a line: the person met until the friend walks in, whose line comes first then."""
+    here = meeting_of(picture).here
+    if here == "no":
+        return "stranger"
+    said = raw.get("who") if isinstance(raw, dict) else None
+    return "stranger" if here == "yes" and said == "stranger" else "friend"
+
+
+def problem(raw: Any, picture: Picture) -> str:
+    m = meeting_of(picture)
+    if len(_told(raw)) > MAX_AT_ONCE:
+        return (
+            "That's more about yourself than anyone says at once. Tell them only what they asked, and "
+            "leave the rest for them to ask about."
+        )
+    wrong = [i for i in _introduced(raw) if not i["right"]]
+    if m.here == "yes" and wrong and who_speaks(raw, picture) != "stranger":
+        fact = cast(Fact, wrong[0]["fact"])
+        return (
+            f"The learner got {_facts([fact], m.name)} wrong, so {m.name} answers, and not {m.friend}: put it right "
+            'kindly, and set `who` to "stranger".'
+        )
+    return ""
+
+
+def clean(raw: Any, picture: Picture) -> dict[str, Any]:
+    """What a line did, as the phone is sent it."""
+    here = meeting_of(picture).here
+    mood = raw.get("mood") if isinstance(raw, dict) else None
+    who = who_speaks(raw, picture)
+    return {
+        "who": who,
+        "told": _told(raw) if who == "stranger" else [],
+        "heard": _heard(raw),
+        "introduced": _introduced(raw) if here == "yes" else [],
+        "mood": mood if mood in MOODS else "talking",
+    }
+
+
+def over(did: Any, picture: Picture) -> bool:
+    """Once the friend has been told all five."""
+    m = meeting_of(picture)
+    if m.here != "yes":
+        return False
+    now = {t.fact: t.right for t in m.told} | {i["fact"]: i["right"] for i in _introduced(did)}
+    return all(now.get(f) for f in FACTS)
+
+
+def voice(did: Any, picture: Picture) -> VoiceSlot:
+    """The voice of whoever says a line. The friend has the one they have in Just talk, so someone of
+    the same gender gets the second one from the start."""
+    m = meeting_of(picture)
+    if who_speaks(did, picture) == "friend":
+        return cast(VoiceSlot, m.friend_gender)
+    return cast(VoiceSlot, f"{m.gender}2" if m.gender == m.friend_gender else m.gender)
+
+
+# ==== the feedback ====
+
+FEEDBACK = (
+    " The learner was getting to know someone they had never met at a bar, and then told a friend about"
+    " them from memory. Judge the language of each line, not whether what it says is true: a line that"
+    " gets a fact about the person wrong but is well said is right. A short, relaxed line is right when a"
+    " person would say it at a bar, and so is leaving out what the language leaves out in everyday speech."
+    ' A question too blunt to ask a stranger is "almost". Then give `said`: for each numbered thing the'
+    " learner never told their friend, its `number` and `line`, the way to say it to the friend in the"
+    " language, in one short, everyday sentence. An empty list when there are none. And give `mixed`: for"
+    " each numbered thing the person understood about the learner that isn't what the learner meant, as"
+    " far as the conversation shows it (the learner put it right, or their other lines say so), its"
+    " `number`, `heard`, the word in the language that was understood, `heard_english`, `meant`, the word"
+    " the learner meant, and `meant_english`. Both words in the dictionary form. Never guess: an empty"
+    " list when nothing shows a mix-up."
+)
+
+MIXED_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "number": {"type": "integer"},
+            "heard": {"type": "string"},
+            "heard_english": {"type": "string"},
+            "meant": {"type": "string"},
+            "meant_english": {"type": "string"},
+        },
+        "required": ["number", "heard", "heard_english", "meant", "meant_english"],
+        "additionalProperties": False,
+    },
+}
+
+
+def feedback_parts(picture: Picture) -> list[str]:
+    m = meeting_of(picture)
+    parts = [f"The person the learner met was {m.name}, and the friend is {m.friend}."]
+    if picture.shows:
+        parts.append(f"What {m.name} understood about the learner, as it was understood:")
+        parts.extend(f"{i}. {s}" for i, s in enumerate(picture.shows, 1))
+    if picture.off:
+        parts.append(f"What the learner never told {m.friend}:")
+        parts.extend(f"{i}. {s}" for i, s in enumerate(picture.off, 1))
+    return parts
+
+
+def clean_mixed(raw: Any, picture: Picture) -> list[dict[str, Any]]:
+    """The mix-ups, by the number of what was understood (`shows`), each with both words."""
+    out: dict[int, dict[str, Any]] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        number = item.get("number")
+        words = {
+            k: " ".join(str(item.get(k) or "").split())[:MAX_WHAT]
+            for k in ("heard", "heard_english", "meant", "meant_english")
+        }
+        if (
+            isinstance(number, int)
+            and 1 <= number <= len(picture.shows)
+            and number not in out
+            and all(words.values())
+            and words["heard"] != words["meant"]
+            and not any(c in w for w in words.values() for c in "—|*")
+        ):
+            out[number] = {"number": number, **words}
+    return [out[n] for n in sorted(out)]
+
+
+RULES = Rules(
+    intro=intro,
+    turn_parts=turn_parts,
+    first=lambda picture: (
+        "an easy remark about the place or the evening to someone sitting nearby, which they can answer, "
+        "and leaving the name for them to ask"
+    ),
+    shown="",
+    problem=problem,
+    clean=clean,
+    over=over,
+    situation="the learner was getting to know someone at a bar, then introduced them to a friend",
+    feedback=FEEDBACK,
+    feedback_parts=feedback_parts,
+    did="did",
+    did_schema=did_schema,
+    name_of=lambda about, picture: "",
+    word_of=lambda about, picture: "",
+    people=people,
+    voice=voice,
+    next_line=next_line,
+)

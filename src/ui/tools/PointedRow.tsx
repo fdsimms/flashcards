@@ -11,6 +11,7 @@ import { PlayDot } from '../PlayCircle';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useParticle } from '../useParticle';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
+import { BarTray } from './BarTray';
 import { ThingPicture } from './PictureView';
 import type { TextLook } from './SituationLineResult';
 import { StallPointed } from './StallPointed';
@@ -25,8 +26,8 @@ export interface Asking {
   onPlay: (question: string) => ReturnType<PlaySound>;
 }
 
-/** A question to say, or another line, read and heard, with its `english` under it; `small` for one of several. */
-export function Question({ question, english, small, look, lang, keyboard, onPlay }: Asking & { question: string; english?: string; small?: boolean }) {
+/** A question to say, or another line, read and heard, with its `english` under it; `small` for one of several. `unsaid`: one with a gap in it, which isn't played. */
+export function Question({ question, english, small, unsaid, look, lang, keyboard, onPlay }: Asking & { question: string; english?: string; small?: boolean; unsaid?: boolean }) {
   const c = useTheme();
   const { playing, loading, tap } = useSoundingButton();
   const least = Math.min(type.callout.fontSize, look.fontSize);
@@ -37,18 +38,19 @@ export function Question({ question, english, small, look, lang, keyboard, onPla
         <Text accessibilityLanguage={lang} style={{ ...look, fontSize: size, lineHeight: size * (look.lineHeight / look.fontSize), color: c.text }}>{question}</Text>
         {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{english}</Text> : null}
       </View>
-      <PlayDot label={english ? `Play how to say: ${english}` : 'Play the question'} playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />
+      {unsaid ? null : <PlayDot label={english ? `Play how to say: ${english}` : 'Play the question'} playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />}
     </View>
   );
 }
 
 /**
- * Over the microphone while a thing in the picture is picked: the thing, and what to do with it (at a stall, StallPointed.tsx). The question is the
+ * Over the microphone while a thing in the picture is picked: the thing, and what to do with it (at a stall, StallPointed.tsx; at the bar, BarTray.tsx). The question is the
  * learner's to say, so it waits behind How do I ask? `differs`: says it's different in the friend's picture
  * (useSpotting.ts), which is `name`'s.
  */
 export function PointedRow({ chat, pointing, name, differs, ...asking }: Asking & { chat: Chat; pointing: Pointing; name: string; differs?: () => void }) {
-  const { thing } = pointing, { picture } = chat;
+  const { thing, fact } = pointing, { picture } = chat;
+  if (picture?.game === 'meet') return fact ? <BarTray key={fact} chat={chat} meeting={picture} fact={fact} onClose={pointing.clear} {...asking} /> : null;
   if (picture?.game === 'shop') return isStallPoint(thing) ? <StallPointed key={thing} chat={chat} shop={picture} point={thing} onClose={pointing.clear} {...asking} /> : null;
   if (!isThing(thing)) return null;
   return (

@@ -1,0 +1,322 @@
+// Who there is to meet at the bar (docs/read-and-listen/architecture.md, Situations, "Meeting someone"): someone new each
+// time, put together at random from a face, a name, a way of being and five facts, and kept the same for the whole
+// conversation. What they do, love and can't stand are mostly words in the learner's deck. Pure, so it's tested.
+import type { Language } from '../api';
+import { FRIENDS } from '../justTalk';
+import type { Bar, DrinkId } from './bar';
+import DRAWINGS from './barDrawings.json';
+import type { FaceId } from './faces';
+import type { SnackId } from './snacks';
+
+type Gender = 'male' | 'female';
+
+/** What there is to find out about someone, in the order it's shown, and then to tell the friend. */
+export const FACTS = ['name', 'from', 'work', 'loves', 'hates'] as const;
+export type Fact = (typeof FACTS)[number];
+export const isFact = (v: unknown): v is Fact => FACTS.some((f) => f === v);
+
+// ==== how they look ====
+
+interface Person { gender: Gender; age: string; /** Old enough to be spoken to formally by someone who doesn't know them. */ older?: true; /** Young enough to be a student. */ young?: true; looks: string }
+/** The faces a stranger can have (faces.ts), with what Claude is told of each, since the learner sees it and may say something about it. */
+export const PEOPLE = {
+  denim: { gender: 'female', age: 'in her twenties', young: true, looks: 'long dark brown hair, a blue denim jacket over a cream T-shirt' },
+  green: { gender: 'male', age: 'in his twenties', young: true, looks: 'short black hair swept to one side, a green hoodie' },
+  coral: { gender: 'female', age: 'in her thirties', looks: 'short black curly hair, a coral V-neck top, round gold earrings' },
+  uncle: { gender: 'male', age: 'in his sixties', older: true, looks: 'short gray hair, a gray mustache, a light blue button-up shirt' },
+  plum: { gender: 'female', age: 'in her sixties', older: true, looks: 'chin-length gray hair, glasses, a purple turtleneck sweater' },
+  flannel: { gender: 'male', age: 'in his thirties', looks: 'short red hair, a red beard, a red button-up shirt' },
+  mint: { gender: 'female', age: 'in her twenties', young: true, looks: 'a blond ponytail, a white top with green stripes' },
+  navy: { gender: 'male', age: 'in his thirties', looks: 'black hair cut very short, glasses, a navy blue sweater' },
+} as const satisfies Partial<Record<FaceId, Person>>;
+export type StrangerFace = keyof typeof PEOPLE;
+const FACE_IDS = Object.keys(PEOPLE) as StrangerFace[];
+
+/** The language's friend, as they're drawn. */
+export const FRIEND_LOOKS: Record<Language, string> = {
+  th: 'chin-length black hair, a mustard yellow sweater, red earrings',
+  es: 'short black hair, a beard, a teal button-up shirt',
+  fr: 'brown hair parted in the middle, a white top with navy stripes',
+  de: 'blond hair swept to one side, glasses, a gray hoodie',
+  el: 'long dark curly hair, a pink V-neck top, gold earrings',
+  en: 'black hair cut very short, a light brown jacket',
+  ja: 'long straight black hair, a pink turtleneck sweater',
+  nb: 'short blond hair, a beard, a blue turtleneck sweater',
+  pl: 'blond hair in a bun, a green sweater, red earrings',
+  ru: 'brown hair swept to one side, a dark gray turtleneck sweater',
+};
+
+// ==== what they're like ====
+
+export const MANNERS = {
+  shy: 'shy at first, with short answers, and warmer once the talk gets going',
+  joker: 'a joker, who teases a little and laughs easily',
+  talker: 'a big talker, who loves telling about small things that happened',
+  blunt: 'a bit blunt, saying just what they think, and kind underneath',
+  curious: 'curious about everything, and quick to be impressed',
+  dry: 'calm and dry, and funny without showing it',
+  cheerful: 'cheerful and easily excited',
+  tired: 'tired after a long day, and glad of the company',
+  dreamer: 'a dreamer, with big plans and not much idea how to start',
+  proud: 'proud of where they come from, and ready to compare anything to it',
+} as const;
+export type Manner = keyof typeof MANNERS;
+
+// ==== where they're from and what they're called ====
+
+/** Names as the app writes them and as they're spelled in the language. None is a friend's (justTalk.ts), or an everyday word as well, which would be taken for the name (`saysName`, meeting.ts). */
+type Name = string | readonly [name: string, spelled: string];
+const NAMES: Record<Language, Partial<Record<Gender, readonly Name[]>>> = {
+  th: { female: [['Ploy', 'พลอย'], ['Fern', 'เฟิร์น'], ['Mint', 'มิ้นต์'], ['Jane', 'เจน'], ['Ning', 'หนิง']], male: [['Nat', 'นัท'], ['Pong', 'ป้อง'], ['Max', 'แม็กซ์'], ['Beam', 'บีม'], ['Tum', 'ตั้ม']] },
+  es: { female: ['Lucía', 'Carmen', 'Elena', 'Paula', 'Sofía'], male: ['Javier', 'Andrés', 'Luis', 'Tomás', 'Mateo'] },
+  fr: { female: ['Léa', 'Claire', 'Sophie', 'Julie', 'Manon'], male: ['Hugo', 'Antoine', 'Julien', 'Lucas', 'Nicolas'] },
+  de: { female: ['Lena', 'Anna', 'Katrin', 'Julia', 'Eva'], male: ['Felix', 'Lukas', 'Stefan', 'Paul', 'Markus'] },
+  el: { male: [['Nikos', 'Νίκος'], ['Giannis', 'Γιάννης'], ['Kostas', 'Κώστας'], ['Petros', 'Πέτρος'], ['Andreas', 'Ανδρέας']] },
+  en: { female: ['Grace', 'Nora', 'Jess', 'Kate', 'Maya'], male: ['Ben', 'Leo', 'Owen', 'Jack', 'Theo'] },
+  ja: { female: [['Haruka', 'はるか'], ['Emi', 'えみ'], ['Naomi', 'なおみ'], ['Mika', 'みか'], ['Sakura', 'さくら']], male: [['Kenta', 'けんた'], ['Daiki', 'だいき'], ['Takumi', 'たくみ'], ['Ryo', 'りょう'], ['Yuta', 'ゆうた']] },
+  nb: { female: ['Ingrid', 'Silje', 'Nora', 'Kari', 'Maren'] },
+  pl: { female: ['Magda', 'Ania', 'Zosia', 'Ewa', 'Ola'], male: ['Tomek', 'Marek', 'Piotr', 'Kuba', 'Adam'] },
+  ru: { female: [['Anya', 'Аня'], ['Katya', 'Катя'], ['Olga', 'Ольга'], ['Masha', 'Маша'], ['Sveta', 'Света']] },
+};
+/** Genders a stranger can have: the friend's voice is taken, and where the language has no second one of that gender (the server's languages.py), they're the other. */
+export const gendersIn = (language: Language): Gender[] => (['female', 'male'] as const).filter((g) => NAMES[language][g]);
+export const namesIn = (language: Language, gender: Gender): { name: string; spelled: string }[] => (NAMES[language][gender] ?? []).map((n) => (typeof n === 'string' ? { name: n, spelled: n } : { name: n[0], spelled: n[1] }));
+
+/** Short enough for a thought bubble, where a space is a new line. */
+export const HOMES: Record<Language, readonly string[]> = {
+  th: ['Chiang Mai', 'Phuket', 'Khon Kaen', 'Hat Yai', 'Ayutthaya', 'Krabi'],
+  es: ['Oaxaca', 'Puebla', 'Mérida', 'Veracruz', 'León', 'Tijuana'],
+  fr: ['Lyon', 'Marseille', 'Bordeaux', 'Nantes', 'Lille', 'Toulouse'],
+  de: ['Hamburg', 'Cologne', 'Munich', 'Leipzig', 'Dresden', 'Bremen'],
+  el: ['Patras', 'Volos', 'Chania', 'Corfu', 'Rhodes', 'Kavala'],
+  en: ['Chicago', 'Boston', 'Denver', 'Austin', 'Seattle', 'Portland'],
+  ja: ['Osaka', 'Kyoto', 'Sapporo', 'Fukuoka', 'Nagoya', 'Kobe'],
+  nb: ['Bergen', 'Trondheim', 'Tromsø', 'Stavanger', 'Bodø', 'Molde'],
+  pl: ['Kraków', 'Gdańsk', 'Wrocław', 'Poznań', 'Lublin', 'Łódź'],
+  ru: ['Kazan', 'Sochi', 'Samara', 'Tomsk', 'Perm', 'Omsk'],
+};
+
+// ==== what they do, love and can't stand ====
+
+type DrawingId = keyof typeof DRAWINGS;
+/** A drawing off the cards (drawings/), which the owner has seen. */
+export const DRAWING_IDS = Object.keys(DRAWINGS) as DrawingId[];
+export const drawingOf = (id: DrawingId): string => DRAWINGS[id];
+
+/** What two things can't both be true of somebody for. */
+type Kin = 'exercise' | 'flying' | 'cold' | 'heat' | 'milk' | 'farm' | 'food';
+
+interface Job {
+  /** As it's said of someone: "a nurse". */
+  english: string;
+  drawing: Partial<Record<Gender, DrawingId>>;
+  /** What a card for it may mean, besides its name without "a". */
+  names?: readonly string[];
+  young?: true;
+  /** What goes without saying for somebody who does it, so it's nothing to find out besides. */
+  own?: LikeId;
+  kin?: readonly Kin[];
+}
+const both = (id: string) => ({ female: `${id}-woman` as DrawingId, male: `${id}-man` as DrawingId });
+const JOB_LIST = {
+  nurse: { english: 'a nurse', drawing: both('nurse') },
+  doctor: { english: 'a doctor', drawing: both('doctor') },
+  teacher: { english: 'a teacher', drawing: both('teacher') },
+  cook: { english: 'a cook', drawing: both('cook'), names: ['chef'], own: 'cooking', kin: ['food'] },
+  artist: { english: 'an artist', drawing: both('artist'), names: ['painter'], own: 'drawing' },
+  student: { english: 'a university student', drawing: both('university-student'), names: ['student', 'college student'], young: true },
+  police: { english: 'a police officer', drawing: { female: 'policewoman', male: 'policeman' }, names: ['policeman', 'policewoman', 'police'], kin: ['exercise'] },
+  firefighter: { english: 'a firefighter', drawing: { female: 'firefighter', male: 'firefighter' }, names: ['fireman'], kin: ['exercise', 'heat'] },
+  singer: { english: 'a singer', drawing: { female: 'singer' }, own: 'singing' },
+  farmer: { english: 'a farmer', drawing: { male: 'farmer' }, own: 'gardening', kin: ['farm', 'heat', 'cold'] },
+  driver: { english: 'a driver', drawing: { male: 'driver' }, names: ['taxi driver', 'bus driver'], own: 'driving' },
+  hairdresser: { english: 'a hairdresser', drawing: { male: 'hairdresser' }, names: ['barber'] },
+} as const satisfies Record<string, Job>;
+export type JobId = keyof typeof JOB_LIST;
+export const JOBS: Record<JobId, Job> = JOB_LIST;
+export const JOB_IDS = Object.keys(JOB_LIST) as JobId[];
+
+/** How it's easiest asked about (barLines.ts): what someone does with their time, eats, drinks, is scared of, or anything else. */
+export type LikeKind = 'do' | 'food' | 'drink' | 'scary' | 'thing';
+interface Like {
+  english: string;
+  drawing: DrawingId;
+  kind: LikeKind;
+  can: readonly ('loves' | 'hates')[];
+  names?: readonly string[];
+  /** Several, where a language's word for liking goes by how many: "le gustan los gatos". */
+  many?: true;
+  kin?: readonly Kin[];
+}
+const LOVES = ['loves'] as const, HATES = ['hates'] as const, EITHER = ['loves', 'hates'] as const;
+const LIKE_LIST = {
+  cats: { english: 'cats', drawing: 'cat', kind: 'thing', can: EITHER, many: true },
+  dogs: { english: 'dogs', drawing: 'dog', kind: 'thing', can: LOVES, many: true },
+  horses: { english: 'horses', drawing: 'horse', kind: 'thing', can: LOVES, many: true },
+  elephants: { english: 'elephants', drawing: 'elephant', kind: 'thing', can: LOVES, many: true },
+  dolphins: { english: 'dolphins', drawing: 'dolphin', kind: 'thing', can: LOVES, many: true },
+  flowers: { english: 'flowers', drawing: 'flowers', kind: 'thing', can: LOVES, names: ['flower'], many: true },
+  singing: { english: 'singing', drawing: 'to-sing', kind: 'do', can: LOVES },
+  dancing: { english: 'dancing', drawing: 'to-dance', kind: 'do', can: EITHER, kin: ['exercise'] },
+  cooking: { english: 'cooking', drawing: 'to-cook', kind: 'do', can: EITHER },
+  swimming: { english: 'swimming', drawing: 'to-swim', kind: 'do', can: LOVES, kin: ['exercise'] },
+  biking: { english: 'riding a bike', drawing: 'to-ride-a-bike', kind: 'do', can: LOVES, names: ['bicycle', 'bike', 'to ride', 'to cycle'], kin: ['exercise'] },
+  soccer: { english: 'soccer', drawing: 'football', kind: 'do', can: LOVES, names: ['soccer', 'soccer ball'], kin: ['exercise'] },
+  traveling: { english: 'traveling', drawing: 'to-travel', kind: 'do', can: LOVES, kin: ['flying'] },
+  reading: { english: 'reading', drawing: 'to-read', kind: 'do', can: LOVES, names: ['book'] },
+  movies: { english: 'movies', drawing: 'movie', kind: 'do', can: LOVES, names: ['film'] },
+  drawing: { english: 'drawing', drawing: 'to-draw', kind: 'do', can: LOVES },
+  photos: { english: 'taking photos', drawing: 'to-take-a-photo', kind: 'do', can: LOVES, names: ['photo', 'to photograph', 'camera'] },
+  gardening: { english: 'gardening', drawing: 'garden', kind: 'do', can: LOVES, kin: ['farm'] },
+  driving: { english: 'driving', drawing: 'to-drive', kind: 'do', can: EITHER },
+  beach: { english: 'the beach', drawing: 'beach', kind: 'thing', can: LOVES, kin: ['heat'] },
+  mountains: { english: 'the mountains', drawing: 'mountain', kind: 'thing', can: LOVES, kin: ['cold', 'farm'] },
+  sea: { english: 'the sea', drawing: 'sea', kind: 'thing', can: LOVES, names: ['ocean'] },
+  snow: { english: 'snow', drawing: 'snow', kind: 'thing', can: EITHER, kin: ['cold'] },
+  coffee: { english: 'coffee', drawing: 'coffee', kind: 'drink', can: EITHER },
+  tea: { english: 'tea', drawing: 'tea', kind: 'drink', can: LOVES },
+  chocolate: { english: 'chocolate', drawing: 'chocolate', kind: 'food', can: LOVES, kin: ['milk'] },
+  iceCream: { english: 'ice cream', drawing: 'ice-cream', kind: 'food', can: LOVES, kin: ['milk'] },
+  cake: { english: 'cake', drawing: 'cake', kind: 'food', can: LOVES, kin: ['milk'] },
+  mangoes: { english: 'mangoes', drawing: 'mango', kind: 'food', can: LOVES, many: true },
+  noodles: { english: 'noodle soup', drawing: 'noodle-soup', kind: 'food', can: LOVES, names: ['noodles', 'noodle'] },
+  spicy: { english: 'spicy food', drawing: 'spicy', kind: 'food', can: EITHER, names: ['chili', 'chili pepper'], kin: ['food'] },
+  onions: { english: 'onions', drawing: 'onion', kind: 'food', can: HATES, many: true, kin: ['food'] },
+  garlic: { english: 'garlic', drawing: 'garlic', kind: 'food', can: HATES, kin: ['food'] },
+  mushrooms: { english: 'mushrooms', drawing: 'mushroom', kind: 'food', can: HATES, many: true, kin: ['food'] },
+  fish: { english: 'fish', drawing: 'fish', kind: 'food', can: HATES, kin: ['food'] },
+  shrimp: { english: 'shrimp', drawing: 'shrimp', kind: 'food', can: HATES, names: ['prawn'], kin: ['food'] },
+  milk: { english: 'milk', drawing: 'milk', kind: 'drink', can: HATES, kin: ['milk', 'food'] },
+  bugs: { english: 'bugs', drawing: 'bug', kind: 'scary', can: HATES, names: ['insect', 'beetle'], many: true, kin: ['farm'] },
+  snakes: { english: 'snakes', drawing: 'snake', kind: 'scary', can: HATES, many: true, kin: ['farm'] },
+  mice: { english: 'mice', drawing: 'mouse', kind: 'scary', can: HATES, many: true, kin: ['farm'] },
+  flying: { english: 'flying', drawing: 'airplane', kind: 'scary', can: HATES, names: ['plane', 'to fly'], kin: ['flying'] },
+  mosquitoes: { english: 'mosquitoes', drawing: 'mosquito', kind: 'thing', can: HATES, many: true, kin: ['farm'] },
+  rain: { english: 'rain', drawing: 'rain', kind: 'thing', can: HATES, names: ['to rain'], kin: ['farm'] },
+  cold: { english: 'the cold', drawing: 'freezing-cold', kind: 'thing', can: HATES, names: ['cold'], kin: ['cold'] },
+  heat: { english: 'hot weather', drawing: 'hot', kind: 'thing', can: HATES, kin: ['heat'] },
+  mornings: { english: 'getting up early', drawing: 'alarm-clock', kind: 'thing', can: HATES, names: ['to get up', 'to wake up', 'early'] },
+  exercise: { english: 'exercise', drawing: 'to-exercise', kind: 'thing', can: HATES, names: ['exercise', 'to work out'], kin: ['exercise'] },
+  waiting: { english: 'waiting', drawing: 'to-wait', kind: 'thing', can: HATES },
+  ironing: { english: 'ironing', drawing: 'iron', kind: 'thing', can: HATES, names: ['to iron'] },
+  laundry: { english: 'doing laundry', drawing: 'to-wash-clothes', kind: 'thing', can: HATES, names: ['to do laundry', 'laundry', 'to wash'] },
+} as const satisfies Record<string, Like>;
+export type LikeId = keyof typeof LIKE_LIST;
+export const LIKES: Record<LikeId, Like> = LIKE_LIST;
+export const LIKE_IDS = Object.keys(LIKE_LIST) as LikeId[];
+
+/** What a drawing is called on a card it's on: "to-sing" is "to sing", or just "sing" as an English deck has it. */
+const asMeaning = (drawing: string): string => drawing.replaceAll('-', ' ');
+const withBare = (names: readonly string[]): string[] => names.flatMap((n) => (n.startsWith('to ') ? [n, n.slice(3)] : [n]));
+export const jobNames = (id: JobId): string[] => [JOBS[id].english.replace(/^an? /, ''), ...(JOBS[id].names ?? [])];
+export const likeNames = (id: LikeId): string[] => withBare([asMeaning(LIKES[id].drawing), ...(LIKES[id].names ?? [])]);
+
+// ==== what's on the table ====
+
+const DRINK_NAMES: Record<Exclude<DrinkId, 'lime'>, string> = { orange: 'an orange soda', cola: 'a cola', beer: 'a beer', wine: 'a glass of red wine' };
+const SNACK_NAMES: Record<SnackId, string> = {
+  peanuts: 'peanuts', fries: 'fries', wings: 'chicken wings', chips: 'chips with guacamole', edamame: 'edamame', olives: 'olives', skewers: 'grilled pork skewers', rolls: 'spring rolls', popcorn: 'popcorn', pizza: 'pizza',
+};
+/** What's in each, so nobody has the thing they can't stand in front of them. */
+const SNACK_HAS: Partial<Record<SnackId, readonly LikeId[]>> = { wings: ['spicy', 'garlic'], chips: ['onions', 'spicy', 'garlic'], skewers: ['garlic'], rolls: ['garlic', 'onions', 'mushrooms', 'shrimp'], pizza: ['milk', 'garlic', 'onions', 'mushrooms'] };
+type TheirDrink = keyof typeof DRINK_NAMES;
+const DRINK_IDS = Object.keys(DRINK_NAMES) as TheirDrink[], SNACK_IDS = Object.keys(SNACK_NAMES) as SnackId[];
+const SNACKS_OUT = 2;
+
+// ==== someone new ====
+
+/** What a chat keeps of who was met; what's been said is worked out from the lines (meeting.ts). */
+export interface Meeting {
+  game: 'meet';
+  /** What they speak, which says who the friend is too. */
+  language: Language;
+  name: string;
+  spelled: string;
+  gender: Gender;
+  face: StrangerFace;
+  manner: Manner;
+  home: string;
+  work: JobId;
+  loves: LikeId;
+  hates: LikeId;
+  /** Which of the two is true of the friend as well. */
+  shared: 'loves' | 'hates';
+  drink: TheirDrink;
+  snacks: SnackId[];
+}
+
+/** How often each of the three is a word the learner knows, where they know one. */
+const MOSTLY = 0.8;
+const akin = (a: readonly Kin[] | undefined, b: readonly Kin[] | undefined): boolean => !!a && !!b && a.some((k) => b.includes(k));
+
+/** Whether a stranger can have all three at once. */
+export function goTogether(work: JobId, loves: LikeId, hates: LikeId): boolean {
+  const job = JOBS[work];
+  return loves !== hates && job.own !== loves && job.own !== hates && !akin(LIKES[hates].kin, LIKES[loves].kin) && !akin(LIKES[hates].kin, job.kin);
+}
+
+/** Whether someone with this face can do it. In Russian a student isn't said to work as one, which is how it's told there (barLines.ts). */
+const canDo = (id: JobId, language: Language, { gender, young }: Person): boolean => !!JOBS[id].drawing[gender] && (!JOBS[id].young || (!!young && language !== 'ru'));
+
+/**
+ * Someone to meet. `known`: the meanings of the words the learner knows (`knownMeanings`), which most of it is made of.
+ * `met`: who they've met lately, newest first, so this one is somebody else.
+ */
+export function makeStranger(language: Language, known: ReadonlySet<string>, met: readonly Meeting[] = [], random: () => number = Math.random): Meeting {
+  const one = <T>(of: readonly T[]): T => of[Math.floor(random() * of.length)]!;
+  /** One of them, and not one that somebody met lately had while there are others. */
+  const fresh = <T>(of: readonly T[], had: (m: Meeting) => T): T => {
+    const left = of.filter((x) => !met.some((m) => had(m) === x));
+    return one(left.length ? left : of);
+  };
+  const leaning = <T extends JobId | LikeId>(of: readonly T[], names: (id: T) => string[], had: (m: Meeting) => T): T => {
+    const words = of.filter((id) => names(id).some((n) => known.has(n)));
+    return fresh(words.length && random() < MOSTLY ? words : of, had);
+  };
+  const genders = gendersIn(language);
+  const face = fresh(FACE_IDS.filter((id) => genders.includes(PEOPLE[id].gender)), (m) => m.face), person: Person = PEOPLE[face];
+  const name = fresh(namesIn(language, person.gender).map((n) => n.name), (m) => m.name);
+  const work = leaning(JOB_IDS.filter((id) => canDo(id, language, person)), jobNames, (m) => m.work);
+  const loves = leaning(LIKE_IDS.filter((id) => LIKES[id].can.includes('loves') && JOBS[work].own !== id), likeNames, (m) => m.loves);
+  const hates = leaning(LIKE_IDS.filter((id) => LIKES[id].can.includes('hates') && goTogether(work, loves, id)), likeNames, (m) => m.hates);
+  const snacks: SnackId[] = [];
+  while (snacks.length < SNACKS_OUT) snacks.push(one(SNACK_IDS.filter((id) => !snacks.includes(id) && !SNACK_HAS[id]?.includes(hates))));
+  return {
+    game: 'meet', language, name, spelled: namesIn(language, person.gender).find((n) => n.name === name)!.spelled, gender: person.gender, face,
+    manner: one(Object.keys(MANNERS) as Manner[]), home: fresh(HOMES[language], (m) => m.home), work, loves, hates, shared: one(EITHER), drink: one(DRINK_IDS), snacks,
+  };
+}
+
+/** A saved one, or undefined when it isn't one this app knows. */
+export function readStranger(v: unknown): Meeting | undefined {
+  const r = v as Partial<Record<keyof Meeting, unknown>> | null | undefined;
+  const isOne = (x: unknown, of: object) => typeof x === 'string' && Object.hasOwn(of, x);
+  const isText = (x: unknown) => typeof x === 'string' && !!x;
+  if (!r || !isText(r.name) || !isText(r.spelled) || !isText(r.home) || !isOne(r.language, HOMES) || !isOne(r.face, PEOPLE) || !isOne(r.manner, MANNERS) || !isOne(r.work, JOBS) || !isOne(r.loves, LIKES) || !isOne(r.hates, LIKES) || !isOne(r.drink, DRINK_NAMES)) return undefined;
+  const { language, name, spelled, face, manner, home, work, loves, hates, drink } = r as Meeting, { gender } = PEOPLE[face];
+  if (!JOBS[work].drawing[gender] || (r.shared !== 'loves' && r.shared !== 'hates')) return undefined;
+  return { game: 'meet', language, name, spelled, gender, face, manner, home, work, loves, hates, shared: r.shared, drink, snacks: (Array.isArray(r.snacks) ? r.snacks : []).filter((s): s is SnackId => isOne(s, SNACK_NAMES)) };
+}
+
+// ==== as it's drawn and as it's told ====
+
+/** The bar with them at it (bar.ts). */
+export const barOf = (m: Meeting): Bar => ({ face: m.face, drink: m.drink, snacks: m.snacks, friend: m.language });
+
+/** One of the facts as it's said of them: "a nurse", "spicy food". */
+export const factOf = (m: Meeting, fact: Fact): string => (fact === 'name' ? m.name : fact === 'from' ? m.home : fact === 'work' ? JOBS[m.work].english : LIKES[m[fact]].english);
+/** Its drawing, for the ones that have one: a name and a place are words. */
+export const factDrawing = (m: Meeting, fact: Fact): string | undefined => (fact === 'work' ? drawingOf(JOBS[m.work].drawing[m.gender]!) : fact === 'loves' || fact === 'hates' ? drawingOf(LIKES[m[fact]].drawing) : undefined);
+
+/** What's to drink and to eat, as Claude is told it. */
+export const tableOf = (m: Meeting): string => `${DRINK_NAMES[m.drink]} in front of ${m.name}, a lime soda in front of the learner${m.snacks.length ? `, and ${m.snacks.map((s) => SNACK_NAMES[s]).join(' and ')} to share` : ''}`;
+
+/** What the server is told of them, which is all there is. */
+export function personSent(m: Meeting) {
+  const { age } = PEOPLE[m.face], friend = FRIENDS[m.language];
+  return {
+    name: m.name, spelled: m.spelled, gender: m.gender, age, manner: MANNERS[m.manner], looks: PEOPLE[m.face].looks,
+    home: m.home, work: factOf(m, 'work'), loves: factOf(m, 'loves'), hates: factOf(m, 'hates'),
+    friend: friend.name, friend_gender: friend.gender, friend_looks: FRIEND_LOOKS[m.language], table: tableOf(m), shared: m.shared,
+  };
+}

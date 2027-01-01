@@ -1,0 +1,109 @@
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, layoutOf, PICKED_EDGE, PLATE, PLATE_ROOM, WORDS, wordSize, type BubbleId } from '../../reader/picture/bar';
+import { BAR_SHAPE } from '../../reader/picture/fit';
+import { bubblesOf, bubbleWords, friendOf, LABELS, waysLabel, type Evening, type Who } from '../../reader/picture/meeting';
+import type { Mood } from '../../reader/picture/people';
+import { barOf, type Fact, type Meeting } from '../../reader/picture/strangers';
+import { Text } from '../kit';
+import { radius, type } from '../theme';
+import { Falling, Layer } from './PictureView';
+
+const NONE: readonly Fact[] = [];
+/** Narrower than this, on a row of the list, the words in the bubbles couldn't be read. */
+const READABLE = 180;
+
+/**
+ * The bar and who is at it (src/reader/picture/bar.ts), as wide as what it's in: a bubble for each thing there is to find
+ * out, filled as it is, and a plate for each name. With `onPick`, a tap on an empty one picks it. What's in `fresh` falls into
+ * place. `label` is what VoiceOver says of it; without one it's only an example, and is passed over.
+ */
+export function BarView({ meeting: m, now, moods, fresh = NONE, picked, onPick, bubbles = true, label, style }: {
+  meeting: Meeting;
+  now: Evening;
+  moods: Readonly<Record<Who, Mood>>;
+  fresh?: readonly Fact[];
+  picked?: Fact;
+  onPick?: (fact: Fact) => void;
+  /** Left out once it's over, when what was told is in a list under it. */
+  bubbles?: boolean;
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [width, setWidth] = useState(0);
+  const px = width / BAR_WIDTH;
+  const { here } = now, { stranger, friend } = moods;
+  const behind = useMemo(() => barSvg(barBehind(barOf(m), stranger, here ? friend : undefined)), [m, stranger, friend, here]);
+  const full = useMemo(() => bubblesOf(now, m), [now, m]);
+  const falling = BUBBLES.filter((id) => fresh.includes(id)), still = BUBBLES.filter((id) => !fresh.includes(id));
+  const over = (ids: readonly BubbleId[]) => barSvg(barBubbles(here, full, BUBBLES.find((id) => id === picked), ids));
+  const words = (id: BubbleId) => (width < READABLE ? null : <Words key={id} id={id} lines={full[id] ? bubbleWords(m, id) : LABELS[id].split(' ')} empty={!full[id]} here={here} px={px} />);
+  const layout = layoutOf(here);
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: BAR_SHAPE, overflow: 'hidden' }, style]}>
+      <View accessible={!!label} accessibilityElementsHidden={!label} accessibilityRole="image" accessibilityLabel={label} style={StyleSheet.absoluteFill}>
+        <Layer xml={behind} />
+        {bubbles && still.length ? <Layer xml={over(still)} /> : null}
+        {bubbles ? still.map(words) : null}
+        {bubbles && falling.length ? <Falling key={falling.join(' ')} xml={over(falling)}>{falling.map(words)}</Falling> : null}
+      </View>
+      {width < READABLE ? null : layout.plates.map((at, i) => (
+        i ? <Plate key="friend" name={friendOf(m)} at={at} px={px} />
+          : <Plate key="stranger" name={now.known.has('name') ? m.name : undefined} untold={bubbles && here && !now.told.name?.right} at={at} px={px} picked={picked === 'name'} label={waysLabel('name', now, m)} onPress={onPick && (() => onPick('name'))} />
+      ))}
+      {onPick ? BUBBLES.filter((id) => !full[id]).map((id) => {
+        const [x, y] = layout.bubbles[id], w = BUBBLE_BOX.width * layout.scale, h = BUBBLE_BOX.height * layout.scale;
+        return (
+          <Pressable
+            key={id}
+            onPress={() => onPick(id)}
+            accessibilityRole="button"
+            accessibilityLabel={waysLabel(id, now, m)}
+            accessibilityState={{ expanded: picked === id }}
+            style={{ position: 'absolute', left: part(x - w / 2, BAR_WIDTH), top: part(y - h / 2, BAR_HEIGHT), width: part(w, BAR_WIDTH), height: part(h, BAR_HEIGHT) }}
+          />
+        );
+      }) : null}
+    </View>
+  );
+}
+
+const part = (n: number, of: number) => `${(n / of) * 100}%` as const;
+
+/** What a bubble is for, or a place's name in it. They stay in it at any text size. */
+function Words({ id, lines, empty, here, px }: { id: BubbleId; lines: readonly string[]; empty: boolean; here: boolean; px: number }) {
+  const { fontScale } = useWindowDimensions();
+  const { bubbles, scale } = layoutOf(here), [x, y] = bubbles[id];
+  if (!lines.length) return null;
+  const size = wordSize(lines, BUBBLE_ROOM, px * scale, (empty ? type.subhead : type.callout).fontSize * fontScale), w = BUBBLE_BOX.width * scale * px, h = BUBBLE_BOX.height * scale * px;
+  return (
+    <View style={{ position: 'absolute', left: x * px - w / 2, top: y * px - h / 2, width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
+      {lines.map((line) => <Text key={line} allowFontScaling={false} numberOfLines={1} style={{ fontSize: size, lineHeight: size * 1.16, fontWeight: empty ? '600' : '700', color: empty ? WORDS.empty : WORDS.full }}>{line}</Text>)}
+    </View>
+  );
+}
+
+/** A name on the table. Dashed while it isn't known, or while the friend hasn't been told it, when a tap asks for ways to say it. */
+function Plate({ name, untold, at: [x, y], px, picked, label, onPress }: { name?: string; untold?: boolean; at: readonly [number, number]; px: number; picked?: boolean; label?: string; onPress?: () => void }) {
+  const { fontScale } = useWindowDimensions();
+  const open = !name || untold, { paper, edge, ink } = open ? PLATE.empty : PLATE.full;
+  const said = name ?? LABELS.name, size = wordSize([said], PLATE_ROOM, px, type.footnote.fontSize * 1.1 * fontScale);
+  // As wide as the name needs, so a short one leaves the glasses beside it clear.
+  const w = (PLATE_ROOM.width + 14) * px, h = (PLATE_ROOM.height + 4) * px;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: x * px - w / 2, top: y * px - h / 2, width: w, height: h, alignItems: 'center' }}>
+      <Pressable
+        disabled={!open || !onPress}
+        onPress={onPress}
+        hitSlop={10}
+        accessibilityRole={open && onPress ? 'button' : undefined}
+        accessibilityLabel={open && onPress ? label : undefined}
+        accessibilityElementsHidden={!open || !onPress}
+        accessibilityState={open && onPress ? { expanded: picked } : undefined}
+        style={{ height: h, minWidth: w * 0.62, maxWidth: w, paddingHorizontal: 7 * px, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: paper, borderWidth: 2, borderStyle: open && !picked ? 'dashed' : 'solid', borderColor: picked ? PICKED_EDGE : edge }}
+      >
+        <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: size, lineHeight: size * 1.2, fontWeight: '700', color: ink }}>{said}</Text>
+      </Pressable>
+    </View>
+  );
+}

@@ -1,18 +1,28 @@
 import type { Language, SituationFeedback } from '../../reader/api';
 import type { ChatPicture, Game } from '../../reader/picture/games';
+import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { makeStall } from '../../reader/picture/selling';
 import { isStall } from '../../reader/picture/stalls';
+import { makeStranger, type Meeting } from '../../reader/picture/strangers';
 import type { ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { pictureFor, pictureList, recordPicture } from '../../tools/pictureMarks';
-import { knownThings } from '../../tools/pictureWords';
+import { knownMeanings, knownThings } from '../../tools/pictureWords';
 import { loadToolMarks, saveToolMarks, toolMarks } from '../../tools/storage';
 import type { ToolScreenProps } from './index';
+
+/** How many of the people met last aren't met again. */
+const LATELY = 4;
+/** Who was met at the bar in `language` lately, newest first. */
+const metLately = async (language: Language): Promise<Meeting[]> =>
+  (await loadPastConversations()).flatMap(({ chat: { picture } }) => (picture?.game === 'meet' && picture.language === language ? [picture] : [])).slice(0, LATELY);
 
 /** A picture for a game, most of it things whose words are known, with what was missed in the last ones. A deck that can't be read only means it's made without knowing which. A stall is what it is, but for its prices. */
 export async function newPicture(repo: ToolScreenProps['repo'], language: Language, game: Game): Promise<ChatPicture> {
   if (isStall(game)) return makeStall(game, language);
-  const known = await Promise.all([repo.listNotes(), repo.listCards()]).then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
+  const deck = Promise.all([repo.listNotes(), repo.listCards()]);
+  if (game === 'meet') return makeStranger(language, await deck.then(([notes, cards]) => knownMeanings(language, notes, cards), () => new Set<string>()), await metLately(language));
+  const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
   await loadToolMarks();
   return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now());
 }

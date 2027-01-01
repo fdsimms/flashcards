@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { parsePastConversations, pastConversation } from '../../../src/reader/pastConversations';
 import type { Differences } from '../../../src/reader/picture/differing';
-import { answersGame, FRIEND_GAMES, gameOf, gameTitle, GAMES, inPicture, readPicture, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
+import { answersGame, FRIEND_GAMES, gameAbout, gameOf, gameTitle, GAMES, inPicture, nameOver, nameWaitedFor, othersIn, readPicture, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
 import type { MovingDay } from '../../../src/reader/picture/moving';
 import type { Change } from '../../../src/reader/picture/picture';
+import type { Met } from '../../../src/reader/picture/meeting';
+import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
 import { makeStall } from '../../../src/reader/picture/selling';
 import { STALL_IDS } from '../../../src/reader/picture/stalls';
-import { conversationOf, finishedOf, readTurn, startPictureChat, tryAgain, withMine, withTheirs } from '../../../src/reader/situations';
+import type { Meeting } from '../../../src/reader/picture/strangers';
+import { canSend, conversationOf, finishedOf, gettingLong, readTurn, startPictureChat, titleOf, tryAgain, withMine, withTheirs } from '../../../src/reader/situations';
 
 const TOLD: ChatPicture = { things: [{ thing: 'cat', state: 'sleeping' }] };
 const MOVE: MovingDay = { game: 'move', things: [{ thing: 'bed' }, { thing: 'basket' }], carried: [{ thing: 'shoes', color: 'red' }, { thing: 'hat' }], cat: 1 };
@@ -71,7 +74,7 @@ describe('a game with a picture', () => {
     expect(chats.map((c) => [gameOf(c.picture!), c.scene])).toEqual([['noodles', 'Street food'], ['clothes', 'Clothes stall'], ['fruit', 'Fruit stall']]);
     const [shop] = chats as [ReturnType<typeof startPictureChat>];
     expect(shop.roles).toEqual({ you: 'a customer', them: 'the seller at a street food stall that sells noodles', name: 'The seller', gender: 'female' });
-    expect(GAMES).toEqual([...FRIEND_GAMES, ...STALL_IDS]);
+    expect(GAMES).toEqual([...FRIEND_GAMES, 'meet', ...STALL_IDS]);
     expect(conversationOf(shop).picture).toMatchObject({ game: 'shop', things: 6, stall: { place: 'a street food stall that sells noodles', order: [] } });
     expect(finishedOf(shop).picture).toMatchObject({ game: 'shop', shows: [], off: [] });
     const did = { order: [{ thing: 'shrimp' as const }, { thing: 'sofa' }], lowered: [] };
@@ -83,5 +86,52 @@ describe('a game with a picture', () => {
     expect(inPicture(chat, 'shrimp')).toEqual({ ware: 'shrimp' });
     const [read] = parsePastConversations(JSON.parse(JSON.stringify([pastConversation(chat, { lines: [], words: [] }, false, 5)])));
     expect(read?.chat).toMatchObject({ picture: shop.picture, lines: [{ turn: { did: said.did } }, { about: 'shrimp' }] });
+  });
+
+  describe('at the bar', () => {
+    const PLOY: Meeting = { ...BAR_SAMPLE, language: 'th' };
+    /** A line of theirs as the server sends it: what it did is `did`. */
+    const sent = (did: Partial<Met>, line = 'ค่ะ') => ({ ...turn(undefined, 'meet'), line, did: { who: 'stranger', told: [], heard: [], introduced: [], mood: 'talking', ...did } }) as unknown as SituationTurn;
+    const start = startPictureChat('th', PLOY);
+    const said = (chat: typeof start, did: Partial<Met>) => withTheirs(chat, readTurn(chat, sent(did)));
+
+    it('is a conversation between two people who have never met', () => {
+      expect([gameOf(PLOY), gameTitle('meet', 'th'), start.scene, gameAbout('meet', 'pl')]).toEqual(['meet', 'Meet someone at the bar', 'At the bar', 'Get to know someone new, then introduce them to Kasia.']);
+      expect(start.roles).toMatchObject({ name: 'Ploy', gender: 'female' });
+      expect(titleOf(start)).toBe('At the bar with Ploy');
+    });
+
+    it('reads what each line did, and is refused from a server that has never heard of it', () => {
+      const first = readTurn(start, sent({ told: ['from'], mood: 'laughing' }));
+      expect(first.met).toMatchObject({ who: 'stranger', told: ['from'], mood: 'laughing' });
+      expect(first.did).toBeUndefined();
+      expect(() => readTurn(start, turn(undefined, 'meet'))).toThrow();
+      expect(() => readTurn(start, turn([]))).toThrow();
+    });
+
+    it('names whoever said each line', () => {
+      let chat = said(start, {});
+      expect([nameOver(chat, 0), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Someone new', 'Someone new', 'Ploy']);
+      chat = said(withMine(chat, 'ชื่ออะไรครับ'), { told: ['name'] });
+      chat = said(chat, { who: 'friend' });
+      expect([nameOver(chat, 0), nameOver(chat, 3), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Ploy', 'Mali', 'Ploy or Mali', 'Ploy and Mali']);
+      expect(nameOver(startPictureChat('th', MOVE), 0)).toBe('Mali');
+      expect(conversationOf(chat).lines.map((l) => !!l.friend)).toEqual([false, false, false, true]);
+    });
+
+    it('can go on for twice as long as another conversation', () => {
+      const long = (chat: typeof start, lines: number) => Array.from({ length: lines / 2 }).reduce<typeof start>((c) => withMine(withTheirs(c, turn()), 'ครับ'), chat);
+      const theirs = (chat: typeof start) => withTheirs(chat, turn());
+      expect(canSend(theirs(long(startPictureChat('th', MOVE), 40)), 'ครับ')).toBe(false);
+      expect([canSend(theirs(long(start, 40)), 'ครับ'), gettingLong(long(start, 40))]).toEqual([true, false]);
+      expect([canSend(theirs(long(start, 78)), 'ครับ'), canSend(theirs(long(start, 80)), 'ครับ'), gettingLong(long(start, 76))]).toEqual([false, false, true]);
+    });
+
+    it('is read back from Past conversations with who it was', () => {
+      const chat = withMine(said(start, { told: ['name', 'work'] }), 'ครับ');
+      const [read] = parsePastConversations(JSON.parse(JSON.stringify([pastConversation(chat, { lines: [], words: [] }, false, 5)])));
+      expect(read?.chat).toMatchObject({ picture: PLOY, lines: [{ turn: { met: { told: ['name', 'work'] } } }, { text: 'ครับ' }] });
+      expect(readPicture({ ...PLOY, face: 'nobody' })).toBeUndefined();
+    });
   });
 });

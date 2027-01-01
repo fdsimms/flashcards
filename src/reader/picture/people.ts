@@ -4,16 +4,20 @@ import { E, F, G, INK, L, P } from './ink';
 
 /** Hands on a counter are drawn with it too (stallParts.ts). */
 export const SKIN = '#e6ae82';
-const SKIN_SHADE = '#cf9265', HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852';
+export const SKIN_SHADE = '#cf9265', CHEEK = '#ef8f78';
+const HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852';
 type Who = 'man' | 'woman';
 
 /** How the seller at a stall looks (stallParts.ts), which isn't something to say of a person in a room. */
 export type SellerMood = 'talking' | 'happy' | 'sorry';
 
-/** `mood` is a person's state (things.ts) or a seller's; with none said yet, the mouth is a straight line. */
-function face(mood: string | undefined): string {
+/** How somebody at the bar looks (faces.ts). */
+export type Mood = 'listening' | 'talking' | 'laughing' | 'surprised' | 'sorry';
+
+/** `mood` is a person's state (things.ts), a seller's or somebody's at the bar; with none said yet, the mouth is a straight line. */
+export function face(mood: string | undefined, shade: string = SKIN_SHADE, cheek: string = CHEEK): string {
   const wide = mood === 'surprised', sad = mood === 'sad' || mood === 'sorry';
-  const eyes = mood === 'happy' ? L('M-12,-1 C-10.5,-4.5 -6.5,-4.5 -5,-1 M5,-1 C6.5,-4.5 10.5,-4.5 12,-1', INK, 2.4)
+  const eyes = mood === 'happy' || mood === 'laughing' ? L('M-12,-1 C-10.5,-4.5 -6.5,-4.5 -5,-1 M5,-1 C6.5,-4.5 10.5,-4.5 12,-1', INK, 2.4)
     : E(-8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(8.5, -1, wide ? 3.4 : 2.8, wide ? 4.4 : 3.6, INK, 0) + E(-7.5, -2.5, 1.1, 1.3, '#fff', 0) + E(9.5, -2.5, 1.1, 1.3, '#fff', 0);
   const brows = wide ? L('M-13,-10 C-11,-12.5 -7,-12.5 -5,-11 M13,-10 C11,-12.5 7,-12.5 5,-11')
     : sad ? L('M-13.5,-6.5 L-5.5,-10.5 M13.5,-6.5 L5.5,-10.5')
@@ -23,20 +27,23 @@ function face(mood: string | undefined): string {
     : mood === 'sorry' ? L('M-4.5,11.5 C-2,9.5 2,9.5 4.5,11.5', INK, 2.2)
     : mood === 'smiling' ? P('M-8,7 H8 C8,16 -8,16 -8,7Z', '#a13c3c', 1.8) + F('M-6.6,8 H6.6 L6,10 H-6Z', '#fff')
     : mood === 'talking' ? P('M-6,8 H6 C6,15 -6,15 -6,8Z', '#a13c3c', 1.8) + F('M-3.5,12.5 C-1.5,11 1.5,11 3.5,12.5 C2,14 -2,14 -3.5,12.5Z', '#f08a86')
+    : mood === 'laughing' ? P('M-7,7.5 H7 C7,15.5 -7,15.5 -7,7.5Z', '#a13c3c', 1.8) + F('M-5.6,8.5 H5.6 L5,10.3 H-5Z', '#fff')
+    : mood === 'listening' ? L('M-5.5,9 C-3,12 3,12 5.5,9', INK, 2.2)
     : mood === 'happy' ? L('M-6,8.5 C-3.5,12.5 3.5,12.5 6,8.5', INK, 2.2)
     : L('M-4.5,10.5 H4.5', INK, 2.2);
-  const cheeks = E(-14.5, 5.5, 3.6, 2.4, '#ef8f78', 0) + E(14.5, 5.5, 3.6, 2.4, '#ef8f78', 0);
-  return cheeks + brows + eyes + L('M0,2 C1.5,3.5 1.5,5 -.5,5', SKIN_SHADE) + mouth;
+  const cheeks = E(-14.5, 5.5, 3.6, 2.4, cheek, 0) + E(14.5, 5.5, 3.6, 2.4, cheek, 0);
+  return cheeks + brows + eyes + L('M0,2 C1.5,3.5 1.5,5 -.5,5', shade) + mouth;
 }
+
+export const ears = (skin: string) => E(-22, 1, 4.6, 5.6, skin, 2.2) + E(22, 1, 4.6, 5.6, skin, 2.2);
+export const skull = (skin: string, shade: string) => P('M-21.5,-6 C-21.5,-24 21.5,-24 21.5,-6 C22,10 13,20.5 0,20.5 C-13,20.5 -22,10 -21.5,-6Z', skin) + F('M8,18 C17,13 21,5 20.3,-6 C17,4 11,12 0,16 C2,18.5 5,19 8,18Z', shade);
 
 function head(who: Who, mood: string | undefined): string {
   const woman = who === 'woman';
   const back = woman ? E(0, -31, 11, 10, HAIR) + P('M-25,-4 C-29,-30 -12,-35 0,-35 C12,-35 29,-30 25,-4 C25,8 20,14 14,16 H-14 C-20,14 -25,8 -25,-4Z', HAIR) + P('M-7,-27.5 C-3,-25.5 3,-25.5 7,-27.5 L6,-23.5 C3,-22 -3,-22 -6,-23.5Z', '#e4574a', 1.8) : '';
-  const ears = E(-22, 1, 4.6, 5.6, SKIN, 2.2) + E(22, 1, 4.6, 5.6, SKIN, 2.2);
-  const skull = P('M-21.5,-6 C-21.5,-24 21.5,-24 21.5,-6 C22,10 13,20.5 0,20.5 C-13,20.5 -22,10 -21.5,-6Z', SKIN) + F('M8,18 C17,13 21,5 20.3,-6 C17,4 11,12 0,16 C2,18.5 5,19 8,18Z', SKIN_SHADE);
   const fringe = woman ? P('M-23,-2 C-26,-24 -12,-31 1,-30 C15,-31 26,-23 23,-2 C20,-6 18,-11 16,-16 C6,-12 -6,-13 -12,-18 C-14,-11 -19,-6 -23,-2Z', HAIR, 2.2) + L('M-14,-23 C-9,-27 -3,-28 3,-27.5', HAIR_LIGHT, 2.4)
     : P('M-23,-3 C-26,-20 -20,-30 -8,-30 C-4,-35 8,-34 12,-30 C22,-30 26,-18 23,-3 C20,-6 19,-9 18,-13 C12,-11 8,-14 6,-17 C0,-12 -10,-12 -16,-15 C-18,-10 -20,-6 -23,-3Z', HAIR, 2.2) + L('M-15,-22 C-11,-26 -6,-27 -2,-26.5', HAIR_LIGHT, 2.4);
-  return back + ears + skull + face(mood) + fringe;
+  return back + ears(SKIN) + skull(SKIN, SKIN_SHADE) + face(mood) + fringe;
 }
 
 const CLOTHES: Record<Who, { top: string; shade: string }> = { man: { top: '#6aa86a', shade: '#4e8a50' }, woman: { top: '#e9a63f', shade: '#c78325' } };

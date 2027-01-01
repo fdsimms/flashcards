@@ -109,7 +109,8 @@ const SAID: Record<Exclude<Language, 'en'>, Said> = {
   },
 };
 
-const polite = (line: string, particle: Particle) => line.replaceAll('!', particle === 'kha' ? 'ค่ะ' : 'ครับ').replaceAll('?', particle === 'kha' ? 'คะ' : 'ครับ');
+/** A Thai line with its polite ending in place of each mark: `!` a statement's, `?` a question's. */
+export const polite = (line: string, particle: Particle) => line.replaceAll('!', particle === 'kha' ? 'ค่ะ' : 'ครับ').replaceAll('?', particle === 'kha' ? 'คะ' : 'ครับ');
 
 function sayIn(language: Language, kind: Kind, id: WareId, particle: Particle): SayLine {
   const english = ENGLISH[kind](id);

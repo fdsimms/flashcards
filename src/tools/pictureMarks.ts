@@ -32,7 +32,8 @@ const inBrackets = (chat: Pick<Chat, 'lines'>) => new Set(chat.lines.flatMap((l)
  */
 export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>, called: readonly string[] = []): Results {
   const { picture } = chat;
-  if (!picture) return { missed: [], right: [] };
+  // At the bar there's nothing in the picture to say: what's talked about is up to the two of them.
+  if (!picture || picture.game === 'meet') return { missed: [], right: [] };
   if (!picture.game) return toldResults(chat, picture);
   const brackets = inBrackets(chat);
   // What a stall sells is in the other pictures too, by another name. Buying by pointing says nothing of the word, so nothing's right.

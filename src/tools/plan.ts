@@ -53,7 +53,7 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
  * A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's seconds.
  */
 export const SECONDS_PER_LESSON = 120;
-const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'talk' | 'unitRead' | 'pairs', number> = { cram: 5, drill: 3, speak: 8, write: 8, talk: 5, unitRead: 5, pairs: 3 };
+const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'talk' | 'unitRead' | 'pairs' | 'meet', number> = { cram: 5, drill: 3, speak: 8, write: 8, talk: 5, unitRead: 5, pairs: 3, meet: 12 };
 /** Less time left than this, and nothing more is added. Also the most that's saved for the thing to take in before new words are counted: a longer episode runs over, as it always could. */
 const ROOM_TO_TAKE_IN = 5;
 const ROOM_TO_PRODUCE = 3;
@@ -200,7 +200,7 @@ export const sceneItem = (scene?: PlanOffer['scene']): PlanItem => (scene
   ? { kind: 'speak', title: 'Speak: Situations', detail: scene.scene, minutes: MINUTES.speak, ref: unitRef(scene.id) }
   : { kind: 'speak', title: 'Speak: Situations', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
 export const justTalkItem = (): PlanItem => ({ kind: 'speak', title: 'Speak: Just talk', detail: 'A conversation about anything, then what to fix', minutes: MINUTES.speak });
-export const gameItem = (game: GameOffer): PlanItem => ({ kind: 'speak', title: `Speak: ${game.title}`, detail: game.about, minutes: game.id === 'pairs' ? MINUTES.pairs : MINUTES.speak, ref: gameRef(game.id) });
+export const gameItem = (game: GameOffer): PlanItem => ({ kind: 'speak', title: `Speak: ${game.title}`, detail: game.about, minutes: game.id === 'pairs' || game.id === 'meet' ? MINUTES[game.id] : MINUTES.speak, ref: gameRef(game.id) });
 export const talkItem = (talk: { title: string; detail: string }): PlanItem => ({ kind: 'speak', title: `Speak: ${talk.title}`, detail: talk.detail, minutes: MINUTES.talk, ref: TALK_REF });
 export const writeItem = (): PlanItem => ({ kind: 'write', title: 'Write: a journal entry', detail: 'A few sentences, checked for you', minutes: MINUTES.write });
 export const drillItem = (drill: NonNullable<PlanOffer['drill']>): PlanItem => ({ kind: 'drill', title: `Practice: ${drill.title}`, detail: drill.missed ? 'You missed some lately' : 'A few questions', minutes: MINUTES.drill, ref: drill.tool });

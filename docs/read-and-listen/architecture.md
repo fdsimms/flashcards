@@ -639,8 +639,8 @@ is said over its items (`planLine`). The card used to say it over the counts of 
 - **A One-minute talk under way goes ahead of the drill and the week's focus** (`talkIsWaiting`, 23 December 2026, the owner, from a mock): its second and third
   day only help while the last one is fresh, so they don't wait for speaking's turn. A topic left for over a week goes back to taking turns, so one given up on doesn't fill every day. It's offered only when the phone
   can hear the language (`useTalkToday`) and never in Quiet mode, and it's ticked by its own record, so a scene done that day doesn't tick it.
-- **The Situations games take a turn of Speak** (`planGames.ts`; 1 January 2027, the owner): the ones with a picture, the stalls and, in Thai, Which one
-  did you say?. Nothing else brought them up, and they aren't in reviews, where a conversation would break up a run of short cards. A scene comes first,
+- **The Situations games take a turn of Speak** (`planGames.ts`; 1 January 2027, the owner): the ones with a picture, the bar, the stalls and, in Thai, Which
+  one did you say?. Nothing else brought them up, and they aren't in reviews, where a conversation would break up a run of short cards. A scene comes first,
   then a game, Just talk and a One-minute talk. Which game goes round the list, past any played in the last two weeks (`PlanState.done`, `game:<id>|<language>`), so one
   skipped makes way for the next. Start opens its start screen, and Back from there is Today. Every one is in a swap. Any Situations conversation ticks a
   game's item, as it does a scene's, except the tone pairs', which are single words: only a round of them does, and it ticks nothing else. They're left out in Quiet mode.
@@ -1022,6 +1022,36 @@ to describe has no `game`, as in conversations kept from before there were other
 - **A thing that isn't sold there** is answered as a real seller would, and offered nothing for. Something that makes no sense is asked about.
 - **A new stall needs nothing on the server**: the phone sends what's on it, how it's sold and what to know about it. It takes its things in
   `stalls.ts`, their drawings in `stallParts.ts`, and a line for its start screen in `StallStart.tsx`. The types and tests ask for the rest.
+
+### Meeting someone
+
+1 January 2027, the owner, who wanted a general conversation with somebody rather than another shopkeeper, from a mock: a stranger at a
+bar, whom the learner gets to know and then introduces to their friend. Also a Situations conversation with a `picture`, whose `game` is
+`meet` (`src/reader/picture/meeting.ts`, `strangers.ts`, `bar.ts`, `faces.ts`; `meeting.py`, `strangers.py`).
+
+- **The conversation is open.** There are five things to find out (name, hometown, job, something they love, something they can't stand),
+  asked in any words and any order, and everything else is made up by Claude as it comes up. They never volunteer one of the five, but
+  they do say things that make one easy to ask about.
+- **It has to be told again, from memory.** When all five are known, or after 16 lines of the learner's (`SOON`), the friend walks in and
+  the bubbles empty. Saying a thing to somebody new a few minutes after hearing it is the practice here, and asking again is allowed.
+- **Who it is is random, and fixed before the first line** (the owner asked, 1 January 2027): a face with its clothes, a name, a hometown,
+  a job, a love, a hate and a way of being (`MANNERS`), sent with every turn so they stay the same person. Jobs and likes are ones with a
+  drawing already made for cards, mostly (`MOSTLY`) words the learner knows, and nobody met in the last four conversations comes back. What
+  they love or what they can't stand is true of the friend too, which neither knows until the learner says it.
+- **Claude is told what the picture shows**, so the learner can talk about it: how each of the three looks, what they drink and the two
+  snacks on the table (the owner, 1 January 2027: a bar should have food). A snack is never the thing that person can't stand.
+- **What they understood of the learner is shown**, going by the words that were said and not by what was probably meant: a dog said with
+  the wrong tone is a horse in the strip. Nothing points it out. It's for the learner to notice and put right, and How it went has both
+  words side by side to hear (the feedback's `mixed`).
+- **The phone works out where things stand from what each line did** (`eveningOf`), and Claude only says it. A name counts as told when it's
+  in their line, marked or not.
+- **Two people speak**, so a line has the voice of its own speaker (`turn.voice`) and its own name over it. Greek, Norwegian and Russian
+  have no second voice of the friend's gender, so the stranger is the other one there (`gendersIn`).
+- **An empty bubble gives two ways to ask for what goes in it**, and with the friend there, a start to say it with and a way to ask again
+  (`barLines.ts`, written out for every language). Somebody older is asked formally where the language does that.
+- **Up to 80 lines**, more than the other conversations (`MEETING_LINES` and the server's `MAX_LINES`).
+- **The drawings are a copy of the cards' own** (`barDrawings.json`, `npm run catalog:bar`), so a card's drawing that changes needs that run
+  again. A new face goes in `faces.ts` and `PEOPLE`, a new snack in `snacks.ts`, and the owner sees it first.
 
 ### Which one did you say?
 

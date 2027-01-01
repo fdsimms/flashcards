@@ -1,5 +1,6 @@
 // How the two pictures of a conversation about one (docs/read-and-listen/architecture.md, "Describing a picture") share
 // the screen with its lines. Pure, so it's tested.
+import { BAR_HEIGHT, BAR_WIDTH } from './bar';
 import { HEIGHT, WIDTH } from './layout';
 
 /** A picture's width over its height. */
@@ -38,4 +39,20 @@ export function fitInTalk({ width, height, textScale, keyboard }: { width: numbe
     beside: keyboard > 0 || besideAtEnd(width) || textScale > LARGE_TEXT || height - stacked < REST,
     widest: Math.round((height - keyboard) * TALLEST * SHAPE),
   };
+}
+
+/** The bar's width over its height. */
+export const BAR_SHAPE = BAR_WIDTH / BAR_HEIGHT;
+/** The most of the height the bar takes, and the least room for what's beside it once it's narrower than the page. */
+const BAR_TALLEST = 0.36, BESIDE = 114;
+/** Nearly as wide as the page, it's as wide, where that leaves this much under it: on a small phone it doesn't. */
+const NEARLY = 0.9, UNDER = 460;
+
+/**
+ * The same for the bar (BarTalk.tsx), which has words in its bubbles and so stays as big as it can: as wide as the page, or
+ * as the height leaves room for, with what's otherwise under it beside it then.
+ */
+export function fitBar({ width, height, keyboard }: { width: number; height: number; keyboard: number }): { beside: boolean; wide: number } {
+  const most = Math.round((height - keyboard) * BAR_TALLEST * BAR_SHAPE), beside = most < width * NEARLY || height - width / BAR_SHAPE < UNDER;
+  return { beside, wide: beside ? Math.min(most, width - BESIDE) : width };
 }
