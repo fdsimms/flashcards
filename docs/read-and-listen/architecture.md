@@ -455,6 +455,9 @@ what they count toward is in docs/grammar.md, "A course for each language". This
 - **A Listening card answered wrong comes back that day with another conversation**, since the first one's answer has been read. A Replying card keeps its line, to say it better.
 - **A reply is checked by Claude** (`POST /api/unit-cards/reply`), and its correction joins "Mistakes that come back". Offline, or if the check fails, the
   reply shows beside the example to compare, with nothing outlined.
+- **A misheard word is put right by its sound, never by the answer expected** (`mishearing.py`; 1 January 2027, the owner said ใส่, "put it in", the phone wrote ทราย, "sand",
+  and Claude took it as ไม่ใส่, "don't", shown as what they said). The prompt says so, Situations' too. Code checks the worst case: a "no" the phone wrote no word for
+  (`adds_a_no`) is asked about once more, and a second one is left as an answer nobody could make out.
 - **Nothing here is a rating.** Good or Again is outlined and the learner taps (`talkRating`): Again for a wrong answer or I don't know, and for a reply only when what the unit teaches
   was wrong or the line wasn't answered. Another mistake is shown and Good stays outlined. An example asked for outlines nothing.
 - Quiet mode holds Listening cards back, and a Replying card is read and typed.
