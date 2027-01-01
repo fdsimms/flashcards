@@ -2377,7 +2377,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         </SwipeCard>
       ) : null}
       {page && extras && !drill ? (
-        <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ paddingHorizontal: space.l, paddingVertical: space.s, gap: space.s }}>{check}{extras}</ScrollView>
+        // No vertical padding: on most cards nothing in here draws, and padding made the card shorter at Show answer. The empty
+        // View's gap is the room below what does draw.
+        <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{check}{extras}<View /></ScrollView>
       ) : null}
       {page || drill ? null : rendered ? (
         <View style={{ flex: 1 }}>
