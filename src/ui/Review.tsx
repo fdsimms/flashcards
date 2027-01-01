@@ -2347,39 +2347,43 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       {(page && !drill) || aheadPage ? (
         // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
         <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} header={page && !drill ? <PinnedWord jump={cardJump.jump} on={revealed && !board.on} lines={pinned} language={cardLanguage} onTop={() => setPageTop((n) => n + 1)} /> : undefined} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
-          {/* Each side has its WebView, the back loaded out of sight, so Show answer swaps them with nothing left to load (a typed
-              answer's card keeps one, loading its back with the front still showing). A front hidden by Show answer isn't paused: its sound plays on
-              under the answer on purpose (the owner's choice, 22 December 2026). Keyed to the card and the answers given, so a card shown
-              again (after Again, or an undo) starts fresh instead of showing its back while its front loads.
-              The last, hidden, is keyed as the next card's front will be once this one is answered: when that card comes
-              up, React keeps that WebView, already loaded, and shows it. While a native or drill card is on screen
-              this card is offstage and holds only that second one, in the same place, so it's kept the same way. */}
-          {[
-            ...(page && !drill ? (page.typeAnswer
-              // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
-              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
-              // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
-              // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
-              : [
-                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onScrolled={cardJump.jump.pageScrolled} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
-                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
-              ]) : []),
-            ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
-          ]}
-          {pageLookUp.popover}
-          {/* Over the page's foot, so the card doesn't change size when it goes at the reveal. */}
-          {page && !drill && !revealed && !quiet.active && needsEars(current, note, noteTypes) ? (
-            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: space.l }}>
-              <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} />
-            </View>
+          {/* The pages fill this box (CardWebView is absolute), which leaves the foot of the card to what's under them. */}
+          <View style={{ flex: 1 }}>
+            {/* Each side has its WebView, the back loaded out of sight, so Show answer swaps them with nothing left to load (a typed
+                answer's card keeps one, loading its back with the front still showing). A front hidden by Show answer isn't paused: its sound plays on
+                under the answer on purpose (the owner's choice, 22 December 2026). Keyed to the card and the answers given, so a card shown
+                again (after Again, or an undo) starts fresh instead of showing its back while its front loads.
+                The last, hidden, is keyed as the next card's front will be once this one is answered: when that card comes
+                up, React keeps that WebView, already loaded, and shows it. While a native or drill card is on screen
+                this card is offstage and holds only that second one, in the same place, so it's kept the same way. */}
+            {[
+              ...(page && !drill ? (page.typeAnswer
+                // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
+                ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
+                // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
+                // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
+                : [
+                  <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onScrolled={cardJump.jump.pageScrolled} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
+                  <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} word={pinned?.word} onWordGone={cardJump.jump.paged} onScrolled={cardJump.jump.pageScrolled} topKey={pageTop} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
+                ]) : []),
+              ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
+            ]}
+            {pageLookUp.popover}
+            {/* Over the page's foot, so the card doesn't change size when it goes at the reveal. */}
+            {page && !drill && !revealed && !quiet.active && needsEars(current, note, noteTypes) ? (
+              <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: space.l }}>
+                <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} />
+              </View>
+            ) : null}
+          </View>
+          {/* Inside the card's foot, so the card keeps its size at Show answer and the page above scrolls (the owner's choice from a
+              mock, 1 January 2027, over a strip floating over the page). No vertical padding: on most cards nothing in here draws,
+              and the empty View's gap is the room below what does. */}
+          {page && extras && !drill ? (
+            <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.m, gap: space.m }}>{check}{extras}<View /></ScrollView>
           ) : null}
           {page && !drill ? boardLayer : null}
         </SwipeCard>
-      ) : null}
-      {page && extras && !drill ? (
-        // No vertical padding: on most cards nothing in here draws, and padding made the card shorter at Show answer. The empty
-        // View's gap is the room below what does draw.
-        <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{check}{extras}<View /></ScrollView>
       ) : null}
       {page || drill ? null : rendered ? (
         <View style={{ flex: 1 }}>
