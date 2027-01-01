@@ -162,7 +162,7 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'picture', 'consonants', 'vowels', 'contrast', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`), 'spelling']);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'picture', 'consonants', 'vowels', 'letters', 'contrast', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`), 'spelling']);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'hearing', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     // One card of each per course unit, so none in a language with no course.
     expect(['th', 'ru', 'ja', 'en'].map((l) => skillGroups(l as Language).filter((g) => g.id === 'listening' || g.id === 'replying').map((g) => g.count))).toEqual([[24, 24], [24, 24], [24, 24], []]);
@@ -1191,7 +1191,7 @@ describe('skill cards drawn natively', () => {
 
   it('has a native face for every card of the four fixed groups', () => {
     for (const language of LANGUAGE_ORDER) {
-      for (const group of ['consonants', 'vowels', 'classifiers', 'cases'] as const) {
+      for (const group of ['consonants', 'vowels', 'letters', 'classifiers', 'cases'] as const) {
         skillDrafts(language, LANGUAGES[language].name, [group]).forEach((d, i) => expect(d.face, `${language} ${group} ${i}`).toBeDefined());
       }
     }

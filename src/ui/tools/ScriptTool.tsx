@@ -15,6 +15,7 @@ import { useLanguageFont } from '../AppFont';
 import type { ToolScreenProps } from './index';
 import { AnswerContent, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { LetterDrill } from './LetterDrill';
+import { LettersQuiz } from './LettersQuiz';
 import { PickFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { ToneContour, ToneContours } from './ToneContour';
 import { drawFromBag } from '../../tools/drillSeenStorage';
@@ -23,7 +24,7 @@ import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 import { RomanizationProvider } from '../Romanization';
 
-const MODES: ScriptMode[] = ['tone', 'read', 'consonants', 'vowels'];
+const MODES: ScriptMode[] = ['tone', 'read', 'letters', 'consonants', 'vowels'];
 
 /** Reading the script's exercises as the header menu's Practice section (Thai only), for ScriptTool and LetterDrill. */
 export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void): React.ReactNode[] {
@@ -38,8 +39,8 @@ export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void
  * Reading the script, as Review's card (PracticeCard.tsx): Practice is in the header's gear menu. A word in the language's own letters. Read it aloud, then show the answer
  * (with its stress, or tone, and a romanization) and mark it Missed it or Got it; a miss shows
  * what's worth knowing to read it. In Thai, Name the tone asks for the syllable's tone, worked
- * out from how it's written (thai/script.ts), and shows the steps; Consonants and Vowels are
- * LetterDrill's. A new word leans toward the
+ * out from how it's written (thai/script.ts), and shows the steps; Letters is LettersQuiz's, Consonants
+ * and Vowels LetterDrill's. A new word leans toward the
  * letters and tone rules missed lately (useMarks), and one missed comes back a few words later.
  */
 export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
@@ -103,6 +104,10 @@ export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const swipeOn = useSwipeSetting(repo);
   const motion = useRef<CardMotion | null>(null);
   const reading = mode === 'read';
+
+  if (mode === 'letters') {
+    return <LettersQuiz tool={tool} repo={repo} language={language} onLanguage={setLanguage} practice={practice} />;
+  }
 
   if (mode === 'consonants' || mode === 'vowels') {
     return <LetterDrill tool={tool} repo={repo} language={language} onLanguage={setLanguage} mode={mode} practice={practice} />;

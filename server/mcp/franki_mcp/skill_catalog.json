@@ -5513,6 +5513,1373 @@
      "words": []
     },
     {
+     "id": "letters",
+     "title": "Letter sounds and names",
+     "notes": [
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฎ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">d</span></div><div style=\"margin-top:10px\"><b>daaw chá-daa</b></div><div>[anki:tts lang=th_TH]ดอ ชฎา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ชฎา, a dancer's crown</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฏ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">dt</span></div><div style=\"margin-top:10px\"><b>dtaaw bpà-dtàk</b></div><div>[anki:tts lang=th_TH]ตอ ปฏัก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ปฏัก, a goad</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฃ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">kh</span></div><div style=\"margin-top:10px\"><b>khǎaw khùat</b></div><div>[anki:tts lang=th_TH]ขอ ฃวด[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฃวด, bottle</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">No longer used</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฐ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">th</span></div><div style=\"margin-top:10px\"><b>thǎaw thǎan</b></div><div>[anki:tts lang=th_TH]ถอ ฐาน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฐาน, base</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฅ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">kh</span></div><div style=\"margin-top:10px\"><b>khaaw khon</b></div><div>[anki:tts lang=th_TH]คอ ฅน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฅน, person</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">No longer used</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฆ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">kh</span></div><div style=\"margin-top:10px\"><b>khaaw rá-khang</b></div><div>[anki:tts lang=th_TH]คอ ระฆัง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ระฆัง, bell</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฌ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ch</span></div><div style=\"margin-top:10px\"><b>chaaw chəə</b></div><div>[anki:tts lang=th_TH]ชอ เฌอ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เฌอ, tree</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฑ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">th</span></div><div style=\"margin-top:10px\"><b>thaaw mon-thoo</b></div><div>[anki:tts lang=th_TH]ทอ มณโฑ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">มณโฑ, Montho, a queen in the Ramakien</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฒ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">th</span></div><div style=\"margin-top:10px\"><b>thaaw phûu-thâo</b></div><div>[anki:tts lang=th_TH]ทอ ผู้เฒ่า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ผู้เฒ่า, elder</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>daaw chá-daa</b><br>a dancer's crown</div><div>[anki:tts lang=th_TH]ดอ ชฎา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฎ</div><div>[anki:tts lang=th_TH]ดอ ชฎา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ชฎา, a dancer's crown</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฬ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">l</span></div><div style=\"margin-top:10px\"><b>laaw jù-laa</b></div><div>[anki:tts lang=th_TH]ลอ จุฬา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">จุฬา, a kind of kite</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>dtaaw bpà-dtàk</b><br>a goad</div><div>[anki:tts lang=th_TH]ตอ ปฏัก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฏ</div><div>[anki:tts lang=th_TH]ตอ ปฏัก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ปฏัก, a goad</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ก</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">g</span></div><div style=\"margin-top:10px\"><b>gaaw gài</b></div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ไก่, chicken</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>khǎaw khùat</b><br>bottle</div><div>[anki:tts lang=th_TH]ขอ ฃวด[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฃ</div><div>[anki:tts lang=th_TH]ขอ ฃวด[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฃวด, bottle</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">No longer used</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">จ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">j</span></div><div style=\"margin-top:10px\"><b>jaaw jaan</b></div><div>[anki:tts lang=th_TH]จอ จาน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">จาน, plate</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>thǎaw thǎan</b><br>base</div><div>[anki:tts lang=th_TH]ถอ ฐาน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฐ</div><div>[anki:tts lang=th_TH]ถอ ฐาน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฐาน, base</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ด</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">d</span></div><div style=\"margin-top:10px\"><b>daaw dèk</b></div><div>[anki:tts lang=th_TH]ดอ เด็ก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เด็ก, child</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>khaaw khon</b><br>person</div><div>[anki:tts lang=th_TH]คอ ฅน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฅ</div><div>[anki:tts lang=th_TH]คอ ฅน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฅน, person</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">No longer used</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ต</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">dt</span></div><div style=\"margin-top:10px\"><b>dtaaw dtào</b></div><div>[anki:tts lang=th_TH]ตอ เต่า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เต่า, turtle</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>khaaw rá-khang</b><br>bell</div><div>[anki:tts lang=th_TH]คอ ระฆัง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฆ</div><div>[anki:tts lang=th_TH]คอ ระฆัง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ระฆัง, bell</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">บ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">b</span></div><div style=\"margin-top:10px\"><b>baaw bai-máai</b></div><div>[anki:tts lang=th_TH]บอ ใบไม้[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ใบไม้, leaf</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>chaaw chəə</b><br>tree</div><div>[anki:tts lang=th_TH]ชอ เฌอ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฌ</div><div>[anki:tts lang=th_TH]ชอ เฌอ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เฌอ, tree</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ป</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">bp</span></div><div style=\"margin-top:10px\"><b>bpaaw bplaa</b></div><div>[anki:tts lang=th_TH]ปอ ปลา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ปลา, fish</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>thaaw mon-thoo</b><br>Montho, a queen in the Ramakien</div><div>[anki:tts lang=th_TH]ทอ มณโฑ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฑ</div><div>[anki:tts lang=th_TH]ทอ มณโฑ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">มณโฑ, Montho, a queen in the Ramakien</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">อ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">silent</span></div><div style=\"margin-top:10px\"><b>aaw àang</b></div><div>[anki:tts lang=th_TH]ออ อ่าง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">อ่าง, basin</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>thaaw phûu-thâo</b><br>elder</div><div>[anki:tts lang=th_TH]ทอ ผู้เฒ่า[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฒ</div><div>[anki:tts lang=th_TH]ทอ ผู้เฒ่า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ผู้เฒ่า, elder</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ข</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">kh</span></div><div style=\"margin-top:10px\"><b>khǎaw khài</b></div><div>[anki:tts lang=th_TH]ขอ ไข่[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ไข่, egg</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>laaw jù-laa</b><br>a kind of kite</div><div>[anki:tts lang=th_TH]ลอ จุฬา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฬ</div><div>[anki:tts lang=th_TH]ลอ จุฬา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">จุฬา, a kind of kite</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Rare</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฉ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ch</span></div><div style=\"margin-top:10px\"><b>chǎaw chìng</b></div><div>[anki:tts lang=th_TH]ฉอ ฉิ่ง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฉิ่ง, small cymbals</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>gaaw gài</b><br>chicken</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ไก่, chicken</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ถ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">th</span></div><div style=\"margin-top:10px\"><b>thǎaw thǔng</b></div><div>[anki:tts lang=th_TH]ถอ ถุง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ถุง, bag</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>jaaw jaan</b><br>plate</div><div>[anki:tts lang=th_TH]จอ จาน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">จ</div><div>[anki:tts lang=th_TH]จอ จาน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">จาน, plate</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ผ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ph</span></div><div style=\"margin-top:10px\"><b>phǎaw phûeng</b></div><div>[anki:tts lang=th_TH]ผอ ผึ้ง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ผึ้ง, bee</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>daaw dèk</b><br>child</div><div>[anki:tts lang=th_TH]ดอ เด็ก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ด</div><div>[anki:tts lang=th_TH]ดอ เด็ก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เด็ก, child</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฝ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">f</span></div><div style=\"margin-top:10px\"><b>fǎaw fǎa</b></div><div>[anki:tts lang=th_TH]ฝอ ฝา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฝา, lid</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>dtaaw dtào</b><br>turtle</div><div>[anki:tts lang=th_TH]ตอ เต่า[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ต</div><div>[anki:tts lang=th_TH]ตอ เต่า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เต่า, turtle</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ศ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">s</span></div><div style=\"margin-top:10px\"><b>sǎaw sǎa-laa</b></div><div>[anki:tts lang=th_TH]สอ ศาลา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ศาลา, open pavilion</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>baaw bai-máai</b><br>leaf</div><div>[anki:tts lang=th_TH]บอ ใบไม้[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">บ</div><div>[anki:tts lang=th_TH]บอ ใบไม้[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ใบไม้, leaf</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ษ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">s</span></div><div style=\"margin-top:10px\"><b>sǎaw ruue-sǐi</b></div><div>[anki:tts lang=th_TH]สอ ฤๅษี[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฤๅษี, hermit</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>bpaaw bplaa</b><br>fish</div><div>[anki:tts lang=th_TH]ปอ ปลา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ป</div><div>[anki:tts lang=th_TH]ปอ ปลา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ปลา, fish</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ส</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">s</span></div><div style=\"margin-top:10px\"><b>sǎaw sǔea</b></div><div>[anki:tts lang=th_TH]สอ เสือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เสือ, tiger</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>aaw àang</b><br>basin</div><div>[anki:tts lang=th_TH]ออ อ่าง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">อ</div><div>[anki:tts lang=th_TH]ออ อ่าง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">อ่าง, basin</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ห</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">h</span></div><div style=\"margin-top:10px\"><b>hǎaw hìip</b></div><div>[anki:tts lang=th_TH]หอ หีบ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">หีบ, chest, box</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>khǎaw khài</b><br>egg</div><div>[anki:tts lang=th_TH]ขอ ไข่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ข</div><div>[anki:tts lang=th_TH]ขอ ไข่[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ไข่, egg</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ค</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">kh</span></div><div style=\"margin-top:10px\"><b>khaaw khwaai</b></div><div>[anki:tts lang=th_TH]คอ ควาย[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ควาย, buffalo</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>chǎaw chìng</b><br>small cymbals</div><div>[anki:tts lang=th_TH]ฉอ ฉิ่ง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฉ</div><div>[anki:tts lang=th_TH]ฉอ ฉิ่ง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฉิ่ง, small cymbals</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ง</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ng</span></div><div style=\"margin-top:10px\"><b>ngaaw nguu</b></div><div>[anki:tts lang=th_TH]งอ งู[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">งู, snake</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: ng</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>thǎaw thǔng</b><br>bag</div><div>[anki:tts lang=th_TH]ถอ ถุง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ถ</div><div>[anki:tts lang=th_TH]ถอ ถุง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ถุง, bag</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ช</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ch</span></div><div style=\"margin-top:10px\"><b>chaaw cháang</b></div><div>[anki:tts lang=th_TH]ชอ ช้าง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ช้าง, elephant</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>phǎaw phûeng</b><br>bee</div><div>[anki:tts lang=th_TH]ผอ ผึ้ง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ผ</div><div>[anki:tts lang=th_TH]ผอ ผึ้ง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ผึ้ง, bee</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ซ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">s</span></div><div style=\"margin-top:10px\"><b>saaw sôo</b></div><div>[anki:tts lang=th_TH]ซอ โซ่[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">โซ่, chain</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>fǎaw fǎa</b><br>lid</div><div>[anki:tts lang=th_TH]ฝอ ฝา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฝ</div><div>[anki:tts lang=th_TH]ฝอ ฝา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฝา, lid</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ญ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">y</span></div><div style=\"margin-top:10px\"><b>yaaw yǐng</b></div><div>[anki:tts lang=th_TH]ยอ หญิง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">หญิง, woman</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>sǎaw sǎa-laa</b><br>open pavilion</div><div>[anki:tts lang=th_TH]สอ ศาลา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ศ</div><div>[anki:tts lang=th_TH]สอ ศาลา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ศาลา, open pavilion</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ณ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">n</span></div><div style=\"margin-top:10px\"><b>naaw neen</b></div><div>[anki:tts lang=th_TH]นอ เณร[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เณร, novice monk</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>sǎaw ruue-sǐi</b><br>hermit</div><div>[anki:tts lang=th_TH]สอ ฤๅษี[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ษ</div><div>[anki:tts lang=th_TH]สอ ฤๅษี[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฤๅษี, hermit</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ท</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">th</span></div><div style=\"margin-top:10px\"><b>thaaw thá-hǎan</b></div><div>[anki:tts lang=th_TH]ทอ ทหาร[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ทหาร, soldier</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>sǎaw sǔea</b><br>tiger</div><div>[anki:tts lang=th_TH]สอ เสือ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ส</div><div>[anki:tts lang=th_TH]สอ เสือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เสือ, tiger</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ธ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">th</span></div><div style=\"margin-top:10px\"><b>thaaw thong</b></div><div>[anki:tts lang=th_TH]ทอ ธง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ธง, flag</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>hǎaw hìip</b><br>chest, box</div><div>[anki:tts lang=th_TH]หอ หีบ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ห</div><div>[anki:tts lang=th_TH]หอ หีบ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">หีบ, chest, box</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">น</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">n</span></div><div style=\"margin-top:10px\"><b>naaw nǔu</b></div><div>[anki:tts lang=th_TH]นอ หนู[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">หนู, mouse</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>khaaw khwaai</b><br>buffalo</div><div>[anki:tts lang=th_TH]คอ ควาย[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ค</div><div>[anki:tts lang=th_TH]คอ ควาย[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ควาย, buffalo</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: k</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">พ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ph</span></div><div style=\"margin-top:10px\"><b>phaaw phaan</b></div><div>[anki:tts lang=th_TH]พอ พาน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">พาน, footed tray</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ngaaw nguu</b><br>snake</div><div>[anki:tts lang=th_TH]งอ งู[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ง</div><div>[anki:tts lang=th_TH]งอ งู[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">งู, snake</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: ng</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฟ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">f</span></div><div style=\"margin-top:10px\"><b>faaw fan</b></div><div>[anki:tts lang=th_TH]ฟอ ฟัน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฟัน, tooth</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>chaaw cháang</b><br>elephant</div><div>[anki:tts lang=th_TH]ชอ ช้าง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ช</div><div>[anki:tts lang=th_TH]ชอ ช้าง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ช้าง, elephant</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ภ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ph</span></div><div style=\"margin-top:10px\"><b>phaaw sǎm-phao</b></div><div>[anki:tts lang=th_TH]พอ สำเภา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">สำเภา, junk (sailing ship)</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>saaw sôo</b><br>chain</div><div>[anki:tts lang=th_TH]ซอ โซ่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ซ</div><div>[anki:tts lang=th_TH]ซอ โซ่[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">โซ่, chain</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ม</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">m</span></div><div style=\"margin-top:10px\"><b>maaw máa</b></div><div>[anki:tts lang=th_TH]มอ ม้า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ม้า, horse</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: m</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>yaaw yǐng</b><br>woman</div><div>[anki:tts lang=th_TH]ยอ หญิง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ญ</div><div>[anki:tts lang=th_TH]ยอ หญิง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">หญิง, woman</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ย</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">y</span></div><div style=\"margin-top:10px\"><b>yaaw yák</b></div><div>[anki:tts lang=th_TH]ยอ ยักษ์[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ยักษ์, giant</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: y</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>naaw neen</b><br>novice monk</div><div>[anki:tts lang=th_TH]นอ เณร[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ณ</div><div>[anki:tts lang=th_TH]นอ เณร[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เณร, novice monk</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ร</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">r</span></div><div style=\"margin-top:10px\"><b>raaw ruea</b></div><div>[anki:tts lang=th_TH]รอ เรือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เรือ, boat</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>thaaw thá-hǎan</b><br>soldier</div><div>[anki:tts lang=th_TH]ทอ ทหาร[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ท</div><div>[anki:tts lang=th_TH]ทอ ทหาร[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ทหาร, soldier</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ล</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">l</span></div><div style=\"margin-top:10px\"><b>laaw ling</b></div><div>[anki:tts lang=th_TH]ลอ ลิง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ลิง, monkey</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>thaaw thong</b><br>flag</div><div>[anki:tts lang=th_TH]ทอ ธง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ธ</div><div>[anki:tts lang=th_TH]ทอ ธง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ธง, flag</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: t</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ว</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">w</span></div><div style=\"margin-top:10px\"><b>waaw wǎaen</b></div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">แหวน, ring</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: w</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>naaw nǔu</b><br>mouse</div><div>[anki:tts lang=th_TH]นอ หนู[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">น</div><div>[anki:tts lang=th_TH]นอ หนู[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">หนู, mouse</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฮ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound at the start?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">h</span></div><div style=\"margin-top:10px\"><b>haaw nók-hûuk</b></div><div>[anki:tts lang=th_TH]ฮอ นกฮูก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">นกฮูก, owl</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>phaaw phaan</b><br>footed tray</div><div>[anki:tts lang=th_TH]พอ พาน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">พ</div><div>[anki:tts lang=th_TH]พอ พาน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">พาน, footed tray</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กะ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">a</span></div><div style=\"margin-top:10px\"><b>ga</b></div><div>[anki:tts lang=th_TH]กะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">จะ (jà), will</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>faaw fan</b><br>tooth</div><div>[anki:tts lang=th_TH]ฟอ ฟัน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฟ</div><div>[anki:tts lang=th_TH]ฟอ ฟัน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ฟัน, tooth</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กิ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">i</span></div><div style=\"margin-top:10px\"><b>gi</b></div><div>[anki:tts lang=th_TH]กิ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">คิด (khít), think</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>phaaw sǎm-phao</b><br>junk (sailing ship)</div><div>[anki:tts lang=th_TH]พอ สำเภา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ภ</div><div>[anki:tts lang=th_TH]พอ สำเภา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">สำเภา, junk (sailing ship)</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: p</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กึ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ue</span></div><div style=\"margin-top:10px\"><b>gue</b></div><div>[anki:tts lang=th_TH]กึ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ตึก (dtùek), building</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>maaw máa</b><br>horse</div><div>[anki:tts lang=th_TH]มอ ม้า[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ม</div><div>[anki:tts lang=th_TH]มอ ม้า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ม้า, horse</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: m</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กุ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">u</span></div><div style=\"margin-top:10px\"><b>gu</b></div><div>[anki:tts lang=th_TH]กุ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">สุข (sùk), happy</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>yaaw yák</b><br>giant</div><div>[anki:tts lang=th_TH]ยอ ยักษ์[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ย</div><div>[anki:tts lang=th_TH]ยอ ยักษ์[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ยักษ์, giant</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: y</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกะ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">e</span></div><div style=\"margin-top:10px\"><b>ge</b></div><div>[anki:tts lang=th_TH]เกะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เด็ก (dèk), child</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>raaw ruea</b><br>boat</div><div>[anki:tts lang=th_TH]รอ เรือ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ร</div><div>[anki:tts lang=th_TH]รอ เรือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เรือ, boat</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แกะ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ae</span></div><div style=\"margin-top:10px\"><b>gae</b></div><div>[anki:tts lang=th_TH]แกะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">และ (láe), and</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>laaw ling</b><br>monkey</div><div>[anki:tts lang=th_TH]ลอ ลิง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ล</div><div>[anki:tts lang=th_TH]ลอ ลิง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ลิง, monkey</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: n</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โกะ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">o</span></div><div style=\"margin-top:10px\"><b>go</b></div><div>[anki:tts lang=th_TH]โกะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">โต๊ะ (dtó), table</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>waaw wǎaen</b><br>ring</div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ว</div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">แหวน, ring</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">At the end: w</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกาะ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">aw</span></div><div style=\"margin-top:10px\"><b>gaw</b></div><div>[anki:tts lang=th_TH]เกาะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เกาะ (gàw), island</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>haaw nók-hûuk</b><br>owl</div><div>[anki:tts lang=th_TH]ฮอ นกฮูก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which letter?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฮ</div><div>[anki:tts lang=th_TH]ฮอ นกฮูก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">นกฮูก, owl</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Never ends a syllable</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กา</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">aa</span></div><div style=\"margin-top:10px\"><b>gaa</b></div><div>[anki:tts lang=th_TH]กา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">มา (maa), come</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>a</b><br>as in jà, will</div><div>[anki:tts lang=th_TH]จะ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กะ</div><div>[anki:tts lang=th_TH]กะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">จะ (jà), will</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กี</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ii</span></div><div style=\"margin-top:10px\"><b>gii</b></div><div>[anki:tts lang=th_TH]กี[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ดี (dii), good</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>i</b><br>as in khít, think</div><div>[anki:tts lang=th_TH]คิด[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กิ</div><div>[anki:tts lang=th_TH]กิ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">คิด (khít), think</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กือ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">uue</span></div><div style=\"margin-top:10px\"><b>guue</b></div><div>[anki:tts lang=th_TH]กือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ซื้อ (súue), buy</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ue</b><br>as in dtùek, building</div><div>[anki:tts lang=th_TH]ตึก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กึ</div><div>[anki:tts lang=th_TH]กึ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ตึก (dtùek), building</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กู</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">uu</span></div><div style=\"margin-top:10px\"><b>guu</b></div><div>[anki:tts lang=th_TH]กู[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ดู (duu), watch</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>u</b><br>as in sùk, happy</div><div>[anki:tts lang=th_TH]สุข[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กุ</div><div>[anki:tts lang=th_TH]กุ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">สุข (sùk), happy</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เก</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ee</span></div><div style=\"margin-top:10px\"><b>gee</b></div><div>[anki:tts lang=th_TH]เก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เพลง (phleeng), song</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>e</b><br>as in dèk, child</div><div>[anki:tts lang=th_TH]เด็ก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกะ</div><div>[anki:tts lang=th_TH]เกะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เด็ก (dèk), child</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แก</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">aae</span></div><div style=\"margin-top:10px\"><b>gaae</b></div><div>[anki:tts lang=th_TH]แก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">แม่ (mâae), mother</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ae</b><br>as in láe, and</div><div>[anki:tts lang=th_TH]และ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แกะ</div><div>[anki:tts lang=th_TH]แกะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">และ (láe), and</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โก</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">oo</span></div><div style=\"margin-top:10px\"><b>goo</b></div><div>[anki:tts lang=th_TH]โก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">โทร (thoo), phone, call</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>o</b><br>as in dtó, table</div><div>[anki:tts lang=th_TH]โต๊ะ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โกะ</div><div>[anki:tts lang=th_TH]โกะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">โต๊ะ (dtó), table</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กอ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">aaw</span></div><div style=\"margin-top:10px\"><b>gaaw</b></div><div>[anki:tts lang=th_TH]กอ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">พ่อ (phâaw), father</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>aw</b><br>as in gàw, island</div><div>[anki:tts lang=th_TH]เกาะ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกาะ</div><div>[anki:tts lang=th_TH]เกาะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เกาะ (gàw), island</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกอ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">əə</span></div><div style=\"margin-top:10px\"><b>gəə</b></div><div>[anki:tts lang=th_TH]เกอ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เธอ (thəə), she, you</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>aa</b><br>as in maa, come</div><div>[anki:tts lang=th_TH]มา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กา</div><div>[anki:tts lang=th_TH]กา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">มา (maa), come</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กัว</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ua</span></div><div style=\"margin-top:10px\"><b>gua</b></div><div>[anki:tts lang=th_TH]กัว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ตัว (dtua), body, classifier for animals</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ii</b><br>as in dii, good</div><div>[anki:tts lang=th_TH]ดี[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กี</div><div>[anki:tts lang=th_TH]กี[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ดี (dii), good</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกีย</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ia</span></div><div style=\"margin-top:10px\"><b>gia</b></div><div>[anki:tts lang=th_TH]เกีย[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เรียน (rian), study</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>uue</b><br>as in súue, buy</div><div>[anki:tts lang=th_TH]ซื้อ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กือ</div><div>[anki:tts lang=th_TH]กือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ซื้อ (súue), buy</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกือ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">uea</span></div><div style=\"margin-top:10px\"><b>guea</b></div><div>[anki:tts lang=th_TH]เกือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เรือ (ruea), boat</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>uu</b><br>as in duu, watch</div><div>[anki:tts lang=th_TH]ดู[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กู</div><div>[anki:tts lang=th_TH]กู[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ดู (duu), watch</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กำ</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">am</span></div><div style=\"margin-top:10px\"><b>gam</b></div><div>[anki:tts lang=th_TH]กำ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ทำ (tham), do, make</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ee</b><br>as in phleeng, song</div><div>[anki:tts lang=th_TH]เพลง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เก</div><div>[anki:tts lang=th_TH]เก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เพลง (phleeng), song</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ไก</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ai</span></div><div style=\"margin-top:10px\"><b>gai</b></div><div>[anki:tts lang=th_TH]ไก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ไม่ (mâi), not</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>aae</b><br>as in mâae, mother</div><div>[anki:tts lang=th_TH]แม่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แก</div><div>[anki:tts lang=th_TH]แก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">แม่ (mâae), mother</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ใก</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ai</span></div><div style=\"margin-top:10px\"><b>gai</b></div><div>[anki:tts lang=th_TH]ใก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ใช่ (châi), yes, that's right</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>oo</b><br>as in thoo, phone, call</div><div>[anki:tts lang=th_TH]โทร[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โก</div><div>[anki:tts lang=th_TH]โก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">โทร (thoo), phone, call</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><span style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกา</span><span style=\"display:none\">sound</span></div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which sound?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">ao</span></div><div style=\"margin-top:10px\"><b>gao</b></div><div>[anki:tts lang=th_TH]เกา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เขา (khǎo), he, she, they</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>aaw</b><br>as in phâaw, father</div><div>[anki:tts lang=th_TH]พ่อ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กอ</div><div>[anki:tts lang=th_TH]กอ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">พ่อ (phâaw), father</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>əə</b><br>as in thəə, she, you</div><div>[anki:tts lang=th_TH]เธอ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกอ</div><div>[anki:tts lang=th_TH]เกอ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เธอ (thəə), she, you</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ua</b><br>as in dtua, body, classifier for animals</div><div>[anki:tts lang=th_TH]ตัว[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กัว</div><div>[anki:tts lang=th_TH]กัว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ตัว (dtua), body, classifier for animals</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ia</b><br>as in rian, study</div><div>[anki:tts lang=th_TH]เรียน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกีย</div><div>[anki:tts lang=th_TH]เกีย[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เรียน (rian), study</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>uea</b><br>as in ruea, boat</div><div>[anki:tts lang=th_TH]เรือ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกือ</div><div>[anki:tts lang=th_TH]เกือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Long vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เรือ (ruea), boat</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>am</b><br>as in tham, do, make</div><div>[anki:tts lang=th_TH]ทำ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กำ</div><div>[anki:tts lang=th_TH]กำ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ทำ (tham), do, make</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ai</b><br>as in mâi, not</div><div>[anki:tts lang=th_TH]ไม่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ไก</div><div>[anki:tts lang=th_TH]ไก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ไม่ (mâi), not</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ai</b><br>as in châi, yes, that's right</div><div>[anki:tts lang=th_TH]ใช่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ใก</div><div>[anki:tts lang=th_TH]ใก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ใช่ (châi), yes, that's right</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>ao</b><br>as in khǎo, he, she, they</div><div>[anki:tts lang=th_TH]เขา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Which vowel?</div>",
+       "back": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกา</div><div>[anki:tts lang=th_TH]เกา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">Short vowel</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">เขา (khǎo), he, she, they</div>",
+       "tags": [
+        "skill",
+        "skill::letters",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
      "id": "contrast",
      "title": "Which word fits",
      "notes": [
