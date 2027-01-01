@@ -33,11 +33,13 @@ import { useAnswerScroll } from '../useAnswerScroll';
 /** SwipeCard's two directions: Again (left) and Good (right), read here as Missed it and Got it. */
 const MARKS: RatingValue[] = [1, 3];
 
-export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, waiting = Infinity, progress, unfinished, front, back }: {
+export function PracticeCard({ questionKey, typing = false, keepKeyboard = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, waiting = Infinity, progress, unfinished, front, back }: {
   /** Names the question: each new one fades in. */
   questionKey: string;
   /** The front holds an answer box: it isn't mounted again for each question, which would drop the keyboard. */
   typing?: boolean;
+  /** An answer box outside the card has the keyboard: a tap on the card leaves it up. */
+  keepKeyboard?: boolean;
   /** Names what a swipe would mark: it changes when the card's state does, so a swipe landing late is dropped. */
   cardKey: string;
   /** Whether a sideways drag marks the question (the swipe setting, with the answer showing). */
@@ -76,7 +78,7 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
             ref={scroll}
             {...answerScroll.scrollProps}
             scrollIndicatorInsets={playButtonScrollInsets(!!onPlay)}
-            keyboardShouldPersistTaps="handled"
+            keyboardShouldPersistTaps={keepKeyboard ? 'always' : 'handled'}
             contentContainerStyle={{ padding: space.xl, paddingBottom: onPlay ? PLAY_BUTTON_CLEARANCE : space.xl, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
           >
             <Reveal key={typing ? 'typing' : questionKey} rise={6} duration={140}>{front}</Reveal>

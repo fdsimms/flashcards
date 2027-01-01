@@ -425,12 +425,18 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
   const input = useRef<TextInputInstance>(null);
   const askedAt = useRef(Date.now());
   useEffect(() => { input.current?.focus(); askedAt.current = Date.now(); }, [turn]);
+  const retry = useSecondTry();
+  // A second try keeps the keyboard: it closed on the owner's phone as the letters came up (cause unknown).
+  useEffect(() => {
+    if (!retry.tried) return undefined;
+    const frame = requestAnimationFrame(() => input.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [retry.tried]);
   // The footer's box and button stay above the keyboard (as in FormsDrill).
   const insets = useSafeAreaInsets();
   const keyboard = useReservedKeyboard(verdict ? '' : String(turn), LANGUAGES[language].speech, false);
   const prompt = queue[0];
   const last = queue.length === 1 && verdict === 'right';
-  const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
   // The groups of a phrase's lessons are cases, so each question has a band of its own.
@@ -530,6 +536,7 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           questionKey={String(turn)}
           cardKey={`${turn}|${verdict ? 'answered' : 'open'}`}
           swipe={false}
+          keepKeyboard={!verdict}
           motion={motion}
           onMark={() => {}}
           waiting={queue.length - 1}
