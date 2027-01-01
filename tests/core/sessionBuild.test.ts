@@ -19,7 +19,7 @@ const notes = new Map([...verbs, drill('tense-pl-present'), drill('tense-pl-past
 const cards: Card[] = [wordCard('pytać', 2, 30), wordCard('szukać', 2, 30), wordCard('tense-pl-present', 2, 1), wordCard('tense-pl-past', 2, 1)];
 const input: SessionBuildInput = {
   deck: 'Polski', cards, notes, now, params: new Map(), settings: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: 4 },
-  studied: new Map(), startedToday: new Set(), crams: [], vacation: undefined, maintained: () => false, quiet: false, noteTypes: new Map(),
+  studied: new Map(), startedToday: new Set(), crams: [], vacation: undefined, maintained: () => false, catchUpLimit: undefined, quiet: false, noteTypes: new Map(),
   tables: { done: [], days: {} }, recent: [], practice: [], firstWords: () => ({ slotWords: new Set(), courseWords: new Set() }),
 };
 
@@ -32,7 +32,7 @@ describe('sessionBuildSteps', () => {
     expect(build.picks).toEqual(lessons.picks);
     const listed = treeQueue('Polski', queueInput({
       notes: notes.values(), cards, params: input.params, studied: input.studied, startedToday: input.startedToday, ownLimitsFor: () => undefined,
-      drills: drillRules(input.settings, input.params), collection: input.collection, now, held: lessons.held, maintained: () => false, cramNew: undefined,
+      drills: drillRules(input.settings, input.params), collection: input.collection, now, held: lessons.held, maintained: () => false, catchUpLimit: undefined, cramNew: undefined,
     }));
     expect(build.queue.order.map((c) => c.id)).toEqual(listed.order.map((c) => c.id));
     expect(build.queue.order.map((c) => c.id)).toContain('c-tense-pl-past');

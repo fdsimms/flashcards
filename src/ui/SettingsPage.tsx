@@ -20,6 +20,7 @@ import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
 import { StudyScreenRows } from './StudyScreenRows';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { reminderTime, useReminderPrefs } from './studyReminder';
+import { useCatchUpPrefs } from './catchUpPrefs';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 import { vacationRow } from './vacationNotice';
 import { setTiltedCards, useTiltedCards } from './tiltedCards';
@@ -91,6 +92,7 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
   const plan = usePlanPrefs();
   const reminder = useReminderPrefs();
   const vacation = useVacationPrefs();
+  const catchUp = useCatchUpPrefs();
   const tilted = useTiltedCards();
   const { today } = useStudyToday();
   const away = vacation ? vacationRow(vacation, today) : undefined;
@@ -99,6 +101,7 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
       <NavRow first label="Today's plan" value={!plan ? undefined : plan.on ? `${plan.minutes} min` : 'Off'} onPress={() => onOpen('/today-plan')} />
       <NavRow label="Study reminder" value={!reminder ? undefined : reminder.on ? reminderTime(reminder) : 'Off'} onPress={() => onOpen('/reminder')} />
       <NavRow label="Vacation mode" value={away?.value} detail={away?.detail} onPress={() => onOpen('/vacation')} />
+      <NavRow label="Catching up" value={!catchUp ? undefined : catchUp.on ? `${catchUp.minutes} min` : 'Off'} onPress={() => onOpen('/catch-up')} />
       <SettingAnchor id="tiltedCards" row>
         <SwitchRow label="Tilted cards" hint="The cards at the top of Today and the book at the top of Read lie at a slight angle. Off, they lie straight." value={tilted} onValueChange={setTiltedCards} />
       </SettingAnchor>

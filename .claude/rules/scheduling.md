@@ -226,6 +226,12 @@ others (`budgetKey` holds which are maintained), and tuning skips the deck. A Cu
 kept by language in the collection (`frankiMaintaining`, `src/anki/maintaining.ts`), which Anki keeps and never applies, and the
 MCP's hourly skill cards read it. Every language starts as Learning. Today's plan brings its easy text (`architecture.md`, Today's plan).
 
+**Catching up stops a backlog from taking the whole day** (`src/core/catchUp.ts`, Settings, Catching up; the owner's choice from a
+mock, 1 January 2027, over only pausing new cards; off until turned on): once overdue reviews would take longer than the minutes
+picked, new cards pause and each deck offers its share of that many minutes of reviews (`catchUpQuotas`), likeliest remembered
+first (`isBehind`), through the day none are overdue. It enters through `queueInput`'s required `catchUpLimit`, changes no
+schedule, and is the phone's own like vacation's, which takes its place while it lasts. Goals and the time budget tune without it.
+
 **Vacation mode changes what's offered, never a schedule** (`src/core/vacation.ts`, Settings, Vacation mode): Light scales
 each deck's daily limits (new cards to a count, reviews to a share) and puts reviews likeliest-remembered first
 (`retrievabilityDescending`, as catching up after one does; the owner's choice, 28 November 2026); Paused offers nothing. It enters through `queueInput`, so the deck list and

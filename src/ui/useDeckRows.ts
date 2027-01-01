@@ -26,6 +26,7 @@ import { loadCrams, type CollectionRead } from './useCrams';
 import type { CollapsedDecks } from './useCollapsedDecks';
 import { useDeckSnapshot } from './useDeckSnapshot';
 import type { useLoadProblem } from './useLoadProblem';
+import { loadCatchUpLimit, publishCatchUp } from './catchUpPrefs';
 import { loadVacation } from './vacationPrefs';
 
 /**
@@ -88,17 +89,19 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     if (!(await goOn())) return false;
     const vacation = await loadVacation();
     const maintained = maintainedDecks(await loadMaintaining(repo));
+    const catchUpLimit = await loadCatchUpLimit(repo, { notes, cards, now, dayStartsAtHour: collection.dayStartsAtHour });
     const startedToday = introducedTodayCards({ cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour });
     // A running cram's new words are counted as the review screen offers them (`cramNewCards`).
     const cramNew = cramNewCards({ crams: await loadCrams(repo), notes, cards, introducedToday: startedToday, now, dayStartsAtHour: collection.dayStartsAtHour });
     const words = await inSlices(firstWordsSteps(notes, cards), { wanted });
     if (!words || !(await goOn())) return false;
-    const input = await inSlices(queueInputSteps({ notes, cards, params: allParams, studied, startedToday, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), drills: drillRules(settings, allParams), collection, now, held, vacation, maintained, boostFor: boostFor({ notes, settings, now, ...words }) }), { wanted });
+    const input = await inSlices(queueInputSteps({ notes, cards, params: allParams, studied, startedToday, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), drills: drillRules(settings, allParams), collection, now, held, vacation, catchUpLimit, maintained, boostFor: boostFor({ notes, settings, now, ...words }) }), { wanted });
     if (!input) return false;
     const rows = await inSlices(deckRowsSteps(input, listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position), { wanted });
     if (!rows) return false;
     if (run < shown.current) return true;
     shown.current = run;
+    publishCatchUp(catchUpLimit && { waiting: input.catchUpWaiting ?? 0, lifted: catchUpLimit.lifted });
     lastRead.current = { notes, cards };
     setDecks(rows);
     snapshot.save(rows, now, collection.dayStartsAtHour);

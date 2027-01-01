@@ -13,6 +13,7 @@ import { goodSkipsSteps } from './stepSkip';
 import type { Answer } from './stats';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note } from './types';
 import type { VacationPrefs } from './vacation';
+import type { CatchUpLimit } from './catchUp';
 
 /**
  * The next days' reviews as a simulation, for Stats' "Due in the next 30 days": what is already
@@ -75,6 +76,8 @@ export interface ForecastInput {
   startedToday: ReadonlySet<string>;
   settings: Map<string, DeckSettings>;
   vacation?: VacationPrefs;
+  /** Catching up today (`resolveCatchUp`), applied to today only: when it ends isn't known. */
+  catchUpLimit?: CatchUpLimit;
   /** Decks in a language being maintained (src/core/maintaining.ts), which take no new cards on any day played, whatever `limits` tries. */
   maintained: (deck: string) => boolean;
   /** Cards today's queue holds back because a lookalike was seen (`heldCards`). Only today: later days aren't known. */
@@ -162,7 +165,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast> 
     const base = queueInput({
       notes: input.notes, cards, params: input.params, studied: d === 0 ? input.studied : new Map(), startedToday: d === 0 ? input.startedToday : new Set(),
       gateFor: (deck) => input.settings.get(deck)?.gateCap, ownLimitsFor: (deck) => input.settings.get(deck), drills: drillRules(input.settings, input.params), cramNew: undefined,
-      collection, now: at, vacation: input.vacation, maintained: input.maintained, held: d === 0 ? input.held : undefined,
+      collection, now: at, vacation: input.vacation, maintained: input.maintained, held: d === 0 ? input.held : undefined, catchUpLimit: d === 0 ? input.catchUpLimit : undefined,
     });
     const tree = !input.limits?.size ? base : {
       ...base,
@@ -257,5 +260,7 @@ export function currentLimits(input: Pick<ForecastInput, 'notes' | 'cards' | 'pa
     notes: input.notes, cards: input.cards, params: input.params, studied: input.studied, startedToday: input.startedToday,
     gateFor: (d) => input.settings.get(d)?.gateCap, ownLimitsFor: (d) => input.settings.get(d), drills: drillRules(input.settings, input.params), cramNew: undefined,
     collection: input.collection, now: input.now, vacation: input.vacation, maintained: input.maintained,
+    // The deck's own limits, which the what-if panel edits: catching up is today's alone.
+    catchUpLimit: undefined,
   }).limitsFor(deck);
 }

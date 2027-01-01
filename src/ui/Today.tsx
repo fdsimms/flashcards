@@ -26,6 +26,8 @@ import { SheetCards, TableSheet } from './TableSheet';
 import { TodaySkeleton } from './TodaySkeleton';
 import { TodayTable } from './TodayTable';
 import { useHeaderInset } from './useHeaderInset';
+import { CatchUpCard } from './CatchUpCard';
+import { useCatchUpStatus } from './catchUpPrefs';
 import { VacationCard, useVacationBanner } from './vacationNotice';
 import { useVocabReady, VocabReadyCard } from './VocabReadyBanner';
 import { TodayColumns } from './TodayColumns';
@@ -90,9 +92,10 @@ export function Today(props: {
   const waiting = useInboxItems().length;
   const shared = useSharedBanner();
   const vacation = useVacationBanner();
+  const catchingUp = useCatchUpStatus();
   const quiet = useQuiet().active;
   // A card that goes away (notes reviewed, a cram finished) fades out and the ones below slide up.
-  useLeaveAnimation([vocabReady, noteQueue, shared, vacation, props.crams].filter(Boolean).length);
+  useLeaveAnimation([vocabReady, noteQueue, shared, vacation, catchingUp, props.crams].filter(Boolean).length);
   const groups = useMemo(() => groupByTopLevel(todayDeckRows(props.decks, props.collapsed ?? new Set())), [props.decks, props.collapsed]);
   // The deck whose row is slid open on its Options action; one at a time.
   const [openDeck, setOpenDeck] = useState<string | null>(null);
@@ -166,7 +169,7 @@ export function Today(props: {
             // The paper is there from the skeleton on, and only what's written on it fades in (ready).
             <TableSheet>
               <Reveal style={{ gap: space.l }}>
-                {backup?.overdue || props.loadProblem || props.sync?.failed || vacation || quiet || vocabReady || noteQueue || shared ? (
+                {backup?.overdue || props.loadProblem || props.sync?.failed || vacation || catchingUp || quiet || vocabReady || noteQueue || shared ? (
                   <SheetCards>
                     {backup?.overdue ? (
                       <WarningBanner title={backup.text} detail="Your decks and cards are only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
@@ -179,6 +182,7 @@ export function Today(props: {
                       <WarningBanner title="Sync didn't finish" detail={props.sync.status} action="Tap to try again" hint="Syncs now" onPress={syncTap.tap} />
                     ) : null}
                     {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
+                    <CatchUpCard />
                     <QuietCard />
                     {/* What is waiting for the learner goes above the decks, where a long list of them can't push it off the screen. */}
                     {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}

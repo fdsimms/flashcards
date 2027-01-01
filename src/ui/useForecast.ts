@@ -11,6 +11,7 @@ import type { Repo } from '../db/repo';
 import { loadHeld } from './lookalikeHold';
 import { maintainedDecks } from '../core/maintaining';
 import { loadMaintaining } from './maintainingPref';
+import { loadCatchUpLimit } from './catchUpPrefs';
 import { loadVacation } from './vacationPrefs';
 
 /**
@@ -19,7 +20,7 @@ import { loadVacation } from './vacationPrefs';
  * left), and vacation mode. Read the way the deck list reads them (useDeckRows' `refresh`), so the
  * forecast's limits are the ones the deck list opens with.
  */
-export type ForecastBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'startedToday' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>;
+export type ForecastBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'startedToday' | 'settings' | 'vacation' | 'maintained' | 'held' | 'catchUpLimit' | 'now'>;
 
 export function useForecastBase(repo: Repo & AnkiLink, data: { notes: Note[]; cards: Card[]; params: Map<string, DeckParams>; now: Date } | undefined): ForecastBase | undefined {
   const [loaded, setLoaded] = useState<{ source: unknown; base: ForecastBase }>();
@@ -27,7 +28,11 @@ export function useForecastBase(repo: Repo & AnkiLink, data: { notes: Note[]; ca
     if (!data) return;
     let live = true;
     loadForecastBase(repo, data)
-      .then((base) => { if (live) setLoaded({ source: data, base }); })
+      // Today's catching up is the chart's alone: a daily goal, which plans a month, is tuned without it.
+      .then(async (base) => {
+        const catchUpLimit = await loadCatchUpLimit(repo, { ...data, dayStartsAtHour: base.collection.dayStartsAtHour });
+        if (live) setLoaded({ source: data, base: { ...base, catchUpLimit } });
+      })
       .catch(() => undefined); // Without these the bars stay what is scheduled, which is still true.
     return () => { live = false; };
   }, [repo, data]);

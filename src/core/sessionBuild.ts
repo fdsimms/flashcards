@@ -9,6 +9,7 @@ import { cardHomeDeck, heldDue, inheritedSetting, queueInputSteps, treeQueue, un
 import { quietHeldIds } from './quietMode';
 import type { Queue, StudiedToday } from './queue';
 import type { VacationPrefs } from './vacation';
+import type { CatchUpLimit } from './catchUp';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType, ReviewLogEntry } from './types';
 import { drillRules } from '../tools/drillOrder';
 import type { FirstWords } from '../tools/firstWords';
@@ -30,6 +31,8 @@ export interface SessionBuildInput {
   startedToday: ReadonlySet<string>;
   crams: Cram[];
   vacation: VacationPrefs | undefined;
+  /** Catching up (`resolveCatchUp`), or undefined. */
+  catchUpLimit: CatchUpLimit | undefined;
   maintained: (deck: string) => boolean;
   /** Whether Quiet mode is on. */
   quiet: boolean;
@@ -83,7 +86,7 @@ export function* sessionBuildSteps(a: SessionBuildInput, onHeld?: () => void): G
   yield;
   const input = yield* queueInputSteps({
     notes: notes.values(), cards, params: a.params, studied: a.studied, startedToday: a.startedToday, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d),
-    drills: drillRules(settings, a.params), collection: a.collection, now, held, vacation: a.vacation, maintained: a.maintained,
+    drills: drillRules(settings, a.params), collection: a.collection, now, held, vacation: a.vacation, catchUpLimit: a.catchUpLimit, maintained: a.maintained,
     boostFor: boostFor({ notes: notes.values(), settings, now, ...words }), cramNew, batchBySubdeck: inheritedSetting(deck, settings, 'batchBySubdeck'),
   });
   yield;
