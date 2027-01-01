@@ -54,6 +54,7 @@ import { usePointing } from './usePointing';
 import { useSpotting } from './useSpotting';
 import { useSituationTakes } from './useSituationTakes';
 import { useCorrectedVoice } from './useCorrectedVoice';
+import type { FeedbackLine } from './useLineMarks';
 import { useLevelLines } from './useLevelLines';
 import { SituationAsk } from './SituationAsk';
 import { SituationLesson } from './SituationLesson';
@@ -68,7 +69,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onTryAgain, onSamePicture, onAgain, onNothing, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onMarkLine, onTryAgain, onSamePicture, onAgain, onNothing, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -78,6 +79,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   feedback: SituationFeedback | null;
   /** `whole` is the conversation it's about, with a line that was still being said when Finish was tapped. */
   onFeedback: (f: SituationFeedback, whole: Chat) => void;
+  /** A line of How it went is said to be no mistake, or that's taken back. */
+  onMarkLine: (line: FeedbackLine, dismissed: boolean) => void;
   /** How it went: the conversation goes back to just before the owner's line at this index. */
   onTryAgain: (index: number) => void;
   /** Tells the same picture again, from the start. */
@@ -348,7 +351,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
-      mistakesFound(api, chat.language, got.lines.map((l) => l.mistake));
+      mistakesFound(api, chat.language, got.lines.map((l) => (l.dismissed ? null : l.mistake)));
       if (unsent) { takes.sent(chat.lines.length, unsent); onChat(whole); }
       await levelLines.judge(got.lines, linesToCheck(whole));
       if (asking.current !== mine) return;
@@ -453,7 +456,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
                   {chat.picture ? <PictureEnd chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} {...adding} /> : null}
-                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
+                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback)} />
                   <SituationResult
                     chat={chat}
                     feedback={feedback}
@@ -463,6 +466,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                     voice={correctedVoice}
                     takeOf={takes.of}
                     levelOf={levelLines.of}
+                    onMark={onMarkLine}
                     lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, linesToCheck(chat))} />}
                     {...adding}
                     onPlay={say}

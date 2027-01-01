@@ -1366,12 +1366,34 @@ export interface paths {
         };
         /**
          * Corrections To Say
-         * @description Lines corrected in Situations, Sentences and One-minute talk in the last 60 days and not said right since,
-         *     the newest of each kind of mistake first: what the next scene brings back. Reads only.
+         * @description What the next conversation brings back, in the order to take it: lines corrected in Situations,
+         *     Sentences, One-minute talk and Replying cards and not said right since, then those said right
+         *     that are to be said again (corrections.to_bring_back). Reads only.
          */
         get: operations["corrections_to_say_api_corrections_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corrections/{correction_id}/dismissed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not A Mistake
+         * @description Marks a correction as no mistake, or takes that back: a dismissed one is never counted or
+         *     brought back. Asking twice is the same as once. Never grades a card.
+         */
+        post: operations["not_a_mistake_api_corrections__correction_id__dismissed_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1452,7 +1474,8 @@ export interface paths {
         /**
          * Situation Feedback
          * @description The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`
-         *     is how many. Never grades a card.
+         *     is how many, and a line's `correction` is its id, to mark it as no mistake with. Never grades
+         *     a card.
          */
         post: operations["situation_feedback_api_situations_feedback_post"];
         delete?: never;
@@ -3563,6 +3586,18 @@ export interface components {
             note: string;
             /** At */
             at: string;
+            /**
+             * Times
+             * @default 1
+             */
+            times: number;
+            /**
+             * Right
+             * @default 0
+             */
+            right: number;
+            /** Case */
+            case?: string | null;
         };
         /** CorrectionsOut */
         CorrectionsOut: {
@@ -4152,6 +4187,8 @@ export interface components {
             source: "journal" | "situations" | "sentences" | "talk" | "replies";
             /** At */
             at: string;
+            /** Correction */
+            correction?: number | null;
         };
         /** JournalMissesOut */
         JournalMissesOut: {
@@ -4509,6 +4546,16 @@ export interface components {
              * @default
              */
             about: string;
+        };
+        /** NotMistakeIn */
+        NotMistakeIn: {
+            /** Dismissed */
+            dismissed: boolean;
+        };
+        /** NotMistakeOut */
+        NotMistakeOut: {
+            /** Earlier */
+            earlier: components["schemas"]["WentOut"][];
         };
         /** NoteQueueIn */
         NoteQueueIn: {
@@ -5033,6 +5080,9 @@ export interface components {
             reply: string;
             /** Reply English */
             reply_english: string;
+            mistake: components["schemas"]["TalkMistakeOut"] | null;
+            /** Correction */
+            correction: number | null;
         };
         /** ReviewIn */
         ReviewIn: {
@@ -5842,6 +5892,8 @@ export interface components {
             /** Note */
             note: string;
             mistake: components["schemas"]["TalkMistakeOut"] | null;
+            /** Correction */
+            correction?: number | null;
         };
         /** TalkIn */
         TalkIn: {
@@ -5866,7 +5918,7 @@ export interface components {
         };
         /**
          * TalkMistakeOut
-         * @description The journal's kind of mistake a fix is of (journal.named_kind).
+         * @description The journal's kind of mistake a fix, or a reply's correction, is of (journal.named_kind).
          */
         TalkMistakeOut: {
             /** Kind */
@@ -6262,6 +6314,30 @@ export interface components {
             talk: components["schemas"]["JournalMissesOut"][];
             /** Replies */
             replies: components["schemas"]["JournalMissesOut"][];
+        };
+        /**
+         * WentOut
+         * @description How one brought back went, and where it is now (corrections.Went).
+         */
+        WentOut: {
+            /** Id */
+            id: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "right" | "missed" | "unused";
+            /** Right */
+            right: number;
+            /**
+             * Of
+             * @default 3
+             */
+            of: number;
+            /** Days */
+            days: number | null;
+            /** By */
+            by?: number | null;
         };
         /** WordIn */
         WordIn: {
@@ -9250,6 +9326,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorrectionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    not_a_mistake_api_corrections__correction_id__dismissed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                correction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotMistakeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotMistakeOut"];
                 };
             };
             /** @description Validation Error */

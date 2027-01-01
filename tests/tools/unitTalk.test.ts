@@ -126,7 +126,7 @@ describe('which cards the server writes for next', () => {
 });
 
 describe('talkRating', () => {
-  const check = (over: Partial<ReplyCheck>): ReplyCheck => ({ said: 'x', right: true, corrected: 'x', corrected_english: 'x', note: '', missed: false, reply: 'x', reply_english: 'x', ...over });
+  const check = (over: Partial<ReplyCheck>): ReplyCheck => ({ said: 'x', right: true, corrected: 'x', corrected_english: 'x', note: '', missed: false, reply: 'x', reply_english: 'x', mistake: null, correction: null, ...over });
   it('outlines Good for the right choice, and Again for a wrong one or I don\'t know', () => {
     expect([1, 0, -1].map((picked) => talkRating(LISTENING, { picked }))).toEqual([3, 1, 1]);
     expect(talkRating(LISTENING, {})).toBeUndefined();
@@ -136,6 +136,8 @@ describe('talkRating', () => {
     expect(talkRating(REPLYING, { reply: { said: 'x', check: check({ right: false }) } })).toBe(3);
     expect(talkRating(REPLYING, { reply: { said: 'x', check: check({ right: false, missed: true }) } })).toBe(1);
     expect(talkRating(REPLYING, { reply: { said: 'x', check: check({ missed: true }) } })).toBe(1);
+    // Said to be no mistake, which can be taken back.
+    expect([true, false].map((dismissed) => talkRating(REPLYING, { reply: { said: 'x', check: check({ right: false, missed: true }), dismissed } }))).toEqual([3, 1]);
   });
   it('outlines nothing when nobody checked the reply, or only the example was shown', () => {
     expect(talkRating(REPLYING, { reply: { said: 'x', problem: "You're offline." } })).toBeUndefined();

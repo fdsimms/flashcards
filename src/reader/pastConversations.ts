@@ -4,6 +4,7 @@
 // nothing here grades a card.
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
+import { linesRight } from './notMistake';
 import { isPoint, readPicture, type ChatPicture } from './picture/games';
 import { readMet } from './picture/meeting';
 import { readChanges } from './picture/picture';
@@ -50,12 +51,16 @@ export function withConversation(list: readonly PastConversation[], one: PastCon
   return [one, ...list.filter((p) => p.id !== one.id)].filter((p) => p.chat.language !== one.chat.language || ++kept <= CONVERSATIONS_KEPT);
 }
 
+/** The list with the one from `at` holding this feedback: a line of it was said to be no mistake, or that was taken back. */
+export const withFeedback = (list: readonly PastConversation[], at: number, feedback: SituationFeedback): PastConversation[] =>
+  list.map((p) => (p.at === at ? { ...p, feedback } : p));
+
 /** A language's conversations, newest first. */
 export const conversationsIn = (list: readonly PastConversation[], language: Language): PastConversation[] => list.filter((p) => p.chat.language === language);
 
 /** What a conversation's row says: what it was, when, and how many lines were right (left out when Claude said nothing about any). */
 export function conversationRow(p: PastConversation, now: Date, dayStartsAtHour: number): { title: string; when: string; right?: string } {
-  const right = rightShort({ right: p.feedback.lines.filter((l) => l.verdict === 'right').length, asked: p.feedback.lines.length });
+  const right = rightShort({ right: linesRight(p.feedback), asked: p.feedback.lines.length });
   return { title: titleOf(p.chat), when: writtenWhen(new Date(p.at).toISOString(), now, dayStartsAtHour), ...(right ? { right } : {}) };
 }
 

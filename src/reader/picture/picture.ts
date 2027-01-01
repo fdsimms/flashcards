@@ -4,6 +4,7 @@
 // tested; nothing here grades a card.
 import type { Language, SituationFeedback } from '../api';
 import { friendRoles } from '../justTalk';
+import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
 import { canBe, COLORS, isThing, RELATIONS, THINGS, type Look, type Relation, type ThingId } from './things';
 
@@ -189,8 +190,6 @@ export function compare(picture: readonly Placed[], drawing: readonly Placed[]):
 }
 
 // ==== telling it again ====
-
-export const linesRight = (feedback: Pick<SituationFeedback, 'lines'>) => feedback.lines.filter((l) => l.verdict === 'right').length;
 
 /** How a finished conversation about a picture went: the drawing, and the learner's lines. Two scores, since words alone can get a drawing right. */
 export function howItWent(chat: Pick<Chat, 'lines'>, picture: ToldPicture, feedback: Pick<SituationFeedback, 'lines'>) {

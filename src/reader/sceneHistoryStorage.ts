@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
-import { parseSceneHistory, withScene, type PastScene } from './sceneHistory';
+import { parseSceneHistory, withRight, withScene, type PastScene } from './sceneHistory';
 
 /**
  * The Situations scenes done (sceneHistory.ts), in a file in the documents folder. Kept on this phone only;
@@ -20,4 +20,9 @@ export async function loadSceneHistory(): Promise<PastScene[]> {
 /** Puts a scene just done in the history. */
 export async function saveSceneDone(past: PastScene): Promise<void> {
   writeJsonSafely(Paths.document, FILE, withScene(await loadSceneHistory(), past));
+}
+
+/** Counts the lines right in the scene done at `at` again, with one of them said to be no mistake. */
+export async function saveSceneRight(at: number, feedback: Parameters<typeof withRight>[2]): Promise<void> {
+  writeJsonSafely(Paths.document, FILE, withRight(await loadSceneHistory(), at, feedback));
 }

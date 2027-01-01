@@ -8,6 +8,7 @@ import { serverOutdated } from '../core/serverCopy';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
+import { lineRight } from './notMistake';
 import { answerOf, answersGame, linesIn, pastTitle, pictureAt, rolesIn, sceneOf, sentOf, type ChatPicture } from './picture/games';
 import { readMet } from './picture/meeting';
 import { readChanges } from './picture/picture';
@@ -212,7 +213,7 @@ export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0;
 export function tryAgain(chat: Chat, index: number, feedback: Pick<SituationFeedback, 'lines'> | null): Chat | null {
   const line = chat.lines[index];
   if (line?.speaker !== 'you') return null;
-  const judged = feedback?.lines.find((l) => l.index === index && l.verdict !== 'right');
+  const judged = feedback?.lines.find((l) => l.index === index && !lineRight(l));
   const { earlier, ...rest } = chat;
   const lines = chat.lines.slice(0, index);
   return {

@@ -10,6 +10,7 @@ import { CorrectionLines } from '../CorrectionLines';
 import { Ghost } from '../Ghost';
 import { sampleKinds } from './JournalSkeletons';
 import { ErrorNote, Help, Screen, Segments, Text, TextButton } from '../kit';
+import { NotAMistake, useNotMistakes } from '../NotAMistake';
 import { SheetScroll } from '../SheetScroll';
 import { hairline, space, type, usePaper } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
@@ -32,6 +33,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
   const [practicing, setPracticing] = useState<Record<string, 'busy' | 'done' | string>>({});
   const asking = useRef(0);
   const hour = useDayStartsAt(useApp().repo);
+  const { dismissed, mark } = useNotMistakes(api, language);
 
   const load = useCallback(async () => {
     const mine = ++asking.current;
@@ -57,18 +59,23 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
   };
 
   const rows = (kinds ?? sampleKinds(language, 4)).map((k, i) => {
-    const practice = kindPractice(k, CASE_LANGUAGE_LIST, language);
+    // Its latest example can be said to be no mistake, which leaves the others of its kind. It stays here, for Undo, until the page is read again.
+    const id = k.correction ?? undefined;
+    const taken = id !== undefined && dismissed.has(id);
+    const count = k.count - (taken ? 1 : 0);
+    const practice = count ? kindPractice(k, CASE_LANGUAGE_LIST, language) : null;
     const state = k.point ? practicing[k.point] : undefined;
     const drill = kindDrill(k);
     return (
       <View key={k.group} style={{ gap: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.l : 0 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m }}>
           <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{k.name}</Text>
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>{timesText(k.count)}</Text>
+          {count ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{timesText(count)}</Text> : null}
         </View>
         {/* An older server says neither where nor when. */}
         {k.source ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{mistakeWhere(k, hour)}</Text> : null}
-        {k.written && k.corrected !== k.written ? <CorrectionLines language={language} written={k.written} corrected={k.corrected} note={k.note} /> : null}
+        {k.written && k.corrected !== k.written ? <CorrectionLines language={language} written={k.written} corrected={taken ? k.written : k.corrected} note={taken ? undefined : k.note} /> : null}
+        {id === undefined ? null : <NotAMistake dismissed={taken} onChange={(on) => void mark({ id, case: k.group.startsWith('case:') ? k.group.slice(5) : undefined }, on)} />}
         {practice === 'cases' ? (
           <>
             <Help>Counted as a miss in Which case, so this case comes up more there and in Today's plan.</Help>

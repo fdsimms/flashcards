@@ -98,7 +98,7 @@ export function barWidths(lines: readonly { text: string }[]): number[] {
 export const secondsToSay = (text: string): number => 0.9 + text.length * 0.075;
 
 /** How a Replying card was answered. With no `said`, only the example was looked at; with no `check`, nobody corrected it (`problem` says why). */
-export interface TalkReply { said?: string; spoken?: boolean; check?: ReplyCheck; problem?: string }
+export interface TalkReply { said?: string; spoken?: boolean; check?: ReplyCheck; problem?: string; /** The learner said its correction was no mistake (src/reader/notMistake.ts). */ dismissed?: boolean }
 
 /** The longest reply the server takes (`MAX_SAID`, server/reader's unit_cards.py). */
 export const MAX_REPLY = 300;
@@ -144,11 +144,11 @@ export function talksWanted(cards: readonly TalkCardPlace[], have: (stepId: stri
 /**
  * The rating to outline once a card is answered: Good for the right choice, and Again for a wrong one or "I don't know"
  * (`picked` is -1 then). A checked reply is Again when it missed what the unit teaches or didn't answer the line
- * (`missed`), and Good with a slip in anything else, which is still corrected. Nothing for a reply that wasn't checked, or an example only
+ * (`missed`), unless the learner says that wasn't a mistake, and Good with a slip in anything else, which is still corrected. Nothing for a reply that wasn't checked, or an example only
  * looked at. Only a suggestion: the learner taps the rating.
  */
 export function talkRating(q: TalkQuestion, given: { picked?: number; reply?: TalkReply }): 1 | 3 | undefined {
   if (q.kind === 'listening') return given.picked === undefined ? undefined : given.picked === q.talk.answer ? 3 : 1;
   const check = given.reply?.check;
-  return check && (check.missed ? 1 : 3);
+  return check && (check.missed && !given.reply?.dismissed ? 1 : 3);
 }

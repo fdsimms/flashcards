@@ -4,6 +4,7 @@ import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
 import { needsMeaning } from '../../reader/languages';
 import { seenSaid, type Seen } from '../../reader/picture/games';
+import { linesRight } from '../../reader/notMistake';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Segments, Tappable, Text, TextButton } from '../kit';
@@ -148,7 +149,7 @@ export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, 
   const [view, setView] = useState<'yours' | 'whole'>('yours');
   const { look, lang } = line;
   const mine = linesToCheck(chat);
-  const right = feedback.lines.filter((l) => l.verdict === 'right').length;
+  const right = linesRight(feedback);
   const switcher = (
     <Segments<'yours' | 'whole'> options={[{ value: 'yours', label: 'Your lines' }, { value: 'whole', label: 'Whole conversation' }]} value={view} onChange={setView} />
   );

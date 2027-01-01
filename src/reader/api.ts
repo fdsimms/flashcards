@@ -258,7 +258,7 @@ export type Register = 'casual' | 'neutral' | 'formal' | 'slang';
 export type WritingVerdict = 'right' | 'almost' | 'wrong';
 // `hints` say where each mistake is and what kind, never the fix: shown before the correction, for another try (absent from an older server).
 // `mistake`: what kind it was, when the correction was kept (a Sentences attempt's first check, `keep`).
-export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[]; mistake?: LineMistake };
+export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[]; mistake?: LineMistake; /* the correction kept for it (`notAMistake`) */ correction?: number };
 export type WritingRequest =
   // `keep`: a Sentences attempt's first check, whose correction is kept in Mistakes.
   | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string; keep?: boolean }
@@ -320,9 +320,17 @@ export type SituationSetup = Schemas['SetupOut'];
 /** A phrase picked in a finished conversation, with all of it (reader/saidPhrase.ts). */
 export type SituationPhrase = Omit<Schemas['SituationPhraseIn'], 'simple' | 'in_language'>;
 /** A line corrected in Situations, Sentences, One-minute talk or a Replying card and not said right since (server/reader corrections.py), which the next scene brings back. */
-export type Correction = Schemas['CorrectionOut'];
+export type Correction = Omit<Schemas['CorrectionOut'], 'times' | 'right' | 'case'> & /* missing from an older server */ Partial<Pick<Schemas['CorrectionOut'], 'times' | 'right' | 'case'>>;
 /** How one brought back went: said right, missed again, or never needed. */
-export type EarlierOutcome = { id: number; outcome: 'right' | 'missed' | 'unused' };
+export type EarlierOutcome = {
+  id: number; outcome: 'right' | 'missed' | 'unused';
+  /** On how many days it's been said right, of the `of` that fix it. Missing from an older server, as are the rest. */
+  right?: number; of?: number;
+  /** In how many days it comes back: 0 for the next conversation, null when it's fixed or others go first. */
+  days?: number | null;
+  /** For one missed again, the correction of the line that shows it. */
+  by?: number | null;
+};
 /** What a corrected line's mistake was, named as the journal's are (`JournalMistake`). */
 export type LineMistake = Pick<JournalMistake, 'kind' | 'name' | 'case' | 'governor'>;
 export type SituationFeedback = {
@@ -336,6 +344,10 @@ export type SituationFeedback = {
     corrected_english?: string;
     /** What kind of mistake it had, null for a right line; missing from an older server. */
     mistake?: LineMistake | null;
+    /** The correction kept for it, to say it was no mistake (`notAMistake`); missing when none was kept, or from an older server. */
+    correction?: number;
+    /** The learner said it was no mistake: it counts as right (`lineRight`, notMistake.ts). */
+    dismissed?: boolean;
   }[];
   words: { word: string; english: string; why: 'asked' | 'heard' }[];
   /** How each correction brought back in this conversation went (`earlier`); missing from an older server, or with none. */
@@ -1320,7 +1332,9 @@ export function createApi(
     // What the next scene brings back: lines corrected in Situations, Sentences, One-minute talk and Replying cards and not said right since.
     // The newest mistake on each grammar point, every language's, for the next lesson (read with `parseCorrectedPoints`).
     correctedPoints: () => call<Schemas['ToTeachListOut']>('GET', '/api/corrections/points').then((got) => got.points),
-    corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
+    corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got): Correction[] => got.corrections),
+    /** Says that a correction was no mistake, or takes that back (src/reader/notMistake.ts): it's never counted or brought back. Answers with what that changed: the ones it had started over. */
+    notAMistake: (id: number, dismissed: boolean) => call<Schemas['NotMistakeOut']>('POST', `/api/corrections/${id}/dismissed`, { dismissed }).then((got): EarlierOutcome[] => got.earlier),
     situationScenes: (language: Language) => call<Schemas['ScenesOut']>('GET', `/api/situations/scene-list?language=${language}`).then((r) => r.scenes),
     // Before a scene the learner starts: who they're talking to, and where they are and why.
     situationSetup: (conversation: SituationConversation) => call<SituationSetup>('POST', '/api/situations/setup', conversation),

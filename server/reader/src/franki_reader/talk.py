@@ -125,13 +125,13 @@ def clean_fixes(answer: dict[str, Any], talk: Talk) -> list[dict[str, Any]]:
     return out[:MAX_FIXES]
 
 
-def corrections_of(fixes: list[dict[str, Any]]) -> list[NewCorrection]:
-    """The fixes to keep for the Mistakes page: those with a mistake Claude named."""
-    return [
-        NewCorrection(f["said"], f["corrected"], f["note"], f["mistake"])
-        for f in fixes
+def corrections_of(fixes: list[dict[str, Any]]) -> dict[int, NewCorrection]:
+    """The fixes to keep for the Mistakes page, by their place: those with a mistake Claude named."""
+    return {
+        i: NewCorrection(f["said"], f["corrected"], f["note"], f["mistake"])
+        for i, f in enumerate(fixes)
         if f["mistake"] is not None
-    ]
+    }
 
 
 def claude_talk(client: anthropic.AsyncAnthropic) -> CheckTalk:

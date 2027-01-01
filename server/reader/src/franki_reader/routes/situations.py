@@ -1,6 +1,7 @@
 """Situations: a conversation with Claude in a scene (situations.py)."""
 
 from dataclasses import replace
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -25,6 +26,7 @@ from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
 from franki_reader.routes.views import instant
 from franki_reader.speaker import Speaker, learner_of
+from franki_reader.study_day import study_day_start
 from franki_reader.suggestions import suggest
 
 
@@ -491,10 +493,42 @@ class CorrectionOut(BaseModel):
     corrected: str
     note: str
     at: str
+    # How many of its kind were made in the last 60 days, itself included.
+    times: int = 1
+    # On how many days it's been said right since. One that has been is to be said from memory, so the
+    # app doesn't show it before the conversation.
+    right: int = 0
+    # The case its ending should have had, for the miss it was in Which case; None for any other kind.
+    case: str | None = None
 
 
 class CorrectionsOut(BaseModel):
     corrections: list[CorrectionOut]
+
+
+class WentOut(BaseModel):
+    """How one brought back went, and where it is now (corrections.Went)."""
+
+    id: int
+    outcome: corrections.Outcome
+    # On how many days it's been said right, of the `of` that fix it.
+    right: int
+    of: int = corrections.TIMES_RIGHT
+    # In how many days it comes back: 0 for the next conversation; None when it's fixed, or when
+    # others go first.
+    days: int | None
+    # For one missed again, the correction of the line that shows it.
+    by: int | None = None
+
+
+class NotMistakeIn(BaseModel):
+    # False takes it back.
+    dismissed: bool
+
+
+class NotMistakeOut(BaseModel):
+    # The ones it had started over, which were said right after all (or start over again).
+    earlier: list[WentOut]
 
 
 class ToTeachOut(BaseModel):
@@ -515,6 +549,10 @@ class SlowClipIn(BaseModel):
     language: Code
     gender: VoiceSlot  # the turn's `voice`, where it had one
     line: str = Field(min_length=1, max_length=situations.MAX_LINE)
+
+
+def went_out(went: corrections.Went) -> WentOut:
+    return WentOut(id=went.id, outcome=went.outcome, right=went.right, days=went.days, by=went.by)
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -553,8 +591,9 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.get("/api/corrections", dependencies=authed, response_model=CorrectionsOut)
     async def corrections_to_say(language: Code) -> CorrectionsOut:
-        """Lines corrected in Situations, Sentences and One-minute talk in the last 60 days and not said right since,
-        the newest of each kind of mistake first: what the next scene brings back. Reads only."""
+        """What the next conversation brings back, in the order to take it: lines corrected in Situations,
+        Sentences, One-minute talk and Replying cards and not said right since, then those said right
+        that are to be said again (corrections.to_bring_back). Reads only."""
         return CorrectionsOut(
             corrections=[
                 CorrectionOut(
@@ -565,10 +604,33 @@ def router(ctx: AppContext) -> APIRouter:
                     corrected=c.corrected,
                     note=c.note,
                     at=instant(c.at),
+                    times=c.times,
+                    right=c.right,
+                    case=c.case,
                 )
                 for c in corrections.to_bring_back(engine.conn, language, engine.clock())
             ]
         )
+
+    def day_start(at: datetime) -> datetime:
+        return study_day_start(at, engine.rollover(), engine.zone)
+
+    @routes.post(
+        "/api/corrections/{correction_id}/dismissed",
+        dependencies=authed,
+        response_model=NotMistakeOut,
+    )
+    async def not_a_mistake(correction_id: int, body: NotMistakeIn) -> NotMistakeOut:
+        """Marks a correction as no mistake, or takes that back: a dismissed one is never counted or
+        brought back. Asking twice is the same as once. Never grades a card."""
+        went = (
+            corrections.dismiss(engine.conn, correction_id, engine.clock(), day_start)
+            if body.dismissed
+            else corrections.undismiss(engine.conn, correction_id)
+        )
+        if went is None:
+            raise HTTPException(404, "That correction isn't on your server anymore.")
+        return NotMistakeOut(earlier=[went_out(w) for w in went])
 
     @routes.get("/api/corrections/points", dependencies=authed, response_model=ToTeachListOut)
     async def corrections_to_teach() -> ToTeachListOut:
@@ -670,7 +732,8 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.post("/api/situations/feedback", dependencies=authed)
     async def situation_feedback(body: SituationIn) -> dict[str, Any]:
         """The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`
-        is how many. Never grades a card."""
+        is how many, and a line's `correction` is its id, to mark it as no mistake with. Never grades
+        a card."""
         if give_feedback is None:
             raise HTTPException(503, NO_CLAUDE)
         conversation = conversation_of(body)
@@ -687,16 +750,20 @@ def router(ctx: AppContext) -> APIRouter:
         _, lexicon = engine.snapshot(body.language)
         out = situations.clean_feedback(answer, conversation, lexicon)
         now = engine.clock()
-        kept = corrections.keep(
-            engine.conn,
-            body.language,
-            "situations",
-            situations.corrections_of(out, conversation),
-            now,
-        )
-        outcomes = {e["id"]: e["outcome"] for e in out.get("earlier", [])}
-        corrections.settle(engine.conn, conversation.earlier, outcomes, kept, now)
-        return {**out, "kept": len(kept)}
+        found = situations.corrections_of(out, conversation)
+        made = corrections.keep(engine.conn, body.language, "situations", found.values(), now)
+        kept = {index: k for index, k in zip(found, made, strict=True) if k is not None}
+        for ln in out["lines"]:
+            if k := kept.get(ln["index"]):
+                ln["correction"] = k.id
+                ln["dismissed"] = k.dismissed
+        if conversation.earlier:
+            judged = situations.judged_of(answer.get("earlier"), conversation.earlier)
+            went = corrections.settle(
+                engine.conn, conversation.earlier, judged, kept, now, day_start
+            )
+            out["earlier"] = [went_out(w).model_dump() for w in went]
+        return {**out, "kept": sum(not k.dismissed for k in kept.values())}
 
     @routes.post("/api/situations/slow", dependencies=authed)
     async def situation_slow(body: SlowClipIn) -> dict[str, str | None]:

@@ -59,6 +59,7 @@ def test_a_talk_comes_back_as_its_words_and_what_to_fix() -> None:
     assert out["words"] == SAID.split()
     assert [f["corrected"] for f in out["fixes"]] == ["byłem w domu", "jadłem obiad z rodziną"]
     assert out["fixes"][0]["mistake"]["case"] == "locative"
+    assert out["fixes"][0]["correction"]
     assert (seen[0].topic, seen[0].text, seen[0].learner) == ("Your weekend", SAID, None)
     # Kept for the Mistakes page and the weekly review, as a mistake made in a talk.
     back = app.get("/api/corrections?language=pl", headers=AUTH).json()["corrections"]
@@ -109,7 +110,7 @@ def test_only_fixes_of_what_was_said_are_shown() -> None:
     assert [f["said"] for f in clean_fixes({"fixes": many}, said)] == [HOME["said"], FAMILY["said"]]
     # A fix Claude named no kind for is shown, but isn't counted as a mistake.
     plain = clean_fixes({"fixes": [fix("oglądałem film", "obejrzałem film")]}, said)
-    assert plain[0]["mistake"] is None and talk.corrections_of(plain) == []
+    assert plain[0]["mistake"] is None and talk.corrections_of(plain) == {}
 
 
 def test_the_prompt_says_whose_forms_are_right() -> None:

@@ -25,7 +25,7 @@ class TalkIn(BaseModel):
 
 
 class TalkMistakeOut(BaseModel):
-    """The journal's kind of mistake a fix is of (journal.named_kind)."""
+    """The journal's kind of mistake a fix, or a reply's correction, is of (journal.named_kind)."""
 
     kind: str
     name: str
@@ -40,6 +40,8 @@ class TalkFixOut(BaseModel):
     note: str
     # None when Claude named none: the fix is still shown, but not counted with the mistakes.
     mistake: TalkMistakeOut | None
+    # Its id where it's kept (corrections.py), to mark it as no mistake with.
+    correction: int | None = None
 
 
 class TalkOut(BaseModel):
@@ -74,9 +76,12 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(engine.conn, "talk", body.language, engine.clock(), used.cost_usd())
         fixes = talk.clean_fixes(answer, said)
-        corrections.keep(
-            engine.conn, body.language, "talk", talk.corrections_of(fixes), engine.clock()
-        )
+        found = talk.corrections_of(fixes)
+        kept = corrections.keep(engine.conn, body.language, "talk", found.values(), engine.clock())
+        for i, k in zip(found, kept, strict=True):
+            if k is not None:
+                # Already said to be no mistake: the fix is shown again, and counted nowhere.
+                fixes[i] |= {"mistake": None} if k.dismissed else {"correction": k.id}
         return {"words": words, "fixes": fixes}
 
     return routes

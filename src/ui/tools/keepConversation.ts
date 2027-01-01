@@ -2,20 +2,27 @@ import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback } from '../../reader/api';
 import { pastConversation } from '../../reader/pastConversations';
-import { savePastConversation } from '../../reader/pastConversationsStorage';
+import { savePastConversation, savePastFeedback } from '../../reader/pastConversationsStorage';
 import { knownAfter } from '../../reader/picture/regulars';
 import { saveRegular } from '../../reader/regularsStorage';
 import { isScene, pastOf } from '../../reader/sceneHistory';
-import { saveSceneDone } from '../../reader/sceneHistoryStorage';
+import { saveSceneDone, saveSceneRight } from '../../reader/sceneHistoryStorage';
 import type { Chat } from '../../reader/situations';
 
+// One save at a time: each reads its file before it writes it.
+let saving: Promise<unknown> = Promise.resolve();
+const inTurn = (save: () => Promise<void>): Promise<void> => {
+  const mine = saving.then(save);
+  saving = mine.catch(() => undefined);
+  return mine;
+};
+
 /**
- * A conversation's feedback came: it's kept whole, to open again from Past conversations
+ * A conversation's feedback came, at `now`: it's kept whole, to open again from Past conversations
  * (src/reader/pastConversations.ts), a scene as done, to do again (src/reader/sceneHistory.ts), and somebody at the
  * bar as known, to meet again (src/reader/picture/regulars.ts). A failed save says so.
  */
-export async function keepConversation(chat: Chat, feedback: SituationFeedback, handsFree: boolean): Promise<void> {
-  const now = Date.now();
+export const keepConversation = (chat: Chat, feedback: SituationFeedback, handsFree: boolean, now: number): Promise<void> => inTurn(async () => {
   const past = isScene(chat) ? pastOf(chat, feedback, now) : null;
   const known = chat.picture?.game === 'meet' ? knownAfter(chat, chat.picture, now) : undefined;
   const saves = await Promise.allSettled([
@@ -25,4 +32,11 @@ export async function keepConversation(chat: Chat, feedback: SituationFeedback, 
   ]);
   const failed = saves.find((s) => s.status === 'rejected');
   if (failed) Alert.alert("Couldn't save this conversation", failureText(failed.reason, { next: 'Your feedback is still here.' }));
-}
+});
+
+/** A line of the feedback that came at `at` was said to be no mistake, or that was undone: it's kept with its conversation and its scene. */
+export const keepFeedback = (at: number, feedback: SituationFeedback): Promise<void> => inTurn(async () => {
+  const saves = await Promise.allSettled([savePastFeedback(at, feedback), saveSceneRight(at, feedback)]);
+  const failed = saves.find((s) => s.status === 'rejected');
+  if (failed) Alert.alert("Couldn't save this change to the conversation", failureText(failed.reason, { next: 'Try again.' }));
+});

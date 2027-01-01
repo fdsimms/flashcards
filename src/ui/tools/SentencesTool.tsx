@@ -10,6 +10,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { markLine, roundLine, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
 import { mistakesFound } from '../mistakesFound';
+import { NotAMistake, useNotMistakes, type Dismissable } from '../NotAMistake';
 import { ghostWords } from '../../core/ghost';
 import { Ghost, Real, Waiting } from '../Ghost';
 import { haptic } from '../haptics';
@@ -87,8 +88,9 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   // (`checksBeforeShowing`), and the first check with mistakes gives hints for another try (`asksAnotherTry`).
   const [asked, setAsked] = useState(false);
   const [tries, setTries] = useState(0);
-  // Whether this sentence's correction is on the Mistakes page (its first check's is).
-  const [kept, setKept] = useState(false);
+  // This sentence's correction on the Mistakes page (its first check's): without an id from an older server, which can't take one back.
+  const [kept, setKept] = useState<Partial<Dismissable> | null>(null);
+  const { dismissed, mark: markMistake } = useNotMistakes(readerApi, language);
   const [hint, setHint] = useState(false);
   const swipeOn = useSwipeSetting(repo);
   const motion = useRef<CardMotion | null>(null);
@@ -131,7 +133,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     onBeforeListen: () => answer.hide(),
     onHeard: (heard) => setTyped(heard),
   });
-  useEffect(() => { spoken.cancel(); setTyped(''); setShown(false); setCheck(null); setCheckError(null); setChecking(false); setAsked(false); setTries(0); setHint(false); setKept(false); }, [round.at, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { spoken.cancel(); setTyped(''); setShown(false); setCheck(null); setCheckError(null); setChecking(false); setAsked(false); setTries(0); setHint(false); setKept(null); }, [round.at, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const comparison = useMemo(() => (prompt ? compareTyped(prompt.sentence, typed) : null), [prompt, typed]);
 
   const reveal = () => {
@@ -161,7 +163,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
       setCheck(got);
       setTries(tried);
       // The first check's correction is on the Mistakes page now, and comes back in Situations.
-      if (got.mistake) { setKept(true); mistakesFound(readerApi, language, [got.mistake]); }
+      if (got.mistake) { setKept({ id: got.correction ?? undefined, case: got.mistake.case, governor: got.mistake.governor }); mistakesFound(readerApi, language, [got.mistake]); }
       // Right, or a second try: the sentence and the correction show. A first try with mistakes stays for another go.
       if (!shown && !asksAnotherTry(got, tried)) reveal();
     } catch (e) {
@@ -332,7 +334,8 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
           </View>
         ) : null}
         {check ? <WritingResult check={check} attempt={typed.trim()} language={language} lang={LANGUAGES[language].speech} /> : null}
-        {check && kept ? <Help>{keptLine(1)}</Help> : null}
+        {check && kept && !(kept.id !== undefined && dismissed.has(kept.id)) ? <Help>{keptLine(1)}</Help> : null}
+        {check && kept?.id !== undefined ? <NotAMistake dismissed={dismissed.has(kept.id)} onChange={(on) => void markMistake({ ...kept, id: kept.id! }, on)} /> : null}
         {checkError ? <ErrorNote message={checkError} onRetry={checkMine} /> : null}
         {prompt.grammar ? <Help>{`Grammar you're practicing: ${prompt.grammar.name}.`}</Help> : null}
         <Help>A sentence you miss comes back at the end of the round.</Help>

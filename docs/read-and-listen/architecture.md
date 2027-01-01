@@ -472,20 +472,33 @@ journal's mistakes only.
   Claude for the mistake's kind from the journal's own list (`kind_ask`), so they all count together. A line with no
   mistake to name (an English word asked for in [brackets]) isn't kept. A line written in Latin letters is kept as it was
   heard, in the language's script. Asking for the same feedback again within ten minutes doesn't keep it twice.
-- **Shown before the next conversation, then given a chance** (`GET /api/corrections`, `SituationEarlier.tsx`): the newest
-  of each kind first, two at a time (`BRING_BACK`), from the last 60 days. Their ids go with each turn (`earlier`), and the
-  prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
-  correct them, and to leave one out when nothing leads to it.
-- **How it went says what happened to each**: said right (it stops coming back), missed again (the newer correction takes
-  its place) or it didn't come up (it comes back next time). Claude judges it with the feedback, and one it says nothing
-  usable of counts as not having come up.
+- **One is fixed once it's been said right on three different days** (`TIMES_RIGHT`; 1 January 2027, the owner, who worried about being corrected once
+  and then getting it wrong again, or never getting to say it): the next conversation, about three days after (`RESTS`), then about ten. Before, once was
+  enough, with the right line on screen a moment earlier. Saying it again on the same day counts once. A miss starts it over, as the newer correction
+  (`replaced_by`), and so does the same mistake made again in a line of its own, where every mistake of its kind is one thing (a case ending, a grammar point; `is_one_thing`).
+- **Only the first time is shown before the conversation** (`GET /api/corrections`, `broughtBack`, `SituationEarlier.tsx`). Up to two not said right yet
+  are shown, and up to two said right before come back with nothing said until How it went, so they're said from memory. Meanwhile no other line with the same mistake is shown,
+  since that would give it away.
+- **Which come first** (`to_bring_back`): one that was missed again or never came up, for up to three conversations in a row (`MAX_FIRST`), then the kinds
+  made most often in the last 60 days, then the newest, then the longest waiting. One never said right is brought back for 180 days (`BACK_DAYS`).
+- **Their ids go with each turn** (`earlier`), and the prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
+  correct them, and to leave one out when nothing leads to it. One that didn't come up last time is asked for in one of their first few lines (`_chances`).
+- **The bar brings them back too**, on a page of their own after Listen and speak or With the text, and only when there's one not said right yet
+  (`BarMistakes.tsx`; the owner's choice from a mock, 1 January 2027, over on the start screen). Before a scene or a rehearsal they stay on the start screen. The
+  other games don't bring them back: they're about what's in the picture.
+- **How it went says what happened to each** ("Mistakes from before"), with a dot for each day it's been said right and when it comes back. One said from memory that never came up isn't
+  named, since that would show it before the next try. Claude judges them with the feedback, and one it says nothing usable of counts as not having come up.
+- **Not a mistake** (`NotAMistake.tsx`, `src/reader/notMistake.ts`; the owner asked for it, 1 January 2027: the phone mishears, and three days of practicing something
+  that was said right is a waste). It's on each corrected line in How it went, before a conversation, in Mistakes, and after a One-minute talk, a Replying card and a
+  Sentences check. The correction stops coming back and counts nowhere (`POST /api/corrections/{id}/dismissed`, `dismissed_at`), its miss in Which case is taken back, and its line counts as
+  right, in Past conversations too. A mistake from before that only that line had started over goes back to where it was. It can be undone wherever it was tapped, waits on the phone while
+  the server can't be reached (`held-reader.json`), and the same answer asked for again stays marked. A journal entry's mistakes have none: they're typed.
 - **Mistakes and the week count them all, the journal's too** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
   and when it was last made. A case ending counts as a miss in Which case from any of them.
 - **A mistake on a grammar point whose card hasn't started makes it the next lesson** (23 December 2026; docs/grammar.md, step 8).
   `GET /api/corrections/points` (`to_teach`) lists the newest mistake on each point and case ending in every language, the
   journal's too, leaving out one said right since. The app reads it at launch and after each correction (`mistakesFound`), and keeps a copy for offline.
-- **Rows are never deleted**, so All time and an earlier week's review keep their counts; 60 days only limits what's
-  brought back.
+- **Rows are never deleted**, so All time and an earlier week's review keep their counts.
 - **Not a card, not a rating.** A round of its own (fix your old sentences, option B) was turned down as too close to Say it
   back, which the owner had taken out.
 
@@ -936,8 +949,8 @@ friend draws it from what they say, and at the end the two are side by side. It'
   second try takes nothing off the tally, since saying it right a minute after hearing it says little.
 - **The friend says it back whole** when a line was only loose words or had a slip ("Ah, the cat is sleeping under the table"), and
   never says that it was wrong. The feedback doesn't call such a line right, except a short answer a speaker would give.
-- **Corrections from other conversations aren't brought back before one**, as they are before a scene: there's no plan to
-  follow, only what's in the picture.
+- **Corrections from other conversations aren't brought back before one**, as they are before a scene or an evening at the bar: there's
+  no plan to follow, only what's in the picture.
 - **A server from before pictures answers as if there were none**, so a turn with no `draw` is refused with the update message
   (`readTurn`).
 
@@ -1049,6 +1062,7 @@ bar, whom the learner gets to know and then introduces to their friend. Also a S
   have no second voice of the friend's gender, so the stranger is the other one there (`gendersIn`).
 - **An empty bubble gives two ways to ask for what goes in it**, and with the friend there, a start to say it with and a way to ask again
   (`barLines.ts`, written out for every language). Somebody older is asked formally where the language does that.
+- **Mistakes from other conversations come back here** ("Mistakes that come back"), since anything can be asked about. The ones to get right are shown on a page before going in.
 - **Up to 80 lines**, more than the other conversations (`MEETING_LINES` and the server's `MAX_LINES`).
 - **The drawings are a copy of the cards' own** (`barDrawings.json`, `npm run catalog:bar`), so a card's drawing that changes needs that run
   again. A new face goes in `faces.ts` and `PEOPLE`, a new thing to order in `foods.ts`, and the owner sees it first.

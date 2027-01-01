@@ -4,7 +4,7 @@ import { View, useColorScheme } from 'react-native';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
 import { failureText } from '../../core/failure';
 import { ghostWords } from '../../core/ghost';
-import type { Correction, Language, SituationFocus } from '../../reader/api';
+import type { Language, SituationFocus } from '../../reader/api';
 import type { Memory } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import { LANGUAGES } from '../../reader/languages';
@@ -25,7 +25,7 @@ import { JustTalkCard } from './JustTalkCard';
 import { PictureRow, PictureStart, PictureStartButtons } from './PictureStart';
 import { FootButton, PracticeCard } from './PracticeCard';
 import { RegularStart, useThereAgain } from './RegularStart';
-import { FromLastTime } from './SituationEarlier';
+import { FromLastTime, type Earlier } from './SituationEarlier';
 import { StarterChoice } from './SituationOpening';
 import { SituationScenes } from './SituationScenes';
 import { SituationStart } from './SituationStart';
@@ -44,7 +44,7 @@ type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
  * Where a Situation is picked: Just talk on top, then the ones with a picture, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
-export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, onPicture }: {
+export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, reopened, onPicture }: {
   tool: ToolScreenProps['tool'];
   repo: ToolScreenProps['repo'];
   api: Api;
@@ -53,8 +53,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   heardOnly: boolean;
   onHeardOnly: (on: boolean) => void;
   focus?: SituationFocus;
-  /** What was corrected last time, which the conversation brings back. */
-  earlier: readonly Correction[];
+  /** The mistakes the conversation brings back. */
+  earlier: Earlier;
   /** Who says the first line. */
   starter: Starter;
   onStarter: (starter: Starter) => void;
@@ -64,6 +64,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   onJustTalk?: (handsFree: boolean) => void;
   /** The game whose start screen is open to begin with, from Today's plan: Back leaves it for Today rather than the list. */
   first?: Game;
+  /** The game whose start screen is open to begin with, having come back to it: Back closes it to the list, as always. */
+  reopened?: Game;
   /** The games with a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
   onPicture?: (picture: ChatPicture, spoken: boolean) => void;
 }) {
@@ -71,7 +73,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   const table = useTheme();
   const dark = useColorScheme() === 'dark';
   const [own, setOwn] = useState('');
-  const [open, setOpen] = useState<Open>(first ?? null);
+  const [open, setOpen] = useState<Open>(first ?? reopened ?? null);
   const [listed, setListed] = useState(!first);
   const [scenes, setScenes] = useState<{ language: Language; list: SceneChoice[] } | null>(null);
   const [error, setError] = useState<string | null>(null);

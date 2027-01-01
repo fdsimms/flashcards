@@ -2,8 +2,9 @@
 // and the language's friend carries in the one they name, to where they say. What there is to carry, how much room each place
 // has and which place words were used are worked out here, never by Claude. Pure, so it's tested; nothing here grades a card.
 import type { SituationFeedback } from '../api';
+import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { asSent, factOf, linesRight, readThings, SHOWN_COLORS, withChanges, type Change, type Placed } from './picture';
+import { asSent, factOf, readThings, SHOWN_COLORS, withChanges, type Change, type Placed } from './picture';
 import { canBe, RELATIONS, THINGS, type Relation, type ThingId } from './things';
 
 /** What a chat keeps of the room; where things are now is worked out from the friend's lines. */

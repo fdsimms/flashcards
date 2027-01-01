@@ -1,8 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
 import type { Language, SituationFeedback } from '../../reader/api';
+import { lineRight } from '../../reader/notMistake';
 import type { Retry } from '../../reader/situations';
 import { Text } from '../kit';
+import { NotAMistake } from '../NotAMistake';
 import { space, type, useTheme } from '../theme';
 import { TapSentence } from '../TapSentence';
 import { CorrectedLine } from './CorrectedLine';
@@ -23,19 +25,22 @@ export interface LineLook {
   takeOf: (index: number) => string | undefined;
   /** A line whose words were right, said almost level (`useLevelLines`). */
   levelOf: (index: number) => LevelLine | undefined;
+  /** Says that a line's correction was no mistake, or takes that back (`useLineMarks`). */
+  onMark: (line: SituationFeedback['lines'][number], dismissed: boolean) => void;
 }
 
 /**
  * One of the owner's lines in How it went: the line, or the line against its correction, then what Claude heard
- * and why. The line a conversation was picked up again from (`retry`) shows both tries.
+ * and why, and Not a mistake. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
+ * was picked up again from (`retry`) shows both tries.
  */
-export function SituationLineResult({ line, own, retry, language, look, lang, voice, takeOf, levelOf }: LineLook & {
+export function SituationLineResult({ line, own, retry, language, look, lang, voice, takeOf, levelOf, onMark }: LineLook & {
   line: SituationFeedback['lines'][number];
   own: string;
   retry?: Retry;
 }) {
   const c = useTheme();
-  const ok = line.verdict === 'right';
+  const ok = lineRight(line);
   const level = ok ? levelOf(line.index) : undefined;
   const again = retry?.from === line.index ? retry : undefined;
   const label = { ...type.overline, color: c.textSecondary };
@@ -51,6 +56,8 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
       <Text style={{ ...type.footnote, color: ok ? c.countDue : c.textSecondary }}>{level ? 'The words are right.' : line.note}</Text>
     </>
   );
+  // None was kept for an English word asked for, or a line Claude couldn't make out, and an older server says nothing of it.
+  const mark = line.correction === undefined ? null : <NotAMistake dismissed={!!line.dismissed} onChange={(on) => onMark(line, on)} means="It counts as right." />;
   const said = <SaidLine index={line.index} text={own} language={language} look={look} lang={lang} />;
   return (
     <>
@@ -63,11 +70,12 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
       {ok ? (
         <>
           {again ? <Text style={label}>This time</Text> : null}
-          {level ? <LevelLineNote index={line.index} text={own} level={level} take={takeOf(line.index)} voice={voice} line={said} note={about} /> : <>{said}{about}</>}
+          {level ? <LevelLineNote index={line.index} text={own} level={level} take={takeOf(line.index)} voice={voice} line={said} note={about} /> : <>{said}{line.dismissed ? mark : about}</>}
         </>
       ) : (
         <CorrectedLine line={line} own={own} ownLabel={again ? 'This time' : undefined} language={language} take={takeOf(line.index)} voice={voice}>{about}</CorrectedLine>
       )}
+      {ok ? null : mark}
     </>
   );
 }

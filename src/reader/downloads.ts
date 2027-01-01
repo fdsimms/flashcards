@@ -214,12 +214,13 @@ export type HeldReaderAction =
   | { kind: 'reading'; textId: number; log: ReadingLog }
   | { kind: 'listen'; textId: number; key?: string; seconds?: number }
   | { kind: 'lessonHeard'; lessonId: number }
+  | { kind: 'notMistake'; correction: number; dismissed: boolean }
   | { kind: 'speaking'; log: SpeakingLog }
   | { kind: 'heard'; log: HeardLog };
 
 export function parseHeldReader(raw: unknown): HeldReaderAction[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((a): a is HeldReaderAction => (a?.kind === 'language' && typeof a.language === 'string') || (a?.kind === 'lessonHeard' && typeof a.lessonId === 'number') || ((a?.kind === 'speaking' || a?.kind === 'heard') && !!a.log && typeof a.log === 'object') || (typeof a?.textId === 'number'
+  return raw.filter((a): a is HeldReaderAction => (a?.kind === 'language' && typeof a.language === 'string') || (a?.kind === 'lessonHeard' && typeof a.lessonId === 'number') || (a?.kind === 'notMistake' && typeof a.correction === 'number' && typeof a.dismissed === 'boolean') || ((a?.kind === 'speaking' || a?.kind === 'heard') && !!a.log && typeof a.log === 'object') || (typeof a?.textId === 'number'
     && ((a.kind === 'choice' && typeof a.choice === 'number') || (a.kind === 'reading' && a.log && typeof a.log === 'object') || a.kind === 'listen')));
 }
 
