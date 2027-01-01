@@ -12,8 +12,10 @@ here grades a card or writes the collection.
 
 import html
 import re
-from collections.abc import Iterable
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from itertools import accumulate
 
 from pythainlp.tokenize import word_tokenize
 
@@ -28,6 +30,10 @@ MAX_LINE_CHARS = 140
 # Japanese packs more into a character. Thai lines are not joined by this: see `_thai_lines`.
 _MIN_LINE_CHARS = {"ja": 14}
 _MAX_LINE_CHARS = {"th": 70, "ja": 60}
+# A Thai line ends at the longest pause in it, if it's at least this long (`_thai_cut`), but not
+# before this many characters, so a slow speaker's words don't each get a line.
+PAUSE_MS = 250
+MIN_THAI_LINE_CHARS = 25
 
 # A video's id from the links people share: watch?v=, youtu.be/, /shorts/, /embed/, /live/, and
 # the mobile and music sites; or an id on its own.
@@ -45,6 +51,10 @@ _TAGS = re.compile(r"<[^>]*>")
 _LINK = re.compile(r"https?://\S+|www\.\S+")
 # A video's description is told to the translator as context, so only its start is kept.
 MAX_DESCRIPTION = 1_200
+# The edges of a word written with spaces around it (an English one), and not a Thai one.
+_SPACED_START = re.compile(r"[^\W\u0e00-\u0e7f]")
+_SPACED_END = re.compile(r"[^\W\u0e00-\u0e7f][,;:]?$")
+_THAI_BREAK = re.compile(r"[\s,;:]$")
 _SENTENCE_END = re.compile(r"[.!?…。！？]['\"”’»)\]」』]*$")
 # YouTube's codes for each language, the first the most usual. Norwegian is "no" as often as "nb".
 _CODES: dict[Code, tuple[str, ...]] = {"nb": ("nb", "no", "nn")}
@@ -149,29 +159,10 @@ def _pack(units: list[str], longest: int, gap: str) -> list[str]:
     return pieces
 
 
-def _cut_at_words(text: str, longest: int) -> list[str]:
-    """Thai `text` as pieces of at most `longest` characters, cut only between words (a run of
-    spaces is dropped at a cut). A single word longer than `longest` is cut inside, as nothing else
-    can be."""
-    pieces: list[str] = []
-    current = ""
-    for token in word_tokenize(text, engine="newmm"):
-        if current and len(current) + len(token) > longest:
-            pieces.append(current.strip())
-            current = ""
-        current += token
-        while len(current) > longest:
-            pieces.append(current[:longest].strip())
-            current = current[longest:]
-    pieces.append(current.strip())
-    return [p for p in pieces if p]
-
-
-def split_long(text: str, longest: int, gap: str, thai: bool = False) -> list[str]:
+def split_long(text: str, longest: int, gap: str) -> list[str]:
     """`text` as pieces of at most `longest` characters, cut after a sentence's end where there is
-    one, else after a comma, else at a space, and a run with none of those between Thai words, or
-    at `longest` in other languages. A quote on a card and its clip are one line, so a transcript's
-    paragraph-long segment is cut here."""
+    one, else after a comma, else at a space, and a run with none of those at `longest`. A quote on
+    a card and its clip are one line, so a transcript's paragraph-long segment is cut here."""
     if len(text) <= longest:
         return [text]
     for pattern in (_SENTENCE_BREAK, _CLAUSE_BREAK, re.compile(r"\s+")):
@@ -181,19 +172,15 @@ def split_long(text: str, longest: int, gap: str, thai: bool = False) -> list[st
             for piece in _pack(
                 [u.strip() for u in units], longest, gap if pattern.pattern != r"\s+" else " "
             ):
-                pieces.extend(
-                    split_long(piece, longest, gap, thai) if len(piece) > longest else [piece]
-                )
+                pieces.extend(split_long(piece, longest, gap) if len(piece) > longest else [piece])
             return pieces
-    if thai:
-        return _cut_at_words(text, longest)
     return [text[i : i + longest] for i in range(0, len(text), longest)]
 
 
-def _cut(cue: Cue, longest: int, gap: str, language: Code) -> list[Cue]:
+def _cut(cue: Cue, longest: int, gap: str) -> list[Cue]:
     """`cue` as cues of at most `longest` characters, its time shared out by length and the new
     speaker's mark kept on the first."""
-    pieces = split_long(cue.text, longest, gap, language == "th")
+    pieces = split_long(cue.text, longest, gap)
     if len(pieces) == 1:
         return [cue]
     total = sum(len(p) for p in pieces)
@@ -208,12 +195,95 @@ def _cut(cue: Cue, longest: int, gap: str, language: Code) -> list[Cue]:
     return cuts
 
 
+@dataclass(frozen=True)
+class _Run:
+    """Cues run together as one text, with where in it each begins."""
+
+    text: str
+    cues: tuple[Cue, ...]
+    begins: tuple[int, ...]
+
+    def _time(self, cue: int, char: int) -> int:
+        """When the cue had got as far as the character: its time is shared out by length."""
+        c = self.cues[cue]
+        share = min((char - self.begins[cue]) / max(len(c.text), 1), 1)
+        return round(c.start_ms + (c.end_ms - c.start_ms) * share)
+
+    def begun(self, char: int) -> int:
+        """When the character starts to be said: exactly, where a cue begins with it."""
+        return self._time(max(bisect_right(self.begins, char) - 1, 0), char)
+
+    def done(self, char: int) -> int:
+        """When everything before the character has been said: exactly, where a cue ends with it."""
+        return self._time(max(bisect_left(self.begins, char) - 1, 0), char)
+
+    def quiet_before(self, char: int) -> int | None:
+        """How long nothing is said before a cue that begins at the character, or None when none does."""
+        i = bisect_left(self.begins, char)
+        if i == 0 or i == len(self.begins) or self.begins[i] != char:
+            return None
+        return max(0, self.cues[i].start_ms - self.cues[i - 1].end_ms)
+
+    def line(self, start: int, end: int, turn: bool) -> Cue:
+        """The characters from `start` up to `end` as a line, with any quiet after it left out."""
+        text = self.text[start:end]
+        begun = self.begun(start + len(text) - len(text.lstrip()))
+        done = self.done(start + len(text.rstrip()))
+        if end < len(self.text):
+            done = min(done, self.begun(end))
+        return Cue(begun, max(done, begun), text.strip(), turn)
+
+
+def _run(cues: Sequence[Cue]) -> _Run:
+    """Thai words are joined with no space, and one beside an English word or a number with one."""
+    text = ""
+    begins: list[int] = []
+    for cue in cues:
+        if text and (_SPACED_END.search(text) or _SPACED_START.match(cue.text)):
+            text += " "
+        begins.append(len(text))
+        text += cue.text
+    return _Run(text, tuple(cues), tuple(begins))
+
+
+def _thai_cut(run: _Run, start: int, ends: Sequence[int], longest: int) -> int:
+    """Where the line that begins at `start` ends, from `ends`, where a word does: after a sentence,
+    else at the longest pause, else where a cue begins, so the next line's start is known, else at a
+    written space or a comma, and else after the last word that fits. Of places as good as each
+    other it's the last, a cue that begins after a space or a comma before one that doesn't."""
+    last = start
+    while last < len(run.text) and run.text[last].isspace():
+        last += 1
+    last += longest
+    while last < len(run.text) and run.text[last].isspace():
+        last += 1
+
+    def rank(end: int) -> tuple[int, int, int]:
+        said = run.text[start:end].strip()
+        if _SENTENCE_END.search(said):
+            return 5, 0, end
+        if len(said) < MIN_THAI_LINE_CHARS:
+            return 0, 0, end
+        quiet = run.quiet_before(end)
+        if quiet is not None and quiet >= PAUSE_MS:
+            return 4, quiet, end
+        # A space inside English says nothing about the Thai around it.
+        written = _THAI_BREAK.search(run.text[start:end]) and not (
+            _SPACED_END.search(said) and _SPACED_START.match(run.text[end:])
+        )
+        return (2 if quiet is not None else 0) + (1 if written else 0), 0, end
+
+    fit = ends[bisect_right(ends, start) : bisect_right(ends, last)]
+    return max(fit, key=rank) if fit else last
+
+
 def _thai_lines(cues: Iterable[Cue], longest: int) -> list[Cue]:
     """Thai cues as lines. Thai has no spaces or usually any punctuation, and a subtitle cue ends
     where the timing says (an automatic one in the middle of วันอังคาร, Tuesday), so a cue's edge
-    says nothing about where a phrase ends. Cues are run together until a sentence ends or a new
-    speaker starts, and the run is cut between words at `longest` (`_cut_at_words`). Each line
-    starts when its first word was said: the time inside a cue is shared out by length."""
+    alone says nothing about where a phrase ends. Cues are run together until a sentence ends or a
+    new speaker starts, and the run is cut between words (`_thai_cut`), at a pause or where a cue
+    begins when it can be: a line that begins there starts exactly when it's said, and one that
+    begins inside a cue starts at a guess, which played from the middle of a word."""
     runs: list[list[Cue]] = []
     for cue in cues:
         if runs and not cue.turn and not _SENTENCE_END.search(runs[-1][-1].text):
@@ -221,29 +291,18 @@ def _thai_lines(cues: Iterable[Cue], longest: int) -> list[Cue]:
         else:
             runs.append([cue])
     lines: list[Cue] = []
-    for run in runs:
-        text = "".join(c.text for c in run)
-        pieces = split_long(text, longest, "", True)
-        offsets = [0]
-        for c in run:
-            offsets.append(offsets[-1] + len(c.text))
-
-        def time_at(char: int, run: list[Cue] = run, offsets: list[int] = offsets) -> int:
-            i = max(j for j in range(len(run)) if offsets[j] <= char or j == 0)
-            span = max(offsets[i + 1] - offsets[i], 1)
-            share = min(max(char - offsets[i], 0), span) / span
-            return round(run[i].start_ms + (run[i].end_ms - run[i].start_ms) * share)
-
-        at = 0
-        starts: list[int] = []
-        for piece in pieces:
-            at = text.index(piece, at)
-            starts.append(at)
-            at += len(piece)
-        for k, piece in enumerate(pieces):
-            start = run[0].start_ms if k == 0 else time_at(starts[k])
-            end = run[-1].end_ms if k == len(pieces) - 1 else time_at(starts[k + 1])
-            lines.append(Cue(start, max(end, start), piece, run[0].turn and k == 0))
+    for together in runs:
+        run = _run(together)
+        ends = list(accumulate(len(w) for w in word_tokenize(run.text, engine="newmm")))
+        start = 0
+        while start < len(run.text):
+            rest = run.text[start:]
+            end = start + len(rest)
+            if len(rest.strip()) > longest:
+                end = _thai_cut(run, start, ends, longest)
+            if run.text[start:end].strip():
+                lines.append(run.line(start, end, together[0].turn and start == 0))
+            start = end
     return lines
 
 
@@ -274,7 +333,7 @@ def lines_of(cues: Iterable[Cue], language: Code) -> list[Cue]:
                 last.turn,
             )
         else:
-            lines.extend(_cut(cue, longest, gap, language))
+            lines.extend(_cut(cue, longest, gap))
     return lines
 
 

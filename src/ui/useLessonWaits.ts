@@ -1,6 +1,7 @@
 import type { AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
+import { seekExactly } from './seekExactly';
 import type { AudioLesson } from '../reader/api';
 import { loadWait, saveWait } from '../reader/lessonStorage';
 import { continueFrom, letGo, NOT_WAITING, pausesOf, waitTick, type Pause, type WaitState } from '../reader/lessonWaits';
@@ -56,7 +57,7 @@ export function useLessonWaits(player: AudioPlayer): LessonWaits {
       } else if (step.act === 'continue' && before) {
         // Play on the lock screen or the tab bar while held: on past the silence, as Continue.
         setHeld(false);
-        player.seekTo(continueFrom(pauses.current[before.index])).catch(() => undefined);
+        seekExactly(player, continueFrom(pauses.current[before.index])).catch(() => undefined);
       }
     });
     return () => sub.remove();
@@ -82,7 +83,7 @@ export function useLessonWaits(player: AudioPlayer): LessonWaits {
     setHeld(false);
     // After the learner's turn, Bluetooth headphones may have gone quiet and would lose the lesson's next words (useOutputWake).
     const play = () => { void wake().then(() => { if (!state.current.held) player.play(); }); };
-    player.seekTo(continueFrom(pauses.current[at.index])).then(play, play);
+    seekExactly(player, continueFrom(pauses.current[at.index])).then(play, play);
   }, [player, wake]);
 
   const moved = useCallback(() => {

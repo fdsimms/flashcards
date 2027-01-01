@@ -632,16 +632,16 @@ def test_marking_episodes_played_is_listed_with_the_show_and_is_not_a_reading() 
 
 def test_a_phrase_with_word_times_is_cut_at_its_pauses() -> None:
     words = (
-        Word(0, 500, "ตัวผู้"),
-        Word(520, 1000, "ตัวเมีย"),
-        Word(2000, 2400, "กับ"),
-        Word(2400, 3000, "สัตว์"),
+        Word(0, 500, "猫"),
+        Word(520, 1000, "と"),
+        Word(2000, 2400, "犬"),
+        Word(2400, 3000, "です"),
     )
-    found = Transcription(3000, (Phrase(0, 3000, "ตัวผู้ตัวเมียกับสัตว์", words),))
-    cues = podcast.cues_of(found, "th")
+    cues = podcast.cues_of(Transcription(3000, (Phrase(0, 3000, "猫と犬です", words),)), "ja")
+    # A cue after a pause starts a little before its first word.
     assert [(c.start_ms, c.end_ms, c.text) for c in cues] == [
-        (0, 1000, "ตัวผู้ตัวเมีย"),
-        (2000, 3000, "กับสัตว์"),
+        (0, 1000, "猫と"),
+        (1900, 3000, "犬です"),
     ]
     # A spaced language keeps its spaces, and a phrase with no word times is kept whole.
     assert (
@@ -651,15 +651,34 @@ def test_a_phrase_with_word_times_is_cut_at_its_pauses() -> None:
         )[0].text
         == "a b"
     )
-    assert podcast.cues_of(Transcription(900, (Phrase(10, 900, "a  b"),)), "pl") == [
-        Cue(10, 900, "a b")
+    assert podcast.cues_of(Transcription(900, (Phrase(0, 900, "a  b"),)), "pl") == [
+        Cue(0, 900, "a b")
+    ]
+
+
+def test_thai_has_a_cue_for_each_word_so_its_lines_start_where_one_does() -> None:
+    words = (
+        Word(300, 500, "คน"),
+        Word(500, 900, "ไทย"),
+        Word(920, 1400, "เยอะ"),
+        Word(3000, 3300, "ไป"),
+    )
+    found = Transcription(
+        4000, (Phrase(300, 1400, "คนไทยเยอะ", words[:3]), Phrase(3000, 3300, "ไป", words[3:]))
+    )
+    # In a short quiet a cue starts halfway through it, and where there's none exactly at its word.
+    assert podcast.cues_of(found, "th") == [
+        Cue(200, 500, "คน"),
+        Cue(500, 900, "ไทย"),
+        Cue(910, 1400, "เยอะ"),
+        Cue(2900, 3300, "ไป"),
     ]
 
 
 def test_a_long_run_of_words_with_no_pause_is_cut_by_length() -> None:
-    words = tuple(Word(i * 300, i * 300 + 290, "กา" * 3) for i in range(20))
+    words = tuple(Word(i * 300, i * 300 + 290, "かな" * 3) for i in range(20))
     found = Transcription(6000, (Phrase(0, 6000, "".join(w.text for w in words), words),))
-    cues = podcast.cues_of(found, "th")
+    cues = podcast.cues_of(found, "ja")
     assert len(cues) > 1
     assert all(len(c.text) <= podcast.WORD_GROUP_CHARS for c in cues)
     assert [c.start_ms for c in cues] == sorted(c.start_ms for c in cues)

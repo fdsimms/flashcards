@@ -88,6 +88,7 @@ from franki_reader.met import MET_WINDOW_DAYS, PastReading, pick_met
 from franki_reader.once import Once
 from franki_reader.reader import lemma_for
 from franki_reader.recognition import measure
+from franki_reader.recut import recut
 from franki_reader.store import Reading, Reason, StoredText, Story, Topic
 from franki_reader.stretch import pick_stretch, waiting
 from franki_reader.study_day import DEFAULT_ROLLOVER, study_day, study_day_start
@@ -1856,7 +1857,7 @@ class Engine:
         """Translates a video's or an episode's lines again, in the background, with what it is
         told now (`translation_context`), for a text made before the translator was given any. The
         English under each line is replaced as its run finishes, and what it costs is added to the
-        text's. One that stopped part way is gone on with rather than started over. Raises KeyError for a text that isn't one, NotAvailable with no Claude key, and
+        text's. An episode Azure transcribed has its lines cut again first (recut.py). One that stopped part way is gone on with rather than started over. Raises KeyError for a text that isn't one, NotAvailable with no Claude key, and
         `Retranslating` while it's being translated already."""
         text = store.get_text(self.conn, text_id)
         if text is None or text.reason != "own" or self.translation_context(text) is None:
@@ -1865,8 +1866,9 @@ class Engine:
             raise NotAvailable("The server has no Claude API key yet.")
         if text_id in self._retranslating or text_id in self._translating:
             raise Retranslating("This text is already being translated again.")
+        changed = recut(self.conn, text)
         self._retranslating[text_id] = store.own_done(self.conn, text_id)
-        task = asyncio.create_task(self._retranslate(text))
+        task = asyncio.create_task(self._retranslate(text_id, changed))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
@@ -1877,14 +1879,18 @@ class Engine:
         text = store.get_text(self.conn, text_id) if done is not None else None
         return None if done is None or text is None else (done, len(text.lines))
 
-    async def _retranslate(self, text: store.StoredText) -> None:
-        """Never raises: this runs unattended."""
+    async def _retranslate(self, text_id: int, changed: bool) -> None:
+        """Glosses the words of lines that `changed`, too. Never raises: this runs unattended."""
         try:
-            await self._translate_own(text)
+            text = store.get_text(self.conn, text_id)
+            if changed:
+                await self._make_own_part(text_id, None)
+            elif text is not None:
+                await self._translate_own(text)
         except Exception:
-            log.exception("Translating text %d again failed", text.id)
+            log.exception("Translating text %d again failed", text_id)
         finally:
-            self._retranslating.pop(text.id, None)
+            self._retranslating.pop(text_id, None)
 
     def translation_context(self, text: store.StoredText) -> own_text.Context | None:
         """What a video's or an episode's translation is told about it (own_text.Context), or None

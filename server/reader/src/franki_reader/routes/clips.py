@@ -38,9 +38,10 @@ def router(ctx: AppContext) -> APIRouter:
                 raise HTTPException(503, "This server can't cut lines from an episode.")
             if line >= len(episode.times):
                 raise HTTPException(404, "No such line.")
-            path = folder / f"{text_id}-{line}.mp3"
+            start, end = episode.times[line]
+            # Named by its times: the line can be cut again at others (recut.py).
+            path = folder / f"{text_id}-{line}-{start}-{end}.mp3"
             if not path.exists():
-                start, end = episode.times[line]
                 try:
                     cut = await clip_episode(episode.audio, start, end)
                     audio = await normalize_loudness(cut, sample_rate=44100)

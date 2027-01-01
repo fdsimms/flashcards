@@ -15,6 +15,7 @@ import { SHEET_PAD } from '../TableSheet';
 import { LEDGE, MIN_TAP, radius, space, type, useTheme } from '../theme';
 import { loadQueue, useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
+import { seekExactly } from '../seekExactly';
 import { LessonScrubber } from './LessonScrubber';
 import { RoundButton } from './RoundButton';
 import { ScrubRest } from './ScrubTrack';
@@ -72,7 +73,7 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls, sm
 
   const seek = (to: number) => {
     const target = Math.max(0, to);
-    if (carried()) void host.player.seekTo(target).catch(() => undefined);
+    if (carried()) void seekExactly(host.player, target).catch(() => undefined);
     else from.current = target;
     setPosition({ seconds: target, duration: position?.duration ?? null });
   };

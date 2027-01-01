@@ -89,6 +89,60 @@ def test_thai_cues_are_run_together_and_cut_between_words_with_their_own_times()
     assert [c.text for c in turned] == ["สวัสดีค่ะ", "สวัสดีครับ"] and turned[1].turn
 
 
+def said(words: str, gaps: dict[int, int] | None = None, each: int = 300) -> list[Cue]:
+    """Thai words written with spaces between them as a cue each, one after another, with a pause in
+    milliseconds before some."""
+    cues: list[Cue] = []
+    at = 0
+    for i, word in enumerate(words.split()):
+        at += (gaps or {}).get(i, 0)
+        cues.append(Cue(at, at + each, word))
+        at += each
+    return cues
+
+
+BEACH = "ที่ ชายหาด มี คนไทย เยอะ เยอะ มาก"
+
+
+def test_a_thai_line_starts_exactly_when_its_first_word_is_said() -> None:
+    cues = said(" ".join([BEACH] * 12))
+    lines = video.lines_of(cues, "th")
+    assert len(lines) > 3 and all(len(c.text) <= 70 for c in lines)
+    assert "".join(c.text for c in lines) == "".join(c.text for c in cues)
+    # Each word takes as long whatever its letters, so a start shared out by length would be off.
+    begins = {c.start_ms: c.text for c in cues}
+    assert all(line.text.startswith(begins[line.start_ms]) for line in lines)
+    assert all(a.end_ms == b.start_ms for a, b in itertools.pairwise(lines))
+
+
+def test_a_thai_line_ends_at_its_longest_pause_and_leaves_the_pause_out() -> None:
+    # Pauses before the second sentence (long), inside it (short) and after one word (too soon).
+    cues = said(" ".join([BEACH] * 4), {1: 900, 7: 800, 10: 300})
+    first, second, *_ = video.lines_of(cues, "th")
+    assert first.text == BEACH.replace(" ", "") and second.text.startswith("ที่ชายหาดมี")
+    assert (first.end_ms, second.start_ms) == (cues[6].end_ms, cues[7].start_ms)
+    assert second.start_ms - first.end_ms == 800
+
+
+def test_a_line_inside_a_longer_cue_is_cut_where_the_next_cue_begins() -> None:
+    # As in a transcript kept before each word had a cue, and in subtitles: a cue's start is known.
+    phrase = BEACH.replace(" ", "")
+    cues = [Cue(i * 2000, i * 2000 + 2000, phrase) for i in range(6)]
+    lines = video.lines_of(cues, "th")
+    assert [c.start_ms for c in lines] == [0, 4000, 8000]
+    assert all(c.text == phrase * 2 for c in lines)
+
+
+def test_english_inside_thai_keeps_its_spaces() -> None:
+    cues = said("Welcome to Riam Thai Podcast วันนี้ เรา จะ คุย")
+    assert [c.text for c in video.lines_of(cues, "th")] == [
+        "Welcome to Riam Thai Podcast วันนี้เราจะคุย"
+    ]
+    # A space between English words is no place for a Thai line to end.
+    long = video.lines_of(said(f"{BEACH} {BEACH} Riam Thai Podcast {BEACH} {BEACH}"), "th")
+    assert not any(c.text.endswith(("Riam", "Riam Thai")) for c in long)
+
+
 def test_fragments_join_into_lines_until_a_sentence_ends() -> None:
     cues = [
         Cue(0, 1000, "no i wtedy"),
