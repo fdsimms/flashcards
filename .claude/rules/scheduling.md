@@ -37,7 +37,11 @@ last answer as Anki does** (`daysSinceLastReview`): to the end of today's study 
 own count between UTC dates, which made a step across UTC midnight a day's wait. Each deck's preset steps apply, else Anki's defaults. A
 relearning card keeps the interval its lapse gave it (`relearnDays`), as Anki's does. A step crossing into a
 later day is Anki's queue 3 (`isInterdayLearning`); its answers count as reviews and use the
-review limit. **Leeches** follow the preset (`becameLeech`): tagged, suspended if it says so. **The
+review limit. **Good on a new card's first answer skips
+the steps when the word is known from its other cards** (`goodSkipsSteps`, `src/core/stepSkip.ts`; the owner's choice, 1 January
+2027, over Anki's steps for every new card): each studied card of the note is a review and none was answered today. Again and Hard
+go through the steps, as does Good after them. Review, the forecast and the simulation ask the one function; Anki and the MCP's
+`rate_card` keep Anki's steps. **Leeches** follow the preset (`becameLeech`): tagged, suspended if it says so. **The
 tag stays on, as in Anki, but a word that has recovered stops counting as a leech** (`isLiveLeech`,
 `src/core/leechRecovery.ts`): every studied card of the note is an unsuspended review scheduled
 `LEECH_RECOVERED_DAYS` (21) or more out. It's read from the cards each time, never stored or written

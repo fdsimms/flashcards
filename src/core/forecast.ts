@@ -9,6 +9,7 @@ import { ankiToday } from './order';
 import { studiable, type StudiedToday } from './queue';
 import { review, type RatingValue } from './scheduler';
 import { atOnce } from './slices';
+import { goodSkipsSteps } from './stepSkip';
 import type { Answer } from './stats';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note } from './types';
 import type { VacationPrefs } from './vacation';
@@ -140,6 +141,8 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast> 
   const noteOf = new Map(input.notes.map((n) => [n.id, n]));
   const cards = input.cards.slice();
   const indexOf = new Map(cards.map((c, i) => [c.id, i]));
+  const cardsOfNote = new Map<string, number[]>();
+  cards.forEach((c, i) => (cardsOfNote.get(c.noteId) ?? cardsOfNote.set(c.noteId, []).get(c.noteId)!).push(i));
   const answered = new Set<string>();
   const skill = skillCardIds(input.notes, input.cards);
   const presetOf = new Map<string, number | undefined>();
@@ -212,9 +215,10 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast> 
         debt += 1 - input.passRate;
         let rating: RatingValue = 3;
         if (debt >= 1) { debt -= 1; rating = 1; }
+        const skipsSteps = wasNew && goodSkipsSteps(card, noteOf.get(card.noteId), cardsOfNote.get(card.noteId)!.map((k) => cards[k]), when, h);
         // A step that lands later in the same study day is answered Good when it comes: one card, studied once, that day.
         for (let step = 0; step < 6; step++) {
-          sched = review(sched, rating, when, params, { dayStartsAtHour: h, seed, balance }).sched;
+          sched = review(sched, rating, when, params, { dayStartsAtHour: h, seed, balance, goodGraduates: step === 0 && skipsSteps }).sched;
           const due = new Date(sched.due);
           if ((sched.state !== 1 && sched.state !== 3) || due >= next) break;
           when = due > when ? due : when;

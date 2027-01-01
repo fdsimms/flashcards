@@ -183,7 +183,8 @@ export interface AnswerContext {
   capDays?: number;
   /**
    * Good leaves the learning or relearning steps at once, as on the last one: a skill card whose questions for the day
-   * have all been had right (`drillCleared`), which would otherwise come back the same day with nothing to ask.
+   * have all been had right (`drillCleared`), which would otherwise come back the same day with nothing to ask, and the
+   * first answer on a new card of a word already known from its other cards (`goodSkipsSteps`).
    */
   goodGraduates?: boolean;
 }

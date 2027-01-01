@@ -73,6 +73,17 @@ describe('forecast', () => {
     expect(seen(['skill', 'skill::lang::pl', 'skill::drill::dates-day'])).toBeGreaterThanOrEqual(20 * 4);
   });
 
+  it('lets a new card of a known word skip its steps, as Review does', () => {
+    const params = new Map<string, DeckParams>([['Polski', { weights: [], desiredRetention: 0.9, maxInterval: 36500, learnSteps: [1, 1440], newPerDay: 10 }]]);
+    const notes = notesIn('Polski', 10).map((x) => ({ ...x, fields: { ...x.fields, GenerateReverse: 'y' } }));
+    const far = { state: 2, due: new Date(2027, 5, 1, 12).toISOString(), stability: 200, difficulty: 5, scheduledDays: 200, reps: 9, lastReview: new Date(2026, 9, 20, 12).toISOString() };
+    const cards = (known: boolean) => notes.flatMap((x) => makeCards(x, NOW)).map((c) => (c.kind === 'forward' ? { ...c, suspended: !known, sched: { ...c.sched, ...far } } : c));
+    const tomorrow = (known: boolean) => forecast(inputFor(notes, cards(known), { params, passRate: 1 })).days[1];
+    // The second step is a day long, so a card that takes it is studied again tomorrow.
+    expect(tomorrow(false).expected).toBe(10);
+    expect(tomorrow(true).expected).toBe(0);
+  });
+
   it("runs a new card's learning steps inside the day it starts, so the next day doesn't count it again", () => {
     const notes = notesIn('Polski', 200);
     const settings = new Map([['Polski', { newPerDay: 5, reviewsPerDay: 200 }]]);

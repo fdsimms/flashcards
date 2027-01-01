@@ -26,6 +26,7 @@ import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
 import { answerCounts, countKind, countsAfterAnswer, introducedTodayCards, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
 import { ratingsShown, type AnswerButtons } from '../core/answerButtons';
 import { becameLeech, DEFAULT_LEARN_STEPS, DEFAULT_LEECH, DEFAULT_RELEARN_STEPS, paramsForDeck, previewIntervals, previewLog, review, type AnswerContext, type RatingValue } from '../core/scheduler';
+import { goodSkipsSteps } from '../core/stepSkip';
 import { fuzzSeed } from '../core/ankiFuzz';
 import { balancerFor, buildLoadSnapshot, forgetCard, loadDayIndex, recordAnswer, type LoadSnapshot } from '../core/loadBalance';
 import { ankiToday, fnvHash, retrievability } from '../core/order';
@@ -870,13 +871,14 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       preset: params?.presetId, seed, easyDays: params?.easyDays, buryReviews: !!params?.bury?.reviews,
       nextDayAt: nextStudyDayStart(when, H),
     });
-    return { seed, dayStartsAtHour: H, balance, capDays: capDays(crams, notes.get(card.noteId), when, H), goodGraduates: skill.clears(String(card.id)) };
+    return { seed, dayStartsAtHour: H, balance, capDays: capDays(crams, notes.get(card.noteId), when, H), goodGraduates: skill.clears(String(card.id)) || goodSkipsSteps(card, notes.get(card.noteId), cards ?? [], when, H) };
   };
   // The current card's context, worked out once per showing rather than on every render: the load balancer walks every
   // card due in the next 99 days, and the answer side asks for it several times a render (the buttons, the sooner offer).
   // A change to the snapshot (an answer, an undo, a reload) always comes with a new `current`.
   const clears = !!current && skill.clears(String(current.id));
-  const currentBase = useMemo(() => (current ? baseContext(current, now) : undefined), [current, now, cardParams, collection.loadBalancer, crams, notes, clears]); // eslint-disable-line react-hooks/exhaustive-deps
+  const skipsSteps = useMemo(() => !!current && goodSkipsSteps(current, note, cards ?? [], now, H), [current, note, cards, now, H]);
+  const currentBase = useMemo(() => (current ? baseContext(current, now) : undefined), [current, now, cardParams, collection.loadBalancer, crams, notes, clears, skipsSteps]); // eslint-disable-line react-hooks/exhaustive-deps
   // What Good would bring the current card back in, counted from `from` (a lookalike) or its last review. Each `from` is worked out once.
   const goodFrom = useMemo(() => {
     const known = new Map<number | undefined, string>();
