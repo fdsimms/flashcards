@@ -4,12 +4,13 @@ import { compareTyped } from '../core/typedCompare';
 import { nextLetter, shownLetter, type SpellingWord } from '../tools/spellingCards';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
+import { AnswerPanel } from './AnswerPanel';
 import { useReportTone } from './cardOutcome';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { Button, Help, Text } from './kit';
 import { haptic } from './haptics';
 import { space, type, useTheme } from './theme';
-import { ComparisonLine, Parts, useComparisonStyle } from './TypedDiff';
+import { ComparisonLine, useComparisonStyle } from './TypedDiff';
 
 /** A spelling card's face and footer (src/tools/spellingCards.ts), placed by SkillDrill.tsx. */
 
@@ -54,15 +55,9 @@ function Result({ word, compared, speech, mark }: { word: string; compared: Retu
   useReportTone(compared.exact ? 'good' : 'bad');
   return (
     <View {...mark} style={{ alignItems: 'center', gap: space.xs }}>
-      {compared.exact ? null : (
-        <>
-          <Help>You typed</Help>
-          <Parts parts={compared.typed} typed lang={speech} style={{ ...style, color: c.text, textAlign: 'center' }} />
-          <Help>Correct</Help>
-        </>
-      )}
-      {compared.exact ? <Text accessibilityLanguage={speech} style={{ ...style, color: c.text, textAlign: 'center' }}>{word}</Text>
-        : <Parts parts={compared.expected} typed={false} lang={speech} style={{ ...style, color: c.text, textAlign: 'center' }} />}
+      {compared.exact
+        ? <Text accessibilityLanguage={speech} style={{ ...style, color: c.text, textAlign: 'center' }}>{word}</Text>
+        : <AnswerPanel comparison={compared} speech={speech} />}
       <ComparisonLine comparison={compared} />
     </View>
   );
