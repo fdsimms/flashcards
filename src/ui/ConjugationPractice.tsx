@@ -35,7 +35,7 @@ import { ColumnHeads, usePersonWidth } from './ConjugationTable';
 import { Form, Ghost, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { AnswerPanel } from './AnswerPanel';
-import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput, toneLook } from './kit';
+import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextButton, TextInput, toneLook } from './kit';
 import { MarkBox } from './MarkBox';
 import { SheetScroll, SheetSkeleton, sheetFooter } from './SheetScroll';
 import type { CardMotion } from './SwipeCard';
@@ -245,14 +245,25 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
     return !next.verdict;
   };
   const checked = keys.every((k) => at(k).verdict);
-  // An empty field checked from the button is shown its answer: the way past a form you don't know.
   const band = lessonBand(language, tense, group.id);
-  const checkAll = () => { haptic.select(); setCells(Object.fromEntries(keys.map((k) => [k, marked(k, at(k))]))); };
+  const filled = (k: string) => !!at(k).text.trim();
+  const toCheck = keys.filter((k) => !at(k).verdict && filled(k));
+  // Shown their answers only when asked for: the way past a form you don't know. Check leaves them alone (the owner's
+  // choice, 1 January 2027, over Check marking every empty box wrong).
+  const empty = keys.filter((k) => !at(k).verdict && !filled(k));
+  const markCells = (which: readonly string[]) => {
+    haptic.select();
+    setCells((prev) => ({ ...prev, ...Object.fromEntries(which.map((k) => [k, marked(k, at(k))])) }));
+  };
+  // Practice again takes Show answers' place, so a second tap meant for that one mustn't empty the table.
+  const shownAt = useRef(0);
+  const showAnswers = () => { shownAt.current = Date.now(); markCells(empty); };
   // Cells missed before the table was emptied again: they still come back in the mix, whatever's typed the next time.
   const missedBefore = useRef(new Set<string>());
   const notRight = () => keys.filter((k) => at(k).verdict !== 'right');
   const onward = () => { haptic.select(); onNext([...new Set([...missedBefore.current, ...notRight()])]); };
   const again = () => {
+    if (Date.now() - shownAt.current < 800) return;
     haptic.select();
     for (const key of notRight()) missedBefore.current.add(key);
     setCells({});
@@ -264,9 +275,9 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
       title={title}
       largeTitle={false}
       {...sheetFooter(c, (
-        <View style={{ gap: space.m }}>
-          <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? onward : checkAll} disabled={!checked && !keys.some((k) => at(k).text.trim())} />
-          {checked ? <Button variant="secondary" label="Practice again" onPress={again} /> : null}
+        <View style={{ flexDirection: 'row', gap: space.s }}>
+          {checked ? <Button variant="secondary" label="Practice again" onPress={again} style={{ flex: 1 }} /> : empty.length ? <Button variant="secondary" label="Show answers" onPress={showAnswers} style={{ flex: 1 }} /> : null}
+          <Button label={checked ? (last ? 'Mix them up' : isAdjectives(tense) ? 'Next adjective' : 'Next verb') : 'Check'} onPress={checked ? onward : () => markCells(toCheck)} disabled={!checked && !toCheck.length} style={{ flex: 1 }} />
         </View>
       ))}
     >
@@ -289,7 +300,9 @@ function FillTable({ loading = false, header, title, bar, language, tense, group
           {verb && group.name ? <Help>{`${group.one.charAt(0).toUpperCase()}${group.one.slice(1)}`}</Help> : null}
         </View>
         {/* Already below the header, so iOS mustn't inset it for the header again. */}
-        <SheetScroll {...scroll.scrollProps} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled" gap={space.s}>
+        {/* "always": a tap on empty space leaves the keyboard up. With "handled" it closed the keyboard, and then no box
+            would open it again on the owner's phone (cause unknown). */}
+        <SheetScroll {...scroll.scrollProps} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="always" gap={space.s}>
           <ColumnHeads columns={page.columns} />
           {page.rows.map((row) => {
             // A box drawn as its letters needs the row's whole width, so it goes under the row's head.
@@ -378,8 +391,9 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
   const style = { ...useComparisonStyle(comparison, 'title', lang), textAlign: 'center' as const };
   const right = verdict === 'right';
   return (
-    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={right ? `Right: ${typed}` : `Wrong. You typed ${typed}. Answer: ${comparison.expected.map((p) => p.text).join('')}`} style={{ alignItems: 'center', gap: space.s }}>
-      <Status tone={right ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>{right ? 'Right.' : verdict === 'almost' ? 'Almost' : 'Not quite'}</Status>
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={right ? `Right: ${typed}` : `${typed ? `Wrong. You typed ${typed}. ` : ''}Answer: ${comparison.expected.map((p) => p.text).join('')}`} style={{ alignItems: 'center', gap: space.s }}>
+      {/* Nothing typed (I don't know): the panel's own label says what this is. */}
+      {typed ? <Status tone={right ? 'good' : verdict === 'almost' ? 'warn' : 'bad'}>{right ? 'Right.' : verdict === 'almost' ? 'Almost' : 'Not quite'}</Status> : null}
       {right ? <Text accessibilityLanguage={lang} style={{ ...style, color: c.text }}>{typed}</Text> : (
         <AnswerPanel comparison={comparison} speech={lang} />
       )}
@@ -387,7 +401,7 @@ function Result({ verdict, answers, typed, lang }: { verdict: Verdict; answers: 
   );
 }
 
-/** Forms of the new group and the known ones, one at a time in no order, until each has been typed right. */
+/** Forms of the new group and the known ones, one at a time in no order, until each has been typed right, or, once each has been asked, until Finish anyway. */
 function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish }: { title: string; bar: React.ReactNode; language: Language; tense: string; prompts: MixedPrompt[]; error: string | null; /** A prompt's first answer. */ onAnswer: (answer: LessonAnswer) => void; onFinish: () => void }) {
   const c = usePaper();
   // The card isn't in a ScrollView, so nothing else moves it below the header.
@@ -404,19 +418,27 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
   const input = useRef<TextInputInstance>(null);
   const askedAt = useRef(Date.now());
   useEffect(() => { input.current?.focus(); askedAt.current = Date.now(); }, [turn]);
+  const retry = useSecondTry();
+  // A second try keeps the keyboard: it closed on the owner's phone as the letters came up (cause unknown).
+  useEffect(() => {
+    if (!retry.tried) return undefined;
+    const frame = requestAnimationFrame(() => input.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [retry.tried]);
   // The footer's box and button stay above the keyboard (as in FormsDrill).
   const insets = useSafeAreaInsets();
   const keyboard = useReservedKeyboard(verdict ? '' : String(turn), LANGUAGES[language].speech, false);
   const prompt = queue[0];
   const last = queue.length === 1 && verdict === 'right';
-  const retry = useSecondTry();
   const speech = LANGUAGES[language].speech;
   const lead = tableLead(language, tense);
   // The groups of a phrase's lessons are cases, so each question has a band of its own.
   const { phrase } = prompt.verb;
   const band = lessonBand(language, tense, phrase?.kase ?? '');
+  // A second try with the keyboard up leaves the card short: the count and the band go, so the word stays on it.
+  const short = !verdict && !!retry.tried && keyboard > 0;
   // Which ending it was instead, since telling the groups apart is what this asks.
-  const mixedUp = verdict !== 'wrong' ? undefined : phrase ? phraseMiss(prompt.verb, text) : groupMiss(language, prompt.verb, lineKey(tense, prompt.label), prompt.asked.answers[0], text);
+  const mixedUp = verdict !== 'wrong' || !text.trim() ? undefined : phrase ? phraseMiss(prompt.verb, text) : groupMiss(language, prompt.verb, lineKey(tense, prompt.label), prompt.asked.answers[0], text);
   const check = (sent = text, show = false) => {
     if (verdict || !sent.trim()) return;
     const next = checkTense(sent, prompt.asked);
@@ -427,6 +449,21 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
     // Show answer marks the first answer, so the box and the result say that one.
     setText(sent);
     setVerdict(next);
+  };
+  const giveUp = () => {
+    if (verdict) return;
+    if (turn < prompts.length) onAnswer({ prompt, ms: Date.now() - askedAt.current, ...settle(retry.tried, '', 'wrong') });
+    haptic.select();
+    setText('');
+    setVerdict('wrong');
+  };
+  // Once every form has been asked, the ones still coming back can be left.
+  const seenAll = turn >= prompts.length || (turn === prompts.length - 1 && !!verdict);
+  const finishNow = () => {
+    if (saving) return;
+    haptic.select();
+    setSaving(true);
+    onFinish();
   };
   const next = () => {
     // Return pressed twice must not finish twice.
@@ -454,7 +491,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
         >
           {/* The result shows what was typed, so the box only holds the keyboard up until Next. Not collapsable:
               React Native leaves a view that draws nothing out, so adding it as it turns clear moved the box and dropped the keyboard. */}
-          <View collapsable={false} style={{ opacity: verdict ? 0 : 1 }} accessibilityElementsHidden={!!verdict}>
+          {/* Out of the layout once answered, or its room leaves the result cut off above Next with the keyboard up. */}
+          <View collapsable={false} pointerEvents={verdict ? 'none' : 'auto'} style={verdict ? { position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0 } : null} accessibilityElementsHidden={!!verdict}>
           <Field
             ref={input}
             label="Your answer"
@@ -473,7 +511,16 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
             marking={!verdict && retry.tried?.nudge === 'mark'}
           />
           </View>
-          {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+          {/* Under the letters, which have a note of their own, only the way out: a second line pushed the word off the card. */}
+          {!verdict && retry.tried ? retry.tried.nudge === 'mark'
+            ? <TextButton label="Show answer" onPress={() => check(retry.tried!.given, true)} style={{ alignSelf: 'center' }} />
+            : <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+          {(!verdict && !retry.tried) || (seenAll && !last) ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.m }}>
+              {verdict || retry.tried ? null : <TextButton label="I don't know" onPress={giveUp} />}
+              {seenAll && !last ? <TextButton label="Finish anyway" onPress={finishNow} /> : null}
+            </View>
+          ) : null}
         </PickFooter>
       )}
     >
@@ -482,14 +529,15 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           questionKey={String(turn)}
           cardKey={`${turn}|${verdict ? 'answered' : 'open'}`}
           swipe={false}
+          keepKeyboard={!verdict}
           motion={motion}
           onMark={() => {}}
           waiting={queue.length - 1}
           progress={bar}
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
-              {band ? <FormBand band={band} /> : null}
+              {short ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>}
+              {band && !short ? <FormBand band={band} /> : null}
               {/* A Japanese adjective's lesson covers several forms, and its name over the one asked read as the form to type. */}
               {band || formAsked(language, tense, prompt.label) ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>
