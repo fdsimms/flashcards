@@ -709,6 +709,10 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
         // as the main connection keeps it (see `attach`).
         await conn.execAsync('PRAGMA busy_timeout = 5000');
         await conn.execAsync('PRAGMA journal_mode = DELETE');
+        // A big write that outgrows SQLite's cache would otherwise spill into the file mid-transaction
+        // and lock out every read until it commits, long past the main connection's busy_timeout
+        // ("database is locked" on opening a deck during a sync). Kept in memory, reads carry on.
+        await conn.execAsync('PRAGMA cache_spill = OFF');
         const p = (params: SqlValue[]) => params as SQLite.SQLiteBindValue[];
         return await fn({
           all: (sql, ...params) => conn.getAllAsync(sql, p(params)),
