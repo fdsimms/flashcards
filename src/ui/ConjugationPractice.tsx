@@ -436,6 +436,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
   // The groups of a phrase's lessons are cases, so each question has a band of its own.
   const { phrase } = prompt.verb;
   const band = lessonBand(language, tense, phrase?.kase ?? '');
+  // A second try with the keyboard up leaves the card short: the count and the band go, so the word stays on it.
+  const short = !verdict && !!retry.tried && keyboard > 0;
   // Which ending it was instead, since telling the groups apart is what this asks.
   const mixedUp = verdict !== 'wrong' || !text.trim() ? undefined : phrase ? phraseMiss(prompt.verb, text) : groupMiss(language, prompt.verb, lineKey(tense, prompt.label), prompt.asked.answers[0], text);
   const check = (sent = text, show = false) => {
@@ -510,10 +512,13 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
             marking={!verdict && retry.tried?.nudge === 'mark'}
           />
           </View>
-          {!verdict && retry.tried ? <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
-          {!verdict || (seenAll && !last) ? (
+          {/* Under the letters, which have a note of their own, only the way out: a second line pushed the word off the card. */}
+          {!verdict && retry.tried ? retry.tried.nudge === 'mark'
+            ? <TextButton label="Show answer" onPress={() => check(retry.tried!.given, true)} style={{ alignSelf: 'center' }} />
+            : <RetryNote tried={retry.tried} language={speech} onShow={() => check(retry.tried!.given, true)} /> : null}
+          {(!verdict && !retry.tried) || (seenAll && !last) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.m }}>
-              {verdict ? null : <TextButton label="I don't know" onPress={giveUp} />}
+              {verdict || retry.tried ? null : <TextButton label="I don't know" onPress={giveUp} />}
               {seenAll && !last ? <TextButton label="Finish anyway" onPress={finishNow} /> : null}
             </View>
           ) : null}
@@ -531,8 +536,8 @@ function Mixed({ title, bar, language, tense, prompts, error, onAnswer, onFinish
           progress={bar}
           front={(
             <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>
-              {band ? <FormBand band={band} /> : null}
+              {short ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn < prompts.length ? `${turn + 1} of ${prompts.length}` : `${queue.length} left`}</Text>}
+              {band && !short ? <FormBand band={band} /> : null}
               {/* A Japanese adjective's lesson covers several forms, and its name over the one asked read as the form to type. */}
               {band || formAsked(language, tense, prompt.label) ? null : <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{tableTitle(language, tense)}</Text>}
               <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person || prompt.verb.entry}</Text>
