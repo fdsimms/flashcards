@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, showPlayFrom, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, showPlayFrom, TRANSCRIBE_LOST, transcribeAgainAsk, transcribeAgainFailure, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -91,6 +91,21 @@ describe('transcribing an episode', () => {
       "31 minutes of audio, about $0.52 with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.",
     );
     expect(transcribeAsk({ transcript: false, transcribe_usd: 0.2 }).startsWith('About $0.20')).toBe(true);
+  });
+
+  it('asks again with what it costs, what it gives and what is lost', () => {
+    expect(transcribeAgainAsk({ seconds: 815, usd: 0.41 })).toBe(
+      "14 minutes of audio, about $0.41 with Azure and Claude. You pay when you tap Transcribe again.\n\nEach word will light when it's said. Lines that come out different are translated again, and any explanations you asked for on them are removed.",
+    );
+    expect(transcribeAgainAsk({ seconds: 50, usd: 0.02 }).startsWith('1 minute of audio, about $0.02')).toBe(true);
+    expect(transcribeAgainAsk({ usd: 0.41 }).startsWith('About $0.41 with')).toBe(true);
+  });
+
+  it('knows one that was asked for again and failed from one that was done', () => {
+    // Done: there's nothing left to gain, so the server doesn't offer it.
+    expect(transcribeAgainFailure({})).toBeNull();
+    expect(transcribeAgainFailure({ transcribe_again_usd: 0.41, transcribe_error: 'Azure is busy.' })).toBe('Azure is busy.');
+    expect(transcribeAgainFailure({ transcribe_again_usd: 0.41 })).toBe(TRANSCRIBE_LOST);
   });
 });
 

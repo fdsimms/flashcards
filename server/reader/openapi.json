@@ -1254,6 +1254,66 @@
         }
       }
     },
+    "/api/texts/{text_id}/transcribe-again": {
+      "post": {
+        "summary": "Transcribe Again",
+        "description": "Has Azure transcribe an episode again, in the background, for one transcribed before each\nword's time was kept, then cuts its lines again and translates them. Reading the text says\nhow it's going (Transcripts.again_state).",
+        "operationId": "transcribe_again_api_texts__text_id__transcribe_again_post",
+        "parameters": [
+          {
+            "name": "text_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Text Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Transcribe Again Api Texts  Text Id  Transcribe Again Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/books": {
       "post": {
         "summary": "Add Book",

@@ -86,13 +86,15 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls, sm
     from.current = undefined;
   };
   const pause = () => { if (carried()) host.pause(); };
-  const media = useRef({ seek, play, pause });
-  media.current = { seek, play, pause };
+  const where = () => { const on = carried(); return on && on.seconds * 1000; };
+  const media = useRef({ seek, play, pause, where });
+  media.current = { seek, play, pause, where };
   useEffect(() => {
     bind({
       seek: (to) => media.current.seek(to),
       play: () => media.current.play(),
       pause: () => media.current.pause(),
+      at: () => media.current.where(),
     });
   }, [bind]);
 

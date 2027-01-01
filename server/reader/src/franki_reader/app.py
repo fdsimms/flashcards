@@ -65,6 +65,8 @@ marked words, ideas) is in the current language, the `language` setting.
                                       its coverage, new words, parts and cost (own_text.py)
     POST  /api/own-texts              the same, adding it: its parts are translated and recorded,
                                       then join the shelf's own row (202)
+    POST  /api/texts/{id}/transcribe-again   an episode transcribed before each word's time was kept,
+                                      transcribed again, its lines cut again and translated (202)
     POST  /api/story                  {about?} starts a new story in the current language, beside
                                       those running, and writes its first episode (202)
     GET   /api/stories                the current language's stories, running then ended, and which

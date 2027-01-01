@@ -47,6 +47,15 @@ describe.each(['light', 'dark'] as const)('theme contrast, %s', (mode) => {
     expect(contrast(paper.text, button)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("shows the word being said on Watch's shaded line, and reads it", () => {
+    const paper = tokens(mode === 'light' ? 'paperLight' : 'paperDark');
+    const line = over(paper.accentFill, paper.bg);
+    const word = over(paper.spokenOnLine, line);
+    // `spoken`, made for a line with no shade, was 1.15 and 1.21 on it, and hardly showed.
+    expect(contrast(word, line)).toBeGreaterThanOrEqual(1.35);
+    expect(contrast(paper.text, word)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('reads the tokens it checks', () => {
     for (const name of ['bg', 'surface', 'text', 'textTertiary', 'accent', 'onAccent', 'again', 'hard', 'onHard']) {
       expect(t[name], name).toMatch(/^#[0-9a-f]{6}$/i);

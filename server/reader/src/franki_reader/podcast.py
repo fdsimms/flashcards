@@ -122,8 +122,18 @@ def cues_of(found: Transcription, language: Code) -> list[Cue]:
     times is cut into short groups at the pauses between them: in a language with no spaces a
     phrase can run to half a minute, and its lines would start at guesses."""
     # Japanese is written with no space between words, as video.lines_of joins it.
-    gap = "" if language == "ja" else " "
-    longest = 0 if language == "th" else WORD_GROUP_CHARS
+    return _cues(
+        found, "" if language == "ja" else " ", 0 if language == "th" else WORD_GROUP_CHARS
+    )
+
+
+def words_of(found: Transcription) -> list[Cue]:
+    """Each word Azure heard with when it's said, for the app to light it (timing.add_heard_times).
+    A phrase that came without its words' times is left whole."""
+    return _cues(found, "", 0)
+
+
+def _cues(found: Transcription, gap: str, longest: int) -> list[Cue]:
     cues: list[Cue] = []
     for p in found.phrases:
         if p.words:

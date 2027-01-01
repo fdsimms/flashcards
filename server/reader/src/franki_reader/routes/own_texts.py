@@ -7,6 +7,7 @@ from franki_reader.engine import NotAvailable, Retranslating
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.own_text import MAX_CHARS, OwnTextRefused
 from franki_reader.routes.context import AppContext
+from franki_reader.transcripts import NO_AZURE
 
 
 class OwnTextIn(BaseModel):
@@ -76,6 +77,23 @@ def router(ctx: AppContext) -> APIRouter:
             engine.retranslate(text_id)
         except KeyError as e:
             raise HTTPException(404, "That isn't a video or an episode.") from e
+        except NotAvailable as e:
+            raise HTTPException(503, str(e)) from e
+        except Retranslating as e:
+            raise HTTPException(409, str(e)) from e
+        return {"started": True}
+
+    @routes.post("/api/texts/{text_id}/transcribe-again", status_code=202, dependencies=authed)
+    async def transcribe_again(text_id: int) -> dict[str, bool]:
+        """Has Azure transcribe an episode again, in the background, for one transcribed before each
+        word's time was kept, then cuts its lines again and translates them. Reading the text says
+        how it's going (Transcripts.again_state)."""
+        if ctx.transcripts is None:
+            raise HTTPException(503, NO_AZURE)
+        try:
+            ctx.transcripts.start_again(text_id)
+        except KeyError as e:
+            raise HTTPException(404, "That isn't an episode Azure transcribed.") from e
         except NotAvailable as e:
             raise HTTPException(503, str(e)) from e
         except Retranslating as e:

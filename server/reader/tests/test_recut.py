@@ -24,7 +24,7 @@ def test_translating_an_episode_again_cuts_its_lines_where_they_are_said() -> No
     e = engine(translator)
 
     async def scenario() -> None:
-        podcast_store.keep_transcript(e.conn, FEED.url, "3", CUES, 0.2, NOW)
+        podcast_store.keep_transcript(e.conn, FEED.url, "3", CUES, CUES, 0.2, NOW)
         text_id = e.add_podcast("th", FEED, EPISODE, [*CUES[:2], OLD[1]])
         await settle(e)
         before = store.get_text(e.conn, text_id)

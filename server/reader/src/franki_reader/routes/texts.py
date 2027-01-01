@@ -175,7 +175,8 @@ def router(ctx: AppContext) -> APIRouter:
         text = store.get_text(engine.conn, text_id)
         if text is None or store.text_status(engine.conn, text_id) == "dropped":
             raise HTTPException(404, "No such text.")
-        return rendered_text(text, engine)
+        again = ctx.transcripts.again_state(text) if ctx.transcripts is not None else {}
+        return rendered_text(text, engine) | again
 
     @routes.get("/api/texts/{text_id}/lines/{line}/audio", dependencies=authed)
     async def line_audio(
