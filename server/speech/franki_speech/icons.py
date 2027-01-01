@@ -120,15 +120,19 @@ def _is_line_drawing(value: str) -> bool:
     )
 
 
+# In the names of too many drawings to say what one is of: to-run, to-cross-the-street.
+_SMALL_WORDS = frozenset({"to", "a", "the", "your"})
+
+
 def similar_names(name: str, limit: int = 8) -> list[str]:
     """Names in the set `name` is of (Franki's drawings, or Tabler's icons) that share a word with it, for an error
     that says what to try instead of only that the name is unknown. Only when none does, names with it inside a
-    longer word: a pan is a frying pan, not pants."""
+    longer word: a pan is a frying pan, not pants. A verb's "to" and the other small words aren't shared ones."""
     drawing = name.strip().lower().startswith(DRAWING_PREFIX)
     wanted = normalize_name(name.strip().lower().removeprefix(DRAWING_PREFIX))
     if not wanted:
         return []
-    words = set(wanted.split("-"))
+    words = set(wanted.split("-")) - _SMALL_WORDS
     names = _drawings() if drawing else _icons()
     found = [n for n in names if words & set(n.split("-"))] or [n for n in names if wanted in n]
     return sorted(found, key=lambda n: (len(n), n))[:limit]
