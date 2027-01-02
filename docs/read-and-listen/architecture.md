@@ -3185,7 +3185,7 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   kept in `podcast_transcripts` so an episode is never paid for twice unless the owner asks for it
   (Transcribe again, under "Videos"; a tap on Transcribe and
   automatic preparing share one call, `transcripts.py`, when both ask at once), and the cost goes in
-  `call_costs` ("transcribe"). Then it's checked and added as any episode. Podcasts only: a video
+  `call_costs` ("transcribe"). Podcasts only: a video
   without subtitles would need its audio taken from YouTube, which its terms don't allow.
   A phrase can run to half a minute in Thai, so a phrase that comes with its words' times is cut into
   cues at the pauses between them (`podcast.cues_of`, `WORD_GAP_MS`, `WORD_GROUP_CHARS`), and a line
@@ -3194,6 +3194,12 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   cue starts up to `LEAD_IN_MS` (100) early where it's quiet, so the first sound of a line isn't clipped. A
   transcript kept before 20 December has only whole phrases and keeps the shared-out times; the shape of the
   words in Azure's answer is unverified until a live call.
+- **Transcribing an episode adds it to Listen** (2 January 2027, the owner: asking for a transcript is
+  asking to read along; before, it was checked and then added by a second tap). The app sends `add` and
+  the server adds it when the transcript is in, so leaving the page doesn't lose that. The price asked
+  covers both: the transcription and about what translating it costs (`translate_usd`, worked out from
+  the episode's length). How much of it the deck knows shows on the episode's page afterwards. An
+  episode with its show's own transcript is still checked first, since that check is where its price is.
 - **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
   a transcript), and only from a public web address, redirects included, so a feed
   can't be pointed at the server's own network. `public_url` checks what the address says; the name is
@@ -3301,8 +3307,8 @@ preparing within a monthly limit come after it.
   queue moves on, Watch follows to the next episode's text (`useFollowPlayer`), or gives way to Now
   Playing for something with none, and an episode that played to its end is logged as read.
 - **Read along** (Now Playing, for an episode with no text yet) opens the show's list at that episode as
-  a sheet: its check (and Transcribe first, for one with no transcript), so nothing is paid for without
-  the price being shown. Adding stays a button: playing an episode never adds it (the owner's choice, 22
+  a sheet: its check, or Transcribe for one with no transcript, so nothing is paid for without
+  the price being shown. Adding stays a tap: playing an episode never adds it (the owner's choice, 22
   December 2026). The button's label and the line under it follow the episode's state (`readAlongAsk`,
   read once as Now Playing opens): Being prepared, Add to Listen, "Transcribe for reading along
   ($0.54)", or disabled when it has no transcript. The line is there only where it says something the

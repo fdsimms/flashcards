@@ -12,6 +12,7 @@ import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
+from math import ceil
 from typing import Any, cast
 
 import anthropic
@@ -193,6 +194,22 @@ _CONTEXT_TOKENS = 700
 _THINKING_FACTOR = 1.5
 
 
+def _timed_usage(tokens: int, runs: int) -> Usage:
+    return Usage(
+        input_tokens=tokens + runs * (400 + _CONTEXT_TOKENS),
+        output_tokens=int(tokens * _THINKING_FACTOR),
+        model=MODEL,
+    )
+
+
+def translation_usd(seconds: int, language: Code) -> float:
+    """About what translating a recording will cost, from its length alone: said before an episode
+    is transcribed, when there are no lines to count yet."""
+    chars = seconds * _CHARS_PER_SECOND.get(language, _DEFAULT_CHARS_PER_SECOND)
+    tokens = int(chars / _CHARS_PER_TOKEN.get(language, 3.5))
+    return round(_timed_usage(tokens, max(1, ceil(chars / PART_CHARS))).cost_usd(), 3)
+
+
 def estimate_cost(
     lines: list[OwnLine], language: Code, recorded: bool = True, timed: bool = False
 ) -> float:
@@ -203,12 +220,7 @@ def estimate_cost(
     chars = sum(len(line.text) for line in lines)
     tokens = int(chars / _CHARS_PER_TOKEN.get(language, 3.5))
     if timed:
-        runs = len(chunks([line.text for line in lines]))
-        translating = Usage(
-            input_tokens=tokens + runs * (400 + _CONTEXT_TOKENS),
-            output_tokens=int(tokens * _THINKING_FACTOR),
-            model=MODEL,
-        )
+        translating = _timed_usage(tokens, len(chunks([line.text for line in lines])))
     else:
         translating = Usage(input_tokens=tokens + 400, output_tokens=tokens, model=CHEAP_MODEL)
     audio = (

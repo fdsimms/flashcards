@@ -1229,7 +1229,7 @@ export function createApi(
     // An episode with no transcript, transcribed by Azure in the background (its price is the episode's `transcribe_usd`),
     // then asked about until it's ready.
     transcribePodcast: (language: GlossLanguage, feed: string, guid: string) =>
-      call<Schemas['TranscriptStateOut']>('POST', '/api/podcasts/transcribe', { language, feed, guid }),
+      call<Schemas['TranscriptStateOut']>('POST', '/api/podcasts/transcribe', { language, feed, guid, add: true }),
     podcastTranscript: (feed: string, guid: string) =>
       call<Schemas['TranscriptStateOut']>('GET', `/api/podcasts/transcript?feed=${encodeURIComponent(feed)}&guid=${encodeURIComponent(guid)}`),
     podcastPreview: (language: GlossLanguage, feed: string, guid: string) => call<PodcastPreview>('POST', '/api/podcasts/preview', { language, feed, guid }),
