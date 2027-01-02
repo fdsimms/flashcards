@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Language } from '../../reader/api';
 import { foundBy } from '../../reader/picture/differing';
 import type { ChatPicture } from '../../reader/picture/games';
@@ -53,8 +53,12 @@ export function UnfinishedRows({ language, now, dayStartsAtHour, onOpen }: { lan
   );
 }
 
+/** What a row's words need beside its picture, at the usual text size. With less, they go under it, so a long word isn't broken. */
+const WORDS_ROOM = 95;
+
 function Row({ one, now, dayStartsAtHour, onOpen, onRemove }: { one: Unfinished; now: Date; dayStartsAtHour: number; onOpen: () => void; onRemove: () => void }) {
   const c = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { title, what, when } = unfinishedRow(one, now, dayStartsAtHour);
   const edge = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, ...smooth } as const;
   const small = { ...type.subhead, color: c.textSecondary } as const;
@@ -65,12 +69,12 @@ function Row({ one, now, dayStartsAtHour, onOpen, onRemove }: { one: Unfinished;
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${what}. ${when}`}
         scaleTo={0.985}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m, paddingRight: 0 }}
+        style={{ flex: 1, flexDirection: 'row', flexWrap: one.chat.picture ? 'wrap' : 'nowrap', alignItems: 'center', gap: space.m, padding: space.m, paddingRight: 0 }}
       >
         {one.chat.picture ? <AsLeft chat={one.chat} picture={one.chat.picture} style={{ ...edge, width: '40%', maxWidth: 180, borderRadius: radius.m }} /> : one.chat.friend ? <FriendBadge language={one.chat.language} size={BADGE} /> : (
           <View style={{ width: BADGE, height: BADGE, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}><Icon name="bubble.left.and.bubble.right.fill" size={20} color={c.accentInk} /></View>
         )}
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: one.chat.picture ? WORDS_ROOM * fontScale : 0, gap: 2 }}>
           <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
           <Text numberOfLines={2} style={small}>{what}</Text>
           <Text style={small}>{when}</Text>
