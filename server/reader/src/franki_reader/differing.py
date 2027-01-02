@@ -1,5 +1,5 @@
 """Spot the difference (docs/read-and-listen/architecture.md, Situations, "Spot the difference"): the
-learner and their friend each have a picture of the same room, a few things in them aren't the same,
+learner and their friend each have a picture of the same place, a few things in them aren't the same,
 and the learner finds which by asking about the friend's.
 
 Claude has the friend's picture and nothing of the learner's, so it can't give a difference away. Each
@@ -22,7 +22,7 @@ from franki_reader.describing import (
 )
 
 INTRO = """\
-You are {name}, a friend of the learner's. You and the learner each have a picture of the same room,
+You are {name}, a friend of the learner's. You and the learner each have a picture of the same place,
 and a few things in the two aren't the same. Neither of you can see the other's. The learner finds
 what isn't the same by asking you about yours, in {language}, as practice. Short, natural spoken
 lines, one or two short sentences, never a lesson, never English.
@@ -38,7 +38,7 @@ same or isn't, even when they ask: say how it is in yours. Never ask about their
 asking. When a line of theirs asks nothing, you can invite them to ask about something, without saying
 what is in your picture. Use words from the list (in any of their forms) wherever you can; where you
 need a word that isn't in it, use it. What you can say of a person's clothes, and of the color of the
-wall or the floor, is only what your picture says: when it says nothing of it, say you can't tell.
+wall, the floor or the sky, is only what your picture says: when it says nothing of it, say you can't tell.
 `glosses` gives the English of every word in your line that isn't
 in the list, however common the word is (a tap on a word with no gloss shows no meaning), as a few
 words for the sense it has in your line.
@@ -48,9 +48,9 @@ only what the line says. It is always what your picture shows. Leave it empty wh
 nothing about your picture.
 - `thing`: the thing.
 - `place` and `of`: where your line says it is, "on", "under" or "in" another thing (`of`), or "floor"
-with an empty `of` for one that is in the room by itself. Both empty when your line doesn't say where.
+with an empty `of` for one that is in the room, or outside, by itself. Both empty when your line doesn't say where.
 - `state` and `color`: each only when your line says it, even with just a yes.
-- `garment`: one thing a man or a woman has on that your line tells of, with the person as `thing` and
+- `garment`: one thing somebody has on, or a bag they're carrying, that your line tells of, with the person as `thing` and
 its `color` when the line says it. Each garment is an entry of its own. Empty in every other entry.
 - `gone`: true when your line says that it isn't in your picture, or that they don't have that `garment` on.
 
@@ -179,7 +179,7 @@ def clean(raw: Any, picture: Picture) -> list[dict[str, Any]]:
 
 
 FEEDBACK = (
-    " The learner and a friend each had a picture of the same room, with a few things in them that"
+    " The learner and a friend each had a picture of the same place, with a few things in them that"
     " weren't the same, and the learner asked about the friend's to find which. Judge the language of"
     " each line. A short question a speaker would ask is right, and so is leaving out what the language"
     " leaves out in everyday speech. Words put side by side (cat, where) aren't"

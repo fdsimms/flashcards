@@ -74,7 +74,7 @@ const SHOWN: Record<FriendGame, Shown> = {
     theirs: { spots: layOut(DIFFER_THEIRS, DIFFERENT) },
     rings: SHIRT,
     how: ({ name, their }) => [
-      `You and ${name} each have a picture of the same room, and can't see each other's. Three things in them aren't the same.`,
+      `You and ${name} each have a picture of the same place, and can't see each other's. Three things in them aren't the same.`,
       `Ask ${name} about ${their} picture. When something isn't like yours, tap it in yours.`,
       'At the end, you see both pictures.',
     ],

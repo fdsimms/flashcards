@@ -100,15 +100,16 @@ describe('keeping it', () => {
 });
 
 describe('the next picture', () => {
+  const PARTS = 8;
   const share = (pattern: string, has: (p: Placed) => boolean, at = NOW, also: readonly KnownWord[] = []) => {
     const random = randomFrom(9);
-    const all = Array.from({ length: 40 }, () => pictureWithMissed(new Set<KnownWord>(['cat', 'table', 'book', 'man', ...also]), { [pattern]: { misses: 1, at } }, NOW, [], random));
+    const all = Array.from({ length: 24 }, () => pictureWithMissed(new Set<KnownWord>(['cat', 'table', 'book', 'man', ...also]), { [pattern]: { misses: 1, at } }, NOW, [], random));
     return all.filter((things) => toSay(things).some(has)).length / all.length;
   };
 
   // In parts, since each one makes thousands of pictures.
-  it.each([0, 1, 2, 3])('has a thing that was missed in nearly every one, known word or not (%i)', (part) => {
-    for (const id of THING_IDS.filter((_, i) => i % 4 === part)) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id || (p.wear !== undefined && id in p.wear)), id).toBeGreaterThan(.8);
+  it.each(Array.from({ length: PARTS }, (_, i) => i))('has a thing that was missed in nearly every one, known word or not (%i)', (part) => {
+    for (const id of THING_IDS.filter((_, i) => i % PARTS === part)) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id || (p.wear !== undefined && id in p.wear)), id).toBeGreaterThan(.8);
   });
 
   it('has a place or a look that was missed in nearly every one', () => {
@@ -129,10 +130,10 @@ describe('the next picture', () => {
 
 describe('one picture after another', () => {
   const known = new Set<ThingId>(THING_IDS);
-  const makes = (remember: boolean) => {
+  const makes = (remember: boolean, many = 40) => {
     const random = randomFrom(4);
     const all: Placed[][] = [];
-    for (let i = 0; i < 40; i++) all.unshift(pictureWithMissed(known, undefined, NOW, remember ? all.slice(0, 6) : [], random));
+    for (let i = 0; i < many; i++) all.unshift(pictureWithMissed(known, undefined, NOW, remember ? all.slice(0, 6) : [], random));
     return all;
   };
   const shared = (all: Placed[][]) => all.slice(1).reduce((n, things, i) => n + things.filter((p) => !isGround(p.thing) && all[i]!.some((x) => x.thing === p.thing)).length, 0) / (all.length - 1);
@@ -143,7 +144,7 @@ describe('one picture after another', () => {
   });
 
   it('has nothing always on the same side, and everything in view', () => {
-    const all = makes(true);
+    const all = makes(true, 200);
     for (const id of ['door', 'bed', 'table', 'tv'] as const) {
       const at = all.flatMap((things) => things.filter((p) => p.thing === id && !p.place).map((p) => p.at!));
       expect(Math.max(...at) - Math.min(...at), id).toBeGreaterThan(100);

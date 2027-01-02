@@ -71,7 +71,7 @@ type Lines = Pick<Chat, 'lines'>;
 
 /** What a turn is sent of it: only what the friend may know. */
 export const sentOf = (chat: Lines, picture: ChatPicture) => ({
-  game: picture.game ?? 'tell' as const, again: false, cat: false,
+  game: picture.game ?? 'tell' as const, again: false, cat: false, unplaced: false, weather: false,
   ...(picture.game === 'shop' ? sellingSent(chat, picture) : picture.game === 'meet' ? meetingSent(chat, picture) : picture.game === 'lesson' ? lessonSent(chat, picture) : picture.game === 'play' ? playSent(chat, picture) : picture.game === 'drill' ? drillSent(chat, picture) : picture.game === 'move' ? movingSent(chat, picture) : picture.game === 'differ' ? differingSent(chat, picture) : pictureSent(picture, drawingOf(chat, picture))),
 });
 

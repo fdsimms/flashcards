@@ -5,7 +5,7 @@ import { differencesIn, foundBy, makeDifferences } from '../reader/picture/diffe
 import type { ChatPicture, FriendGame } from '../reader/picture/games';
 import { arranged } from '../reader/picture/layout';
 import { makeRoom, PLACE_WORDS, wordsUsed } from '../reader/picture/moving';
-import { byItself, compare, drawingOf, makePicture, sameness, toSay, whoWears, type Placed, type ToldPicture } from '../reader/picture/picture';
+import { byItself, compare, drawingOf, makePicture, sameness, scenesOf, toSay, whoWears, type Placed, type ToldPicture } from '../reader/picture/picture';
 import { isWare, WARES } from '../reader/picture/stalls';
 import { asWorn, canBe, GARMENTS, namesOf, RELATIONS, THING_IDS, THINGS, unusual, WORD_IDS, wornIn, type Garment, type KnownWord, type ThingId, type WordId } from '../reader/picture/things';
 import { bracketed, type Chat } from '../reader/situations';
@@ -113,7 +113,8 @@ function neededFor(pattern: string, known: ReadonlySet<KnownWord>): KnownWord[] 
   if (kind === 'thing') {
     const garment = GARMENTS.find((g) => g === name), worn = garment ? whoWears(garment) : [];
     const on = name in THINGS && !byItself(name as ThingId) ? RELATIONS.flatMap((r) => holding(r, name as ThingId)) : [];
-    return [name as WordId, ...[worn, on].flatMap((ids) => (ids.some((id) => known.has(id)) ? [] : ids))];
+    const where = name in THINGS ? scenesOf(name as ThingId) : [];
+    return [name as WordId, ...[worn, on, where].flatMap((ids) => (ids.some((id) => known.has(id)) ? [] : ids))];
   }
   const all = kind === 'place' ? holding(name) : THING_IDS.filter((id) => (kind === 'color' ? unusual(id).some((c) => c === name) : THINGS[id].states?.some((s) => s === name)));
   return [...(kind === 'color' ? [name as KnownWord] : []), ...(all.some((id) => known.has(id)) ? [] : all)];

@@ -566,6 +566,9 @@ class SituationPicture(BaseModel):
     undressed: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
         default_factory=list, max_length=describing.MAX_DRAWN
     )
+    # It's somewhere outside, and the friend hasn't been told where, or what the weather's like.
+    unplaced: bool = False
+    weather: bool = False
     lesson: SituationLesson | None = None
     play: SituationPlay | None = None
     drill: SituationDrill | None = None
@@ -607,6 +610,8 @@ class SituationPicture(BaseModel):
             self.draws or 1,
             tuple(t for t in self.undressed if t in describing.THINGS),
             self.drill.model() if self.drill else None,
+            self.unplaced,
+            self.weather,
         )
 
 

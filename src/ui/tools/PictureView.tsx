@@ -50,8 +50,8 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, l
       <Layer xml={back} />
       {painted.map((p) => (fresh.has(p.id)
         // Paint comes up where it is, and doesn't fall.
-        ? <Reveal key={`${p.id} ${p.color}`} rise={0} duration={FALL_MS} style={StyleSheet.absoluteFill}><Layer xml={p.svg} /></Reveal>
-        : <Layer key={`${p.id} ${p.color}`} xml={p.svg} />))}
+        ? <Reveal key={`${p.id} ${p.color ?? ''}`} rise={0} duration={FALL_MS} style={StyleSheet.absoluteFill}><Layer xml={p.svg} /></Reveal>
+        : <Layer key={`${p.id} ${p.color ?? ''}`} xml={p.svg} />))}
       {layers.map((l, i) => (l.fresh
         ? <Falling key={`${i} ${[...fresh].join(' ')}`} xml={l.svg} />
         : <Layer key={i} xml={l.svg} />))}

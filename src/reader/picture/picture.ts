@@ -6,7 +6,8 @@ import type { Language, SituationFeedback } from '../api';
 import { friendRoles } from '../justTalk';
 import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { canBe, COLORS, DRAWS, GARMENTS, isGround, isThing, needsPlace, putOn, RELATIONS, THING_IDS, THINGS, unusual, wordFor, wornIn, type Color, type Garment, type KnownWord, type Look, type Relation, type ThingId, type Wear, type Wearer } from './things';
+import { isOutside, scaleOf } from './layout';
+import { canBe, COLORS, DRAWS, GARMENTS, isGround, isScene, isThing, isWearer, needsPlace, placeInstead, putOn, RELATIONS, SCENES, THING_IDS, THINGS, unusual, WEARERS, wordFor, wornIn, type Color, type Garment, type KnownWord, type Look, type Relation, type Scene, type ThingId, type Wear, type Wearer } from './things';
 
 /** A thing in a picture. One of each at most, so a sentence can name it. */
 export interface Placed extends Look {
@@ -69,20 +70,76 @@ const COLORED_BIG = .4;
 const ROOMS: readonly (readonly ThingId[])[] = [
   ['table'], ['table'], ['bed'], ['chair'], ['table', 'chair'], ['bed', 'chair'], ['table', 'fridge'], ['table', 'basket'], ['bed', 'basket'], ['chair', 'basket'], ['bed', 'fan'],
   ['sofa'], ['sofa'], ['sofa', 'lamp'], ['sofa', 'chair'], ['bed', 'closet'], ['table', 'box'], ['washer', 'basket'], ['bed', 'lamp'],
+  ['armchair'], ['armchair', 'lamp'], ['stove'], ['stove', 'table'], ['stove', 'fridge'], ['armchair', 'table'],
 ];
-const FOOD: readonly ThingId[] = ['egg', 'shrimp', 'mango', 'banana', 'lime', 'apple', 'watermelon', 'cake'];
-const LOOSE: readonly ThingId[] = ['umbrella', 'bag', 'shoes', 'hat', 'flowers', 'gift', 'book', 'shirt', 'pillow', 'lamp', 'backpack', 'ball', 'doll', 'newspaper', 'computer'];
+const FOOD: readonly ThingId[] = ['egg', 'shrimp', 'mango', 'banana', 'lime', 'apple', 'watermelon', 'cake', 'oranges', 'tomato', 'corn', 'grapes', 'bread', 'icecream', 'durian'];
+const LOOSE: readonly ThingId[] = ['umbrella', 'bag', 'shoes', 'hat', 'flowers', 'gift', 'book', 'shirt', 'pillow', 'lamp', 'backpack', 'ball', 'doll', 'newspaper', 'computer', 'trashcan', 'broom', 'pot', 'bottle', 'alarmclock', 'suitcase', 'telephone', 'violin', 'wallet'];
 type Kind = 'wall' | 'people' | 'furniture' | 'animal' | 'loose' | 'on' | 'under' | 'in';
+type Group = { kind: Kind; ids: readonly ThingId[]; most: number };
+const EVERYBODY: Group = { kind: 'people', ids: ['man', 'woman', 'man', 'woman', 'girl', 'boy', 'baby', 'grandmother', 'grandfather'], most: 2 };
 /** What can be in the room by itself, and the most of each kind. */
-const ALONE: readonly { kind: Kind; ids: readonly ThingId[]; most: number }[] = [
-  { kind: 'wall', ids: ['door', 'window', 'tv', 'clock', 'mirror', 'painting'], most: 2 },
-  { kind: 'people', ids: ['man', 'woman', 'man', 'woman', 'girl', 'boy', 'baby'], most: 2 },
-  { kind: 'furniture', ids: ['chair', 'fridge', 'fan', 'closet', 'washer'], most: 1 },
-  { kind: 'animal', ids: ['dog', 'cat', 'dog', 'cat', 'rabbit', 'chicken', 'pig', 'monkey', 'elephant', 'turtle', 'mouse'], most: 2 },
+const ALONE: readonly Group[] = [
+  { kind: 'wall', ids: ['door', 'window', 'tv', 'clock', 'mirror', 'painting', 'shelf', 'towel'], most: 2 },
+  EVERYBODY,
+  { kind: 'furniture', ids: ['chair', 'fridge', 'fan', 'closet', 'washer', 'armchair', 'stove', 'ladder'], most: 1 },
+  { kind: 'animal', ids: ['dog', 'cat', 'dog', 'cat', 'rabbit', 'chicken', 'pig', 'monkey', 'elephant', 'turtle', 'mouse', 'tiger', 'snake', 'bear'], most: 2 },
   { kind: 'loose', ids: ['basket', 'basket', 'basket', 'box', 'box', ...LOOSE], most: 2 },
 ];
+/** How often a picture is outside rather than in a room, and when something that's only there was missed. And how many words of what's in a place it takes to go there. */
+const OUTSIDE = .4, OWED_OUTSIDE = .8, LEAST_THERE = 4;
+/** What each place outside starts from and what can be there, the clouds apart. */
+const PLACES: Record<Scene, { starts: readonly (readonly ThingId[])[]; alone: readonly Group[] }> = {
+  street: {
+    starts: [['house'], ['store'], ['school'], ['hotel'], ['bus'], ['car'], ['taxi'], ['tuktuk'], ['motorbike'], ['bicycle'], ['house', 'tree'], ['store', 'taxi'], ['hotel', 'tuktuk'], ['tree', 'car']],
+    alone: [
+      { kind: 'furniture', ids: ['house', 'store', 'school', 'hotel'], most: 2 }, { kind: 'on', ids: ['tree', 'bench'], most: 1 },
+      { kind: 'wall', ids: ['car', 'bus', 'taxi', 'motorbike', 'bicycle', 'tuktuk'], most: 2 },
+      // No baby: it would be sitting in the road.
+      { ...EVERYBODY, ids: EVERYBODY.ids.filter((id) => id !== 'baby') },
+      { kind: 'animal', ids: ['dog', 'cat', 'dog', 'cat', 'chicken', 'monkey', 'elephant', 'mouse'], most: 2 },
+      { kind: 'loose', ids: ['umbrella', 'suitcase', 'bag', 'ball', 'newspaper', 'trashcan', 'backpack', 'box', 'flowers', 'broom', 'wallet', 'bottle', 'hat', 'basket'], most: 2 },
+    ],
+  },
+  park: {
+    starts: [['tree'], ['tree'], ['bench'], ['duck'], ['bicycle'], ['tree', 'bench'], ['tree', 'bicycle'], ['bench', 'bicycle']],
+    alone: [
+      { kind: 'on', ids: ['tree', 'bench'], most: 2 }, { kind: 'wall', ids: ['bicycle'], most: 1 }, EVERYBODY,
+      { kind: 'animal', ids: ['dog', 'cat', 'duck', 'rabbit', 'turtle', 'snake', 'monkey', 'bear', 'goat', 'tiger'], most: 2 },
+      { kind: 'loose', ids: ['ball', 'book', 'umbrella', 'violin', 'flowers', 'basket', 'backpack', 'doll', 'trashcan', 'watermelon', 'gift', 'bottle', 'newspaper'], most: 2 },
+    ],
+  },
+  beach: {
+    starts: [['umbrella'], ['dolphin'], ['umbrella', 'ball'], ['ball'], ['basket'], ['dolphin', 'umbrella']],
+    alone: [
+      { kind: 'furniture', ids: ['dolphin'], most: 1 }, EVERYBODY,
+      { kind: 'animal', ids: ['dog', 'turtle', 'cat', 'dog', 'turtle', 'elephant', 'duck'], most: 2 },
+      { kind: 'loose', ids: ['umbrella', 'ball', 'icecream', 'bottle', 'book', 'hat', 'bag', 'shoes', 'watermelon', 'pineapple', 'basket', 'durian', 'beer', 'chair', 'backpack'], most: 3 },
+    ],
+  },
+  farm: {
+    starts: [['house'], ['cow'], ['horse'], ['goat'], ['duck'], ['tree', 'goat'], ['house', 'tree'], ['horse', 'house']],
+    alone: [
+      { kind: 'furniture', ids: ['house'], most: 1 }, { kind: 'on', ids: ['tree'], most: 1 }, { kind: 'wall', ids: ['cow', 'horse'], most: 2 }, EVERYBODY,
+      { kind: 'animal', ids: ['goat', 'duck', 'pig', 'chicken', 'rabbit', 'dog', 'cat', 'mouse', 'elephant', 'snake'], most: 2 },
+      { kind: 'loose', ids: ['basket', 'corn', 'broom', 'hat', 'box', 'ladder', 'flowers', 'egg', 'watermelon', 'bottle', 'pineapple'], most: 2 },
+    ],
+  },
+};
+/** What's in the sky. */
+const WEATHER: readonly { x: ThingId; weight: number }[] = [{ x: 'sun', weight: 3 }, { x: 'cloud', weight: 2 }, { x: 'rain', weight: 2 }, { x: 'moon', weight: 2 }];
+const isWeather = (id: ThingId) => WEATHER.some(({ x }) => x === id);
+/** How often there's any where all of it would be a new word: always, and a car or a tree never got to be one. */
+const NEW_WEATHER = .3;
+/** A cloud can be there with the sun or the moon. */
+const CLOUDS: Group = { kind: 'wall', ids: ['cloud'], most: 1 };
+/** How often the sky is the color that goes with the weather: blue, or gray in the rain. */
+const AS_EVER = .5;
+const THERE = Object.fromEntries(SCENES.map((s) => [s, [...new Set(PLACES[s].alone.flatMap(({ ids }) => [...ids]))]])) as Record<Scene, ThingId[]>;
+const thereIn = (scene: Scene): ThingId[] => THERE[scene];
+/** The places outside that something which is only ever there can be in. */
+export const scenesOf = (id: ThingId): Scene[] => (THINGS[id].outdoors ? SCENES.filter((s) => id === 'sky' || isWeather(id) || thereIn(s).includes(id)) : []);
 /** What a picture can have without anything else to be on or in. */
-export const byItself = (id: ThingId): boolean => isGround(id) || ROOMS.some((r) => r.includes(id)) || ALONE.some(({ ids }) => ids.includes(id));
+export const byItself = (id: ThingId): boolean => isGround(id) || isWeather(id) || ROOMS.some((r) => r.includes(id)) || ALONE.some(({ ids }) => ids.includes(id)) || SCENES.some((s) => thereIn(s).includes(id));
 /** What makes sense on, under and in each thing, and how many at once. */
 const HELD: readonly { of: ThingId; place: Relation; ids: readonly ThingId[]; most: number }[] = [
   { of: 'table', place: 'on', ids: ['plate', 'bowl', 'noodles', 'glass', 'plate', 'bowl', 'coffee', 'milk', 'cake', 'pineapple', 'watermelon', 'apple'], most: 2 },
@@ -96,12 +153,20 @@ const HELD: readonly { of: ThingId; place: Relation; ids: readonly ThingId[]; mo
   { of: 'basket', place: 'in', ids: [...FOOD, ...FOOD, 'flowers', 'cat', 'book', 'hat', 'ball', 'rabbit', 'pineapple', 'pineapple'], most: 1 },
   { of: 'box', place: 'in', ids: ['cat', 'rabbit', 'chicken', 'turtle', 'mouse', 'ball', 'doll', 'book', 'shoes', 'apple', 'pineapple', 'hat'], most: 1 },
   { of: 'plate', place: 'on', ids: FOOD, most: 1 },
+  { of: 'table', place: 'on', ids: ['bread', 'beer', 'bottle', 'pot', 'alarmclock', 'telephone', 'wallet', 'oranges', 'durian', 'grapes', 'tomato', 'corn', 'lime', 'shrimp', 'icecream'], most: 2 },
+  { of: 'bed', place: 'on', ids: ['towel', 'telephone', 'wallet', 'violin', 'suitcase', 'alarmclock'], most: 1 },
+  { of: 'armchair', place: 'on', ids: ['cat', 'dog', 'pillow', 'book', 'gift', 'bag', 'hat', 'baby', 'doll', 'newspaper', 'rabbit', 'towel', 'violin', 'telephone'], most: 1 },
+  { of: 'stove', place: 'on', ids: ['pot', 'pot', 'bowl', 'plate', 'bottle'], most: 1 },
+  { of: 'bench', place: 'on', ids: ['cat', 'book', 'bag', 'hat', 'newspaper', 'baby', 'backpack', 'doll', 'flowers', 'gift', 'bottle', 'violin', 'icecream', 'telephone', 'wallet', 'bread', 'towel'], most: 2 },
+  { of: 'tree', place: 'under', ids: ['cat', 'dog', 'rabbit', 'ball', 'shoes', 'backpack', 'basket', 'book', 'goat', 'chicken', 'duck', 'violin', 'snake', 'monkey', 'turtle', 'pig', 'suitcase', 'apple', 'oranges', 'mango', 'durian'], most: 2 },
   { of: 'bowl', place: 'in', ids: FOOD, most: 1 },
 ];
 /** The most on, under or in any one thing: a fourth on a table hides the others. */
 const MOST_HELD = 3;
-/** How much of the floor one stands in front of. */
-const WIDE = Object.fromEntries(THING_IDS.map((id) => [id, THINGS[id].stands.on === 'wall' && id !== 'door' ? 0 : THINGS[id].size[0] * THINGS[id].scale])) as Record<ThingId, number>;
+/** How much of the floor one stands in front of. Houses are behind everything else, so they take up half. */
+const FAR = .5;
+const wideAt = (outside: boolean) => Object.fromEntries(THING_IDS.map((id) => { const { stands, size } = THINGS[id]; return [id, stands.on === 'wall' && id !== 'door' ? 0 : size[0] * scaleOf(id, outside) * (['house', 'store', 'school', 'hotel', 'dolphin'].includes(id) ? FAR : 1)]; })) as Record<ThingId, number>;
+const WIDE = wideAt(false), WIDE_OUTSIDE = wideAt(true);
 /** How wide everything that stands against the wall or on the floor is together, at the most. */
 const ACROSS = 380;
 
@@ -117,25 +182,28 @@ const NEW_COLOR = .4, NEW_GROUND = .15;
 const NEW_ROOM = .3, MISSED = .5;
 /** Colors to draw from at the least, since a shirt, pants and shoes each have their own. */
 const LEAST_COLORS = 4;
-/** How often somebody has a hat on, and how often glasses. */
-const EXTRA = .25;
-const OUTFITS: Record<Wearer, readonly (readonly Garment[])[]> = {
-  man: [['shirt', 'pants', 'shoes'], ['shirt', 'shorts', 'shoes']],
-  woman: [['shirt', 'pants', 'shoes'], ['shirt', 'shorts', 'shoes'], ['shirt', 'skirt', 'shoes'], ['dress', 'shoes'], ['dress', 'shoes']],
-};
+/** What somebody can have besides, how often each, and the most of it: everybody in everything would be the same again. */
+const EXTRAS = ['hat', 'glasses', 'jacket', 'tie', 'scarf', 'socks', 'bag'] as const satisfies readonly Garment[];
+const EXTRA = .2, MOST_EXTRA = 2;
+/** Whether one goes with the rest: a tie is on a shirt, a scarf would be over it, and socks don't show under everything. */
+const goesWith = (g: (typeof EXTRAS)[number], on: readonly Garment[]): boolean => (g === 'tie' ? on.includes('shirt') && !on.includes('scarf') : g === 'scarf' ? !on.includes('tie') : g === 'socks' ? on.includes('shorts') || on.includes('skirt') : true);
+type Outfits = readonly (readonly Garment[])[];
+const HIS: Outfits = [['shirt', 'pants', 'shoes'], ['shirt', 'shorts', 'shoes']];
+const HERS: Outfits = [['shirt', 'pants', 'shoes'], ['shirt', 'shorts', 'shoes'], ['shirt', 'skirt', 'shoes'], ['dress', 'shoes'], ['dress', 'shoes']];
+const OUTFITS: Record<Wearer, Outfits> = { man: HIS, woman: HERS, grandfather: HIS, grandmother: HERS };
 /** Who can have it on in a picture. */
-export const whoWears = (garment: Garment): Wearer[] => (['man', 'woman'] as const).filter((who) => garment === 'hat' || garment === 'glasses' || OUTFITS[who].some((o) => o.includes(garment)));
-const wearer = (id: ThingId): Wearer | undefined => (id === 'man' || id === 'woman' ? id : undefined);
+export const whoWears = (garment: Garment): Wearer[] => WEARERS.filter((who) => EXTRAS.some((g) => g === garment) || OUTFITS[who].some((o) => o.includes(garment)));
+const wearer = (id: ThingId): Wearer | undefined => (isWearer(id) ? id : undefined);
 /** Clothes that lie about are in no picture with somebody who has some on: "the red shirt" would be either. */
-const CLOTHES: readonly ThingId[] = ['shirt', 'hat', 'shoes'];
+const CLOTHES: readonly ThingId[] = ['shirt', 'hat', 'shoes', 'bag'];
 
 /** What a thing can be where it is: under a bed is too low to sit, and only the open floor has room to run. */
 export const statesAt = (thing: ThingId, place?: Relation, of?: ThingId): string[] =>
   (THINGS[thing].states ?? []).filter((s) => (s !== 'running' || !place) && (s !== 'sitting' || of !== 'bed' || place !== 'under'));
 
 /**
- * A picture of a room, from the words the learner knows (`known`, src/tools/pictureWords.ts) and one or two they don't
- * (`MOST_NEW`). Which room, what there's more of in it (people, things on other things, things on the floor) and what has a color
+ * A picture of a room, or of somewhere outside, from the words the learner knows (`known`, src/tools/pictureWords.ts) and one or two they don't
+ * (`MOST_NEW`). Which place, what there's more of in it (people, things on other things, things on the floor) and what has a color
  * are all drawn by lot, so that two with the same words in them aren't the same to describe. `wanted` is what was missed, known
  * or not.
  */
@@ -156,6 +224,8 @@ export function makePicture(known: ReadonlySet<KnownWord>, random: () => number 
   const left = () => most - fresh.size;
   /** The new words among `ids` that the picture hasn't got yet. */
   const costs = (ids: readonly KnownWord[]) => ids.reduce((n, id) => (isNew(id) && !fresh.has(id) ? n + 1 : n), 0);
+  /** Whether there's room for them among the new ones. What was missed comes back though that's a word more. */
+  const affords = (ids: readonly KnownWord[]) => costs(ids) <= left() || ids.some((id) => wanted.has(id));
   const use = (...ids: KnownWord[]) => ids.filter(isNew).forEach((id) => fresh.add(id));
   /** One of them: a known word, or a new one as often as it takes to have them all in by the end, and often one that was missed. Anything at all once there's none of the kind. */
   const mix = <T>(xs: readonly Weighed<T>[], words: (x: T) => readonly KnownWord[], slots: number): T => {
@@ -198,46 +268,72 @@ export function makePicture(known: ReadonlySet<KnownWord>, random: () => number 
   const goes = (id: ThingId) => !CLOTHES.includes(id) || !out.some((p) => p.wear);
   /** Everywhere something more could go, each kind as likely as this picture has it, however many things are of that kind. */
   const more = () => {
-    const room = ACROSS - out.reduce((sum, p) => sum + (p.place || isGround(p.thing) ? 0 : WIDE[p.thing]), 0);
+    const wide = scene ? WIDE_OUTSIDE : WIDE;
+    const room = ACROSS - out.reduce((sum, p) => sum + (p.place || isGround(p.thing) ? 0 : wide[p.thing]), 0);
     const free = (kind: Kind, ids: readonly ThingId[], ok: (id: ThingId) => boolean, place?: Relation, of?: ThingId) => {
       const can = ids.filter((id) => !has(id) && goes(id) && ok(id));
       return can.map((thing) => ({ x: { thing, place, of }, weight: leaning[kind] / can.length }));
     };
     return [
-      ...ALONE.flatMap(({ kind, ids, most }) => (out.filter((p) => !p.place && ids.includes(p.thing)).length < most ? free(kind, ids, (id) => WIDE[id] <= room) : [])),
+      ...(scene ? [...PLACES[scene].alone, ...(has('rain') ? [] : [CLOUDS])] : ALONE).flatMap(({ kind, ids, most }) => (out.filter((p) => !p.place && ids.includes(p.thing)).length < most ? free(kind, ids, (id) => wide[id] <= room) : [])),
       ...HELD.flatMap(({ of, place, ids, most }) => (has(of) && held(of, place).length < MOST_HELD && held(of, place).filter((p) => ids.includes(p.thing)).length < most ? free(place, ids, () => true, place, of) : [])),
     ];
   };
   const leaning = Object.fromEntries((['wall', 'people', 'furniture', 'animal', 'loose', 'on', 'under', 'in'] as const).map((k) => [k, .15 + random() * random() * 2])) as Record<Kind, number>;
   /** Everything they have on, each its own color, where that isn't too many new words. */
   const dress = (p: Placed, who: Wearer) => {
+    const isOwed = (o: readonly Garment[]) => o.some((g) => wanted.has(g)) || EXTRAS.some((g) => wanted.has(g) && goesWith(g, o));
     // One missed comes back though that's a word more.
-    const all = OUTFITS[who].filter((o) => costs(o) <= left() || o.some((g) => wanted.has(g)));
+    const all = OUTFITS[who].filter((o) => costs(o) <= left() || isOwed(o)), owed = all.filter(isOwed);
     if (!all.length) return;
-    const owed = all.filter((o) => o.some((g) => wanted.has(g)));
     const wear = [...mix((owed.length ? owed : all).map((x) => ({ x, weight: 1 })), (x) => x, Math.max(1, slots()))];
     use(...wear);
-    for (const g of ['hat', 'glasses'] as const) if (costs([g]) <= left() && random() < (wanted.has(g) ? .8 : EXTRA)) { wear.push(g); use(g); }
+    for (const g of mixed(EXTRAS).sort((a, b) => Number(wanted.has(b)) - Number(wanted.has(a)))) {
+      if (wear.filter((w) => EXTRAS.some((e) => e === w)).length < MOST_EXTRA && goesWith(g, wear) && affords([g]) && random() < (wanted.has(g) ? .8 : EXTRA)) { wear.push(g); use(g); }
+    }
     const on: Color[] = [];
     p.wear = Object.fromEntries(GARMENTS.filter((g) => wear.includes(g)).map((g) => { const c = nextColor(COLORS, on); on.push(c); return [g, c]; }));
   };
 
-  // The room itself. One whose word is new is mostly left white, with nothing to say of it.
-  for (const thing of ['wall', 'floor'] as const) {
-    const p: Placed = { thing };
-    const tells = !isNew(thing) || (left() > 0 && (most === Infinity || wanted.has(thing) || random() < NEW_GROUND));
-    if (tells) { use(thing); p.color = nextColor(unusual(thing), out.flatMap((x) => x.color ?? [])); }
-    out.push(p);
+  // ---- where it is ----
+  /** Whether the color of a wall, a floor or the sky is told. One whose word is new is mostly left as it always is, with nothing to say of it. */
+  const tells = (thing: ThingId) => !isNew(thing) || wanted.has(thing) || (left() > 0 && (most === Infinity || random() < NEW_GROUND));
+  const ground = (thing: ThingId, give: (() => Color) | null) => {
+    if (give || isScene(thing)) use(thing);
+    out.push({ thing, ...(give ? { color: give() } : {}) });
     inIt.add(thing);
+  };
+  const isOwed = (s: Scene) => wanted.has(s) || [...wanted].some((id) => isThing(id) && scenesOf(id).includes(s));
+  const enough = (s: Scene) => most === Infinity || thereIn(s).filter((id) => !isNew(id) && !CLOTHES.includes(id)).length >= LEAST_THERE;
+  const places = SCENES.filter((s) => affords([s]) && (isOwed(s) || enough(s))), due = places.filter(isOwed);
+  const scene = places.length && random() < (due.length ? OWED_OUTSIDE : OUTSIDE) ? mix((due.length ? due : places).map((x) => ({ x, weight: 1 })), (x) => [x], TO_SAY) : null;
+  if (scene) {
+    use(scene);
+    const skies = WEATHER.filter(({ x }) => affords([x]));
+    const weather = skies.some(({ x }) => !isNew(x) || wanted.has(x)) || (skies.length && (most === Infinity || random() < NEW_WEATHER)) ? mix(skies, (x) => [x], TO_SAY) : null;
+    if (weather) use(weather);
+    const ever: Color = weather === 'moon' ? 'black' : weather === 'rain' ? 'gray' : 'blue';
+    ground('sky', !tells('sky') ? null : () => {
+      if (!isNew(ever) && (weather === 'moon' || random() < AS_EVER)) { use(ever); used.set(ever, 1); return ever; }
+      // Black is night.
+      return nextColor(COLORS.filter((c) => c !== 'black'));
+    });
+    ground(scene, null);
+    if (weather) put(weather);
+  } else {
+    for (const thing of ['wall', 'floor'] as const) ground(thing, tells(thing) ? () => nextColor(unusual(thing), out.flatMap((x) => x.color ?? [])) : null);
   }
-  const rooms = ROOMS.map((x) => ({ x, weight: x.reduce((n, id) => (isNew(id) && most !== Infinity ? n * NEW_ROOM : n), 1) }));
+  const rooms = (scene ? PLACES[scene].starts : ROOMS).map((x) => ({ x, weight: x.reduce((n, id) => (isNew(id) && most !== Infinity ? n * NEW_ROOM : n), 1) }));
   const roomy = rooms.filter(({ x }) => costs(x) <= left()), owed = roomy.filter(({ x }) => x.some((id) => wanted.has(id)));
-  const start = byWeight(owed.length && random() < MISSED ? owed : roomy.length ? roomy : rooms).map((id) => put(id));
+  // Outside there's enough to go on without one, where its words would be too many new ones, or would leave none for the rest.
+  const startless = scene && (!roomy.length || (!owed.length && roomy.every(({ x }) => costs(x) > 0) && random() < .5));
+  const start = startless ? [] : byWeight(owed.length && random() < MISSED ? owed : roomy.length ? roomy : rooms).map((id) => put(id));
   // Before the rest, since it's one more thing to say.
-  if (random() < COLORED_BIG) color(start[0]!);
+  if (start[0] && unusual(start[0].thing).length && random() < COLORED_BIG) color(start[0]);
   while (slots() > 0) {
     const can = more();
-    if (!can.length) break;
+    // Outside there can be too little for as much as there is to say, or too little of it known: then it's another picture.
+    if (!can.length || (scene && !wanted.size && !can.some(({ x }) => costs([x.thing]) <= left()))) return makePicture(known, random, wanted);
     const { thing, place, of } = mix(can, (x) => [x.thing], slots());
     const p = put(thing, place, of), who = wearer(thing);
     if (who && !CLOTHES.some(has)) dress(p, who);
@@ -264,7 +360,7 @@ export const wordsIn = (things: readonly Placed[]): KnownWord[] => [...new Set(t
 export function sameness(things: readonly Placed[], recent: readonly (readonly Placed[])[]): number {
   return recent.reduce((sum, was, i) => sum + things.reduce((n, p) => {
     const w = was.find((x) => x.thing === p.thing);
-    return n + (!w ? 0 : 1 + (p.place && w.place === p.place && w.of === p.of ? 2 : 0) + (p.color && w.color === p.color ? 2 : 0) + (THINGS[p.thing].holds && THINGS[p.thing].fixed ? 1 : 0));
+    return n + (!w ? 0 : 1 + (isScene(p.thing) ? 2 : 0) + (p.place && w.place === p.place && w.of === p.of ? 2 : 0) + (p.color && w.color === p.color ? 2 : 0) + (THINGS[p.thing].holds && THINGS[p.thing].fixed ? 1 : 0));
   }, 0) / (i + 1), 0);
 }
 
@@ -272,33 +368,42 @@ export function sameness(things: readonly Placed[], recent: readonly (readonly P
 
 export const holding = (things: readonly Placed[], id: ThingId) => things.some((p) => p.of === id);
 
-/** The things that are something to say by themselves: a table with a cat on it is said by saying where the cat is, unless it has a color, and a basket has a place of its own. The room itself is only its color. */
-export const toSay = (things: readonly Placed[]): Placed[] => things.filter((p) => (isGround(p.thing) ? p.color : p.place || p.color || needsPlace(p.thing) || !holding(things, p.thing)));
+/** The things that are something to say by themselves: a table with a cat on it is said by saying where the cat is, unless it has a color, and a basket has a place of its own. The room itself, and the sky, is only its color, and a place outside is where it is. */
+export const toSay = (things: readonly Placed[]): Placed[] => things.filter((p) => (isScene(p.thing) ? true : isGround(p.thing) ? p.color : p.place || p.color || needsPlace(p.thing) || !holding(things, p.thing)));
 
 const an = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 
-/** A thing that isn't there, as a sentence: "There isn't a hat." */
-export const noneOf = (id: ThingId): string => (THINGS[id].many ? `There aren't any ${THINGS[id].english}.` : `There isn't ${an(THINGS[id].english)}.`);
+/** How where a picture is and its weather are said. */
+const IT_IS: Partial<Record<ThingId, string>> = { street: 'on a street', park: 'in a park', beach: 'at the beach', farm: 'on a farm', sun: 'sunny', cloud: 'cloudy', rain: 'raining' };
+/** What something is lying on when it isn't on, under or in anything. */
+export type Under = 'floor' | 'ground';
+export const underIn = (things: readonly Placed[]): Under => (isOutside(things) ? 'ground' : 'floor');
 
-/** A thing in a picture as a sentence: "The cat is sleeping under the table." `floor`: with "on the floor" for what's only there, where its place is part of what there was to say. */
-export function factOf(p: Placed, floor = false): string {
-  const { english, many } = THINGS[p.thing];
+/** A thing that isn't there, as a sentence: "There isn't a hat." */
+export const noneOf = (id: ThingId): string => (IT_IS[id] ? `It isn't ${IT_IS[id]}.` : THINGS[id].many || THINGS[id].some ? `There ${THINGS[id].many ? "aren't" : "isn't"} any ${THINGS[id].english}.` : `There isn't ${an(THINGS[id].english)}.`);
+
+/** A thing in a picture as a sentence: "The cat is sleeping under the table." `under`: with "on the floor" for what's only there, where its place is part of what there was to say. */
+export function factOf(p: Placed, under?: Under): string {
+  const { english, many, some } = THINGS[p.thing], is = IT_IS[p.thing];
+  if (is && !p.color) return `It's ${is}.`;
   if (isGround(p.thing)) return `The ${english} is ${p.color ?? THINGS[p.thing].usual![0]}.`;
   const name = p.color ? `${p.color} ${english}` : english;
   const state = p.state ? ` ${p.state}` : '';
-  const where = p.place && p.of ? ` ${p.place} the ${THINGS[p.of].english}` : floor && needsPlace(p.thing) ? ' on the floor' : '';
-  if (!state && !where) return many ? `There are ${name}.` : `There's ${an(name)}.`;
+  const where = p.place && p.of ? ` ${p.place} the ${THINGS[p.of].english}` : under && needsPlace(p.thing) ? ` on the ${under}` : '';
+  if (!state && !where) return many ? `There are ${name}.` : `There's ${some ? name : an(name)}.`;
   return `The ${name} ${many ? 'are' : 'is'}${state}${where}.`;
 }
 
 const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]!);
-/** What somebody has on, or only `some` of it, as a sentence: "The woman is wearing a red shirt and black shoes." Null with nothing to say. */
+/** What somebody has on, or only `some` of it, as a sentence: "The woman is wearing a red shirt and black shoes." A bag is carried. Null with nothing to say. */
 export function wornFact(p: Placed, some: readonly Garment[] = wornIn(p.wear), not = false): string | null {
-  const names = GARMENTS.filter((g) => some.includes(g)).map((g) => { const { english, many } = wordFor(g), name = p.wear?.[g] ? `${p.wear[g]} ${english}` : english; return many ? name : an(name); });
-  return names.length ? `The ${THINGS[p.thing].english} ${not ? "isn't" : 'is'} wearing ${listed(names)}.` : null;
+  const names = (of: readonly Garment[]) => of.filter((g) => some.includes(g)).map((g) => { const { english, many } = wordFor(g), name = p.wear?.[g] ? `${p.wear[g]} ${english}` : english; return many ? name : an(name); });
+  const worn = names(GARMENTS.filter((g) => g !== 'bag')), bag = names(['bag']);
+  const doing = [...(worn.length ? [`wearing ${listed(worn)}`] : []), ...(bag.length ? [`carrying ${bag[0]}`] : [])];
+  return doing.length ? `The ${THINGS[p.thing].english} ${not ? "isn't" : 'is'} ${doing.join(not ? ' or ' : ' and ')}.` : null;
 }
 /** Everything there is to say of a thing in a picture, a sentence each. */
-export const factsOf = (p: Placed, floor = false): string[] => [factOf(p, floor), ...[wornFact(p)].flatMap((f) => f ?? [])];
+export const factsOf = (p: Placed, under?: Under): string[] => [factOf(p, under), ...[wornFact(p)].flatMap((f) => f ?? [])];
 
 // ==== the friend's drawing ====
 
@@ -317,6 +422,8 @@ export function withChanges(things: readonly Placed[], changes: readonly Change[
       out = out.filter((p) => p.thing !== c.thing).map((p) => (p.of === c.thing ? without(p) : p));
       continue;
     }
+    // It's in one place: told that it's a beach, the friend paints over a wall.
+    out = out.filter((p) => !placeInstead(c.thing).includes(p.thing));
     const was = out.find((p) => p.thing === c.thing);
     const base: Placed = was ? (place ? without(was) : was) : { thing: c.thing, ...(waits && !place && needsPlace(c.thing) ? { waiting: true } : {}) };
     const next: Placed = { ...base, ...(c.state ? { state: c.state } : {}), ...(c.color ? { color: c.color } : {}), ...(place && place !== 'floor' && of ? { place, of } : {}) };
@@ -362,7 +469,7 @@ export interface Off {
 const stateOf = (p: Placed) => p.state ?? (THINGS[p.thing].states && !isPerson(p.thing) ? THINGS[p.thing].states![0] : undefined);
 /** Whether a thing in the drawing has the picture's color. One that looks as it usually does needn't have been said to, and any name for what it is is right. */
 const sameColor = (p: Placed, d: Placed) => (p.color ? d.color === p.color : !d.color || !!THINGS[p.thing].usual?.includes(d.color));
-const isPerson = (id: ThingId) => id === 'man' || id === 'woman';
+const isPerson = isWearer;
 
 /** The things somebody has on in the picture that the drawing hasn't got as they are, and what it has that they don't. */
 function wornWrong(p: Placed, d: Placed | undefined): { missing: Garment[]; extra: Garment[] } {
@@ -377,7 +484,8 @@ function wornWrong(p: Placed, d: Placed | undefined): { missing: Garment[]; extr
 export function compare(picture: readonly Placed[], drawing: readonly Placed[]): { same: number; of: number; off: Off[] } {
   const drawn = (id: ThingId) => drawing.find((x) => x.thing === id);
   // A white wall is nothing to say, until the friend has been told that it's pink.
-  const say = [...toSay(picture), ...picture.filter((p) => isGround(p.thing) && !p.color && !sameColor(p, drawn(p.thing) ?? p))];
+  const say = [...toSay(picture), ...picture.filter((p) => isGround(p.thing) && !isScene(p.thing) && !p.color && !sameColor(p, drawn(p.thing) ?? p))];
+  const under = underIn(picture);
   let right = 0, of = 0;
   const off = say.flatMap((p): Off[] => {
     const d = drawn(p.thing);
@@ -389,13 +497,15 @@ export function compare(picture: readonly Placed[], drawing: readonly Placed[]):
     right += (what ? 0 : 1) + wornIn(p.wear).length - missing.length;
     return [
       // Given a color it hasn't got, it's said with the one it has.
-      ...(what ? [{ thing: p.thing, what, said: factOf(color ? p : { ...p, color: p.color ?? THINGS[p.thing].usual?.[0] }, true) } as const] : []),
+      ...(what ? [{ thing: p.thing, what, said: factOf(color ? p : { ...p, color: p.color ?? THINGS[p.thing].usual?.[0] }, under) } as const] : []),
       ...(worn ? [{ thing: p.thing, what: 'wears', said: worn } as const] : []),
     ];
   });
   // A table drawn only because the cat was said to be on it isn't a second mistake: where the cat is already says so.
   const blamed = new Set(off.flatMap((o) => drawn(o.thing)?.of ?? []));
-  const extra = drawing.filter((d) => !picture.some((p) => p.thing === d.thing) && !blamed.has(d.thing));
+  // Nor is a wall painted where the picture has a beach.
+  const elsewhere = off.some((o) => isGround(o.thing));
+  const extra = drawing.filter((d) => !picture.some((p) => p.thing === d.thing) && !blamed.has(d.thing) && !(elsewhere && isGround(d.thing)));
   return { same: right, of, off: [...off, ...extra.map((d): Off => ({ thing: d.thing, what: 'extra', said: noneOf(d.thing) }))] };
 }
 
@@ -448,14 +558,17 @@ export function pictureSent(picture: ToldPicture, drawing: readonly Placed[]) {
     drawing: asSent(drawing),
     // One drawn for something else was told too: that it isn't in the picture is the learner's to notice.
     told: say.filter((p) => drawn(p.thing)).length + drawing.filter((d) => !picture.things.some((p) => p.thing === d.thing)).length + dressed.length - bare.length,
-    uncolored: [...drawing.filter((d) => !d.color && picture.things.some((p) => p.thing === d.thing && p.color)).map((d) => d.thing), ...say.filter((p) => isGround(p.thing) && !drawn(p.thing)).map((p) => p.thing)],
+    uncolored: [...drawing.filter((d) => !d.color && picture.things.some((p) => p.thing === d.thing && p.color)).map((d) => d.thing), ...say.filter((p) => isGround(p.thing) && !isScene(p.thing) && !drawn(p.thing)).map((p) => p.thing)],
     undressed: bare.filter((p) => drawn(p.thing)).map((p) => p.thing),
+    // Somewhere outside: where that is, and the weather, until they're told.
+    unplaced: picture.things.some((p) => isScene(p.thing)) && !drawing.some((d) => isScene(d.thing)),
+    weather: picture.things.some((p) => isWeather(p.thing)) && !drawing.some((d) => isWeather(d.thing)),
   };
 }
 
 /** What the feedback is sent besides: what it shows, and what the drawing has wrong. */
 export const pictureAnswer = (picture: ToldPicture, drawing: readonly Placed[]) => ({
-  shows: toSay(picture.things).flatMap((p) => factsOf(p, true)),
+  shows: toSay(picture.things).flatMap((p) => factsOf(p, underIn(picture.things))),
   off: compare(picture.things, drawing).off.map((o) => o.said),
 });
 

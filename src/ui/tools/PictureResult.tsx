@@ -5,7 +5,7 @@ import { friendRoles } from '../../reader/justTalk';
 import { besideAtEnd } from '../../reader/picture/fit';
 import { askedWords } from '../../reader/picture/asked';
 import { layOut } from '../../reader/picture/layout';
-import { drawingOf, factsOf, howItWent, parted, rightThisTime, worthAnother, type ToldPicture } from '../../reader/picture/picture';
+import { drawingOf, factsOf, howItWent, parted, rightThisTime, underIn, worthAnother, type ToldPicture } from '../../reader/picture/picture';
 import type { Chat } from '../../reader/situations';
 import { Icon, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
@@ -74,7 +74,7 @@ export function PictureResult({ chat, picture, feedback, look, lang, voice, ...a
           {fixed.map((p) => (
             <View key={p.thing} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <Icon name="checkmark" size={14} color={c.good} />
-              <Text style={{ ...type.body, color: c.text, flex: 1 }}>{factsOf(p, true).join(' ')}</Text>
+              <Text style={{ ...type.body, color: c.text, flex: 1 }}>{factsOf(p, underIn(picture.things)).join(' ')}</Text>
             </View>
           ))}
         </View>

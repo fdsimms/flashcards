@@ -1,10 +1,10 @@
 // A picture as SVG (layout.ts says where each thing goes): the learner's, in a painted room, or the friend's, on a sheet of
 // paper. Colors are a drawing's, so they aren't the theme's; `night` is the app in dark mode, where it's evening in the room.
-import { G, INK, L, R } from './ink';
+import { F, G, INK, L, P, R } from './ink';
 import { boxOf, boxOfPick, FLOOR, HEIGHT, layOut, WIDTH, wornBox, type Box, type Spot } from './layout';
 import { PARTS } from './parts';
 import type { Placed } from './picture';
-import { isGround, THINGS, type Color, type Garment, type PartId, type ThingId } from './things';
+import { isGround, isScene, THINGS, type Color, type Garment, type Ground, type PartId, type Scene, type ThingId } from './things';
 
 const ROOM = { wall: '#c5ddd3', stripe: '#b8d3c8', base: '#fdf6e6', floor: '#e0a766', plank: '#cd9250' };
 const EVENING = { wall: '#31485a', stripe: '#395268', base: '#d8c9a8', floor: '#7a5232', plank: '#6a4528' };
@@ -31,35 +31,59 @@ const FLOORS: Record<Color, readonly [string, string]> = {
   red: ['#b9503f', '#a34334'], orange: ['#e08c43', '#ca7833'], yellow: ['#e5bd4d', '#d0a738'], green: ['#6fa873', '#5d9562'], blue: ['#6a8bcb', '#5877b8'], purple: ['#8f72bd', '#7d60ab'],
   pink: ['#e39ab3', '#d386a1'], brown: ['#a8744a', '#925f38'], black: ['#4a4650', '#39363f'], gray: ['#9da2aa', '#888d96'], white: ['#efe9dc', '#ddd5c3'],
 };
+/** The sky and its lighter part lower down, in each color. A black one has stars. */
+const SKIES: Record<Color, readonly [string, string]> = {
+  red: ['#e58a7c', '#f0a899'], orange: ['#f9bf86', '#fcd9a6'], yellow: ['#f9e3a0', '#fcefc4'], green: ['#b5dcb2', '#cfe9cc'], blue: ['#bfe3f5', '#d8eff9'], purple: ['#c5b0e3', '#d9caee'],
+  pink: ['#f8c6d7', '#fbdbe5'], brown: ['#c2a284', '#d3b89e'], black: ['#2b3358', '#353e66'], gray: ['#b8c0c9', '#c9d0d7'], white: ['#f3f4f2', '#fbfbf9'],
+};
+/** Where the ground starts outside; the sea starts further up. */
+const LAND = 138, SEA = 108;
+const landLine = (y: number) => `<path d="M0,${y} H${WIDTH}" stroke="${INK}" stroke-width="1.8" opacity=".55"/>`;
+const STARS = [[40, 24], [110, 52], [160, 18], [236, 40], [310, 26], [285, 70], [70, 74], [196, 78]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fbe28f"/>`).join('');
+const skyOf = (color: Color) => R(0, 0, WIDTH, LAND, SKIES[color][0]) + F(`M0,112 C80,90 180,104 340,86 V${LAND} H0Z`, SKIES[color][1]) + (color === 'black' ? STARS : '');
+const PLACES: Record<Scene, string> = {
+  street: R(0, LAND, WIDTH, 26, '#d9d2c4') + L('M40,139 V162 M110,139 V162 M180,139 V162 M250,139 V162 M320,139 V162', '#c3bbab', 1.6) + R(0, 165, WIDTH, HEIGHT - 165, '#8b8f98') + L('M0,164 H340', '#a79f90', 3) + L('M6,190 H42 M76,190 H112 M146,190 H182 M216,190 H252 M286,190 H322', '#f7f1de', 4) + landLine(LAND),
+  park: P('M-10,140 C60,104 130,118 180,138 C230,112 300,112 350,136 V150 H-10Z', '#8fc888', 1.8) + R(0, LAND, WIDTH, HEIGHT - LAND, '#a5d494') + F('M120,214 C130,180 190,170 200,139 H214 C216,172 200,186 232,214Z', '#ecd9ae') + L('M28,196 l3,-7 M34,196 l1,-9 M40,196 l-2,-6 M288,202 l3,-7 M294,202 l1,-9 M300,202 l-2,-6 M88,166 l2,-6 M93,166 l0,-7', '#6ba45f', 2.2) + landLine(LAND),
+  beach: R(0, SEA, WIDTH, 44, '#5fb0dc') + L('M20,120 q8,-5 16,0 M90,130 q8,-5 16,0 M200,118 q8,-5 16,0 M280,132 q8,-5 16,0 M150,140 q8,-5 16,0', '#d8f0fa', 2.4) + F('M0,150 C60,142 120,156 180,148 C240,142 300,154 340,146 V214 H0Z', '#f3dca4') + L('M0,150 C60,142 120,156 180,148 C240,142 300,154 340,146', '#ffffff', 4) + landLine(SEA),
+  farm: R(0, LAND, WIDTH, HEIGHT - LAND, '#b7d27e') + L('M0,150 H340 M0,140 H340', '#8f5a2c', 3.4) + Array.from({ length: 9 }, (_, i) => P(`M${i * 42 + 4},132 h7 v28 h-7Z`, '#b87a42', 1.8)).join(''),
+};
+/** Rain over all of it. */
+const DROPS = L(Array.from({ length: 42 }, (_, i) => `M${(i * 53) % 345},${(i * 37) % 200} l-3,9`).join(' '), '#4f8fc4', 2.2);
+
 /** In the evening, as far toward the dark as still shows which color it is. */
 const DUSK = .2, DARK = [26, 30, 52] as const;
 const inEvening = (hex: string) => `#${DARK.map((d, i) => Math.round(parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * (1 - DUSK) + d * DUSK).toString(16).padStart(2, '0')).join('')}`;
 const lit = (night: boolean) => (hex: string) => (night ? inEvening(hex) : hex);
+const allLit = (body: string, night: boolean) => (night ? body.replace(/#[0-9a-f]{6}/g, (c) => (c === INK ? c : inEvening(c))) : body);
 
-/** The color of a wall or a floor as it's drawn: white when nobody gave one. */
-const groundColor = (spots: readonly Placed[], id: 'wall' | 'floor'): Color | undefined => { const g = spots.find((s) => s.thing === id); return g && (g.color ?? 'white'); };
+/** The color of a wall, a floor or a sky as it's drawn: its usual one when nobody gave one. */
+const groundColor = (spots: readonly Placed[], id: 'wall' | 'floor' | 'sky'): Color | undefined => { const g = spots.find((s) => s.thing === id); return g && (g.color ?? THINGS[id].usual![0]!); };
+const sceneOf = (spots: readonly Placed[]) => spots.map((s) => s.thing).find(isScene);
 
 /**
- * The room with nothing in it. `mine` is the learner's picture's: in the colors of its own wall and floor, or those every picture
+ * The room, or the place outside, with nothing in it. `mine` is the learner's picture's: in the colors of its own wall and floor, or those every picture
  * had before they were something to say. The friend's is paper, until they're told (`paintedOn`).
  */
 export function backdrop(spots: readonly Placed[], mine: boolean, night: boolean): string {
-  const wall = groundColor(spots, 'wall'), floor = groundColor(spots, 'floor');
   if (!mine) return svg(sheet);
+  const scene = sceneOf(spots);
+  if (scene) return svg(allLit(skyOf(groundColor(spots, 'sky') ?? 'blue') + PLACES[scene], night));
+  const wall = groundColor(spots, 'wall'), floor = groundColor(spots, 'floor');
   if (!wall || !floor) return svg(painted(night ? EVENING : ROOM));
   const at = lit(night), [w, stripe] = WALLS[wall].map(at) as [string, string], [f, plank] = FLOORS[floor].map(at) as [string, string];
   return svg(painted({ wall: w, stripe, base: at(ROOM.base), floor: f, plank }));
 }
 
-/** What the friend has painted of the room: each part a layer of its own, so a new one can come up by itself. */
-export function paintedOn(spots: readonly Placed[], night: boolean): { id: 'wall' | 'floor'; color: Color; svg: string }[] {
-  const at = lit(night);
-  return (['wall', 'floor'] as const).flatMap((id) => {
+/** What the friend has painted of the room, or of where it is outside: each part a layer of its own, so a new one can come up by itself. */
+export function paintedOn(spots: readonly Placed[], night: boolean): { id: Ground; color?: Color; svg: string }[] {
+  const at = lit(night), scene = sceneOf(spots), sky = groundColor(spots, 'sky');
+  const outside = [...(sky ? [{ id: 'sky' as const, color: sky, svg: svg(allLit(skyOf(sky) + landLine(LAND), night)) }] : []), ...(scene ? [{ id: scene, svg: svg(allLit(PLACES[scene], night)) }] : [])];
+  return [...outside, ...(['wall', 'floor'] as const).flatMap((id) => {
     const color = groundColor(spots, id);
     if (!color) return [];
     const [main, line] = (id === 'wall' ? WALLS : FLOORS)[color].map(at) as [string, string];
     return [{ id, color, svg: svg((id === 'wall' ? wallOf(main, line, at(ROOM.base)) : floorOf(main, line)) + horizon) }];
-  });
+  })];
 }
 
 /** What's drawn before and after what's in a thing. */
@@ -84,6 +108,7 @@ export function thingsIn(all: readonly Spot[], night: boolean): string {
   while (open.length) { const o = open.pop()!; out += drawn(o.front, o.s, night); }
   return out;
 }
+const isWet = (spots: readonly Spot[]) => spots.some((s) => s.thing === 'rain');
 
 /**
  * The things as layers to lay over each other, so the ones in `fresh` can be dropped in by themselves: each run of them
@@ -99,7 +124,7 @@ export function layersOf(all: readonly Spot[], fresh: ReadonlySet<ThingId>, nigh
     if (last && last.fresh === moves(s)) last.spots.push(s);
     else runs.push({ fresh: moves(s), spots: [s] });
   }
-  return runs.map((r) => ({ fresh: r.fresh, svg: svg(thingsIn(r.spots, night)) }));
+  return [...runs.map((r) => ({ fresh: r.fresh, svg: svg(thingsIn(r.spots, night)) })), ...(isWet(spots) ? [{ fresh: fresh.has('rain'), svg: svg(DROPS) }] : [])];
 }
 
 const RING_WIDTH = 4.5;
@@ -137,10 +162,16 @@ export function outlineAround(b: Box): string {
 }
 
 /** How much of a wall or a floor stands for it, and where that is. */
-const PATCH = { wall: [20, 30, 110], floor: [70, FLOOR + 2, HEIGHT - FLOOR - 4] } as const;
+const PATCH = { wall: [20, 30, 110], floor: [70, FLOOR + 2, HEIGHT - FLOOR - 4], sky: [20, 10, 110] } as const;
+/** A place by itself is the whole of it under a blue sky, with trees and a bench in a park: grass alone could be anywhere. */
+const SCENERY: Partial<Record<Scene, readonly Placed[]>> = { park: [{ thing: 'tree', at: 110 }, { thing: 'bench', at: 228 }] };
 
 /** One thing by itself on paper, as it looks in the picture it's in, filling a square. `held`: what's in or on it, when that goes with it. `worn`: only that much of somebody. */
 export function alone({ place: _p, of: _o, ...thing }: Placed, night: boolean, held: readonly Placed[] = [], worn?: Garment): string {
+  if (isScene(thing.thing)) {
+    const there = layOut([{ thing: 'sky' }, { thing: thing.thing }, ...(SCENERY[thing.thing] ?? [])]), side = HEIGHT;
+    return svg(inner(backdrop(there, true, night)) + thingsIn(there, night)).replace(/viewBox="[^"]*"/, `viewBox="${(WIDTH - side) / 2} 0 ${side} ${side}"`);
+  }
   if (isGround(thing.thing)) {
     const [x, y, side] = PATCH[thing.thing];
     return paintedOn([{ ...thing }], night)[0]!.svg.replace(/viewBox="[^"]*"/, `viewBox="${x} ${y} ${side} ${side}"`);
@@ -155,5 +186,6 @@ function around(boxes: readonly Box[]): Box {
   return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) - x, height: Math.max(...boxes.map((b) => b.y + b.height)) - y };
 }
 
+const inner = (whole: string) => whole.replace(/^<svg[^>]*>|<\/svg>$/g, '');
 /** `body` as a whole drawing. Everything a picture is made of is laid over the room, so a part of it can move by itself. */
 export const svg = (body: string): string => `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
