@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { askAbout, askHowToSay, EXAMPLE_WORD } from '../../reader/askWord';
-import type { Language } from '../../reader/api';
+import type { Language, SituationTurn } from '../../reader/api';
 import { inPicture } from '../../reader/picture/games';
 import { isStallPoint } from '../../reader/picture/selling';
 import { isThing, type ThingId } from '../../reader/picture/things';
@@ -15,6 +15,7 @@ import { BarPointed, type HearLine } from './BarPointed';
 import { ThingPicture } from './PictureView';
 import type { TextLook } from './SituationLineResult';
 import { StallPointed } from './StallPointed';
+import { TheirWords } from './TheirWords';
 import type { Pointing } from './usePointing';
 
 export interface Asking {
@@ -26,16 +27,30 @@ export interface Asking {
   onPlay: (question: string) => ReturnType<PlaySound>;
 }
 
-/** A question to say, or another line, read and heard, with its `english` under it; `small` for one of several. `unsaid`: one with a gap in it, which isn't played. `playLabel`: what its button is, for a line that isn't the learner's to say. */
-export function Question({ question, english, small, unsaid, playLabel, look, lang, keyboard, onPlay }: Asking & { question: string; english?: string; small?: boolean; unsaid?: boolean; playLabel?: string }) {
+export type QuestionProps = Asking & {
+  question: string;
+  english?: string;
+  /** One of several. */
+  small?: boolean;
+  /** One with a gap in it, which isn't played. */
+  unsaid?: boolean;
+  /** What its button is, for a line that isn't the learner's to say. */
+  playLabel?: string;
+  /** The line of theirs it is, whose words can be tapped. */
+  said?: { turn: SituationTurn; language: Language };
+};
+
+/** A question to say, or a line of theirs, read and heard, with its `english` under it. */
+export function Question({ question, english, small, unsaid, playLabel, said, look, lang, keyboard, onPlay }: QuestionProps) {
   const c = useTheme();
   const { playing, loading, tap } = useSoundingButton();
   const least = Math.min(type.callout.fontSize, look.fontSize);
   const size = keyboard ? least : small ? Math.max(least, look.fontSize * 0.8) : look.fontSize;
+  const sized = { ...look, fontSize: size, lineHeight: size * (look.lineHeight / look.fontSize) };
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: said ? 'flex-start' : 'center', gap: space.s }}>
       <View style={{ flex: 1 }}>
-        <Text accessibilityLanguage={lang} style={{ ...look, fontSize: size, lineHeight: size * (look.lineHeight / look.fontSize), color: c.text }}>{question}</Text>
+        {said ? <TheirWords {...said} look={sized} lang={lang} /> : <Text accessibilityLanguage={lang} style={{ ...sized, color: c.text }}>{question}</Text>}
         {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{english}</Text> : null}
       </View>
       {unsaid ? null : <PlayDot label={playLabel ?? (english ? `Play how to say: ${english}` : 'Play the question')} playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />}

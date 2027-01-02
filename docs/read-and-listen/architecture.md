@@ -884,6 +884,11 @@ Decided 23 December 2026, the owner choosing from a mock (option A of each).
 - **Past conversations are kept on the phone, not the server** (`pastConversations.ts`, `pastConversationsStorage.ts`,
   `/past-conversations`): the last `CONVERSATIONS_KEPT` (30) in each language with their feedback, as text. No recordings:
   the learner's go when the screen is left, and theirs are said by the phone's voice.
+- **Every word they say can be tapped while the conversation goes on** (`TheirWords.tsx`, as in How it went; 2 January 2027, the owner: "you should be able
+  to get full glosses of words if possible and if not it should let you add new words to the generation queue"). It opens the texts' own word panel: what the
+  word means, how it's said, and Add to deck, which sends it to the note queue. Before, a tap showed a gray line with the meaning alone.
+  **A name is never a word to learn**: Claude lists the names in its line (`names`), and the ones the server is sure of (who they're talking with) are added to those, so เฟิร์น
+  isn't marked as not in the deck and doesn't count toward the words a line may have from outside it.
 - **A phrase in How it went can be asked about** (`AskSentence.tsx`, `SituationAsk.tsx`), by holding a word and dragging as in
   the reader, in the learner's lines, the corrected ones and theirs. It's the reader's own popup, which now takes a
   `PhraseSource` (`src/reader/phraseSource.ts`) rather than a text. `POST /api/situations/phrase` and `/ask` are sent the whole

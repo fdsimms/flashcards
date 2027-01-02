@@ -718,7 +718,12 @@ def router(ctx: AppContext) -> APIRouter:
             "line": line["line"],
             "english": line["english"],
             "words": render_sentence(
-                line["line"], lexicon, meanings, translits, engine.ai_ipa(language)
+                line["line"],
+                lexicon,
+                meanings,
+                translits,
+                engine.ai_ipa(language),
+                people=line["names"],
             ),
             "unknown": unknown,
             "done": line["done"],

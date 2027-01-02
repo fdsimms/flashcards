@@ -27,7 +27,7 @@ glossed, since a conversation can't wait for a third.
 """
 
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 
@@ -45,7 +45,7 @@ from franki_reader.corrections import (
     kind_ask,
     mistake_of,
 )
-from franki_reader.coverage import Checker, is_word
+from franki_reader.coverage import Checker, is_word, segment_names
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, VoiceSlot
@@ -164,11 +164,12 @@ START_SCHEMA: dict[str, Any] = {
                 "additionalProperties": False,
             },
         },
+        "names": {"type": "array", "items": {"type": "string"}},
         "done": {"type": "boolean"},
         # Their line asks the learner to say the last one again (it wasn't understood).
         "repeat": {"type": "boolean"},
     },
-    "required": ["you", "them", "name", "gender", "line", "english", "glosses", "done"],
+    "required": ["you", "them", "name", "gender", "line", "english", "glosses", "names", "done"],
     "additionalProperties": False,
 }
 # What a learner who speaks first is told: who is who, and why they are there.
@@ -184,9 +185,10 @@ SETUP_SCHEMA: dict[str, Any] = {
 TURN_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        k: START_SCHEMA["properties"][k] for k in ("line", "english", "glosses", "done", "repeat")
+        k: START_SCHEMA["properties"][k]
+        for k in ("line", "english", "glosses", "names", "done", "repeat")
     },
-    "required": ["line", "english", "glosses", "done", "repeat"],
+    "required": ["line", "english", "glosses", "names", "done", "repeat"],
     "additionalProperties": False,
 }
 
@@ -463,6 +465,14 @@ def _chances(earlier: tuple[Correction, ...]) -> str:
     )
 
 
+# For every kind of conversation: a name is never a word the learner doesn't know.
+_NAMES = (
+    "`names` lists the name of every person, pet and place in your line, the learner's own included, "
+    "each exactly as it's written there and without the word before it (Khun, Mr.); an empty list when "
+    "there is none. A name gets no gloss."
+)
+
+
 def play_intro(conversation: Conversation) -> str:
     """The cached start of a turn's system prompt: the role, the scene and, when the owner is
     practicing a structure or rehearsing words, a sentence asking the other person to work them in."""
@@ -473,7 +483,7 @@ def play_intro(conversation: Conversation) -> str:
         intro = _CHAT.format(language=language, name=conversation.roles.name)
     else:
         intro = _PLAY.format(language=language, scene=conversation.scene)
-    notes: list[str] = []
+    notes = [_NAMES]
     if conversation.friend and conversation.memory:
         listed = "\n".join(f"- {m}" for m in conversation.memory)
         notes.append(
@@ -539,8 +549,6 @@ def play_intro(conversation: Conversation) -> str:
     ):
         # Fixed for a conversation, so it stays in the cached start.
         notes.append(said)
-    if not notes:
-        return intro
     head, _, words = intro.rpartition("The word list")
     return f"{head}{chr(10).join(notes)}\n\nThe word list{words}"
 
@@ -804,17 +812,31 @@ def conversation_message(conversation: Conversation) -> str:
     return "\n".join(parts)
 
 
-def unknown_words(line: str, checker: Checker) -> list[str]:
-    """The words in one of their lines that count as unknown, each once, in order."""
+def unknown_words(line: str, checker: Checker, names: Iterable[str] = ()) -> list[str]:
+    """The words in one of their lines that count as unknown, each once, in order. A name never does."""
     out: list[str] = []
-    for token in checker.segment(line):
-        if is_word(token) and checker.status(token) != "known" and token not in out:
+    for token, is_name in segment_names(line, checker, names):
+        if is_name or not is_word(token):
+            continue
+        if checker.status(token) != "known" and token not in out:
             out.append(token)
     return out
 
 
+def _with_names(conversation: Conversation, line: dict[str, Any]) -> dict[str, Any]:
+    """A line with the names in it: the ones Claude listed, and who the learner is talking with, which it
+    can leave out."""
+    roles, picture = line.get("roles"), conversation.picture
+    sure = [
+        roles["name"] if roles else conversation.roles.name if conversation.roles else "",
+        picture.meeting.spelled if picture and picture.meeting else "",
+    ]
+    names = [n for n in dict.fromkeys([*line["names"], *sure]) if n and n in line["line"]]
+    return {**line, "names": names}
+
+
 def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
-    """Their line, its English, its glosses and whether it ends the scene, trimmed; None without a
+    """Their line, its English, its glosses, its names and whether it ends the scene, trimmed; None without a
     line or with markup left in it. On a first turn, the roles too (None if they're missing)."""
     line, english = answer.get("line"), answer.get("english")
     if not isinstance(line, str) or not isinstance(english, str):
@@ -829,10 +851,12 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
         word, meaning = g.get("word"), g.get("english")
         if isinstance(word, str) and isinstance(meaning, str) and word.strip() and meaning.strip():
             glosses[word.strip()] = meaning.strip()[:MAX_CHARS]
+    names = [n.strip() for n in answer.get("names") or [] if isinstance(n, str)]
     out: dict[str, Any] = {
         "line": line[:MAX_LINE],
         "english": english.strip()[:MAX_LINE],
         "glosses": glosses,
+        "names": [n for n in names if n and n in line],
         "done": answer.get("done") is True and answer.get("repeat") is not True,
         "repeat": answer.get("repeat") is True and "you" not in answer,
     }
@@ -882,7 +906,8 @@ async def _next_line(
         raise SituationFailed("Claude's line couldn't be used. Try again.", used)
     line, used = await _fit_gender(play, entries, conversation, line, used)
     line, used = await _fit_picture(play, entries, conversation, line, used)
-    unknown = unknown_words(line["line"], checker)
+    line = _with_names(conversation, line)
+    unknown = unknown_words(line["line"], checker, line["names"])
     if len(unknown) <= MAX_UNKNOWN or _is_exact(conversation, line):
         return line, unknown, used
     feedback = (
@@ -900,7 +925,8 @@ async def _next_line(
         return line, unknown, total
     if _picture_problem(conversation, second) and not _picture_problem(conversation, line):
         return line, unknown, total
-    return second, unknown_words(second["line"], checker), total
+    second = _with_names(conversation, second)
+    return second, unknown_words(second["line"], checker, second["names"]), total
 
 
 def voice_in(conversation: Conversation, did: Any) -> VoiceSlot | None:

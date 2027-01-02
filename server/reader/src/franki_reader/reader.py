@@ -3,7 +3,7 @@ tap always lands on something the lexicon or the gloss list knows about (docs/re
 Generation and coverage)."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from franki_reader import form_primers, form_quiz, grammar, helpers
@@ -14,6 +14,7 @@ from franki_reader.coverage import (
     is_word,
     parse_line,
     segment_line,
+    segment_names,
     text_names,
 )
 from franki_reader.frequency import has_frequency_list, rank_of
@@ -214,17 +215,25 @@ def render_sentence(
     ai_ipa: Mapping[str, str] | None = None,
     forms: dict[str, dict[str, str]] | None = None,
     language: Code | None = None,
+    people: Iterable[str] = (),
 ) -> list[dict[str, Any]]:
     """A card's example sentence split and glossed as a text's line is, for the card's word
     popovers. The sentence is plain text, not a model line: `|`, `*` and `~` mean nothing in it.
     The pieces join back to the sentence as segmented, which the app checks before using them.
-    `forms` is the sentence's picked word forms, of `language`."""
+    `forms` is the sentence's picked word forms, of `language`, and `people` the names in it, of people and
+    places, as they're written there."""
     names = form_primers.names(language) if language else {}
     words = [
         word_out(
-            p, lexicon, meanings, deck_translits, ai_ipa=ai_ipa, form=form_out(p, forms, names)
+            p,
+            lexicon,
+            meanings,
+            deck_translits,
+            is_name=is_name,
+            ai_ipa=ai_ipa,
+            form=form_out(p, forms, names),
         )
-        for p in lexicon.segment(sentence)
+        for p, is_name in segment_names(sentence, lexicon, people)
     ]
     demote_capitalized_nouns(words, lexicon, {})
     join_split_verbs(words, lexicon, meanings, deck_translits, set())

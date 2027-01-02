@@ -423,7 +423,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               autoFocus={handsFree}
               onSpeak={spoken.available && !handsFree ? () => { haptic.select(); setTypingMode(false); } : undefined}
             />
-            {keyboard && (pointing.thing || pointing.how || pointing.tray) ? null : <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>}
+            {keyboard && (pointing.thing || pointing.how || pointing.tray) ? null : <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a word in their line for its meaning."}</Text>}
             </>
   );
   // A question or a corrected line, said over whatever of theirs is playing.
@@ -546,7 +546,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                   {chat.retry?.from === i ? retryNote : null}
                   {meeting && whoSaid(chat, i) === 'friend' && !chat.lines.slice(0, i).some((_, k) => whoSaid(chat, k) === 'friend') ? <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`${nameOver(chat, i)} comes over.`}</Text> : null}
                   {l.speaker === 'them'
-                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture || !!meeting} hidden={check?.index === i} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
+                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} language={chat.language} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture || !!meeting} hidden={check?.index === i} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} />
                     : <MyLine text={l.text} about={l.about && inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}

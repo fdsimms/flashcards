@@ -19,7 +19,7 @@ import { useParticle } from '../useParticle';
 import type { PlaySound } from '../useSoundingButton';
 import { BarTray, tallest } from './BarTray';
 import { ThingPicture } from './PictureView';
-import { Question, type Asking } from './PointedRow';
+import { Question, type Asking, type QuestionProps } from './PointedRow';
 import type { Pointing } from './usePointing';
 
 /** Over the microphone at the bar, whatever has been tapped there: an empty bubble (BarTray.tsx), a full one, the menu, a dish on the table or somebody's glass. */
@@ -115,7 +115,7 @@ function GlassTray({ chat, meeting, guest, onClose, ...asking }: At & { guest: G
 function ToldTray({ chat, meeting, fact, turn, onHear, onClose, ...asking }: At & { fact: Fact; turn: SituationTurn; onHear: HearLine }) {
   return (
     <Tray title={upper(whatIs(fact, meeting))} onClose={onClose}>
-      <Lines lines={[turn]} {...asking} onPlay={() => onHear(turn)} playLabel={`Play ${strangerName(eveningOf(chat, meeting), meeting)}'s line`} />
+      <Lines lines={[turn]} said={{ turn, language: chat.language }} {...asking} onPlay={() => onHear(turn)} playLabel={`Play ${strangerName(eveningOf(chat, meeting), meeting)}'s line`} />
     </Tray>
   );
 }
@@ -143,7 +143,7 @@ function Tray({ title, thing, says, open, onToggle, onClose, children }: { title
   );
 }
 
-function Lines({ lines, ...asking }: Asking & { playLabel?: string; lines: readonly { line: string; english: string }[] }) {
+function Lines({ lines, ...asking }: Asking & Pick<QuestionProps, 'playLabel' | 'said'> & { lines: readonly { line: string; english: string }[] }) {
   const c = useTheme();
   const { height } = useWindowDimensions();
   return (
