@@ -17418,6 +17418,50 @@
         "title": "SituationBack",
         "description": "What's different about someone the learner has met before (regulars.py)."
       },
+      "SituationCounted": {
+        "properties": {
+          "thing": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Thing"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "English"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Count"
+          },
+          "word": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Word"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thing",
+          "name",
+          "english",
+          "count",
+          "word"
+        ],
+        "title": "SituationCounted",
+        "description": "Some of one thing on a lesson's notepad (tutor_lesson.Counted)."
+      },
       "SituationFocus": {
         "properties": {
           "title": {
@@ -17740,6 +17784,17 @@
               }
             ],
             "title": "Shared"
+          },
+          "lesson": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson"
           }
         },
         "type": "object",
@@ -17748,7 +17803,68 @@
           "facts"
         ],
         "title": "SituationLastNight",
-        "description": "The evening at the bar a Just talk call is about (last_night.py), in English."
+        "description": "The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English."
+      },
+      "SituationLesson": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Topic"
+          },
+          "words": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Words"
+          },
+          "now": {
+            "$ref": "#/components/schemas/SituationMoment"
+          },
+          "after": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SituationMoment"
+            },
+            "propertyNames": {
+              "maxLength": 20
+            },
+            "type": "object",
+            "maxProperties": 16,
+            "title": "After"
+          },
+          "stuck": {
+            "type": "boolean",
+            "title": "Stuck",
+            "default": false
+          },
+          "met": {
+            "type": "boolean",
+            "title": "Met",
+            "default": false
+          },
+          "settled": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "title": "Settled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "words",
+          "now"
+        ],
+        "title": "SituationLesson",
+        "description": "A lesson with a tutor (tutoring.py): the step the learner is answering, and what each answer leads to."
       },
       "SituationLine": {
         "properties": {
@@ -18202,6 +18318,67 @@
         ],
         "title": "SituationMissing"
       },
+      "SituationMoment": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hello",
+              "try",
+              "meet",
+              "again",
+              "pick",
+              "memory",
+              "buy",
+              "yours",
+              "bye"
+            ],
+            "title": "Kind"
+          },
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/SituationCounted"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Things"
+          },
+          "done": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Done"
+          },
+          "target": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": -1.0,
+            "title": "Target",
+            "default": -1
+          },
+          "help": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Help",
+            "default": 0
+          },
+          "other": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Other",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SituationMoment",
+        "description": "A step of a lesson: what the tutor asks about, and how much she helps with it (tutor_lesson.Moment)."
+      },
       "SituationPhraseIn": {
         "properties": {
           "language": {
@@ -18290,7 +18467,8 @@
               "move",
               "differ",
               "shop",
-              "meet"
+              "meet",
+              "lesson"
             ],
             "title": "Game",
             "default": "tell"
@@ -18383,6 +18561,16 @@
                 "type": "null"
               }
             ]
+          },
+          "lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationLesson"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -18390,7 +18578,7 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar\n(`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could\nhave said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar\n(`meeting`); in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could\nhave said."
       },
       "SituationRoles": {
         "properties": {

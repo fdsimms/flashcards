@@ -217,8 +217,12 @@ def voice_of_line(
             return voice_for(language, _WAITER, cast(Gender, gender), chosen, (met,))
         return chosen[friend] if who == "friend" else met
     gender = cast(Gender, roles["gender"] if roles else "male")
-    # In a game with a picture that isn't at a stall, it's the friend who can't see it.
-    if conversation.friend or roles is None or (picture and not picture.stall):
+    # In a game with a picture that's neither at a stall nor a lesson, it's the friend who can't see it.
+    if (
+        conversation.friend
+        or roles is None
+        or (picture and not picture.stall and not picture.lesson)
+    ):
         return chosen[gender]
     return voice_for(language, roles["name"], gender, chosen)
 

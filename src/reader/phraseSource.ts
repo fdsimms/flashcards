@@ -26,6 +26,14 @@ export function textPhrase(api: Pick<Api, 'explainPhrase' | 'askPhrase' | 'phras
   };
 }
 
+/** Why a lesson's counting word is the one to say (LessonWhy.tsx): `taught` is what its page already says. Nothing of it is kept. */
+export function lessonQuestion(api: Pick<Api, 'askCard'>, word: string, taught: string): Pick<PhraseSource, 'ask' | 'asked'> {
+  return {
+    ask: (turns) => api.askCard({ language: 'th', front: `Why ${word}?`, back: taught, details: '' }, turns),
+    asked: () => Promise.resolve([]),
+  };
+}
+
 /** Which sentence of a finished conversation a phrase is in: the line said, or Claude's correction of it. */
 export interface SaidAt {
   index: number;

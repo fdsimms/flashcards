@@ -5,6 +5,7 @@ import { OfflineError } from '../../src/core/connection';
 import type { Correction, SituationFeedback, SituationTurn, Word } from '../../src/reader/api';
 import { COPY_DAYS, copyOf, hasCopy, markOf, NO_COPIES, parseCopies, sendCopies, toSend, withClear, withGone, withoutGone, withSent, type Copies } from '../../src/reader/conversationCopies';
 import { pastConversation, type PastConversation } from '../../src/reader/pastConversations';
+import { makeLesson, settledIn } from '../../src/reader/picture/lesson';
 import { makeStranger } from '../../src/reader/picture/strangers';
 import { startChat, startFriendChat, startPictureChat, withMine, withTheirs, type Chat } from '../../src/reader/situations';
 
@@ -38,6 +39,14 @@ describe('a copy', () => {
     const copy = copyOf(past(1, { chat: bar }));
     expect(copy.lines[0]).toMatchObject({ waiter: true, did: met });
     expect(copy.told).toMatchObject({ picture: { game: 'meet' } });
+  });
+
+  it("says what the learner's line in a lesson was taken for, and which were put right there", () => {
+    const judged = { heard: 'almost' as const, done: [], thing: 0 };
+    const lesson = { ...startPictureChat('th', makeLesson({}, new Set())), lines: [{ speaker: 'them' as const, turn: turn('a') }, { speaker: 'you' as const, text: 'b' }, { speaker: 'them' as const, turn: turn('c', { judged }) }] };
+    const copy = copyOf(past(1, { chat: lesson }));
+    expect(copy.lines[2]).toMatchObject({ did: judged });
+    expect(copy.told).toMatchObject({ roles: { name: 'Pim' }, picture: { game: 'lesson', lesson: { settled: settledIn(lesson) } } });
   });
 
   it("has what was brought back, and never what the friend remembers", () => {

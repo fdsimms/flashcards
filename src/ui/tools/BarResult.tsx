@@ -80,7 +80,7 @@ export function Understood({ who, went, ...line }: Lines & { /** The stranger, a
  * Calling the friend to tell them who was there. Only when it's tapped (the owner's choice, 2 January 2027, over the friend
  * walking in partway, and over them coming over only when they're asked to).
  */
-function TellFriend({ said, label, onPress }: { said: string; label: string; onPress: () => void }) {
+export function TellFriend({ said, label, onPress }: { said: string; label: string; onPress: () => void }) {
   const c = useTheme();
   return (
     <View style={{ gap: space.m, width: '100%', maxWidth: 480, alignSelf: 'center' }}>

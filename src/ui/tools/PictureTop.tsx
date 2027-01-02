@@ -3,16 +3,21 @@ import type { ChatPicture } from '../../reader/picture/games';
 import type { Chat } from '../../reader/situations';
 import { BarTalk } from './BarTalk';
 import { DifferenceTalk } from './DifferenceTalk';
+import type { CountWord } from '../../reader/picture/counted';
 import { MovingTalk } from './MovingTalk';
 import { PictureTalk } from './PictureTalk';
 import { StallTalk } from './StallTalk';
+import { TutorTalk } from './TutorTalk';
+import type { TutorHelp } from './TutorHelp';
 import type { Pointing } from './usePointing';
+import type { PlaySound } from '../useSoundingButton';
 
 /** What stays over the lines of a conversation with a picture, by which game it is. */
-export function PictureTop({ picture, note, ...rest }: { chat: Chat; picture: ChatPicture; keyboard: number; pointing: Pointing; busy: boolean; note: string | null }) {
+export function PictureTop({ picture, note, tutor, onWord, ...rest }: { chat: Chat; picture: ChatPicture; keyboard: number; pointing: Pointing; busy: boolean; note: string | null; tutor: TutorHelp; /** Says one of the words on the pad. */ onWord: (word: CountWord) => ReturnType<PlaySound> }) {
   if (picture.game === 'move') return <MovingTalk day={picture} {...rest} />;
   if (picture.game === 'meet') return <BarTalk meeting={picture} {...rest} />;
   if (picture.game === 'shop') return <StallTalk shop={picture} {...rest} />;
+  if (picture.game === 'lesson') return <TutorTalk tutoring={picture} tutor={tutor} onWord={onWord} {...rest} />;
   if (picture.game === 'differ') return <DifferenceTalk pictures={picture} note={note} {...rest} />;
   return <PictureTalk picture={picture} {...rest} />;
 }

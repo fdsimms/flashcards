@@ -12,7 +12,6 @@ from test_generator import FakeClient, finish, response
 
 from franki_reader import store
 from franki_reader.app import create_app
-from franki_reader.coverage import Checker
 from franki_reader.engine import Engine
 from franki_reader.generator import Usage
 from franki_reader.lexicon import Entry, lexicon_from
@@ -1177,9 +1176,9 @@ def test_how_the_learner_addressed_them_is_judged_by_their_age() -> None:
     got = clean_feedback(
         {"lines": [], "words": [], "address": " Use usted — she is older. "},
         conversation,
-        Checker(ENTRIES, "es"),
+        lexicon_from(ENTRIES, "es"),
     )
     assert got["address"] == "Use usted , she is older."
     assert "address" not in clean_feedback(
-        {"lines": [], "words": [], "address": ""}, conversation, Checker(ENTRIES, "es")
+        {"lines": [], "words": [], "address": ""}, conversation, lexicon_from(ENTRIES, "es")
     )

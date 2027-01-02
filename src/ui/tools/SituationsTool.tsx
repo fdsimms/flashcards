@@ -12,7 +12,7 @@ import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
 import { gameOf, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
 import { pictureAgain } from '../../reader/picture/picture';
-import { lastNight, type LastNight } from '../../reader/picture/tellFriend';
+import { lastNight, lessonTold, type LastNight } from '../../reader/picture/tellFriend';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { withTries } from '../../reader/trying';
 import { goneBackTo, type Unfinished } from '../../reader/unfinished';
@@ -242,8 +242,8 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       />
     );
   }
-  // An evening at the bar that has just been, to call the friend about: not one opened from Past conversations.
-  const evening = chat.picture?.game === 'meet' && chat !== opened?.chat ? chat.picture : undefined;
+  // An evening at the bar or a lesson that has just been, to call the friend about: not one opened from Past conversations.
+  const toTell = chat === opened?.chat ? undefined : chat.picture?.game === 'meet' ? lastNight(chat, chat.picture) : chat.picture?.game === 'lesson' ? lessonTold(chat, chat.picture) : undefined;
   return (
     <Talk
       key={starts}
@@ -272,7 +272,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       onMarkLine={markLine}
       onTryAgain={(index) => void tryFrom(index)}
       onSamePicture={describeAgain}
-      onTell={evening ? () => toCall(chat.language, handsFree, lastNight(chat, evening)) : undefined}
+      onTell={toTell ? () => toCall(chat.language, handsFree, toTell) : undefined}
       onAgain={() => {
         if (chat.picture) { void playNew(chat.language, gameOf(chat.picture)); return; }
         if (chat.friend) { toCall(chat.language, handsFree); return; }
