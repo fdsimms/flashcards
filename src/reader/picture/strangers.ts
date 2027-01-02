@@ -346,7 +346,7 @@ const isText = (x: unknown): x is string => typeof x === 'string' && !!x;
 const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0;
 
 /** What was understood of the learner, as it's kept between two evenings. */
-export const readHeard = (v: unknown): Heard[] => (Array.isArray(v) ? v : []).flatMap((x) => { const h = x as Partial<Record<keyof Heard, unknown>> | null; return h && isText(h.about) && isText(h.what) ? [{ about: h.about, what: h.what, ...(isText(h.picture) ? { picture: h.picture } : {}) }] : []; });
+export const readHeard = (v: unknown): Heard[] => (Array.isArray(v) ? v : []).flatMap((x) => { const h = x as Partial<Record<keyof Heard, unknown>> | null; return h && isText(h.about) && isText(h.what) ? [{ about: h.about, what: h.what, ...(isText(h.said) ? { said: h.said } : {}), ...(isText(h.picture) ? { picture: h.picture } : {}) }] : []; });
 
 /** Undefined when it isn't one, or nothing in it is different, which there always is. */
 function readBack(v: unknown, { work, loves, hates }: Pick<Meeting, Changing>, gender: Gender): Back | undefined {

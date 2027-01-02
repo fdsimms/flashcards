@@ -8,11 +8,12 @@ import type { Meeting } from '../../reader/picture/strangers';
 import type { Chat } from '../../reader/situations';
 import { Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { HeardSentence } from './AboutYou';
 import type { AddingWords } from './AddWord';
 import { AskedWords } from './AskedWords';
 import { BarOrders } from './BarOrders';
 import { BarView } from './BarView';
-import { FactTile, HeardTile } from './HeardTile';
+import { FactTile } from './FactTile';
 import { Note, Said } from './PictureResultParts';
 import { RegularResult, SeeAgain } from './RegularResult';
 import type { LineLook } from './SituationLineResult';
@@ -40,7 +41,7 @@ export function BarResult({ chat, meeting, feedback, look, lang, voice, ...addin
       {went.heard.length ? (
         <View style={{ gap: space.m }}>
           <Text style={label}>{`What ${meeting.name} understood about you`}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{went.heard.map((h) => <HeardTile key={h.about} heard={h} />)}</View>
+          {went.heard.map((h) => <HeardSentence key={h.about} heard={h} />)}
           {went.mixed.map((x, i) => <Mixed key={i} mixUp={x} {...line} />)}
         </View>
       ) : null}

@@ -20,8 +20,8 @@ const SOON = 16;
 
 /** Who a line can be by. The waiter is heard and not drawn. */
 export type Who = 'stranger' | 'friend' | 'waiter';
-/** Something the stranger took the learner to have said of themselves: what it's about, and what it was, in English, with its drawing where there's one. */
-interface Understood { about: string; what: string; picture?: string; fixed?: true }
+/** Something the stranger took the learner to have said of themselves: what it's about, and what it was, in English, by itself and as a sentence to the learner, with its drawing where there's one. */
+interface Understood { about: string; what: string; said?: string; picture?: string; fixed?: true }
 export interface Introduced { fact: Fact; what: string; right: boolean }
 /** What one of their lines did, as the server sends it (meeting.py), with what it did with the menu (orders.ts). */
 export interface Met extends Served {
@@ -40,6 +40,8 @@ export interface Met extends Served {
 export interface Heard {
   about: string;
   what: string;
+  /** The same as a sentence: "You have a dog." None from a server older than it (`heardSaid`, aboutYou.ts). */
+  said?: string;
   picture?: string;
   /** What it was taken for before the learner put it right. */
   first?: string;
@@ -91,10 +93,10 @@ const tells = (turn: Pick<SituationTurn, 'line' | 'words'>, met: Met, m: Meeting
 function after(was: Evening, turn: Pick<SituationTurn, 'line' | 'words'>, met: Met, mine: number, m: Meeting): Evening {
   const known = new Set(was.known), told = { ...was.told }, recalled = { ...was.recalled };
   let heard = was.heard;
-  for (const { about, what, picture, fixed } of met.heard) {
+  for (const { about, what, said, picture, fixed } of met.heard) {
     const before = heard.find((h) => h.about === about);
     const first = before && (before.first ?? (fixed && before.what !== what ? before.what : undefined));
-    const now: Heard = { about, what, ...(picture ? { picture } : {}), ...(first && first !== what ? { first } : {}) };
+    const now: Heard = { about, what, ...(said ? { said } : {}), ...(picture ? { picture } : {}), ...(first && first !== what ? { first } : {}) };
     // Something changed goes last, with what's new: that's the end the strip shows.
     heard = before && before.what === what ? heard.map((h) => (h === before ? now : h)) : [...heard.filter((h) => h !== before), now];
   }
@@ -148,14 +150,6 @@ export function inGlass(now: Evening, m: Meeting, guest: Guest): { food: FoodId;
     whose: guest === 'learner' ? 'your' : guest === 'friend' ? `${friendOf(m)}'s` : now.known.has('name') ? `${m.name}'s` : they(m).their,
   };
 }
-/** Over what the stranger has understood of the learner. */
-export function heardTitle(now: Evening, m: Meeting): string {
-  const name = now.known.has('name') ? m.name : undefined;
-  return m.back ? `What ${name ?? they(m).they} remembers about you` : `What ${name ? `${name} knows` : 'they know'} about you`;
-}
-/** One of those, for a tap on its picture: "Pet: a horse". */
-export const heardLabel = ({ about, what }: Heard): string => `${upper(about)}: ${what}`;
-
 /** Who said the line at `index`. */
 export function whoSaid(chat: Lines, index: number): Who {
   const l = chat.lines[index];
@@ -394,7 +388,7 @@ export function readMet(v: unknown): Met {
   return {
     who: r?.who === 'friend' || r?.who === 'waiter' ? r.who : 'stranger',
     told: (Array.isArray(r?.told) ? r.told : []).filter(isFact),
-    heard: items(r?.heard).flatMap(({ about, what, picture, fixed }) => (isText(about) && isText(what) ? [{ about, what, ...(isText(picture) ? { picture } : {}), ...(fixed === true ? { fixed } : {}) }] : [])),
+    heard: items(r?.heard).flatMap(({ about, what, said, picture, fixed }) => (isText(about) && isText(what) ? [{ about, what, ...(isText(said) ? { said } : {}), ...(isText(picture) ? { picture } : {}), ...(fixed === true ? { fixed } : {}) }] : [])),
     introduced: readSaid(r?.introduced),
     ...(Array.isArray(r?.recalled) ? { recalled: readSaid(r.recalled) } : {}),
     mood: MOODS.find((x) => x === r?.mood) ?? 'talking',

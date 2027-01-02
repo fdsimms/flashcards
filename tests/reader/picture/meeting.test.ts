@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
-import { askLabel, barNote, barSaid, bubblesOf, bubbleWords, eveningOf, factSaid, freshIn, heardLabel, heardTitle, inGlass, introduceLabel, lineTelling, MEETING_LINES, meetingAnswer, meetingSent, moodsIn, nameAbove, readMet, shownFacts, trayTitle, walkedIn, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
+import { askLabel, barNote, barSaid, bubblesOf, bubbleWords, eveningOf, factSaid, freshIn, inGlass, introduceLabel, lineTelling, MEETING_LINES, meetingAnswer, meetingSent, moodsIn, nameAbove, readMet, shownFacts, trayTitle, walkedIn, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
 import { FACTS, factDrawing, type Fact, type Meeting } from '../../../src/reader/picture/strangers';
 import type { Chat } from '../../../src/reader/situations';
 
@@ -9,7 +9,7 @@ type Line = Chat['lines'][number];
 const met = (did: Partial<Met>, text = 'ค่ะ'): Line => ({ speaker: 'them', turn: { line: text, english: 'Yes.', words: [], unknown: [], done: false, audio: null, met: { who: 'stranger', told: [], heard: [], introduced: [], mood: 'talking', ...did } } satisfies SituationTurn });
 const mine = (text = 'ครับ'): Line => ({ speaker: 'you', text });
 const chat = (...lines: Line[]) => ({ lines, done: false });
-const dog = { about: 'pet', what: 'a dog', picture: 'dog!' }, horse = { about: 'pet', what: 'a horse', picture: 'horse!' };
+const dog = { about: 'pet', what: 'a dog', said: 'You have a dog.', picture: 'dog!' }, horse = { about: 'pet', what: 'a horse', picture: 'horse!' };
 /** Everything found out, and the friend come over. */
 const ALL = [met({}), mine('สวัสดีครับ'), met({ told: [...FACTS] })], FRIEND = [...ALL, met({ who: 'friend' }, 'สวัสดีจ้ะ')];
 
@@ -135,7 +135,6 @@ describe('what the screen says', () => {
     expect([trayTitle('from', none, PLOY), trayTitle('from', there, PLOY), trayTitle('name', there, { ...PLOY, gender: 'male' })]).toEqual(["Ask where they're from", "Say where she's from", 'Say his name']);
     expect([waysLabel('hates', none, PLOY), waysLabel('loves', there, PLOY)]).toEqual(["Ways to ask what they can't stand", 'Ways to say what she loves']);
     expect([introduceLabel(all, PLOY), introduceLabel(none, PLOY)]).toEqual(['Introduce Ploy to Mali', 'Introduce her to Mali']);
-    expect([heardTitle(none, PLOY), heardTitle(all, PLOY), heardLabel(horse)]).toEqual(['What they know about you', 'What Ploy knows about you', 'Pet: a horse']);
     expect([whoAnswers(chat(met({})), PLOY), whoAnswers(chat(...FRIEND), PLOY)]).toEqual(['Someone new', 'Ploy or Mali']);
     expect([askLabel('work', there, PLOY), askLabel('work', { ...there, known: new Set() }, PLOY)]).toEqual(['Forgot? Ask her again.', "You didn't find this out. Ask her now."]);
   });
@@ -214,7 +213,6 @@ describe('someone they’ve met before', () => {
   it('starts with nothing filled in but what she remembers of the learner', () => {
     const now = eveningOf(chat(...start), AGAIN);
     expect([shownFacts(now), now.heard, bubblesOf(now, AGAIN)]).toEqual([[], [dog], {}]);
-    expect(heardTitle(now, AGAIN)).toBe('What she remembers about you');
     expect(nameAbove(chat(...start), 0, AGAIN)).toBe("Someone you've met");
     expect(trayTitle('work', now, AGAIN)).toBe('What she does');
     expect(waysLabel('work', now, AGAIN)).toBe('Ways to ask what she does');
@@ -224,7 +222,6 @@ describe('someone they’ve met before', () => {
     const now = eveningOf(chat(...start, met({ recalled: [knew('name'), knew('work'), knew('loves', false, 'dogs')] })), AGAIN);
     expect([...now.known]).toEqual(['name']);
     expect(now.recalled).toEqual({ name: { right: true }, work: { right: true }, loves: { right: false, first: 'dogs' } });
-    expect(heardTitle(now, AGAIN)).toBe('What Ploy remembers about you');
     const found = eveningOf(chat(...ready), AGAIN);
     expect(bubblesOf(found, AGAIN).work).toEqual({ picture: factDrawing(AGAIN, 'work'), isNew: true });
     expect(bubblesOf(found, AGAIN).loves).not.toHaveProperty('isNew');

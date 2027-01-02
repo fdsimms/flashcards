@@ -9,6 +9,7 @@ person understood is shown to the learner, so a word taken for another is theirs
 Someone the learner has met here before is regulars.py's, which shares most of this.
 """
 
+import re
 from collections.abc import Callable
 from typing import Any, cast
 
@@ -22,6 +23,7 @@ from franki_reader.strangers import FACTS, Fact, Meeting
 MAX_LINES = 80  # lines in a conversation here: it goes on longer than the others (situations.py)
 MAX_WHAT = 40  # characters in what somebody is or has
 MAX_ABOUT = 20
+MAX_SAID = 90  # and in the sentence that says what was understood of the learner
 MAX_HEARD = 3  # things one line of the learner's tells of them
 MAX_AT_ONCE = 2  # facts one line may tell
 MOODS = ("talking", "laughing", "surprised", "sorry")
@@ -52,7 +54,8 @@ was nothing of its kind.
 and not by what they may have meant: when they say a horse, you understood a horse, and you react to it
 as anyone would. `about` is one English word for what it's about (name, from, work, pet, family, food),
 the same one as before when it changes something you had understood. `what` is the thing itself in English,
-in one to four words, as a picture would show it ("a horse", "Boston", "two sisters"). `picture` is the
+in one to four words, as a picture would show it ("a horse", "Boston", "two sisters"). `said` is the same
+as one short English sentence to the learner ("You have a horse.", "You're from Boston."). `picture` is the
 drawing from the list below that shows just that, and "" when none does. `fixed` is true when they are
 putting right something you had understood wrong.
 - `introduced`, once the friend is there: what the learner has just told the friend about {name}. `fact` is
@@ -143,7 +146,15 @@ def did_schema(picture: Picture) -> dict[str, Any]:
     said = {"what": {"type": "string"}, "picture": {"type": "string"}}
     properties: dict[str, Any] = {
         "told": {"type": "array", "items": FACT_SCHEMA},
-        "heard": each({"about": {"type": "string"}, **said, "fixed": {"type": "boolean"}}),
+        "heard": each(
+            {
+                "about": {"type": "string"},
+                "what": {"type": "string"},
+                "said": {"type": "string"},
+                "picture": {"type": "string"},
+                "fixed": {"type": "boolean"},
+            }
+        ),
         "mood": {"type": "string", "enum": list(MOODS)},
     }
     m = meeting_of(picture)
@@ -344,6 +355,15 @@ def _introduced(raw: Any) -> list[dict[str, Any]]:
     return list(out.values())
 
 
+SAID = re.compile(r"You(r|'re|'ve|'d|'ll)? [^—|*]+[.!]")
+
+
+def _as_sentence(said: Any) -> dict[str, Any]:
+    """What was understood as a sentence to the learner, or {} for the phone to put together itself."""
+    text = " ".join(said.replace("’", "'").split()) if isinstance(said, str) else ""
+    return {"said": text} if len(text) <= MAX_SAID and SAID.fullmatch(text) else {}
+
+
 def _heard(raw: Any) -> list[dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for item in items_of(raw, "heard"):
@@ -351,7 +371,7 @@ def _heard(raw: Any) -> list[dict[str, Any]]:
         if isinstance(about, str) and about.strip() and said:
             key = about.strip().lower()[:MAX_ABOUT]
             fixed = {"fixed": True} if item.get("fixed") is True else {}
-            out[key] = {"about": key, **said, **fixed}
+            out[key] = {"about": key, **said, **_as_sentence(item.get("said")), **fixed}
     return list(out.values())[:MAX_HEARD]
 
 

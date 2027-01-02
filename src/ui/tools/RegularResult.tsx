@@ -10,7 +10,7 @@ import { loadRegulars } from '../../reader/regularsStorage';
 import { useApp } from '../AppContext';
 import { Tag, Text } from '../kit';
 import { hairline, space, type, useTheme } from '../theme';
-import { FactTile } from './HeardTile';
+import { FactTile } from './FactTile';
 import { Note, Said } from './PictureResultParts';
 import type { LineLook } from './SituationLineResult';
 

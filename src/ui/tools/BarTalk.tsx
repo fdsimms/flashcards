@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { fitBar, linesOverKeyboard } from '../../reader/picture/fit';
-import { allTold, barNote, barSaid, eveningOf, freshIn, heardLabel, heardTitle, lineTelling, moodsIn, slipNow, type Evening } from '../../reader/picture/meeting';
+import { allTold, barNote, barSaid, eveningOf, freshIn, lineTelling, moodsIn, slipNow, type Evening } from '../../reader/picture/meeting';
 import { isFood } from '../../reader/picture/foods';
 import { isGlass, owes } from '../../reader/picture/orders';
 import { FACTS, type Meeting } from '../../reader/picture/strangers';
 import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { HeardSoFar } from './AboutYou';
 import { BarView } from './BarView';
-import { HeardTile } from './HeardTile';
 import type { Pointing } from './usePointing';
 
 /** How much larger words can get in a column beside the picture too narrow for them: past this, a word breaks in two. */
@@ -50,27 +50,6 @@ export function BarTalk({ chat, meeting, keyboard, pointing, busy }: { chat: Cha
           </View>
         ) : <HeardSoFar now={now} meeting={meeting} fresh={fresh.about} beside={beside} largest={largest} />}
       </View>
-    </View>
-  );
-}
-
-/** What the stranger has understood of the learner, newest last. A tap on one says it in words, since a picture can be taken for something else. */
-function HeardSoFar({ now, meeting, fresh, beside, largest }: { now: Evening; meeting: Meeting; fresh: readonly string[]; beside: boolean; largest?: number }) {
-  const c = useTheme();
-  const [tapped, setTapped] = useState<string | null>(null);
-  const tiles = useRef<ScrollViewInstance>(null);
-  const said = now.heard.find((h) => h.about === tapped);
-  // Something newly understood takes back the words of one tapped before it.
-  const newest = fresh.join(' ');
-  useEffect(() => { if (newest) setTapped(null); }, [newest]);
-  return (
-    <View style={{ flexDirection: beside ? 'column' : 'row', alignItems: beside ? 'flex-start' : 'center', gap: space.s, paddingVertical: space.s, paddingHorizontal: beside ? space.m : space.l, minHeight: 60 }}>
-      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, color: said ? c.text : c.textSecondary, flexGrow: 1, flexShrink: 1 }}>{said ? heardLabel(said) : heardTitle(now, meeting)}</Text>
-      {now.heard.length ? (
-        <ScrollView ref={tiles} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => tiles.current?.scrollToEnd({ animated: true })} style={{ flexGrow: 0, maxWidth: beside ? '100%' : '58%', borderRadius: radius.s, ...smooth }} contentContainerStyle={{ gap: space.s }}>
-          {now.heard.map((h) => <HeardTile key={`${h.about} ${h.what}`} heard={h} fresh={fresh.includes(h.about)} picked={tapped === h.about} onPress={() => setTapped((t) => (t === h.about ? null : h.about))} />)}
-        </ScrollView>
-      ) : <Text maxFontSizeMultiplier={largest} style={{ ...type.subhead, color: c.textSecondary }}>Nothing yet</Text>}
     </View>
   );
 }

@@ -146,6 +146,24 @@ def test_what_was_understood_comes_with_its_drawing() -> None:
     assert fixed["heard"] == [{"about": "pet", "what": "a dog", "fixed": True}]
 
 
+def test_what_was_understood_is_said_to_the_learner() -> None:
+    def said(text: Any) -> Any:
+        got = clean(did(heard=[{**heard("pet", "a horse"), "said": text}]), START)["heard"]
+        return got[0].get("said")
+
+    assert said("You have a  horse.") == "You have a horse."
+    assert said("You’re from Boston.") == "You're from Boston."
+    # Anything else, and the phone says it from the word.
+    for odd in (
+        "They have a horse.",
+        "Youth is a horse.",
+        "You have a horse",
+        "You " + "x" * 90 + ".",
+        3,
+    ):
+        assert said(odd) is None
+
+
 def test_only_what_makes_sense_is_kept() -> None:
     got = clean({"told": ["name", "shoes"], "heard": [3, heard("", "x")], "mood": "odd"}, START)
     assert got == {

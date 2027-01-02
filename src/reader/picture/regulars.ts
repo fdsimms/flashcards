@@ -55,7 +55,7 @@ export function knownAfter(chat: Pick<Chat, 'lines'>, m: Meeting, at: number): R
   const { learner, stranger } = now.tab.glasses;
   return {
     who: { ...who, ...learned, snacks: [], glasses: { learner, stranger } },
-    heard: now.heard.map(({ about, what, picture }) => ({ about, what, ...(picture ? { picture } : {}) })),
+    heard: now.heard.map(({ about, what, said, picture }) => ({ about, what, ...(said ? { said } : {}), ...(picture ? { picture } : {}) })),
     at, wait: nextWait(now, m), times: (m.back?.times ?? 0) + 1,
   };
 }

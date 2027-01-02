@@ -92,8 +92,11 @@ const BADGES: Record<BubbleId, string> = {
   loves: P('M0,7 C-9,1 -8,-7 -3.5,-6.5 C-1.5,-6.5 0,-5 0,-3.5 C0,-5 1.5,-6.5 3.5,-6.5 C8,-7 9,1 0,7Z', '#e4574a', 1.8),
   hates: E(0, 0, 7.5, 7.5, '#fff', 1.8) + L('M-3.2,-3.2 L3.2,3.2 M3.2,-3.2 L-3.2,3.2', '#d0392b', 2.8),
 };
-/** What a bubble is about, as a small mark by itself: beside a word where there's no drawing. */
-export const badgeAlone = (id: BubbleId): string => `<svg viewBox="-13 -13 26 26" xmlns="http://www.w3.org/2000/svg">${R(-13, -13, 26, 26, FULL)}${BADGES[id]}</svg>`;
+/** A name tag, for the learner's own name, which has no bubble (the owner saw it on the mock, 2 January 2027). */
+const NAME_TAG = `<rect x="-9" y="-5.5" width="18" height="13" rx="2.5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`
+  + P('M-9,-1.5 V-3 a2.5,2.5 0 0 1 2.5,-2.5 h13 A2.5,2.5 0 0 1 9,-3 v1.5 Z', '#d9534a', 1.4) + L('M-5.5,3.2 H5.5', INK, 1.6) + L('M0,-9.5 V-5.5', INK, 1.4);
+/** What something is about, as a small mark by itself: beside a word where there's no drawing. */
+export const badgeAlone = (id: BubbleId | 'name'): string => `<svg viewBox="-13 -13 26 26" xmlns="http://www.w3.org/2000/svg">${R(-13, -13, 26, 26, FULL)}${id === 'name' ? NAME_TAG : BADGES[id]}</svg>`;
 
 /** A drawing (core/noteIcon.ts), `size` across with its middle at 0,0. */
 function drawn(value: string, size: number): string {

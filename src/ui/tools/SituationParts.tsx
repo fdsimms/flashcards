@@ -7,8 +7,8 @@ import { seenSaid, type Seen } from '../../reader/picture/games';
 import { linesRight } from '../../reader/notMistake';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Segments, Tappable, Text, TextButton } from '../kit';
-import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
+import { Icon, Segments, Tappable, Text, TextButton } from '../kit';
+import { hairline, MIN_TAP, radius, space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
@@ -72,25 +72,39 @@ export function TheirLine({ turn, name, language, look, lang, heardOnly, answere
   );
 }
 
-/** One of the owner's lines, an English word asked for in [brackets] set apart, with the thing in their picture it asks about or points at. A tap offers to go back to it (`tryAgain`). */
+/**
+ * One of the owner's lines, an English word asked for in [brackets] set apart, with the thing in their picture it asks about or
+ * points at. A tap on it, or on the arrow beside it, offers to go back to it (`tryAgain`). The arrow is the owner's choice,
+ * 2 January 2027, from a mock, over a button with words under the newest line alone: nothing said that a line could be tapped.
+ */
 export function MyLine({ text, about, look, lang, onPress }: { text: string; about?: Seen; look: TextLook; lang: string; onPress: () => void }) {
   const c = useTheme();
+  const back = () => { haptic.tap(); onPress(); };
+  const bubble = { ...myBubble(c), maxWidth: undefined, flexShrink: 1 } as const;
   return (
-    <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
-      accessibilityRole="button"
-      accessibilityLabel={about ? `${text}. ${seenSaid(about)}` : text}
-      accessibilityHint="Goes back to this line to say it again"
-      scaleTo={0.99}
-      style={about ? { ...myBubble(c), flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s, paddingRight: space.m } : myBubble(c)}
-    >
-      {about ? <ThingPicture thing={about} /> : null}
-      <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flexShrink: 1 }}>
-        {lineParts(text).map((p, i) => (p.asked
-          ? <Text key={i} style={{ ...type.callout, color: c.textSecondary, fontStyle: 'italic' }}>{p.text}</Text>
-          : p.text))}
-      </Text>
-    </Tappable>
+    <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s }}>
+      {/* The line beside it is the same button, with its words, for VoiceOver. */}
+      <View accessibilityElementsHidden>
+        <Tappable onPress={back} scaleTo={0.92} style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="arrow.uturn.backward" size={16} color={c.accent} weight="semibold" />
+        </Tappable>
+      </View>
+      <Tappable
+        onPress={back}
+        accessibilityRole="button"
+        accessibilityLabel={about ? `${text}. ${seenSaid(about)}` : text}
+        accessibilityHint="Goes back to this line to say it again"
+        scaleTo={0.99}
+        style={about ? { ...bubble, flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s, paddingRight: space.m } : bubble}
+      >
+        {about ? <ThingPicture thing={about} /> : null}
+        <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flexShrink: 1 }}>
+          {lineParts(text).map((p, i) => (p.asked
+            ? <Text key={i} style={{ ...type.callout, color: c.textSecondary, fontStyle: 'italic' }}>{p.text}</Text>
+            : p.text))}
+        </Text>
+      </Tappable>
+    </View>
   );
 }
 
