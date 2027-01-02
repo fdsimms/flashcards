@@ -17,7 +17,7 @@ import { LimitNotice } from './LimitNotice';
 import { raiseLimit } from './raiseLimit';
 import { NumberRow, PickerRow } from './SettingRows';
 import { space, type, usePaper } from './theme';
-import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
+import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './useTimeBudget';
 import { useMaintainedDecks } from './maintainingPref';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import type { UndoState } from './useUndo';
@@ -35,7 +35,7 @@ const SAMPLE_TUNING: GoalResult = { unit: 'minutes', day: '', goal: DEFAULT_BUDG
 /**
  * Settings, Decks and cards, Daily time budget (src/core/timeBudget.ts): one total of minutes a day across the
  * decks in it. Reviews come first; what is left goes to new cards, shared by each deck's weight. Every change
- * is made through `src/ui/timeBudget.ts`, which tunes the decks together afterward, and this screen reads
+ * is made through `src/ui/useTimeBudget.ts`, which tunes the decks together afterward, and this screen reads
  * the result back. `decks` is the deck list, for the decks that could be added. A deck whose own limits
  * hold its new cards back says so in its row, with a button that raises it.
  */

@@ -21,7 +21,7 @@ from franki_reader.word_lookup import (
     clean,
 )
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 BODY = {"language": "ru", "meaning": "to bargain"}
 
 
@@ -63,7 +63,7 @@ def test_the_lookup_asks_sonnet_and_reads_the_words() -> None:
     words, used = finish(claude_word_lookup(fake)("ru", "to bargain"))  # type: ignore[arg-type]
     assert words == [FoundWord("торговаться", "to bargain", "")]
     assert used.output_tokens == 900
-    assert fake.calls[0]["model"] == "claude-sonnet-5-5"
+    assert fake.calls[0]["model"] == "claude-sonnet-5-6"
     assert "Russian" in fake.calls[0]["system"]
 
 

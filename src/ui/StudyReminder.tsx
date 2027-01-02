@@ -6,7 +6,7 @@ import { Form } from './Ghost';
 import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { TimeRow } from './SettingRows';
-import { badgeAllowed, notificationsAllowed, saveReminder, useReminderPrefs } from './studyReminder';
+import { badgeAllowed, notificationsAllowed, saveReminder, useReminderPrefs } from './useStudyReminder';
 
 /**
  * Settings, Study reminder: whether Franki sends a notification each day, and at what time

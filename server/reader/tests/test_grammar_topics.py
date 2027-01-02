@@ -29,7 +29,7 @@ from franki_reader.grammar_topics import (
 )
 from franki_reader.lexicon import lexicon_from
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 CHECKER = lexicon_from(ENTRIES, "th")
 LEAD = "Two verbs in a row share one subject."
 EXPLANATION = 'Use **กิน** after **อยาก**, "want to eat".\n\nNo particle is needed between them.'

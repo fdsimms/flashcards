@@ -39,7 +39,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
   const [about, setAbout] = useState('');
   const [name, setName] = useState('');
   const [genre, setGenre] = useState<Genre>('any');
-  const [model, setModel] = useState<TextModel>('claude-sonnet-5-5');
+  const [model, setModel] = useState<TextModel>('claude-sonnet-5-6');
   // Which way is working: the others are disabled meanwhile, without a spinner of their own.
   const [busy, setBusy] = useState<'write' | 'surprise' | 'series' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -198,7 +198,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
         <Field label="Topic" placeholder="e.g. haggling at a market" value={name} onChangeText={setName} maxLength={MAX_TOPIC_CHARS} returnKeyType="done" onSubmitEditing={write} />
         <GenrePick genre={genre} onChange={setGenre} />
         <Text style={{ ...type.footnote, color: c.textSecondary }}>Written by</Text>
-        <Segments<TextModel> options={[{ value: 'claude-sonnet-5-5', label: 'Sonnet' }, { value: 'claude-haiku-5-5', label: 'Haiku' }]} value={model} onChange={setModel} />
+        <Segments<TextModel> options={[{ value: 'claude-sonnet-5-6', label: 'Sonnet' }, { value: 'claude-haiku-5-5', label: 'Haiku' }]} value={model} onChange={setModel} />
         {error ? <ErrorNote message={error} /> : null}
         <Help>Genre sets the kind of {kind}. Surprise me follows it too. Most words still come from your deck, but a few new ones may appear to fit the genre, e.g. "kiss" in a romance.</Help>
         <Help>Takes about half a minute. It shows under Texts when it's ready.</Help>

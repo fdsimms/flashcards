@@ -18688,6 +18688,17 @@
               "female"
             ],
             "title": "Gender"
+          },
+          "age": {
+            "type": "string",
+            "enum": [
+              "",
+              "older",
+              "same",
+              "younger"
+            ],
+            "title": "Age",
+            "default": ""
           }
         },
         "type": "object",
@@ -20900,11 +20911,11 @@
           "model": {
             "type": "string",
             "enum": [
-              "claude-sonnet-5-5",
+              "claude-sonnet-5-6",
               "claude-haiku-5-5"
             ],
             "title": "Model",
-            "default": "claude-sonnet-5-5"
+            "default": "claude-sonnet-5-6"
           },
           "genre": {
             "type": "string",

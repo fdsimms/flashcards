@@ -14,7 +14,7 @@ import { guestAt, onOffer, type Guest } from './orders';
 import { drawingOf, pictureAnswer, pictureScene, pictureSent, readTold, type Placed, type ToldPicture } from './picture';
 import { isStallPoint, nameAt, readSelling, saleNow, seenAt, sellingAnswer, sellingSent, type AtStall, type Selling } from './selling';
 import { isStall, STALL_IDS, STALLS, type Point, type StallId } from './stalls';
-import { readStranger, type Meeting } from './strangers';
+import { PEOPLE, readStranger, type Meeting } from './strangers';
 import { asWorn, isThing, isWorn, THINGS, wordFor, type Garment, type ThingId } from './things';
 
 /** What a chat keeps of its picture. */
@@ -56,7 +56,7 @@ export function gameAbout(game: Game, language: Language): string {
 /** Who the learner talks with: the friend, someone at the bar, or a stall's seller, whose name nobody gives and who is the woman in the drawing. */
 export function rolesIn(picture: ChatPicture, language: Language): SituationRoles {
   if (picture.game === 'shop') return { you: 'a customer', them: `the seller at ${STALLS[picture.stall].place}`, name: 'The seller', gender: 'female' };
-  if (picture.game === 'meet') return { you: 'someone on a night out', them: picture.back ? 'someone they met at the bar before' : 'someone they just met', name: picture.name, gender: picture.gender };
+  if (picture.game === 'meet') return { you: 'someone on a night out', them: picture.back ? 'someone they met at the bar before' : 'someone they just met', name: picture.name, gender: picture.gender, age: (PEOPLE[picture.face] as { older?: true }).older ? 'older' : 'same' };
   if (picture.game === 'lesson') return { you: 'a student', them: 'their Thai tutor', ...TUTOR };
   return friendRoles(language);
 }

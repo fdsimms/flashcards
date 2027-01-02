@@ -15,7 +15,7 @@ from franki_reader.engine import Engine
 from franki_reader.explain import CONVERSATION, ENGLISH, ExplainFailed, PhraseRequest
 from franki_reader.generator import Usage
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 ANSWER = {
     "meaning": "shrimp",
     "literal": "",

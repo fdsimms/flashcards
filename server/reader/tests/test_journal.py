@@ -20,7 +20,7 @@ from franki_reader.journal import CheckRequest, claude_check, clean
 from franki_reader.lexicon import Entry
 from franki_reader.production import ProductionFailed
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 NOW = datetime(2026, 11, 20, 9, 0)
 
 TEXT = (

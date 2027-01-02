@@ -22,7 +22,7 @@ from franki_reader.production import (
     clean_attempt,
 )
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 
 TRANSLATION = AttemptRequest(
     "pl",

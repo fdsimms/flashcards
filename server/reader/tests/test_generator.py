@@ -205,7 +205,7 @@ def response(stop_reason: str, text: str | None) -> Any:
         cache_creation_input_tokens=None,
     )
     return SimpleNamespace(
-        stop_reason=stop_reason, content=content, usage=usage, model="claude-sonnet-5-5"
+        stop_reason=stop_reason, content=content, usage=usage, model="claude-sonnet-5-6"
     )
 
 
@@ -217,7 +217,7 @@ def test_claude_ask_sends_the_cached_lexicon_schema_and_fallback() -> None:
     parsed, _content, used = asyncio.run(ask([{"role": "user", "content": "hi"}]))
 
     assert parsed == GOOD
-    assert used == Usage(120, 900, 15000, 0, "claude-sonnet-5-5")
+    assert used == Usage(120, 900, 15000, 0, "claude-sonnet-5-6")
     call = client.calls[0]
     assert call["model"] == MODEL
     assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
@@ -247,7 +247,7 @@ def test_usage_adds_up_across_attempts() -> None:
 
 
 def test_cost_uses_the_model_prices() -> None:
-    # 1M of each at Sonnet 5.5 prices: $2 in, $10 out, $0.10 cache read, $2.50 cache write.
+    # 1M of each at Sonnet 5.6 prices: $2 in, $10 out, $0.10 cache read, $2.50 cache write.
     assert Usage(1_000_000, 1_000_000, 1_000_000, 1_000_000).cost_usd() == pytest.approx(14.60)
 
 
@@ -279,7 +279,7 @@ def test_the_answering_model_is_recorded_and_priced() -> None:
     # A dated id is priced as the model it names.
     assert Usage(1_000_000, model="claude-haiku-5-5-20261101").cost_usd() == pytest.approx(0.10)
     # Added up, each part keeps its own model's price, though the sum names the last model.
-    mixed = Usage(1_000_000, model="claude-sonnet-5-5") + Usage(1_000, model="claude-opus-4-8")
+    mixed = Usage(1_000_000, model="claude-sonnet-5-6") + Usage(1_000, model="claude-opus-4-8")
     assert mixed.model == "claude-opus-4-8" and mixed.input_tokens == 1_001_000
     assert mixed.cost_usd() == pytest.approx(2.005)
     assert (Usage() + mixed).cost_usd() == pytest.approx(2.005)
@@ -1057,9 +1057,9 @@ def test_a_text_can_be_asked_of_haiku_without_the_refusal_fallback() -> None:
 
 
 def test_a_text_asked_of_sonnet_keeps_the_refusal_fallback() -> None:
-    client, calls = _client_replying("claude-sonnet-5-5")
+    client, calls = _client_replying("claude-sonnet-5-6")
     asyncio.run(claude_ask(client, [], "th")([{"role": "user", "content": "x"}]))
-    assert calls[0]["model"] == "claude-sonnet-5-5" and calls[0]["fallbacks"] == "default"
+    assert calls[0]["model"] == "claude-sonnet-5-6" and calls[0]["fallbacks"] == "default"
 
 
 def _client_replying_each(*replies: Any) -> tuple[Any, list[dict[str, Any]]]:
@@ -1096,7 +1096,7 @@ def test_a_response_cut_off_twice_fails_and_counts_both_calls() -> None:
 
 
 def test_a_story_episode_asks_with_its_own_effort() -> None:
-    client, calls = _client_replying("claude-sonnet-5-5")
+    client, calls = _client_replying("claude-sonnet-5-6")
     asyncio.run(claude_ask(client, [], "th", MODEL, STORY_EFFORT)([]))
     assert calls[0]["output_config"]["effort"] == STORY_EFFORT
 

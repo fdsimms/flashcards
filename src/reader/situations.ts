@@ -20,6 +20,11 @@ import type { Point } from './picture/stalls';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 import { triedOf, type Missing, type TryId } from './trying';
 
+const AGE_TEXT = { older: 'older than you', same: 'about your age', younger: 'younger than you' } as const;
+export const isAge = (v: unknown): v is keyof typeof AGE_TEXT => v === 'older' || v === 'same' || v === 'younger';
+/** How old the other person is beside the learner, which decides how to address them; '' when the scene doesn't say. */
+export const ageText = (roles: SituationRoles): string => (isAge(roles.age) ? AGE_TEXT[roles.age] : '');
+
 /** Lines in a conversation; the server takes no more, except at the bar (`linesIn`). The screen offers to finish `NEARLY` lines before it's reached. */
 export const MAX_LINES = 40;
 const NEARLY = 10;

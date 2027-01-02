@@ -99,7 +99,7 @@ class Writer:
         batch = self.batches.pop(0)
         if isinstance(batch, Exception):
             raise batch
-        return batch, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return batch, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
 
 def run_top_up(conn: Any, writer: Writer, *point_ids: str, at: datetime = NOW) -> None:
@@ -153,7 +153,7 @@ def test_a_failed_batch_is_logged_and_kept_nothing() -> None:
     assert store.drill_spending(conn, NOW - timedelta(days=1)) == {}  # Claude never answered
 
 
-BILLED = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+BILLED = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 
 
 def test_a_failed_call_claude_answered_keeps_its_cost_and_counts_toward_the_day() -> None:

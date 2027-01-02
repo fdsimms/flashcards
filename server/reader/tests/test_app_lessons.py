@@ -61,7 +61,7 @@ async def write_plan(
     learner: str | None = "male",
     register: str = "everyday",
 ) -> tuple[Any, Usage]:
-    return PLAN, Usage(input_tokens=1000, output_tokens=400, model="claude-sonnet-5-5")
+    return PLAN, Usage(input_tokens=1000, output_tokens=400, model="claude-sonnet-5-6")
 
 
 _open: list[TestClient] = []
@@ -322,7 +322,7 @@ async def write_given(
     learner: str | None = "male",
     register: str = "everyday",
 ) -> tuple[Any, Usage]:
-    return PLAN, Usage(input_tokens=1000, output_tokens=400, model="claude-sonnet-5-5")
+    return PLAN, Usage(input_tokens=1000, output_tokens=400, model="claude-sonnet-5-6")
 
 
 def test_refuses_given_phrases_that_are_empty_or_too_many(tmp_path: Path) -> None:
@@ -507,7 +507,7 @@ def test_notes_a_lesson_played_to_the_end(tmp_path: Path) -> None:
     assert conn.execute("SELECT heard_at FROM lessons WHERE id = ?", (lesson_id,)).fetchone()[0]
 
 
-TOPICS_USED = Usage(input_tokens=200, output_tokens=60, model="claude-sonnet-5-5")
+TOPICS_USED = Usage(input_tokens=200, output_tokens=60, model="claude-sonnet-5-6")
 
 
 def topics_client(tmp_path: Path, asked: list[Any], answer: Any, **kwargs: Any) -> TestClient:

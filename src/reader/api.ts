@@ -310,7 +310,7 @@ export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
 // Situations (server/reader situations.py): a scene talked through with Claude. The app holds the conversation
 // and sends it with each turn; the server keeps only the lines that needed a fix (`Correction`). `roles` come with the first turn and go back with every
 // one after it.
-export type SituationRoles = { you: string; them: string; name: string; gender: 'male' | 'female' };
+export type SituationRoles = { you: string; them: string; name: string; gender: 'male' | 'female'; /* theirs beside the learner's; '' or missing when the scene doesn't say, or from an older server */ age?: '' | 'older' | 'same' | 'younger' };
 export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean; /* the thing in a picture (picture/things.ts) the learner showed them or pointed at with it */ about?: string; /* at the bar, whose glass it's in, when that's what was pointed at */ glass?: 'learner' | 'stranger' | 'friend'; /* at the bar (picture/meeting.ts), one of the friend's, who comes over later, or the waiter's */ friend?: boolean; waiter?: boolean };
 // `focus`: a grammar topic the scene practices (Your topics), so the other person uses it and the feedback comments on it.
 export type SituationFocus = { title: string; lead: string };
@@ -321,7 +321,7 @@ export type SituationTurn = { line: string; english: string; words: Word[]; unkn
 /** A past conversation as the server keeps it (reader/conversationCopies.ts). */
 export type ConversationCopy = Schemas['ConversationIn'];
 /** Who is who and why the learner is there, for a scene the learner starts. */
-export type SituationSetup = Schemas['SetupOut'];
+export type SituationSetup = Omit<Schemas['SetupOut'], 'roles'> & { roles: SituationRoles };
 /** A phrase picked in a finished conversation, with all of it (reader/saidPhrase.ts). */
 export type SituationPhrase = Omit<Schemas['SituationPhraseIn'], 'simple' | 'in_language'>;
 /** A line corrected in Situations, Sentences, One-minute talk or a Replying card and not said right since (server/reader corrections.py), which the next scene brings back. */
@@ -361,6 +361,8 @@ export type SituationFeedback = {
     dismissed?: boolean;
   }[];
   words: { word: string; english: string; why: 'asked' | 'heard' }[];
+  /** Whether the way the learner spoke to the other person (tú or usted, say) would be fine in real life; missing with nothing to say, or from an older server. */
+  address?: string;
   /** How each correction brought back in this conversation went (`earlier`); missing from an older server, or with none. */
   earlier?: EarlierOutcome[];
   /** How many of these lines were kept in Mistakes; missing from an older server. */
@@ -382,7 +384,7 @@ export type SituationFeedback = {
 export type Form = 'dialogue' | 'story';
 
 // Which model writes a text: Sonnet is the default, Haiku costs about a twentieth as much.
-export type TextModel = 'claude-sonnet-5-5' | 'claude-haiku-5-5';
+export type TextModel = 'claude-sonnet-5-6' | 'claude-haiku-5-5';
 
 // One thing worth knowing about a line: the part of it, and what to know.
 export type ExplainPoint = { phrase: string; note: string };

@@ -14,7 +14,7 @@ import { readLastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
 import { readDid } from './picture/selling';
 import { rightShort } from './sceneHistory';
-import { titleOf, type Chat, type ChatLine } from './situations';
+import { isAge, titleOf, type Chat, type ChatLine } from './situations';
 
 export interface PastConversation {
   id: string;
@@ -80,7 +80,7 @@ export function conversationRow(p: PastConversation, now: Date, dayStartsAtHour:
 const isText = (v: unknown): v is string => typeof v === 'string' && !!v;
 
 function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles | null {
-  return r && isText(r.you) && isText(r.them) && isText(r.name) && (r.gender === 'male' || r.gender === 'female') ? { you: r.you, them: r.them, name: r.name, gender: r.gender } : null;
+  return r && isText(r.you) && isText(r.them) && isText(r.name) && (r.gender === 'male' || r.gender === 'female') ? { you: r.you, them: r.them, name: r.name, gender: r.gender, ...(isAge(r.age) ? { age: r.age } : {}) } : null;
 }
 
 function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {

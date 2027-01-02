@@ -4,7 +4,7 @@ import { deckListTotals, type DeckRow } from './deckTree';
 /**
  * The daily study reminder: a local notification at a time of day the user picks, off until
  * they turn it on (Settings, Study reminder). Nothing leaves the phone. Pure, so it's tested;
- * src/ui/studyReminder.ts keeps the setting in the Keychain and hands the plan to iOS.
+ * src/ui/useStudyReminder.ts keeps the setting in the Keychain and hands the plan to iOS.
  *
  * iOS shows a scheduled notification as it was written and gives the app no chance to count
  * again when it fires. So the plan is rewritten every time the deck list is recounted (after a

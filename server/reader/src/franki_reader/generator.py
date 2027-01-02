@@ -75,8 +75,8 @@ from franki_reader.typography import QUOTATION_MARKS, close_up_title, written
 from franki_reader.xray import Told
 
 # The models a text can be asked to be written by (the shelf's "Written by").
-TextModel = Literal["claude-sonnet-5-5", "claude-haiku-5-5"]
-MODEL: TextModel = "claude-sonnet-5-5"
+TextModel = Literal["claude-sonnet-5-6", "claude-haiku-5-5"]
+MODEL: TextModel = "claude-sonnet-5-6"
 # For short, checked or low-stakes calls (glosses, word forms, IPA, hints, questions). Haiku has no
 # server-side refusal fallback, so calls to it send none and handle a refusal themselves.
 CHEAP_MODEL: TextModel = "claude-haiku-5-5"

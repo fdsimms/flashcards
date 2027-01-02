@@ -19,7 +19,7 @@ import { useToolPref } from './tools/ToolScreen';
 import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
 import { StudyScreenRows } from './StudyScreenRows';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
-import { reminderTime, useReminderPrefs } from './studyReminder';
+import { reminderTime, useReminderPrefs } from './useStudyReminder';
 import { useCatchUpPrefs } from './catchUpPrefs';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 import { vacationRow } from './vacationNotice';
