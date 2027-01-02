@@ -10,6 +10,7 @@ never takes one the learner hasn't named: with several waiting, the noun is what
 from typing import Any, cast
 
 from franki_reader.describing import (
+    DRAW_SCHEMA,
     FLOOR,
     HOLDERS,
     PLACES,
@@ -74,6 +75,19 @@ helpful friend would, and use the {language} word for it in your reply.
 When the last thing is in, say where it is in the same way, say something kind about the room, and set
 `done`: ask nothing more. When they say goodbye before that, say goodbye and set `done`.
 {spoken}"""
+
+
+# Nobody is dressed here.
+SCHEMA: dict[str, Any] = {
+    **DRAW_SCHEMA,
+    "items": {
+        **DRAW_SCHEMA["items"],
+        "properties": {
+            k: v for k, v in DRAW_SCHEMA["items"]["properties"].items() if k != "garment"
+        },
+        "required": [k for k in DRAW_SCHEMA["items"]["required"] if k != "garment"],
+    },
+}
 
 
 def intro(language: str, name: str) -> str:
@@ -242,4 +256,5 @@ RULES = Rules(
     situation="the learner was moving into a room, and their partner carried their things in",
     feedback=FEEDBACK,
     feedback_parts=feedback_parts,
+    did_schema=lambda picture: SCHEMA,
 )

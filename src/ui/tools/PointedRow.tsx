@@ -4,7 +4,7 @@ import { askAbout, askHowToSay, EXAMPLE_WORD } from '../../reader/askWord';
 import type { Language, SituationTurn } from '../../reader/api';
 import { inPicture } from '../../reader/picture/games';
 import { isStallPoint } from '../../reader/picture/selling';
-import { isThing, type ThingId } from '../../reader/picture/things';
+import { isThing, isWorn, type ThingId, type WornId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { Button, CloseButton, Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
@@ -67,7 +67,7 @@ export function PointedRow({ chat, pointing, name, differs, onHear, ...asking }:
   const { thing } = pointing, { picture } = chat;
   if (picture?.game === 'meet') return <BarPointed chat={chat} meeting={picture} pointing={pointing} onHear={onHear} {...asking} />;
   if (picture?.game === 'shop') return isStallPoint(thing) ? <StallPointed key={thing} chat={chat} shop={picture} point={thing} onClose={pointing.clear} {...asking} /> : null;
-  if (!isThing(thing)) return null;
+  if (!isThing(thing) && !isWorn(thing)) return null;
   return (
     <>
       <Pointed key={thing} chat={chat} thing={thing} onClose={pointing.clear} {...asking} />
@@ -76,7 +76,7 @@ export function PointedRow({ chat, pointing, name, differs, onHear, ...asking }:
   );
 }
 
-function Pointed({ chat, thing, onClose, ...asking }: Asking & { chat: Chat; thing: ThingId; onClose: () => void }) {
+function Pointed({ chat, thing, onClose, ...asking }: Asking & { chat: Chat; thing: ThingId | WornId; onClose: () => void }) {
   const c = useTheme();
   const { ask, question } = askAbout(chat.language, thing, useParticle());
   const [shown, setShown] = useState(false);

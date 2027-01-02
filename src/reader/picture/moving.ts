@@ -6,7 +6,7 @@ import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
 import { arranged } from './layout';
 import { asSent, factOf, readThings, withChanges, type Change, type Placed } from './picture';
-import { canBe, RELATIONS, THINGS, unusual, type Relation, type ThingId } from './things';
+import { canBe, RELATIONS, THINGS, unusual, type KnownWord, type Relation, type ThingId } from './things';
 
 /** What a chat keeps of the room; where things are now is worked out from the friend's lines. */
 export interface MovingDay {
@@ -26,28 +26,37 @@ export const PLACE_WORDS = RELATIONS;
 
 // ==== making one ====
 
-/** Each pair has both an on and an under, and the basket is what there is to put something in. */
-const FURNITURE: readonly (readonly ThingId[])[] = [['bed', 'table'], ['bed', 'chair'], ['table', 'chair']];
-const ON_THE_WALL: readonly ThingId[] = ['window', 'tv', 'door'];
-const CARRY: readonly ThingId[] = ['shoes', 'hat', 'pillow', 'flowers', 'book', 'gift', 'bag', 'shirt'];
+/** Each pair has both an on and an under, and the basket or the box is what there is to put something in. */
+const FURNITURE: readonly (readonly ThingId[])[] = [['bed', 'table'], ['bed', 'chair'], ['table', 'chair'], ['sofa', 'table'], ['sofa', 'chair']];
+const ON_THE_WALL: readonly ThingId[] = ['window', 'tv', 'door', 'clock', 'mirror', 'painting'];
+const TO_HOLD: readonly ThingId[] = ['basket', 'box'];
+const CARRY: readonly ThingId[] = ['shoes', 'hat', 'pillow', 'flowers', 'book', 'gift', 'bag', 'shirt', 'lamp', 'backpack', 'ball', 'doll', 'newspaper', 'computer'];
 /** How many of the things have a color that isn't their usual one, in the room and out of it. */
 const COLORED = .5;
 /** The most of them that are words the learner knows: every one has to be named, so one they don't know is one to ask about. */
 const KNOWN = 3;
+/** How often something else in the room, or a color, is a word they don't know, besides. */
+const ALSO_NEW = .15;
 
-/** A room and what's carried into it: mostly words the learner knows, the ones they've missed (`owed`) first. */
-export function makeRoom(known: ReadonlySet<ThingId>, owed: ReadonlySet<ThingId> = new Set(), random: () => number = Math.random): MovingDay {
+/** A room and what's carried into it: mostly words the learner knows, the ones they've missed (`owed`) first, and one or two that are new. */
+export function makeRoom(known: ReadonlySet<KnownWord>, owed: ReadonlySet<ThingId> = new Set(), random: () => number = Math.random): MovingDay {
   const mixed = <T>(xs: readonly T[]): T[] => xs.map((x) => ({ x, at: random() })).sort((a, b) => a.at - b.at).map(({ x }) => x);
   const count = (pair: readonly ThingId[]) => pair.filter((id) => known.has(id)).length;
   const furniture = mixed(FURNITURE).sort((a, b) => count(b) - count(a))[0]!;
-  const wall = mixed(ON_THE_WALL)[0]!;
   const rank = (id: ThingId) => (owed.has(id) ? 0 : known.has(id) ? 1 : 2);
   const best = mixed(CARRY).sort((a, b) => rank(a) - rank(b));
   const others = best.filter((id) => rank(id) === 2);
   const first = best.filter((id) => rank(id) < 2).slice(0, others.length ? KNOWN : TO_CARRY);
   const carried = mixed([...first, ...others].slice(0, TO_CARRY));
-  const look = (thing: ThingId): Placed => ({ thing, ...(thing === 'door' ? { state: 'closed' } : {}), ...(random() < COLORED ? { color: mixed(unusual(thing))[0]! } : {}) });
-  const things = [...furniture, wall, 'basket' as const].map(look);
+  /** A word they know, where there is one, or a new one now and then, and always when everything to carry is known. */
+  const mostly = <T extends KnownWord>(from: readonly T[]): T => {
+    const all = mixed(from), news = all.filter((id) => !known.has(id)), olds = all.filter((id) => known.has(id));
+    return (random() < ALSO_NEW ? news[0] : olds[0]) ?? all[0]!;
+  };
+  const wall = (carried.every((id) => known.has(id)) ? mixed(ON_THE_WALL).find((id) => !known.has(id)) : undefined) ?? mostly(ON_THE_WALL);
+  const look = (thing: ThingId): Placed => ({ thing, ...(thing === 'door' ? { state: 'closed' } : {}), ...(random() < COLORED ? { color: mostly(unusual(thing)) } : {}) });
+  const ground = (thing: 'wall' | 'floor', not?: string): Placed => ({ thing, color: mostly(unusual(thing).filter((c) => c !== not)) });
+  const painted = ground('wall'), things = [...[...furniture, wall, mostly(TO_HOLD)].map(look), painted, ground('floor', painted.color)];
   return {
     game: 'move',
     things: arranged(things, random) ?? things,
@@ -79,7 +88,7 @@ export function wordsUsed(chat: Lines): ReadonlySet<Relation> {
 
 const CAT = 'cat', ASLEEP = 'sleeping';
 /** Where only one thing fits; anywhere else takes three. */
-const SMALL: ReadonlySet<ThingId> = new Set(['basket', 'chair']);
+const SMALL: ReadonlySet<ThingId> = new Set(['basket', 'box', 'chair']);
 const roomFor = (of: ThingId) => (SMALL.has(of) ? 1 : 3);
 
 /** The places with no room for `thing`: as much there as fits, or a sleeping cat. */

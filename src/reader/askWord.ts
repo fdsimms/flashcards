@@ -3,7 +3,7 @@
 // only for whoever has forgotten the question too. Pure, so it's tested.
 import type { Language } from './api';
 import type { Particle } from './lessons';
-import { THINGS, type ThingId } from './picture/things';
+import { isSomebody, isThing, THINGS, type ThingId, type WornId } from './picture/things';
 
 /** Thai's polite ending goes on either question. */
 const polite = (particle: Particle) => (particle === 'kha' ? 'คะ' : 'ครับ');
@@ -47,8 +47,8 @@ export const askHowToSay = (language: Language, word: string, particle: Particle
  * What to do with a thing picked in a picture, and how to ask it. "What's this called?" is for things: nobody says it of a
  * person standing there, so a person is asked about with the English word.
  */
-export function askAbout(language: Language, thing: ThingId, particle: Particle): { ask: string; question: string } {
-  if (thing !== 'man' && thing !== 'woman') return { ask: 'Ask what this is called', question: ended(CALLED[language], language, particle) };
+export function askAbout(language: Language, thing: ThingId | WornId, particle: Particle): { ask: string; question: string } {
+  if (!isThing(thing) || !isSomebody(thing)) return { ask: 'Ask what this is called', question: ended(CALLED[language], language, particle) };
   const { english } = THINGS[thing];
   const said = askHowToSay(language, english, particle);
   return said ? { ask: `Ask how to say “${english}”`, question: said } : { ask: 'Ask what to call this person', question: 'What do you call this person in English?' };

@@ -12,7 +12,7 @@ export const NO_WORDS: DeckWords = { known: new Set(), learning: new Set() };
 
 /** How many of each are on it: as many as fit in two rows of pictures. */
 const DISHES = 6, DRINKS = 2;
-/** Of those dishes, how many are words still to learn, where the deck has any. */
+/** Of those dishes, how many are new words: one still to learn in the deck, or one it hasn't got, to ask the name of (the owner's choice, 2 January 2027, over leaving those out). */
 const NEW = 1;
 /** The most of a kind before the others run out, so it isn't all fruit for somebody who has just learned those. */
 const MOST: Partial<Record<FoodKind, number>> = { small: 3, fruit: 2, sweet: 2 };
@@ -41,8 +41,11 @@ export function makeMenu({ known, learning }: DeckWords, { loves, hates }: { lov
     };
     const mine = all.filter((id) => isDrink(id) === drink);
     const studied = mine.filter((id) => has(id, known)), waiting = mine.filter((id) => !has(id, known) && has(id, learning));
-    add(studied, waiting.length ? of - fresh : of, true);
-    add(waiting, of, true);
+    // Somebody who knows only a few words for food gets the bar's own first.
+    const unseen = studied.length >= of ? mine.filter((id) => !has(id, known) && !has(id, learning)).slice(0, fresh) : [];
+    const news = waiting.length ? waiting : unseen;
+    add(studied, news.length ? of - fresh : of, true);
+    add(news, of, true);
     add(studied, of, true);
     // The bar's own snacks and glasses, and then anything at all.
     add(mine.filter((id) => FOODS[id].own), of, true);

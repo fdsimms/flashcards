@@ -31,6 +31,11 @@ describe('the menu', () => {
     }
   });
 
+  it('has one the deck hasn’t got when nothing is still to learn, and everybody knows enough for the rest', () => {
+    const words = { known: new Set(['fish', 'noodles', 'egg', 'rice', 'salad', 'pork', 'mango', 'tea', 'beer', 'water']), learning: new Set<string>() };
+    for (const menu of menus(words)) expect(menu.filter((i) => !isDrink(i.id) && !FOODS[i.id].names.some((x) => words.known.has(x)))).toHaveLength(1);
+  });
+
   it('isn’t all fruit for somebody who knows only fruit, and is mostly the bar’s own for somebody with no words for food yet', () => {
     const fruit = { known: new Set(['apple', 'banana', 'mango', 'orange', 'papaya', 'watermelon', 'grape']), learning: new Set(['fish', 'soup', 'rice', 'bread']) };
     for (const menu of menus(fruit)) expect(menu.filter((i) => FOODS[i.id].kind === 'fruit')).toHaveLength(2);

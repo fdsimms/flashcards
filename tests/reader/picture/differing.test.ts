@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { claim, differencesIn, differingAnswer, differingSent, foundBy, howSpotted, makeDifferences, makeTheirs, notFound, readDiffering, TO_FIND, type Differences } from '../../../src/reader/picture/differing';
 import { makePicture, type Change, type Placed } from '../../../src/reader/picture/picture';
-import { canBe, THING_IDS, THINGS } from '../../../src/reader/picture/things';
+import { canBe, COLORS, THINGS, WORD_IDS, type KnownWord } from '../../../src/reader/picture/things';
 import type { ChatLine } from '../../../src/reader/situations';
 import { randomFrom } from '../../support/randomFrom';
 
@@ -24,7 +24,7 @@ describe('making the two pictures', () => {
     const random = randomFrom(11);
     const ways = new Set<string>();
     for (let i = 0; i < 400; i++) {
-      const known = new Set(THING_IDS.filter(() => random() < .5));
+      const known = new Set<KnownWord>([...WORD_IDS, ...COLORS].filter(() => random() < .5));
       const two = makeDifferences(() => makePicture(known, random), random);
       const off = differencesIn(two);
       expect(off).toHaveLength(TO_FIND);
@@ -38,7 +38,7 @@ describe('making the two pictures', () => {
         expect(t.state === 'running' && !!t.place).toBe(false);
       }
     }
-    expect([...ways].sort()).toEqual(['color', 'missing', 'state', 'where']);
+    expect([...ways].sort()).toEqual(['color', 'missing', 'state', 'wear', 'where']);
   });
 
   it('asks for another picture when there is too little in one to change', () => {
@@ -67,6 +67,19 @@ describe('finding what is different', () => {
     expect(claim(said({ thing: 'cat', place: 'on', of: 'table' }), moved, 'cat', 'Mali')).toEqual({ found: ['cat'] });
   });
 
+  it('can be one thing somebody has on, or the wall', () => {
+    const her = (dress: 'red' | 'blue'): Placed => ({ thing: 'woman', state: 'sad', wear: { dress, shoes: 'black' } });
+    const two: Differences = { game: 'differ', things: [{ thing: 'wall', color: 'pink' }, her('red')], theirs: [{ thing: 'wall', color: 'green' }, her('blue')], found: [] };
+    expect(differencesIn(two)).toEqual([{ thing: 'wall', what: 'color' }, { thing: 'woman', what: 'wear', garment: 'dress' }]);
+    const dress: Change = { thing: 'woman', garment: 'dress', color: 'blue' };
+    expect(claim(said(dress), two, 'woman.dress', 'Mali')).toEqual({ found: ['woman'] });
+    expect(claim(said(dress), two, 'woman', 'Mali')).toEqual({ found: ['woman'] });
+    expect(claim(said({ thing: 'woman', state: 'sad' }), two, 'woman.dress', 'Mali')).toEqual({ note: 'Ask Mali about the dress first.', ask: true });
+    expect(claim(said({ thing: 'woman', garment: 'shoes', color: 'black' }), two, 'woman.shoes', 'Mali')).toEqual({ note: 'The shoes are the same in both.', ask: false });
+    expect(claim(said({ thing: 'wall', color: 'green' }), two, 'wall', 'Mali')).toEqual({ found: ['wall'] });
+    expect(notFound(said(dress), two)).toEqual([{ thing: 'wall', said: 'The wall is green.' }, { thing: 'woman', said: 'The woman is wearing a blue dress.' }]);
+  });
+
   it('is undone by going back to before the answer', () => {
     const two = { ...TWO, found: ['shirt' as const] };
     expect(foundBy(said(GREEN), two)).toEqual(['shirt']);
@@ -91,6 +104,6 @@ describe('what the server is sent', () => {
 });
 
 it('is read back as it was saved', () => {
-  expect(readDiffering(JSON.parse(JSON.stringify({ ...TWO, found: ['shirt', 'sofa'] })))).toEqual({ ...TWO, found: ['shirt'] });
+  expect(readDiffering(JSON.parse(JSON.stringify({ ...TWO, found: ['shirt', 'unicorn'] })))).toEqual({ ...TWO, found: ['shirt'] });
   for (const bad of [null, {}, { ...TWO, theirs: [] }, { ...TWO, found: undefined }]) expect(readDiffering(bad)).toBeUndefined();
 });

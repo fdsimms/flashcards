@@ -5,11 +5,11 @@ import { SHAPE } from '../../reader/picture/fit';
 import type { Spot } from '../../reader/picture/layout';
 import { foodAlone } from '../../reader/picture/foodParts';
 import type { Seen } from '../../reader/picture/games';
-import { factOf, toSay, type Placed } from '../../reader/picture/picture';
-import { alone, backdrop, layersOf, outlineOn, ringsOn, svg } from '../../reader/picture/room';
+import { factsOf, toSay, type Placed } from '../../reader/picture/picture';
+import { alone, backdrop, layersOf, outlineOn, paintedOn, ringsOn, svg } from '../../reader/picture/room';
 import { stoodAlone } from '../../reader/picture/stallParts';
 import type { Point } from '../../reader/picture/stalls';
-import { isThing, type ThingId } from '../../reader/picture/things';
+import type { ThingId } from '../../reader/picture/things';
 import { Reveal } from '../motion';
 import { hairline, radius, smooth, useTheme } from '../theme';
 
@@ -35,9 +35,10 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, l
   style?: StyleProp<ViewStyle>;
 }) {
   const night = useColorScheme() === 'dark';
-  const back = useMemo(() => backdrop(mine, night), [mine, night]);
+  const back = useMemo(() => backdrop(spots, mine, night), [spots, mine, night]);
+  const painted = useMemo(() => (mine ? [] : paintedOn(spots, night)), [spots, mine, night]);
   const layers = useMemo(() => layersOf(spots, fresh, night), [spots, fresh, night]);
-  const marked = useMemo(() => (rings.size || picked ? svg(ringsOn(spots, rings) + (isThing(picked) ? outlineOn(spots, picked) : '')) : null), [spots, rings, picked]);
+  const marked = useMemo(() => (rings.size || picked ? svg(ringsOn(spots, rings) + (picked ? outlineOn(spots, picked) : '')) : null), [spots, rings, picked]);
   return (
     <View
       accessible={!!label}
@@ -47,6 +48,10 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, l
       style={[{ width: '100%', aspectRatio: SHAPE, overflow: 'hidden' }, style]}
     >
       <Layer xml={back} />
+      {painted.map((p) => (fresh.has(p.id)
+        // Paint comes up where it is, and doesn't fall.
+        ? <Reveal key={`${p.id} ${p.color}`} rise={0} duration={FALL_MS} style={StyleSheet.absoluteFill}><Layer xml={p.svg} /></Reveal>
+        : <Layer key={`${p.id} ${p.color}`} xml={p.svg} />))}
       {layers.map((l, i) => (l.fresh
         ? <Falling key={`${i} ${[...fresh].join(' ')}`} xml={l.svg} />
         : <Layer key={i} xml={l.svg} />))}
@@ -59,7 +64,7 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, l
 export function ThingPicture({ thing, size = 44, held }: { thing: Seen; size?: number; held?: readonly Placed[] }) {
   const c = useTheme();
   const night = useColorScheme() === 'dark';
-  const xml = useMemo(() => ('food' in thing ? foodAlone(thing.food) : 'ware' in thing ? stoodAlone(thing) : alone(thing, night, held)), [thing, night, held]);
+  const xml = useMemo(() => ('food' in thing ? foodAlone(thing.food) : 'ware' in thing ? stoodAlone(thing) : alone(thing, night, held, thing.worn)), [thing, night, held]);
   return (
     <View accessibilityElementsHidden style={{ width: size, height: size, borderRadius: radius.s, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, overflow: 'hidden' }}>
       <SvgXml xml={xml} width="100%" height="100%" />
@@ -67,7 +72,7 @@ export function ThingPicture({ thing, size = 44, held }: { thing: Seen; size?: n
   );
 }
 
-const spoken = (things: readonly Placed[]) => toSay(things).map((p) => factOf(p)).join(' ') || "There's nothing in it yet.";
+const spoken = (things: readonly Placed[]) => toSay(things).flatMap((p) => factsOf(p)).join(' ') || "There's nothing in it yet.";
 
 /** Something new in a picture, falling into place. `children`: what's laid over it, which falls with it. */
 export function Falling({ xml, children }: { xml: string; children?: React.ReactNode }) {

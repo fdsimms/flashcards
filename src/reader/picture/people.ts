@@ -1,6 +1,8 @@
 // The people in a picture: one drawing with parts of its own (hair, clothes, face), so how somebody feels can change
 // without drawing them again. See parts.ts for who may draw.
 import { E, F, G, INK, L, P } from './ink';
+import { CLOTH } from './cloth';
+import { type Color, type Wear } from './things';
 
 /** Hands on a counter are drawn with it too (stallParts.ts). */
 export const SKIN = '#e6ae82';
@@ -38,9 +40,12 @@ export function face(mood: string | undefined, shade: string = SKIN_SHADE, cheek
 export const ears = (skin: string) => E(-22, 1, 4.6, 5.6, skin, 2.2) + E(22, 1, 4.6, 5.6, skin, 2.2);
 export const skull = (skin: string, shade: string) => P('M-21.5,-6 C-21.5,-24 21.5,-24 21.5,-6 C22,10 13,20.5 0,20.5 C-13,20.5 -22,10 -21.5,-6Z', skin) + F('M8,18 C17,13 21,5 20.3,-6 C17,4 11,12 0,16 C2,18.5 5,19 8,18Z', shade);
 
-function head(who: Who, mood: string | undefined): string {
+/** `hatted`: a hat is going on, so a woman's hair is down. */
+function head(who: Who, mood: string | undefined, hatted = false): string {
   const woman = who === 'woman';
-  const back = woman ? E(0, -31, 11, 10, HAIR) + P('M-25,-4 C-29,-30 -12,-35 0,-35 C12,-35 29,-30 25,-4 C25,8 20,14 14,16 H-14 C-20,14 -25,8 -25,-4Z', HAIR) + P('M-7,-27.5 C-3,-25.5 3,-25.5 7,-27.5 L6,-23.5 C3,-22 -3,-22 -6,-23.5Z', '#e4574a', 1.8) : '';
+  const crown = P('M-25,-4 C-29,-30 -12,-35 0,-35 C12,-35 29,-30 25,-4 C25,8 20,14 14,16 H-14 C-20,14 -25,8 -25,-4Z', HAIR);
+  const back = !woman ? '' : hatted ? P('M-24,-8 C-30,8 -31,22 -27,31 C-22,34 -15,32 -13,27 L-13,10 H13 L13,27 C15,32 22,34 27,31 C31,22 30,8 24,-8Z', HAIR, 2.2) + crown
+    : E(0, -31, 11, 10, HAIR) + crown + P('M-7,-27.5 C-3,-25.5 3,-25.5 7,-27.5 L6,-23.5 C3,-22 -3,-22 -6,-23.5Z', '#e4574a', 1.8);
   const fringe = woman ? P('M-23,-2 C-26,-24 -12,-31 1,-30 C15,-31 26,-23 23,-2 C20,-6 18,-11 16,-16 C6,-12 -6,-13 -12,-18 C-14,-11 -19,-6 -23,-2Z', HAIR, 2.2) + L('M-14,-23 C-9,-27 -3,-28 3,-27.5', HAIR_LIGHT, 2.4)
     : P('M-23,-3 C-26,-20 -20,-30 -8,-30 C-4,-35 8,-34 12,-30 C22,-30 26,-18 23,-3 C20,-6 19,-9 18,-13 C12,-11 8,-14 6,-17 C0,-12 -10,-12 -16,-15 C-18,-10 -20,-6 -23,-3Z', HAIR, 2.2) + L('M-15,-22 C-11,-26 -6,-27 -2,-26.5', HAIR_LIGHT, 2.4);
   return back + ears(SKIN) + skull(SKIN, SKIN_SHADE) + face(mood) + fringe;
@@ -62,6 +67,41 @@ export function standing(who: Who, mood: string | undefined): string {
   const arms = (up ? arm('M-20,-78 C-31,-80 -33,-90 -25,-98', -23, -101) : arm('M-20,-78 C-27,-70 -28,-60 -26,-52', -26, -48))
     + (up ? arm('M20,-78 C31,-80 33,-90 25,-98', 23, -101) : arm('M20,-78 C27,-70 28,-60 26,-52', 26, -48));
   return legs + shoes + body + neck + arms + G('translate(0,-110) scale(.94)', head(who, mood));
+}
+
+/** A line that isn't said yet, and the paper in it. */
+const PENCIL = '#b3a98f', PLAIN = '#fffdf7', PLAIN_SHADE = '#f3ecdc';
+
+/**
+ * Somebody in what's been said of their clothes (the owner's pick from a mock, 2 January 2027): each thing in its color, and only
+ * penciled in, in dashes, until that's said, so a friend drawing them has something to ask about. One said without its color is a whole
+ * line, still with no paint. With nothing said, it's a shirt, pants and shoes.
+ */
+export function dressed(who: Who, mood: string | undefined, wear: Wear): string {
+  const of = (c: Color | '' | undefined) => (c ? CLOTH[c] : undefined);
+  const shape = (d: string, c: Color | '' | undefined, width = 2.4) => `<path d="${d}" fill="${of(c)?.[0] ?? PLAIN}" stroke="${c ? INK : PENCIL}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"${c === undefined ? ' stroke-dasharray="4 3.4"' : ''}/>`;
+  const shade = (d: string, c: Color | '' | undefined) => F(d, of(c)?.[1] ?? PLAIN_SHADE);
+  const bare = P('M-11,-34 H-3 V-5 H-11Z M3,-34 H11 V-5 H3Z', SKIN, 2.2);
+  const { dress, skirt, shorts, pants, hat, glasses } = wear, top = dress ?? wear.shirt;
+  const lower = dress !== undefined ? bare
+    : skirt !== undefined ? bare + shape('M-16,-48 H16 L23,-19 C12,-15.5 -12,-15.5 -23,-19Z', skirt) + shade('M10,-47 H15.4 L22,-20 L13,-18Z', skirt)
+    : shorts !== undefined ? bare + shape('M-15.5,-46 H15.5 L17,-24 H2.5 L0,-32 L-2.5,-24 H-17Z', shorts) + shade('M9,-45 H14.4 L15.8,-25.2 H11Z', shorts)
+    : shape('M-15,-46 H15 L14,-7 H3 L0,-32 L-3,-7 H-14Z', pants) + (pants ? shade('M8,-45 H13.8 L12.8,-8 H9Z', pants) : '');
+  const shoes = shape('M-17,-8 H-2 V-2 Q-2,0 -5,0 H-20 C-21,-5 -20,-8 -17,-8Z M17,-8 H2 V-2 Q2,0 5,0 H20 C21,-5 20,-8 17,-8Z', wear.shoes, 2.2);
+  const body = dress !== undefined
+    ? shape('M-8,-88 C-20,-86 -24,-78 -22,-66 L-15,-50 L-26,-16 C-12,-11.5 12,-11.5 26,-16 L15,-50 L22,-66 C24,-78 20,-86 8,-88Z', dress)
+      + shade('M8,-49 H14 L24.6,-17 L15,-14.6Z M8,-51 L21,-66 C22,-76 20,-83 14,-86 C16,-72 13,-60 8,-51Z', dress) + L('M-15,-50 C-6,-47.6 6,-47.6 15,-50', of(dress)?.[2] ?? PENCIL, dress ? 3.4 : 1.8)
+    : shape('M-8,-88 C-20,-86 -24,-78 -23,-66 L-17,-43 H17 L23,-66 C24,-78 20,-86 8,-88Z', top) + (top ? shade('M8,-44 H16 L22,-66 C23,-76 20,-83 14,-86 C16,-72 13,-58 8,-44Z', top) : '');
+  const neck = P('M-6.5,-94 H6.5 V-86 C4,-81.5 -4,-81.5 -6.5,-86Z', SKIN, 2.2);
+  const arm = (d: string, sleeve: string, x: number, y: number) => L(d, INK, 11.5) + L(d, SKIN, 7) + L(sleeve, top ? INK : PENCIL, 12.5) + L(sleeve, of(top)?.[0] ?? PLAIN, 8) + E(x, y, 5, 5, SKIN, 2.2);
+  const arms = mood === 'surprised'
+    ? arm('M-20,-78 C-31,-80 -33,-90 -25,-98', 'M-20,-78 C-25,-79 -28,-81 -29.400,-84.500', -23, -101) + arm('M20,-78 C31,-80 33,-90 25,-98', 'M20,-78 C25,-79 28,-81 29.400,-84.500', 23, -101)
+    : arm('M-20,-78 C-27,-70 -28,-60 -26,-52', 'M-20,-78 C-24,-74 -25.6,-70 -26.4,-66', -26, -48) + arm('M20,-78 C27,-70 28,-60 26,-52', 'M20,-78 C24,-74 25.6,-70 26.4,-66', 26, -48);
+  const on = hat === undefined ? '' : shape('M-16,-20 C-16,-40 -9,-43 0,-40 C9,-43 16,-40 16,-20Z', hat) + shade('M7,-39.6 C12.6,-39 14.8,-34 14.8,-21 H8.4 C10.4,-28 10,-35 7,-39.6Z', hat)
+    + (hat ? P('M-16.4,-25 C-6,-22 6,-22 16.4,-25 V-19 C6,-16 -6,-16 -16.4,-19Z', hat === 'black' ? CLOTH.red[0] : CLOTH.black[0], 1.8) : '')
+    + shape('M-35,-17 C-24,-25 24,-25 35,-17 C27,-10.5 -27,-10.5 -35,-17Z', hat) + shade('M10,-13.4 C22,-13.6 29,-15 33,-17 C29,-19.6 24,-20.6 18,-21 C22,-18 18,-15 10,-13.4Z', hat);
+  const frames = glasses === undefined ? '' : [['#ffffff', 5], [of(glasses)?.[0] ?? PENCIL, 2.8]].map(([c, w]) => `<path d="M-15.6,-.6 A7 7 0 1 1 -1.6,-.6 A7 7 0 1 1 -15.6,-.6Z M1.6,-.6 A7 7 0 1 1 15.6,-.6 A7 7 0 1 1 1.6,-.6Z M-1.8,-1.4 Q0,-3 1.8,-1.4 M-15.6,-1.6 L-20.6,-3 M15.6,-1.6 L20.6,-3" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).slice(glasses === 'white' ? 1 : 0).join('');
+  return lower + shoes + body + neck + arms + G('translate(0,-110) scale(.94)', head(who, mood, hat !== undefined) + frames + on);
 }
 
 /** Behind a counter, with the hands to go on it (stallParts.ts); nothing below it is drawn. */

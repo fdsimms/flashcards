@@ -144,7 +144,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       />
       <FromLastTime language={language} earlier={earlier} />
     </View>
-  ) : game === 'meet' && again !== null ? <RegularStart regular={again} now={now} dayStartsAtHour={dayStartsAtHour} /> : game ? <PictureStart game={game} language={language} /> : scene ? (
+  ) : game === 'meet' && again !== null ? <RegularStart regular={again} now={now} dayStartsAtHour={dayStartsAtHour} /> : game ? <PictureStart repo={repo} game={game} language={language} /> : scene ? (
     <SituationStart scene={scene.scene} past={past} focus={focus} language={language} earlier={earlier} now={now} dayStartsAtHour={dayStartsAtHour} onFresh={() => setOpen({ scene: scene.scene, fresh: true })} />
   ) : null;
   const card = typeof open === 'string' ? `${open}${game === 'meet' && again !== null ? ' again' : ''}` : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
