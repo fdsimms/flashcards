@@ -261,8 +261,8 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
         if (!saved) break;
         try {
           await onRemove(note.id);
-        } catch {
-          setProblem("Saved the note, but couldn't take it off the queue. Remove it from the list yourself.");
+        } catch (e) {
+          setProblem(failureText(e, { what: "Saved the note, but couldn't take it off the queue.", next: 'Remove it from the list yourself.' }));
           break;
         }
         note = all ? firstReady(getItems()) : undefined;
@@ -314,7 +314,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
               setRefused(Object.fromEntries(done.refused.map((r) => [r.id, r.reason])));
               const lines = [
                 ...(done.refused.length ? [`Added ${done.saved} of ${notes.length} notes. ${done.refused.length === 1 ? "The one that wasn't added is" : "The ones that weren't added are"} still queued, with the reason on ${done.refused.length === 1 ? 'its' : 'their'} row.`] : []),
-                ...(done.stuck.length ? [`Saved ${done.stuck.join(', ')} but couldn't take ${done.stuck.length === 1 ? 'it' : 'them'} off the queue. Remove ${done.stuck.length === 1 ? 'it' : 'them'} from the list yourself.`] : []),
+                ...(done.stuck.length ? [failureText(done.stuckError, { what: `Saved ${done.stuck.join(', ')} but couldn't take ${done.stuck.length === 1 ? 'it' : 'them'} off the queue.`, next: `Remove ${done.stuck.length === 1 ? 'it' : 'them'} from the list yourself.` })] : []),
               ];
               if (lines.length) setProblem(lines.join('\n'));
             } catch (e) {
