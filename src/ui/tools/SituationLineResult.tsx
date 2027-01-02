@@ -1,13 +1,14 @@
 import React from 'react';
 import { View } from 'react-native';
 import type { Language, SituationFeedback } from '../../reader/api';
-import { lineRight } from '../../reader/notMistake';
+import { lineCorrected, lineRight } from '../../reader/notMistake';
 import { rightNote } from '../../reader/rightLine';
 import type { Retry } from '../../reader/situations';
 import { Icon, Text } from '../kit';
 import { NotAMistake } from '../NotAMistake';
 import { space, type, useTheme } from '../theme';
 import { TapSentence } from '../TapSentence';
+import { AskLine } from './AskLine';
 import { CorrectedLine } from './CorrectedLine';
 import { LevelLineNote } from './LevelLineNote';
 import type { CorrectedVoice } from './useCorrectedVoice';
@@ -32,7 +33,7 @@ export interface LineLook {
 
 /**
  * One of the owner's lines in How it went: the line, or the line against its correction, then what Claude heard
- * and why, and Not a mistake. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
+ * and why, Ask about this line and Not a mistake. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
  * was picked up again from (`retry`) shows both tries.
  */
 export function SituationLineResult({ line, own, retry, language, look, lang, voice, takeOf, levelOf, onMark }: LineLook & {
@@ -42,6 +43,8 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
 }) {
   const c = useTheme();
   const ok = lineRight(line);
+  // One that's wrong only by what the phone wrote counts as right, and its correction still shows what it was taken for.
+  const asSaid = !lineCorrected(line);
   const level = ok ? levelOf(line.index) : undefined;
   const again = retry?.from === line.index ? retry : undefined;
   const label = { ...type.overline, color: c.textSecondary };
@@ -73,7 +76,7 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
           <Text accessibilityLanguage={lang} style={{ ...look, color: c.textSecondary }}>{again.said}</Text>
         </View>
       ) : null}
-      {ok ? (
+      {asSaid ? (
         <>
           {again ? <Text style={label}>This time</Text> : null}
           {level ? <LevelLineNote index={line.index} text={own} level={level} take={takeOf(line.index)} voice={voice} line={said} note={about} /> : <>{said}{line.dismissed ? mark : about}</>}
@@ -81,7 +84,12 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
       ) : (
         <CorrectedLine line={line} own={own} ownLabel={again ? 'This time' : undefined} language={language} take={takeOf(line.index)} voice={voice}>{about}</CorrectedLine>
       )}
-      {ok ? null : mark}
+      {asSaid ? null : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          <AskLine line={line} own={own} language={language} />
+          {mark}
+        </View>
+      )}
     </>
   );
 }

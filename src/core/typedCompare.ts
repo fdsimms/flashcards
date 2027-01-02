@@ -19,6 +19,8 @@ export type DiffKind = 'same' | 'extra' | 'missing';
 export interface DiffPart {
   text: string;
   kind: DiffKind;
+  /** Differs because the phone probably misheard it, not because it was said wrong (misheard.ts). */
+  guess?: true;
 }
 
 export interface TypedComparison {

@@ -45,7 +45,7 @@ type Laid = { y?: number; width?: number };
  * the line between them, so the sentence shows where it splits. The card's own word keeps its
  * highlight. Tapping a word only shows it: nothing is graded or written (reader/cardGlosses.ts).
  */
-export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords, markStyle, shown, select }: {
+export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords, markStyle, guessStyle, shown, select }: {
   gloss: SentenceGloss; segments?: Segment[]; style: TextStyle;
   /** Centered, for a headword's parts (it is set in the middle of the card, as the word is). */
   center?: boolean;
@@ -57,6 +57,8 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
   newWords?: string[];
   /** How the highlighted word is drawn, in place of a card's gold highlight. */
   markStyle?: TextStyle;
+  /** The same for a word marked as a guess: one the phone probably misheard (core/misheard.ts). */
+  guessStyle?: TextStyle;
   /** The sentence as it's drawn, where that isn't how it's said and looked up: Russian with its stress marked. */
   shown?: string;
   select?: SentenceSelect;
@@ -160,7 +162,7 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
                 return (
                   <Text style={style}>
                     {piece.parts.map((p, k) => (p.marked
-                      ? <Text key={k} style={marked}>{drawn[partsBefore[i] + k]}</Text>
+                      ? <Text key={k} style={p.guess ? guessStyle ?? marked : marked}>{drawn[partsBefore[i] + k]}</Text>
                       : classes
                         ? <React.Fragment key={k}>{classSpansBetween(classes, partStarts[i][k], partStarts[i][k] + p.text.length).map((s, n) => (s.cls ? <Text key={n} style={{ color: CLASS_COLORS[s.cls] }}>{s.text}</Text> : s.text))}</React.Fragment>
                         : drawn[partsBefore[i] + k]))}

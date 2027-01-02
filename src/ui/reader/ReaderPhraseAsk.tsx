@@ -7,14 +7,22 @@ import { hairline, MIN_TAP, radius, space, type, useTheme, smooth } from '../the
 import { AskingText } from '../AskingText';
 
 /** The questions asked about the phrase and the answers, under its explanation. */
-export function PhraseThread({ turns, asking, error, onRetry }: { turns: AskTurn[]; asking: boolean; error: string | null; onRetry?: () => void }) {
+export function PhraseThread({ turns, asking, error, onRetry, onQuestionAt }: {
+  turns: AskTurn[];
+  asking: boolean;
+  error: string | null;
+  onRetry?: () => void;
+  /** How far down the newest question is, to scroll to it once it's answered. */
+  onQuestionAt?: (y: number) => void;
+}) {
   const c = useTheme();
   if (!turns.length) return null;
+  const newest = turns.findLastIndex((t) => t.role === 'user');
   return (
     <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.s }}>
       {turns.map((t, i) => (
         t.role === 'user' ? (
-          <View key={i} style={{ alignSelf: 'flex-end', backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s, maxWidth: '88%' }}>
+          <View key={i} onLayout={onQuestionAt && i === newest ? (e) => onQuestionAt(e.nativeEvent.layout.y) : undefined} style={{ alignSelf: 'flex-end', backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s, maxWidth: '88%' }}>
             <Text style={{ ...type.subhead, color: c.text }}>{t.content}</Text>
           </View>
         ) : (

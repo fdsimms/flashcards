@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Modal, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { claudeChatLink, GRAMMAR_QUESTIONS, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
+import { claudeChatLink, GRAMMAR_QUESTIONS, NO_WORD_IN_CHAT, noteDraft, SUGGESTED_QUESTIONS, WORD_FAILED, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
 import { failureText } from '../core/failure';
 import type { FixProposal } from '../core/fixCard';
 import { TURN_ON_SERVER } from '../core/serverCopy';
@@ -10,6 +10,7 @@ import { haptic } from './haptics';
 import { Button, Chip, ErrorNote, Field, SheetHeader, Text, TextButton } from './kit';
 import { radius, space, type, useTheme, smooth } from './theme';
 import { AskingText } from './AskingText';
+import { ChatWord } from './ChatWord';
 import { FixProposalView } from './FixProposalView';
 
 /**
@@ -135,9 +136,9 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
       const got = wordDraft(await ask(withWordRequest(turns)));
       if (!open.current) return;
       if (got) setWords(got);
-      else setError("Couldn't find a word in this chat. Say which word you mean, then try again.");
+      else setError(NO_WORD_IN_CHAT);
     } catch (e) {
-      if (open.current) setError(failureText(e, { what: "Couldn't get a word from Claude.", next: 'Try again.' }));
+      if (open.current) setError(failureText(e, WORD_FAILED));
     } finally {
       if (open.current) setWording(false);
     }
@@ -285,17 +286,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
                 </Text>
               </>
             ) : words !== null ? (
-              <>
-                <Field label="Word" value={words.word} onChangeText={(word) => setWords({ ...words, word })} />
-                <Field label="Meaning" value={words.meaning} onChangeText={(meaning) => setWords({ ...words, meaning })} />
-                <View style={{ flexDirection: 'row', gap: space.m }}>
-                  <Button label="Cancel" variant="secondary" onPress={() => setWords(null)} style={{ flex: 1 }} />
-                  <Button label="Add" onPress={() => { haptic.select(); onAddWord?.(words.word.trim(), words.meaning.trim()); }} style={{ flex: 1 }} disabled={!words.word.trim() || !words.meaning.trim()} accessibilityLabel="Add this word to the deck" />
-                </View>
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  The word goes to your note queue. Claude writes the example sentence there, and you approve the note before it becomes a card.
-                </Text>
-              </>
+              <ChatWord picked={words} onAdd={(word, meaning) => onAddWord?.(word, meaning)} onCancel={() => setWords(null)} />
             ) : actions.length ? (
               <View style={{ gap: space.xs }}>
                 <Button label="Add or change card" variant="secondary" onPress={chooseAction} busy={fixing || drafting || wording} accessibilityLabel="Add a word, change this card's text or write a note from this chat" />

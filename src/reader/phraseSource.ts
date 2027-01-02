@@ -1,10 +1,10 @@
 // Where the phrase popup (ui/reader/ReaderPhrase.tsx) gets a picked phrase's explanation and the answers to
 // questions about it: a text on the server, or a Situations conversation that only the phone has. Pure, so it's
 // tested; nothing here grades a card or writes a note.
-import type { AskTurn } from '../core/askCard';
+import { withWordRequest, wordDraft, type AskTurn } from '../core/askCard';
 import { canonicalText } from '../core/letters';
 import type { Api, PhraseExplanation, SituationFeedback, SituationPhrase } from './api';
-import { lineRight } from './notMistake';
+import { lineCorrected } from './notMistake';
 import { othersIn } from './picture/games';
 import type { Chat } from './situations';
 
@@ -14,6 +14,8 @@ export interface PhraseSource {
   ask: (turns: AskTurn[], inLanguage: boolean) => Promise<string>;
   /** What's been asked about it already. */
   asked: () => Promise<AskTurn[]>;
+  /** The word worth adding to the deck from what was asked, or null when there's none. A text's questions have none: its words are added from the page. */
+  word?: (turns: AskTurn[]) => Promise<{ word: string; meaning: string } | null>;
 }
 
 /** A phrase in a text. `line` and `toLine` are its first and last. The server keeps its explanation, and its questions for a couple of hours. */
@@ -47,7 +49,7 @@ export function saidPhrase(chat: Chat, feedback: Pick<SituationFeedback, 'lines'
     lines: chat.lines.map((l, i) => {
       if (l.speaker === 'them') return { speaker: 'them', text: canonicalText(l.turn.line), english: l.turn.english.slice(0, ENGLISH_MAX), corrected: '' };
       const j = judged.get(i);
-      const corrected = j && !lineRight(j) ? canonicalText(j.corrected) : '';
+      const corrected = j && lineCorrected(j) ? canonicalText(j.corrected) : '';
       return { speaker: 'you', text: canonicalText(l.text), english: ((corrected ? j?.corrected_english : j?.meant) ?? '').slice(0, ENGLISH_MAX), corrected };
     }),
     index: at.index,
@@ -75,5 +77,7 @@ export function conversationPhrase(api: Pick<Api, 'explainSaid' | 'askSaid'>, sa
       return answer;
     },
     asked: async () => mine.turns,
+    // Asked for after the questions, and not kept with them.
+    word: async (turns) => wordDraft(await api.askSaid(said, withWordRequest(turns), false)),
   };
 }

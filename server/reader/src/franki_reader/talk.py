@@ -18,6 +18,7 @@ from franki_reader.coverage import Checker, is_word
 from franki_reader.generator import Usage
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lesson import Learner
+from franki_reader.mishearing import only_stumbled
 from franki_reader.production import MAX_CHARS
 from franki_reader.situations import ask_claude
 
@@ -110,6 +111,8 @@ def clean_fixes(answer: dict[str, Any], talk: Talk) -> list[dict[str, Any]]:
             for k in ("said", "corrected", "corrected_english", "note")
         )
         if not said or not corrected or not english or said == corrected or "—" in corrected:
+            continue
+        if only_stumbled(talk.language, said, corrected):
             continue
         if said not in talk.text or any(said in f["said"] or f["said"] in said for f in out):
             continue

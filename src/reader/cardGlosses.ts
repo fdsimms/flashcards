@@ -119,11 +119,11 @@ export type SentencePiece = { word: Word; parts: Segment[]; tappable: boolean; m
  */
 export function sentencePieces(words: Word[], segments: Segment[] | undefined): SentencePiece[] {
   const text = words.map((w) => w.text).join('');
-  const marks: [number, number][] = [];
+  const marks: [number, number, boolean][] = [];
   if (segments && segments.map((s) => s.text).join('') === text) {
     let at = 0;
     for (const s of segments) {
-      if (s.marked) marks.push([at, at + s.text.length]);
+      if (s.marked) marks.push([at, at + s.text.length, !!s.guess]);
       at += s.text.length;
     }
   }
@@ -138,8 +138,8 @@ export function sentencePieces(words: Word[], segments: Segment[] | undefined): 
     const parts: Segment[] = [];
     for (let i = 0; i < edges.length - 1; i++) {
       const [s, e] = [edges[i], edges[i + 1]];
-      const marked = marks.some(([ms, me]) => s >= ms && e <= me);
-      parts.push({ text: word.text.slice(s - start, e - start), marked });
+      const mark = marks.find(([ms, me]) => s >= ms && e <= me);
+      parts.push({ text: word.text.slice(s - start, e - start), marked: !!mark, ...(mark?.[2] ? { guess: true } : {}) });
     }
     return { word, parts, tappable: word.status !== null, marked: parts.some((p) => p.marked) };
   });

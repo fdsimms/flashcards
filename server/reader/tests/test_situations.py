@@ -312,6 +312,8 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "heard": "ขอ มะม่วง ครับ",
             "meant": "I would like mango.",
             "corrected_english": "Could I have mango?",
+            "misheard": [],
+            "only_misheard": False,
             "mistake": None,
         },
         # A reading that is only the line again is dropped, a missing `meant` is empty, and a right
@@ -324,6 +326,8 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "heard": "",
             "meant": "",
             "corrected_english": "",
+            "misheard": [],
+            "only_misheard": False,
             "mistake": None,
         },
     ]
@@ -569,6 +573,8 @@ def test_feedback_is_cleaned_and_its_cost_kept() -> None:
                 "heard": "",
                 "meant": "",
                 "corrected_english": "",
+                "misheard": [],
+                "only_misheard": False,
                 "mistake": None,
             }
         ],

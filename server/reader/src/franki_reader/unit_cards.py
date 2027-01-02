@@ -42,7 +42,7 @@ from franki_reader.generator import Usage
 from franki_reader.languages import LANGUAGES, Code, Gender
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.mishearing import BY_SOUND, adds_a_no
+from franki_reader.mishearing import BY_SOUND, adds_a_no, only_stumbled
 from franki_reader.production import MAX_CHARS
 from franki_reader.situations import SituationFailed, ask_claude, word_list
 from franki_reader.typography import written
@@ -737,7 +737,9 @@ def read_reply(answer: dict[str, Any], reply: Reply) -> dict[str, Any]:
     }
     said = got["heard"] or reply.said
     corrected = written(got["corrected"], reply.language) if got["corrected"] else ""
-    right = bool(corrected) and same(said, corrected)
+    right = bool(corrected) and (
+        same(said, corrected) or only_stumbled(reply.language, said, corrected)
+    )
     missed = answer.get("missed") is True or not corrected
     # The person's own line, dropped rather than said in the other gender's words.
     back = got["reply"]

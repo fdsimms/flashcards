@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
-import { compareTyped } from '../../core/typedCompare';
 import type { Language, SituationFeedback } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
+import { lineComparison } from '../../reader/lineCompare';
 import { PlayDot } from '../PlayCircle';
 import { RecordYourself } from '../RecordYourself';
 import { Text } from '../kit';
@@ -22,7 +22,7 @@ const CORRECTED = { short: 'Corrected', spoken: 'the corrected line' };
  * sounded (only a line whose words were right can get a note on that, LevelLineNote.tsx), and no recording leaves the phone.
  */
 export function CorrectedLine({ line, own, ownLabel, language, take, voice, children }: {
-  line: Pick<SituationFeedback['lines'][number], 'index' | 'corrected' | 'corrected_english'>;
+  line: Pick<SituationFeedback['lines'][number], 'index' | 'corrected' | 'corrected_english' | 'misheard'>;
   own: string;
   /** The heading over what they said, in place of Yours. */
   ownLabel?: string;
@@ -37,7 +37,7 @@ export function CorrectedLine({ line, own, ownLabel, language, take, voice, chil
   return (
     <>
       <TypedDiff
-        comparison={compareTyped(line.corrected, own)}
+        comparison={lineComparison(line, own)}
         showExpected
         size="body"
         lang={LANGUAGES[language].speech}

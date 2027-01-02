@@ -37,6 +37,16 @@ export const SUGGESTED_QUESTIONS = ['Give me another example', 'How is this used
 /** The same for a grammar point's card, where there's no word to ask about. */
 export const GRAMMAR_QUESTIONS = ['Give me another example', "When doesn't this apply?", "What's a common mistake?"] as const;
 
+/** The same for a corrected line of a conversation (AskLine). */
+export const LINE_QUESTIONS = ['Why is this wrong?', 'How would you say it?', 'Was mine understandable?'] as const;
+
+/** The same where nothing was wrong with the line but what the phone wrote. */
+export const MISHEARD_QUESTIONS = ['How would you say it?', 'What does the word the phone wrote mean?'] as const;
+
+/** Said when Claude names no word in a chat, and when it couldn't be asked. */
+export const NO_WORD_IN_CHAT = "Couldn't find a word in this chat. Say which word you mean, then try again.";
+export const WORD_FAILED = { what: "Couldn't get a word from Claude.", next: 'Try again.' };
+
 const LINE = (label: string, html: string | undefined) => {
   const text = htmlToText(html ?? '').replace(/\s+/g, ' ').trim();
   return text ? `${label}${text}` : '';

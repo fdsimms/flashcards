@@ -8,6 +8,7 @@ most harm, a yes turned into a no (`adds_a_no`).
 """
 
 import re
+from difflib import SequenceMatcher
 
 from pythainlp.tokenize import word_tokenize
 
@@ -21,7 +22,10 @@ BY_SOUND = (
     " whether to put chili in, they said ใส่, which sounds like it, and not ไม่ใส่. What a phone mixes up"
     " most is a tone or how long a vowel is, so try a word that differs only in that first: where it wrote"
     " แต่ยากไป (but difficult) after whether they had been somewhere, they said แต่อยากไป (but I want to"
-    " go), and not แต่ไกลไป (but too far)."
+    " go), and not แต่ไกลไป (but too far). Next, try one that differs only in the sound it starts with, and"
+    " go by the words beside it: where it wrote คุณชอบปลาว่างไหม, they said คุณชอบปลาย่างไหม (do you like"
+    " grilled fish), because ว่าง (free) says nothing about a fish and ย่าง (grilled) does. A word that makes"
+    " no sense was still said as something, so look for that before you leave it out."
 )
 
 # The words that make a sentence a no, in each language with a course.
@@ -53,3 +57,68 @@ def adds_a_no(language: Code, wrote: str, heard: str) -> bool:
         return False
     before, after = (len(re.findall(pattern, t.casefold())) for t in (wrote, heard))
     return after > before and _words(language, heard) > _words(language, wrote)
+
+
+# Written without spaces, so a word's edges don't show.
+_JOINED: frozenset[Code] = frozenset({"th", "ja"})
+# The sounds made while thinking, as src/reader/hesitation.ts has them for the app: one sound, whole.
+_THINKING = re.compile(
+    r"[ue]+[hr]*m+|[ue]+h+m*|e+r+m*|a+h+m*|h+m+|m+h*m+|e+u+h*|[äöø]+h*m*|e{3,}|y{2,}|э+м*|м{2,}|хм+|[εέ]+μ+|χμ+"
+    r"|(?:อ่+า+|เอ่+อ+|เอ้+อ+|อื+ม+|ฮึ+ม+|え[えーっ]*と[ーぉお]*|う[ーう]+ん[ーん]*|んー+)+"
+)
+# Some of those are words: German "he" and "around", Norwegian "is", French "had".
+_WORDS: dict[Code, frozenset[str]] = {
+    "de": frozenset({"er", "um"}),
+    "nb": frozenset({"er", "um"}),
+    "fr": frozenset({"eu"}),
+}
+
+
+def _pieces(language: Code, text: str) -> list[str]:
+    """What was said, to compare: its words, or its letters in a language written without spaces."""
+    bare = _bare(text, "" if language in _JOINED else " ")
+    return list(bare) if language in _JOINED else bare.split()
+
+
+def _stumble(language: Code, said: list[str], start: int, end: int) -> bool:
+    """Whether `said[start:end]` is thinking sounds, or says what's right beside it a second time."""
+    gone, size = said[start:end], end - start
+    joined = language in _JOINED
+    sounds = ["".join(gone)] if joined else gone
+    if all(_THINKING.fullmatch(s) and s not in _WORDS.get(language, ()) for s in sounds):
+        return True
+    return (not joined or size > 1) and gone in (
+        said[end : end + size],
+        said[max(0, start - size) : start],
+    )
+
+
+def only_stumbled(language: Code, said: str, corrected: str) -> bool:
+    """Whether all a correction did was take out a word said twice, or a sound made while thinking: how
+    people talk, and no mistake."""
+    a, b = _pieces(language, said), _pieces(language, corrected)
+    changes = [
+        (tag, i, j)
+        for tag, i, j, _, _ in SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+        if tag != "equal"
+    ]
+    return bool(b and changes) and all(
+        tag == "delete" and _stumble(language, a, i, j) for tag, i, j in changes
+    )
+
+
+def only_misheard(
+    language: Code, said: str, corrected: str, misheard: list[dict[str, str]]
+) -> bool:
+    """Whether a line is as it was corrected once each word the phone wrote down wrong is put right, a word
+    said twice aside."""
+    for m in misheard:
+        said = said.replace(m["wrote"], m["said"], 1)
+    return bool(misheard) and (
+        _bare(said) == _bare(corrected) or only_stumbled(language, said, corrected)
+    )
+
+
+def _bare(text: str, gap: str = "") -> str:
+    """`text` without its punctuation, in small letters. Not `\\W`, which would take a Thai vowel or tone mark too."""
+    return re.sub(r"[\s.,!?¡¿;:…。、！？\"“”‘()-]+", gap, text).casefold()

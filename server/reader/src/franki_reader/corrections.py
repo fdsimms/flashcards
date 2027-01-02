@@ -23,6 +23,7 @@ from typing import Any, Literal
 
 from franki_reader import grammar, journal
 from franki_reader.languages import Code
+from franki_reader.mishearing import only_stumbled
 
 # "replies" are Replying cards' (unit_cards.py).
 Source = Literal["situations", "sentences", "talk", "replies"]
@@ -169,13 +170,18 @@ def keep(
     now: datetime,
 ) -> list[Kept | None]:
     """Keeps each correction that changed something, and returns each one in the same order: None
-    for one that changed nothing. One already kept in the last few minutes isn't kept twice, since
-    it's the same answer."""
+    for one that changed nothing, or only took out a word said twice. One already kept in the last few
+    minutes isn't kept twice, since it's the same answer."""
     out: list[Kept | None] = []
     with conn:
         for c in found:
             written, corrected = journal.flat(c.written), journal.flat(c.corrected)
-            if not written or not corrected or written == corrected:
+            if (
+                not written
+                or not corrected
+                or written == corrected
+                or only_stumbled(language, written, corrected)
+            ):
                 out.append(None)
                 continue
             same = conn.execute(
@@ -244,8 +250,39 @@ def by_ids(conn: sqlite3.Connection, language: Code, ids: Sequence[int]) -> tupl
     return tuple(found[i] for i in asked if i in found)
 
 
+# The most one call is asked about: a conversation's, and after the first time a few more.
+MAX_SORTED = 60
+
+
+def unsorted(conn: sqlite3.Connection, language: Code) -> list[Correction]:
+    """The newest ones that could come back and that nobody has asked about yet (worth.py). What was only
+    a word said twice is settled here."""
+    rows = [
+        _row(row)
+        for row in conn.execute(
+            f"SELECT {_COLUMNS} FROM corrections WHERE language = ? AND worth IS NULL"
+            " AND done_at IS NULL AND dismissed_at IS NULL ORDER BY id DESC",
+            (language,),
+        )
+    ]
+    stumbled = [c.id for c in rows if only_stumbled(language, c.written, c.corrected)]
+    save_worth(conn, dict.fromkeys(stumbled, False))
+    return [c for c in rows if c.id not in stumbled][:MAX_SORTED]
+
+
+def save_worth(conn: sqlite3.Connection, worth: Mapping[int, bool]) -> None:
+    with conn:
+        conn.executemany(
+            "UPDATE corrections SET worth = ? WHERE id = ?", [(int(w), i) for i, w in worth.items()]
+        )
+
+
 def to_bring_back(
-    conn: sqlite3.Connection, language: Code, now: datetime, limit: int = 10
+    conn: sqlite3.Connection,
+    language: Code,
+    now: datetime,
+    limit: int = 10,
+    sorted_only: bool = False,
 ) -> list[Correction]:
     """What the next conversation can bring back, in the order to take them: the ones not said right
     yet, then the ones said right that have rested.
@@ -253,19 +290,24 @@ def to_bring_back(
     Of the first, those that were owed a place come first (one that never came up last time, or was
     made again), then the kinds made more than once, the most first. Then the newest, so what was just
     got wrong isn't left waiting, and the rest from the oldest. Two that come together are of two kinds
-    where there are two."""
+    where there are two.
+
+    One not worth practicing never comes back (worth.py), and with `sorted_only` neither does one that
+    hasn't been asked about yet."""
+    worth = "worth = 1" if sorted_only else "worth IS NOT 0"
     rows = [
         _row(row)
         for row in conn.execute(
             f"SELECT {_COLUMNS} FROM corrections WHERE language = ? AND done_at IS NULL"
-            " AND dismissed_at IS NULL AND (times_right > 0 OR at >= ?) ORDER BY at DESC, id DESC",
+            f" AND dismissed_at IS NULL AND {worth} AND (times_right > 0 OR at >= ?)"
+            " ORDER BY at DESC, id DESC",
             (language, (now - timedelta(days=BACK_DAYS)).isoformat()),
         )
     ]
     counts: dict[str, int] = dict(
         conn.execute(
             "SELECT grp, COUNT(*) FROM corrections WHERE language = ? AND dismissed_at IS NULL"
-            " AND at >= ? GROUP BY grp",
+            f" AND {worth} AND at >= ? GROUP BY grp",
             (language, (now - timedelta(days=COUNT_DAYS)).isoformat()),
         ).fetchall()
     )
@@ -315,7 +357,8 @@ def to_teach(conn: sqlite3.Connection, now: datetime) -> list[ToTeach]:
     rows = conn.execute(
         """SELECT language, grp, kind, written, corrected, at, id AS n
              FROM corrections
-             WHERE done_at IS NULL AND dismissed_at IS NULL AND times_right = 0 AND at >= ?
+             WHERE done_at IS NULL AND dismissed_at IS NULL AND worth IS NOT 0
+               AND times_right = 0 AND at >= ?
            UNION ALL
            SELECT language, grp, kind, written, corrected, at, rowid AS n
              FROM journal_mistakes WHERE at >= ?
@@ -401,7 +444,8 @@ def _settle(
     if again is not None:
         # Kept once when it's the very same line minutes later, and then it stands for itself.
         _made_again(conn, again.id, [c.id] if again.id != c.id else [], now)
-        conn.execute("UPDATE corrections SET put_first = 1 WHERE id = ?", (again.id,))
+        # One made twice is worth practicing, whatever its line alone would say (worth.py).
+        conn.execute("UPDATE corrections SET put_first = 1, worth = 1 WHERE id = ?", (again.id,))
         return Went(c.id, "missed", 0, 0, again.id)
     if said.outcome == "right":
         return _said_right(conn, c, now, day_start)

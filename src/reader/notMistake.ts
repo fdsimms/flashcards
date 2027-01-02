@@ -3,10 +3,16 @@
 // counts as right in How it went. Pure, so it's tested; nothing here grades a card.
 import type { EarlierOutcome, SituationFeedback } from './api';
 
-type Line = Pick<SituationFeedback['lines'][number], 'verdict' | 'dismissed'>;
+type Line = Pick<SituationFeedback['lines'][number], 'verdict' | 'dismissed' | 'only_misheard'>;
 
-/** Whether a line of a conversation counts as right: Claude said so, or the learner did. Whatever counts or lists lines asks this. */
-export const lineRight = (line: Line): boolean => line.verdict === 'right' || !!line.dismissed;
+/** Whether a line is shown against its correction: Claude corrected it, and the learner didn't say that it was no mistake. */
+export const lineCorrected = (line: Line): boolean => line.verdict !== 'right' && !line.dismissed;
+
+/**
+ * Whether a line of a conversation counts as right: Claude said so, or the learner did, or nothing was wrong but what the
+ * phone wrote, and that one is still shown corrected. Whatever counts or lists lines asks this.
+ */
+export const lineRight = (line: Line): boolean => !lineCorrected(line) || !!line.only_misheard;
 
 /** How many of them do. */
 export const linesRight = (feedback: { lines: readonly Line[] }): number => feedback.lines.filter(lineRight).length;

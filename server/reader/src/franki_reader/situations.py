@@ -51,7 +51,7 @@ from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, VoiceSlot
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.mishearing import BY_SOUND
+from franki_reader.mishearing import BY_SOUND, only_misheard, only_stumbled
 from franki_reader.picture_games import rules_of, shown_as, turn_schema
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
@@ -216,7 +216,11 @@ FEEDBACK_SYSTEM = (
     "language's script) and `meant` (what the line says in English, as you understood it, even when "
     f"it is wrong; under {MAX_CHARS} characters) and `corrected_english` (what `corrected` says in "
     "English, all of it, so the learner can tell whether it is what they were trying to say; an "
-    f"empty string when the line is right; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
+    f"empty string when the line is right; under {MAX_CHARS} characters) and `misheard` (each word of the "
+    "line that you took the phone to have written down wrong, as `wrote`, exactly as it is in their line, "
+    "and `said`, the word you took it for, exactly as it is in `corrected`, or an empty string when you "
+    "couldn't tell and left it out; never a mistake of the learner's own, and an empty list when there "
+    "is none). Then give `words`: up to {MAX_WORDS} words "
     "worth adding to their deck, most useful first: each word the learner asked for, in [brackets] "
     "or by asking how to say it (as the language says it), then words their partner used that they "
     "likely didn't know. Each is "
@@ -231,7 +235,8 @@ FEEDBACK_SYSTEM = (
     " เอ่อ, えっと), sometimes run into the word beside them, a word they started over, and now and then the"
     " same sentence written out twice, nearly the same both times, which they said once. Those are not"
     " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
-    " leave them out of `corrected` when something else in the line needed fixing. It was also written"
+    " leave them out of `corrected` when something else in the line needed fixing. A line where มี was said"
+    " twice and nothing else is off is right, and its `corrected` is their line as it is. It was also written"
     f" out by a phone, which mishears. {BY_SOUND} Say in the `note` that it is a guess, and when the two"
     " words differ only in a tone or a vowel, what each one has (อยาก has a low tone, ยาก a falling one), so"
     " that they can listen to how they said it."
@@ -254,11 +259,24 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                     "heard": {"type": "string"},
                     "meant": {"type": "string"},
                     "corrected_english": {"type": "string"},
+                    "misheard": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "wrote": {"type": "string"},
+                                "said": {"type": "string"},
+                            },
+                            "required": ["wrote", "said"],
+                            "additionalProperties": False,
+                        },
+                    },
                     **KIND_PROPERTIES,
                 },
                 "required": [
                     *("index", "verdict", "corrected", "note", "heard", "meant"),
                     "corrected_english",
+                    "misheard",
                     *KIND_PROPERTIES,
                 ],
                 "additionalProperties": False,
@@ -1134,6 +1152,23 @@ def to_check(conversation: Conversation) -> set[int]:
     }
 
 
+def clean_misheard(raw: object, own: str, fixed: str) -> list[dict[str, str]]:
+    """The words the phone probably wrote down wrong in a line, so the app doesn't color them as mistakes:
+    those that are in the line, each with the word it was taken for where that's in the correction."""
+    out: list[dict[str, str]] = []
+    for item in raw if isinstance(raw, list) else []:
+        wrote, said = (
+            (item.get("wrote"), item.get("said")) if isinstance(item, dict) else (None, None)
+        )
+        if not isinstance(wrote, str) or not isinstance(said, str):
+            continue
+        wrote, said = " ".join(wrote.split()), " ".join(said.split())
+        if not wrote or wrote == said or wrote not in " ".join(own.split()) or said not in fixed:
+            continue
+        out.append({"wrote": wrote, "said": said})
+    return out
+
+
 def clean_feedback(
     answer: dict[str, Any], conversation: Conversation, checker: Checker
 ) -> dict[str, Any]:
@@ -1157,10 +1192,18 @@ def clean_feedback(
         heard, meant = item.get("heard"), item.get("meant")
         english = item.get("corrected_english")
         heard = " ".join(heard.split()) if isinstance(heard, str) else ""
-        fixed = own if verdict == "right" else " ".join(corrected.split())
+        fixed = " ".join(corrected.split())
+        if verdict == "almost" and only_stumbled(conversation.language, heard or own, fixed):
+            # Said twice while thinking of the next word: asked for as right, and sometimes isn't given as it.
+            verdict, note = "right", ""
+        if verdict == "right":
+            fixed = own
         if not fixed or "—" in fixed:
             continue
         seen.add(index)
+        misheard = [] if verdict == "right" else clean_misheard(item.get("misheard"), own, fixed)
+        # Nothing was wrong but what the phone wrote, so it counts as right and there's nothing to practice.
+        phones = only_misheard(conversation.language, own, fixed, misheard)
         lines.append(
             {
                 "index": index,
@@ -1174,8 +1217,10 @@ def clean_feedback(
                 "corrected_english": english.strip()[:MAX_CHARS]
                 if isinstance(english, str) and verdict != "right"
                 else "",
+                "misheard": misheard,
+                "only_misheard": phones,
                 "mistake": None
-                if verdict == "right"
+                if verdict == "right" or phones
                 else mistake_of(item, heard or own, conversation.language),
             }
         )

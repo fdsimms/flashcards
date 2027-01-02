@@ -40,6 +40,13 @@ SYSTEM = (
     "shown as plain text." + ENGLISH + CALIBRATION
 )
 
+# Of a conversation: the learner often says what they meant, having been corrected to something else.
+MEANT = (
+    " When they tell you what they were trying to say, give the word they were missing with how it is "
+    "said, then their whole line with it in. When what the phone wrote sounds like that word, say so, and "
+    "that they may well have said it right."
+)
+
 
 class AskPhraseFailed(Exception):
     """Written to be shown as it is. `usage` is what the failed call was billed for, when Claude
@@ -76,7 +83,7 @@ AskPhrase = Callable[[PhraseQuestion], Awaitable[tuple[str, Usage]]]
 def system_for(question: PhraseQuestion) -> str:
     """The prompt, with its English-only instruction swapped for the learner's choice of writing
     the answer in the language itself."""
-    system = SYSTEM + (CONVERSATION if question.conversation else "")
+    system = SYSTEM + (CONVERSATION + MEANT if question.conversation else "")
     if question.in_language:
         return system.replace(ENGLISH, IN_LANGUAGE.replace("each `note`", "the answer"))
     return system

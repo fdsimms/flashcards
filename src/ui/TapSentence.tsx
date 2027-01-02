@@ -15,12 +15,14 @@ import { useSentenceGloss } from './useSentenceGloss';
  * plain text shown until the words are known. With `said` on a finished conversation's screen, holding
  * a word and dragging picks a phrase to ask Claude about (AskSentence.tsx).
  */
-export function TapSentence({ language, segments, english, style, markStyle, center, words, said, shown, children }: {
+export function TapSentence({ language, segments, english, style, markStyle, guessStyle, center, words, said, shown, children }: {
   language: GlossLanguage;
   segments: Segment[];
   english: string;
   style: TextStyle;
   markStyle?: TextStyle;
+  /** How a marked word is drawn where the phone probably misheard it. */
+  guessStyle?: TextStyle;
   center?: boolean;
   /** The sentence's words, when they came with it (useSentenceGloss). */
   words?: Word[];
@@ -33,6 +35,6 @@ export function TapSentence({ language, segments, english, style, markStyle, cen
   const gloss = useSentenceGloss(language, segments.map((s) => s.text).join(''), english, words);
   const host = usePhraseHost();
   if (!gloss) return children;
-  const drawn = { gloss, segments, style, markStyle, center, shown, newWords: wordsNotInDeck(gloss.words) };
+  const drawn = { gloss, segments, style, markStyle, guessStyle, center, shown, newWords: wordsNotInDeck(gloss.words) };
   return host && said ? <AskSentence host={host} said={said} {...drawn} /> : <CardSentence {...drawn} />;
 }

@@ -10,6 +10,7 @@
 import { OfflineError } from '../core/connection';
 import type { Speaker } from '../core/speaker';
 import { Refusal } from '../core/failure';
+import type { Misheard } from '../core/misheard';
 import { serverOutdated } from '../core/serverCopy';
 import type { DrillQuestionIn, GrammarAnswer } from '../core/grammarDrills';
 import type { LessonWordCandidate } from '../core/lessonWords';
@@ -343,6 +344,10 @@ export type SituationFeedback = {
     meant?: string;
     /** The English of `corrected`, so the owner can tell whether it's what they were trying to say; '' for a right line. Missing from an older server. */
     corrected_english?: string;
+    /** Words the phone probably wrote down wrong, not said wrong (core/misheard.ts). Missing from an older server, and a conversation kept from before. */
+    misheard?: Misheard[];
+    /** Nothing was wrong with the line but those, so it counts as right (`lineRight`). */
+    only_misheard?: boolean;
     /** What kind of mistake it had, null for a right line; missing from an older server. */
     mistake?: LineMistake | null;
     /** The correction kept for it, to say it was no mistake (`notAMistake`); missing when none was kept, or from an older server. */
