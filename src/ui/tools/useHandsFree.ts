@@ -1,6 +1,7 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { micHold } from '../../core/micHold';
 import { sounding } from '../../core/sounding';
 import { speakingErrorText } from '../../core/speaking';
 import {
@@ -173,15 +174,18 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
     return () => { unsubscribe(); clearTimeout(fallback); };
   }, [on, state.step]);
 
-  // A sound started while listening (a line's play button): the microphone closes so it doesn't hear it,
-  // and opens again once the sound is over, keeping what was said before.
+  // A sound while listening (a line's play button): the microphone closes so it doesn't hear it, and opens
+  // again once the sound is over, keeping what was said before. It's told before the sound starts (micHold),
+  // which closes an open microphone; one that opened during the sound's wake is closed as the sound begins.
   useEffect(() => {
     if (!on || state.step !== 'listening') return;
-    return sounding.subscribe(() => {
+    const coming = micHold.subscribe(() => { if (!holdingEnglish.current) setState(interrupted); });
+    const began = sounding.subscribe(() => {
       if (sounding.quietSince() !== null || holdingEnglish.current) return;
       closeTarget();
       setState(interrupted);
     });
+    return () => { coming(); began(); };
   }, [on, state.step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The app went to the background: iOS won't open a microphone there. (Not 'inactive', which the

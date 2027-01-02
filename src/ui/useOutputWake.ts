@@ -1,6 +1,7 @@
 import { createAudioPlayer, type AudioPlayer, type AudioSource } from 'expo-audio';
 import { useCallback, useEffect, useRef } from 'react';
 import { isBluetoothOutput } from '../../modules/audio-route';
+import { micHold } from '../core/micHold';
 import { needsWake, WAKE_LEAD_MS } from '../core/outputWake';
 import { sounding } from '../core/sounding';
 
@@ -9,7 +10,8 @@ const WAKE_SOURCE: AudioSource = require('../../assets/sounds/wake-silence.wav')
 /**
  * Returns `wake`, awaited before a word plays: on Bluetooth headphones that have been quiet for a
  * while it plays near silence and waits `WAKE_LEAD_MS`, so the link is awake when the word starts
- * (src/core/outputWake.ts); otherwise it returns at once. The caller checks after the await that
+ * (src/core/outputWake.ts); otherwise it returns at once. An open microphone is closed first
+ * (src/core/micHold.ts), and the wake then plays on any output. The caller checks after the await that
  * its sound is still the one wanted. The player keeps the audio session active, as the players it
  * plays before do, and is released with the screen.
  *
@@ -24,8 +26,10 @@ export function useOutputWake(): () => Promise<void> {
     return () => { alive.current = false; player.current?.remove(); player.current = null; };
   }, []);
   return useCallback(async () => {
-    if (!needsWake(isBluetoothOutput(), sounding.quietSince(), Date.now())) return;
     const never = () => new Promise<never>(() => undefined);
+    const micClosed = await micHold.release();
+    if (!alive.current) await never();
+    if (!needsWake(isBluetoothOutput(), sounding.quietSince(), Date.now(), micClosed)) return;
     try {
       player.current ??= createAudioPlayer(WAKE_SOURCE, { keepAudioSessionActive: true });
       await player.current.seekTo(0);

@@ -2,6 +2,7 @@ import { setAudioModeAsync, type AudioMode } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supportsOnDevice } from '../../modules/speech-on-device';
+import { micHold } from '../core/micHold';
 import { bestHeard, canListen, joinSegments, recognitionLocale, saidText, speakingErrorText } from '../core/speaking';
 import { LEVEL_EVERY_MS } from '../reader/turnTaking';
 import { useApp } from './AppContext';
@@ -78,6 +79,8 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   const segments = useRef({ done: '', last: '', final: false });
   // Whether the listening now running was started with a file to keep (`keepTake` can change while it runs).
   const keeping = useRef(false);
+  // Says the microphone now open has closed and the session is back, for a sound waiting to play (micHold).
+  const shut = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     let live = true;
@@ -131,6 +134,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     const text = saidText(said.current);
     const { error } = said.current;
     const back = setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
+    void back.then(shut.current);
     if (!latest.current.onSaid || cancelled.current) return;
     if (!text) { if (!error) setProblem(speakingErrorText('no-speech') ?? null); return; }
     // "Didn't hear anything" can come after words that were heard.
@@ -145,7 +149,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     if (owner !== id.current) return;
     owner = 0;
     ExpoSpeechRecognitionModule.abort();
-    setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
+    void setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined).then(shut.current);
   }, []);
 
   const start = useCallback(async () => {
@@ -172,6 +176,8 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     owner = id.current;
     keeping.current = !!latest.current.keepTake && !!latest.current.onTake;
     setListening(true);
+    // A sound about to play closes it, as `cancel` does.
+    shut.current = micHold.opened(() => { cancelled.current = true; ExpoSpeechRecognitionModule.abort(); });
     ExpoSpeechRecognitionModule.start({
       recordingOptions: keeping.current ? { persist: true, ...(latest.current.keepTake === 'small' ? SMALL_TAKE : {}) } : undefined,
       lang: locale,
