@@ -15,6 +15,7 @@ import { readJudged, settledIn, type Tap } from './picture/lesson';
 import { readMet } from './picture/meeting';
 import type { LastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
+import { LINES_SENT, readDrilled } from './picture/drill';
 import { linesBack, linesThere, readPlayed } from './picture/play';
 import { readDid } from './picture/selling';
 import type { Point } from './picture/stalls';
@@ -151,8 +152,8 @@ export const linesSent = (chat: Chat): SituationLine[] => chat.lines.map((l, i) 
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
-  // Back at the tutor's table, what was said in the place is over: she's sent the lines to go over instead (picture/play.ts).
-  const play = chat.picture?.game === 'play' ? chat.picture : null, all = linesSent(chat), lines = play?.back ? linesBack(all, play) : all;
+  // Back at the tutor's table, what was said in the place is over: she's sent the lines to go over instead (picture/play.ts). In a drill each thing she asks stands by itself.
+  const play = chat.picture?.game === 'play' ? chat.picture : null, all = linesSent(chat), lines = play?.back ? linesBack(all, play) : chat.picture?.game === 'drill' ? all.slice(-LINES_SENT) : all;
   return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...(chat.missing ? { missing: { word: chat.missing.word, english: chat.missing.english } } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.lastNight ? { last_night: chat.friend.lastNight } : {}), ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom && !play?.back ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 
@@ -179,6 +180,7 @@ export function readTurn(chat: Pick<Chat, 'picture'>, turn: SituationTurn): Situ
   }
   if (chat.picture.game === 'lesson') { const { did, ...rest } = turn; return { ...rest, judged: readJudged(did) }; }
   if (chat.picture.game === 'play') { const { did, ...rest } = turn; return { ...rest, played: readPlayed(did) }; }
+  if (chat.picture.game === 'drill') { const { did, ...rest } = turn; return { ...rest, drilled: readDrilled(did) }; }
   return chat.picture.game === 'shop' ? { ...turn, did: readDid(turn.did) } : { ...turn, draw: readChanges(turn.draw) };
 }
 
@@ -219,14 +221,15 @@ export function canSend(chat: Chat, text: string): boolean {
   return !!t && t.length <= MAX_LINE && !chat.done && chat.lines.length + 2 <= mostLines(chat) && (yourOpening(chat) || chat.lines[chat.lines.length - 1]?.speaker === 'them');
 }
 
-/** The learner's lines the feedback is about, by their index: all of them, or since the point the conversation was picked up from. What a lesson put right as it was said isn't gone over again, nor what was said back at the tutor's table after a role-play. */
+/** The learner's lines the feedback is about, by their index: all of them, or since the point the conversation was picked up from. What a lesson put right as it was said isn't gone over again, nor what was said back at the tutor's table after a role-play, nor anything in a drill. */
 export function linesToCheck(chat: Chat): Map<number, string> {
+  if (chat.picture?.game === 'drill') return new Map();
   const settled = chat.picture?.game === 'lesson' ? settledIn(chat) : [], lines = chat.picture?.game === 'play' ? linesThere(chat.lines, chat.picture) : chat.lines;
   return new Map(lines.flatMap((l, i) => (l.speaker === 'you' && i >= (chat.checkFrom ?? 0) && !settled.includes(i) ? [[i, l.text] as const] : [])));
 }
 
-/** Whether there's anything to give feedback on: a line of the owner's that hasn't been checked. A lesson can be finished with nothing left to check in it: how its words went is still to be seen. So can going over a role-play. */
-export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0 || (chat.picture?.game === 'play' && !!chat.picture.back) || (chat.picture?.game === 'lesson' && chat.lines.some((l, i) => l.speaker === 'you' && i >= (chat.checkFrom ?? 0)));
+/** Whether there's anything to give feedback on: a line of the owner's that hasn't been checked. A lesson can be finished with nothing left to check in it: how its words went is still to be seen. So can going over a role-play, and a drill. */
+export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0 || (chat.picture?.game === 'play' && !!chat.picture.back) || ((chat.picture?.game === 'lesson' || chat.picture?.game === 'drill') && chat.lines.some((l, i) => l.speaker === 'you' && i >= (chat.checkFrom ?? 0)));
 
 /**
  * The conversation gone back to just before the learner's line `index`, to say it again and carry on with new

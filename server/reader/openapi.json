@@ -5758,6 +5758,120 @@
         }
       }
     },
+    "/api/situations/drill/uses": {
+      "post": {
+        "summary": "Situation Drill Uses",
+        "description": "What the learner typed, as something to drill: how it's said, what it means, and the uses there are of it.",
+        "operationId": "situation_drill_uses_api_situations_drill_uses_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrillUsesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrillUsesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/situations/drill": {
+      "post": {
+        "summary": "Situation Drill",
+        "description": "Every round of a drill, or more of one that's going on. Never writes to Anki or grades a card.",
+        "operationId": "situation_drill_api_situations_drill_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrillIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/situations/phrase": {
       "post": {
         "summary": "Explain Conversation Phrase",
@@ -12534,6 +12648,403 @@
         "title": "DrawnThing",
         "description": "A thing in a picture, as the app drew it. One this server doesn't know is left out."
       },
+      "DrillCue": {
+        "properties": {
+          "drawing": {
+            "type": "string",
+            "title": "Drawing"
+          },
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing",
+          "word",
+          "english"
+        ],
+        "title": "DrillCue",
+        "description": "What's on the pad to answer with: a drawing by name, or a word and what it means."
+      },
+      "DrillIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "uses": {
+            "items": {
+              "$ref": "#/components/schemas/DrillUse"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Uses"
+          },
+          "each": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Each"
+          },
+          "mixed": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Mixed"
+          },
+          "avoid": {
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Avoid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "uses",
+          "each",
+          "mixed"
+        ],
+        "title": "DrillIn"
+      },
+      "DrillOut": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/DrillRound"
+            },
+            "type": "array",
+            "title": "Rounds"
+          },
+          "drawings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Drawings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rounds",
+          "drawings"
+        ],
+        "title": "DrillOut"
+      },
+      "DrillRound": {
+        "properties": {
+          "use": {
+            "type": "string",
+            "title": "Use"
+          },
+          "mixed": {
+            "type": "boolean",
+            "title": "Mixed"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "change",
+              "join",
+              "free"
+            ],
+            "title": "Kind"
+          },
+          "ask": {
+            "type": "string",
+            "title": "Ask"
+          },
+          "ask_english": {
+            "type": "string",
+            "title": "Ask English"
+          },
+          "tell": {
+            "type": "string",
+            "title": "Tell"
+          },
+          "cues": {
+            "items": {
+              "$ref": "#/components/schemas/DrillCue"
+            },
+            "type": "array",
+            "title": "Cues"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "answer_english": {
+            "type": "string",
+            "title": "Answer English"
+          },
+          "also": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Also"
+          },
+          "glosses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Glosses"
+          },
+          "words": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "use",
+          "mixed",
+          "kind",
+          "ask",
+          "ask_english",
+          "tell",
+          "cues",
+          "answer",
+          "answer_english",
+          "also",
+          "glosses",
+          "words"
+        ],
+        "title": "DrillRound"
+      },
+      "DrillSentence": {
+        "properties": {
+          "thai": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Thai"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thai",
+          "english"
+        ],
+        "title": "DrillSentence"
+      },
+      "DrillTurnRound": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "change",
+              "join",
+              "free"
+            ],
+            "title": "Kind"
+          },
+          "word": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Word"
+          },
+          "use": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Use"
+          },
+          "ask": {
+            "$ref": "#/components/schemas/DrillSentence"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/DrillSentence"
+          },
+          "also": {
+            "items": {
+              "type": "string",
+              "maxLength": 400,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Also"
+          },
+          "glosses": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "propertyNames": {
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 40,
+            "title": "Glosses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "word",
+          "use",
+          "ask",
+          "answer"
+        ],
+        "title": "DrillTurnRound",
+        "description": "One round of a drill, as tutor_drill.py wrote it, with the use it's for in `word` and `use`."
+      },
+      "DrillUse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[\\w-]{1,20}$",
+            "title": "Key"
+          },
+          "word": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Word"
+          },
+          "means": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Means"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "English"
+          },
+          "where": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Where"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "word",
+          "means",
+          "text",
+          "english",
+          "where"
+        ],
+        "title": "DrillUse",
+        "description": "One thing a word is used for: `word` is what has to be said, `where` where it goes."
+      },
+      "DrillUsesIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "typed": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Typed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "typed"
+        ],
+        "title": "DrillUsesIn"
+      },
+      "DrillUsesOut": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "means": {
+            "type": "string",
+            "title": "Means"
+          },
+          "uses": {
+            "items": {
+              "$ref": "#/components/schemas/DrillUse"
+            },
+            "type": "array",
+            "title": "Uses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "means",
+          "uses"
+        ],
+        "title": "DrillUsesOut"
+      },
       "DrillsIn": {
         "properties": {
           "points": {
@@ -17819,6 +18330,73 @@
         "title": "SituationCounted",
         "description": "Some of one thing on a lesson's notepad (tutor_lesson.Counted)."
       },
+      "SituationDrill": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrillTurnRound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrillTurnRound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "help": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Help",
+            "default": 0
+          },
+          "tries": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Tries",
+            "default": 0
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrillSentence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Turn",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "SituationDrill",
+        "description": "A drill with the tutor (drilling.py): the round being answered (none before the first), the one after it (none after\nthe last), and how much help this one has had."
+      },
       "SituationFix": {
         "properties": {
           "said": {
@@ -18866,7 +19444,8 @@
               "shop",
               "meet",
               "lesson",
-              "play"
+              "play",
+              "drill"
             ],
             "title": "Game",
             "default": "tell"
@@ -19030,6 +19609,16 @@
                 "type": "null"
               }
             ]
+          },
+          "drill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationDrill"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -19037,7 +19626,7 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and how many have been (`told`), what the\nfriend has drawn, and which of that has a color still to tell (`uncolored`); of a room being\nmoved into, all of it, and what is still to be carried in; to spot the difference, the friend's\nown picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);\nin a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`). The feedback adds `shows`, what the picture shows, and\n`off`, what the learner could have said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and how many have been (`told`), what the\nfriend has drawn, and which of that has a color still to tell (`uncolored`); of a room being\nmoved into, all of it, and what is still to be carried in; to spot the difference, the friend's\nown picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);\nin a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`); in a drill, the round being answered (`drill`). The feedback adds `shows`, what the picture shows, and\n`off`, what the learner could have said."
       },
       "SituationPlay": {
         "properties": {

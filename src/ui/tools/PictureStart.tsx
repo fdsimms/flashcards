@@ -18,7 +18,7 @@ import { footerGap, hairline, radius, smooth, space, type, useTheme } from '../t
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { BAR_HOW, BarExample } from './BarStart';
 import type { ToolScreenProps } from './index';
-import { newPicture } from './newPicture';
+import { newPicture, type MadeHere } from './newPicture';
 import { PicturesLow } from './PicturesLow';
 import { PictureView } from './PictureView';
 import { FootButton } from './PracticeCard';
@@ -109,10 +109,10 @@ export function GameRow({ title, about, picture, onPress }: { title: string; abo
 }
 
 /** A game's start screen, as the front of a card: an example, and what will happen. */
-export function PictureStart({ repo, game, language }: { repo: ToolScreenProps['repo']; game: Exclude<Game, 'play'>; language: Language }) {
+export function PictureStart({ repo, game, language, onDrill }: { repo: ToolScreenProps['repo']; game: MadeHere; language: Language; /** From a lesson's: a drill instead. */ onDrill?: () => void }) {
   const c = useTheme();
   const framed = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth } as const;
-  if (game === 'lesson') return <TutorStart framed={framed} />;
+  if (game === 'lesson') return <TutorStart framed={framed} onDrill={onDrill} />;
   return (
     <View style={{ gap: space.m, alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.m, alignSelf: 'stretch', paddingBottom: space.s }}>
@@ -147,8 +147,8 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
   language: Language;
   again?: Regular;
   onSomeoneNew?: () => void;
-  /** Makes a role-play, which Claude writes (PlayStart.tsx): it can take a while, and fail. */
-  make?: () => Promise<ChatPicture>;
+  /** Makes a role-play (PlayStart.tsx) or a drill (DrillStart.tsx), which Claude writes: it can take a while, and fail. What to say while it does, and when it has. */
+  make?: { picture: () => Promise<ChatPicture>; writing: string; failed: string };
   /** There's something to fill in first. */
   disabled?: boolean;
   /** `spoken`: Listen and speak was tapped rather than With the text. */
@@ -170,13 +170,13 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
     setMaking(spoken ? 'spoken' : 'text');
     setFailed(null);
     try {
-      const picture = make ? await make() : game === 'play' ? null : await newPicture(repo, language, game, again);
+      const picture = make ? await make.picture() : game === 'play' || game === 'drill' ? null : await newPicture(repo, language, game, again);
       if (picture && wanted.current === mine) onStart(picture, spoken);
     } catch (e) {
       if (wanted.current !== mine) return;
       wanted.current = null;
       setMaking(null);
-      setFailed(failureText(e, { what: "Couldn't make this place.", next: 'Try again, or pick another one.' }));
+      setFailed(failureText(e, { what: make?.failed ?? "Couldn't make a picture.", next: 'Try again, or pick another one.' }));
     }
   };
   return (
@@ -185,7 +185,7 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
       <View style={{ gap: space.s }}>
         <FootButton label="Listen and speak" icon="mic.fill" variant={hearing.available ? 'primary' : 'secondary'} busy={making === 'spoken'} disabled={disabled || making === 'text'} onPress={() => { if (hearing.available) void start(true); else router.push('/speaking'); }} />
         <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
-          {making && make ? 'Writing who you meet there and what there is to do.' : hearing.available ? "Each line's text shows once you've answered it, or when you tap Show the text." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
+          {making && make ? make.writing : hearing.available ? "Each line's text shows once you've answered it, or when you tap Show the text." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
         </Text>
       </View>
       <View style={beside ? { flexDirection: 'row', alignItems: 'center', gap: space.s } : { gap: footerGap(c) }}>

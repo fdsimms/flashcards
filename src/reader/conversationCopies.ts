@@ -32,12 +32,12 @@ const SHAPE = 1;
 export const markOf = ({ feedback }: Pick<PastConversation, 'feedback'>): string =>
   JSON.stringify([SHAPE, feedback.lines.filter((l) => l.dismissed).map((l) => l.index), (feedback.earlier ?? []).map((e) => [e.id, e.outcome, e.right ?? null])]);
 
-/** Of one of their lines, what's checked besides its words: the English of it and of the words the learner didn't know, and what it did in the picture (in a lesson, what the learner's line before it was taken for). */
+/** Of one of their lines, what's checked besides its words: the English of it and of the words the learner didn't know, and what it did in the picture (in a lesson or a drill, what the learner's line before it was taken for). */
 function theirs(line: ChatLine | undefined): Record<string, unknown> {
   if (line?.speaker !== 'them') return {};
-  const { english, words, unknown, draw, did, met, judged, played } = line.turn;
+  const { english, words, unknown, draw, did, met, judged, played, drilled } = line.turn;
   const glosses = words.filter((w) => w.gloss && unknown.includes(w.text)).map((w) => [w.text, w.gloss] as const);
-  const done = draw ?? did ?? met ?? judged ?? played;
+  const done = draw ?? did ?? met ?? judged ?? played ?? drilled;
   return { english, ...(glosses.length ? { glosses: Object.fromEntries(glosses) } : {}), ...(done ? { did: done } : {}) };
 }
 

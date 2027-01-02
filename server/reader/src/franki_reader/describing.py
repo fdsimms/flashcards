@@ -20,6 +20,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from franki_reader.drilled import Drill
 from franki_reader.languages import Code, VoiceSlot
 from franki_reader.played import Play
 from franki_reader.stall import Stall
@@ -98,7 +99,7 @@ class Placed:
     wear: tuple[tuple[str, str], ...] = ()
 
 
-Game = Literal["tell", "move", "differ", "shop", "meet", "lesson", "play"]
+Game = Literal["tell", "move", "differ", "shop", "meet", "lesson", "play", "drill"]
 
 
 @dataclass(frozen=True)
@@ -136,6 +137,8 @@ class Picture:
     # the drawing has something on that hasn't been told.
     draws: int = 1
     undressed: tuple[str, ...] = ()
+    # In a drill with the tutor: the round being answered and the one after it (drilling.py).
+    drill: Drill | None = None
 
 
 @dataclass(frozen=True)

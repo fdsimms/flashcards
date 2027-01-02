@@ -154,7 +154,7 @@ def _table_schema(picture: Picture) -> dict[str, Any]:
 _POLITE = re.compile(f"(?:{'|'.join(sorted(counting.POLITE, key=len, reverse=True))})+$")
 
 
-def _bare(line: str) -> str:
+def bare(line: str) -> str:
     """A line for comparing: no spaces or marks, and not how politely it ends, which is the learner's own."""
     return _POLITE.sub("", "".join(c for c in line.casefold() if c.isalnum() or _joins(c)))
 
@@ -168,10 +168,10 @@ def hear(text: str, fixing: Fixing) -> Heard | None:
     """What a line did, or None where only Claude can say."""
     if fixing.at >= len(fixing.fixes):
         return "right"
-    now, said = fixing.fixes[fixing.at], _bare(text)
-    if said == _bare(now.right):
+    now, said = fixing.fixes[fixing.at], bare(text)
+    if said == bare(now.right):
         return "right"
-    if said == _bare(now.said):
+    if said == bare(now.said):
         return "almost"
     joined, own = "".join(text.split()), "".join(f"{now.said}{now.right}".split())
     if any(w in joined and w not in own for w in (*counting.HINT, *counting.LOST)):
@@ -265,14 +265,14 @@ def set_line(picture: Picture) -> dict[str, Any] | None:
     if play.heard == "start":
         back, english = "กลับมาแล้วค่ะ เก่งมากค่ะ ", "We're back. Well done. "
         if not fixes:
-            return _line(f"{back}ไม่มีอะไรต้องแก้เลยค่ะ", f"{english}There's nothing to fix.")
+            return set_words(f"{back}ไม่มีอะไรต้องแก้เลยค่ะ", f"{english}There's nothing to fix.")
         if len(fixes) == 1:
-            return _line(
+            return set_words(
                 f"{back}มีประโยคหนึ่งอยากให้ลองแก้ค่ะ",
                 f"{english}There's one sentence I'd like you to fix.",
             )
         thai, number = _HOW_MANY[len(fixes)]
-        return _line(
+        return set_words(
             f"{back}มี{thai}ประโยคอยากให้ลองแก้ค่ะ เริ่มจากประโยคนี้นะคะ",
             f"{english}There are {number} sentences I'd like you to fix. Let's start with this one.",
         )
@@ -280,31 +280,31 @@ def set_line(picture: Picture) -> dict[str, Any] | None:
     last = then.at == len(fixes)
     if play.heard == "right":
         return (
-            _line("ถูกแล้วค่ะ วันนี้เก่งมากค่ะ", "That's right. You did really well today.")
+            set_words("ถูกแล้วค่ะ วันนี้เก่งมากค่ะ", "That's right. You did really well today.")
             if last
-            else _line("ถูกแล้วค่ะ ทีนี้ลองประโยคนี้ค่ะ", "That's right. Now try this one.")
+            else set_words("ถูกแล้วค่ะ ทีนี้ลองประโยคนี้ค่ะ", "That's right. Now try this one.")
         )
     if how:
         return (
-            _line(
+            set_words(
                 "ไม่เป็นไรค่ะ ไว้ลองใหม่คราวหน้านะคะ", "That's all right. We'll try it again next time."
             )
             if last
-            else _line("ไม่เป็นไรค่ะ ทีนี้ลองประโยคนี้ค่ะ", "That's all right. Now try this one.")
+            else set_words("ไม่เป็นไรค่ะ ทีนี้ลองประโยคนี้ค่ะ", "That's all right. Now try this one.")
         )
     fix = fixes[now.at]
     if then.help == TOLD:
         if now.help == TOLD:
-            return _line(f"อีกทีนะคะ {fix.right}", f"Once more. {fix.english}")
-        return _line(
+            return set_words(f"อีกทีนะคะ {fix.right}", f"Once more. {fix.english}")
+        return set_words(
             f"พูดแบบนี้ค่ะ {fix.right} ลองพูดดูค่ะ", f"Say it like this. {fix.english} Now try saying it."
         )
     if play.heard == "almost":
-        return _line("เกือบถูกแล้วค่ะ ลองดูตรงนี้นะคะ", "Almost right. Take a look at this.")
-    return _line("ลองดูตรงนี้นะคะ", "Take a look at this.")
+        return set_words("เกือบถูกแล้วค่ะ ลองดูตรงนี้นะคะ", "Almost right. Take a look at this.")
+    return set_words("ลองดูตรงนี้นะคะ", "Take a look at this.")
 
 
-def _line(thai: str, english: str) -> dict[str, Any]:
+def set_words(thai: str, english: str) -> dict[str, Any]:
     return {
         "line": thai,
         "english": english,

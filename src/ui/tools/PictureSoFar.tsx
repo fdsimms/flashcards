@@ -13,6 +13,7 @@ import type { AddingWords } from './AddWord';
 import { AskedWords } from './AskedWords';
 import { BarOrders } from './BarOrders';
 import { MetSomeone, Understood } from './BarResult';
+import { DrillResult } from './DrillResult';
 import type { LineLook } from './SituationLineResult';
 import { PointedAt } from './StallResult';
 import { TutorResult } from './TutorResult';
@@ -29,6 +30,7 @@ export function PictureSoFar({ chat, picture, feedback, look, lang, voice, ...ad
   const named = useMemo(() => (picture.game === 'shop' ? namedLines({ lines: chat.lines }, picture, feedback) : []), [chat.lines, picture, feedback]);
   const line: Lines = { language: chat.language, look, lang, voice };
   if (picture.game === 'lesson') return <TutorResult chat={chat} tutoring={picture} />;
+  if (picture.game === 'drill') return <DrillResult chat={chat} drill={picture} />;
   if (picture.game !== 'meet' && !asked.length && !named.length) return null;
   return (
     <View style={{ gap: space.l, borderBottomWidth: hairline, borderBottomColor: c.border, paddingBottom: space.xl, marginBottom: space.m }}>

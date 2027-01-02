@@ -4,10 +4,10 @@ import type { CountWord } from '../../reader/picture/counted';
 import { fitPad } from '../../reader/picture/fit';
 import { pageNow, PARTS, standingOf, tutorMood, type Tutoring } from '../../reader/picture/lesson';
 import type { Chat } from '../../reader/situations';
-import { Text } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import type { PlaySound } from '../useSoundingButton';
 import { PadView } from './PadView';
+import { PartsStrip } from './PartsStrip';
 import { PadBands } from './PictureBands';
 import type { TutorHelp } from './TutorHelp';
 
@@ -22,24 +22,12 @@ export function TutorTalk({ chat, tutoring, tutor, keyboard, busy, onWord }: { c
   }, [chat.lines, tutoring, tutor.peeked]);
   return (
     <View style={{ borderBottomWidth: 2, borderColor: c.cards?.edge ?? c.border }}>
-      {only ? null : <LessonParts part={part} />}
+      {only ? null : <PartsStrip parts={PARTS.map((_, i) => ({ done: i <= part ? 1 : 0 }))} at={part} name={PARTS[part]!} label={`${PARTS[part]}. Part ${part + 1} of ${PARTS.length} of the lesson.`} />}
       <View>
         {/* The room goes on to the edges of a page wider than the picture. */}
         <PadBands only={only} />
         <PadView page={page} mood={mood} only={only} label onWord={busy ? undefined : onWord} onWhy={busy ? undefined : tutor.why} style={{ width: wide, maxWidth: '100%', alignSelf: 'center' }} />
       </View>
-    </View>
-  );
-}
-
-function LessonParts({ part }: { part: number }) {
-  const c = useTheme();
-  return (
-    <View accessible accessibilityLabel={`${PARTS[part]}. Part ${part + 1} of ${PARTS.length} of the lesson.`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s }}>
-      <View style={{ flex: 1, flexDirection: 'row', gap: space.xs }}>
-        {PARTS.map((p, i) => <View key={p} style={{ flex: i === part ? 2 : 1, height: 5, borderRadius: 3, backgroundColor: i <= part ? c.accent : c.fill }} />)}
-      </View>
-      <Text style={{ ...type.footnote, fontWeight: '700', color: c.text }}>{PARTS[part]}</Text>
     </View>
   );
 }

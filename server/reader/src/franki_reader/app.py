@@ -394,6 +394,9 @@ marked words, ideas) is in the current language, the `language` setting.
     POST  /api/situations/place/drawings  {language, things: [{name, what}]} what a place needs that there's no
                                       drawing of, drawn and kept: {drawings: {name: shapes}}
     DELETE /api/situations/place/drawings/{name}  the learner says one looks wrong: drawn anew next time (204)
+    POST  /api/situations/drill/uses  {language, typed} a word or pattern to drill with the tutor, as the learner
+                                      typed it (tutor_drill.py): {word, means, uses}
+    POST  /api/situations/drill       {language, uses, each, mixed, avoid?} the rounds of a drill: {rounds, drawings}
     POST  /api/situations/turn        {language, scene, roles?, lines: [{speaker, text}], focus?}
                                       `focus` {title, lead}: a grammar structure (one of Your
                                       topics) the other person works in and invites the learner to
@@ -575,6 +578,7 @@ from franki_reader import (
     store,
     talk,
     topic_image,
+    tutor_drill,
     unit_cards,
     vocab_check,
     wanikani_senses,
@@ -680,6 +684,8 @@ def create_app(
     give_feedback: situations.GiveFeedback | None = None,
     set_up: situations.SetUp | None = None,
     write_place: role_play.WritePlace | None = None,
+    find_uses: tutor_drill.FindUses | None = None,
+    write_rounds: tutor_drill.WriteRounds | None = None,
     draw_things: card_pictures.DrawPictures | None = None,
     check_talk: talk.CheckTalk | None = None,
     judge_worth: worth.JudgeWorth | None = None,
@@ -830,6 +836,8 @@ def create_app(
         give_feedback=give_feedback,
         set_up=set_up,
         write_place=write_place,
+        find_uses=find_uses,
+        write_rounds=write_rounds,
         draw_things=draw_things,
         check_talk=check_talk,
         sorter=worth.Sorter(judge_worth),
@@ -900,6 +908,8 @@ def production_app() -> FastAPI:
     give_feedback: situations.GiveFeedback | None = None
     set_up: situations.SetUp | None = None
     write_place: role_play.WritePlace | None = None
+    find_uses: tutor_drill.FindUses | None = None
+    write_rounds: tutor_drill.WriteRounds | None = None
     draw_things: card_pictures.DrawPictures | None = None
     check_talk: talk.CheckTalk | None = None
     judge_worth: worth.JudgeWorth | None = None
@@ -965,6 +975,8 @@ def production_app() -> FastAPI:
         give_feedback = situations.claude_feedback(client)
         set_up = situations.claude_setup(client)
         write_place = role_play.claude_place(client)
+        find_uses = tutor_drill.claude_uses(client)
+        write_rounds = tutor_drill.claude_rounds(client)
         draw_things = card_pictures.claude_pictures(client)
         check_talk = talk.claude_talk(client)
         judge_worth = worth.claude_worth(client)
@@ -1082,6 +1094,8 @@ def production_app() -> FastAPI:
         give_feedback=give_feedback,
         set_up=set_up,
         write_place=write_place,
+        find_uses=find_uses,
+        write_rounds=write_rounds,
         draw_things=draw_things,
         check_talk=check_talk,
         judge_worth=judge_worth,

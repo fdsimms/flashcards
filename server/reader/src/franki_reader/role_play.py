@@ -139,15 +139,15 @@ it asks you for something other than a place to talk in, set up the closest plac
 """
 
 
-def _text(describes: str) -> dict[str, str]:
+def text_of(describes: str) -> dict[str, str]:
     return {"type": "string", "description": describes}
 
 
-def _one_of(kind: Any) -> dict[str, Any]:
+def one_of(kind: Any) -> dict[str, Any]:
     return {"type": "string", "enum": list(get_args(kind))}
 
 
-def _object(**properties: Any) -> dict[str, Any]:
+def object_of(**properties: Any) -> dict[str, Any]:
     return {
         "type": "object",
         "properties": properties,
@@ -156,28 +156,28 @@ def _object(**properties: Any) -> dict[str, Any]:
     }
 
 
-_THING = {"drawing": _text("its name"), "what": _text("what to draw, or empty")}
-SCHEMA: dict[str, Any] = _object(
-    title=_text("the place"),
-    you=_text("who the learner is"),
-    who=_text("who the tutor plays"),
-    goals={"type": "array", "items": _text(f"at most {MAX_GOAL} characters")},
+_THING = {"drawing": text_of("its name"), "what": text_of("what to draw, or empty")}
+SCHEMA: dict[str, Any] = object_of(
+    title=text_of("the place"),
+    you=text_of("who the learner is"),
+    who=text_of("who the tutor plays"),
+    goals={"type": "array", "items": text_of(f"at most {MAX_GOAL} characters")},
     facts={"type": "array", "items": {"type": "string"}},
-    mood=_one_of(Mood),
-    sky=_one_of(Sky),
-    ground=_one_of(Ground),
+    mood=one_of(Mood),
+    sky=one_of(Sky),
+    ground=one_of(Ground),
     lights={"type": "boolean"},
-    front=_one_of(Front),
-    wears=_object(
-        top=_one_of(Top),
-        color=_one_of(Color),
-        over=_one_of(Over),
-        over_color=_one_of(Color),
-        head=_one_of(Head),
-        head_color=_one_of(Color),
+    front=one_of(Front),
+    wears=object_of(
+        top=one_of(Top),
+        color=one_of(Color),
+        over=one_of(Over),
+        over_color=one_of(Color),
+        head=one_of(Head),
+        head_color=one_of(Color),
     ),
-    behind={"type": "array", "items": _object(**_THING, where=_one_of(Where), size=_one_of(Size))},
-    table={"type": "array", "items": _object(**_THING)},
+    behind={"type": "array", "items": object_of(**_THING, where=one_of(Where), size=one_of(Size))},
+    table={"type": "array", "items": object_of(**_THING)},
 )
 
 # Where the learner wants to go, about how many words they know, and the drawings made for earlier places; what to fix on a
@@ -223,7 +223,7 @@ def claude_place(client: anthropic.AsyncAnthropic) -> WritePlace:
 # ==== what comes of it ====
 
 
-def _said(raw: Any, longest: int) -> str:
+def said_in(raw: Any, longest: int) -> str:
     """A line of the answer, tidied; empty when it's missing or too long to show."""
     text = " ".join(raw.replace("—", ", ").split()) if isinstance(raw, str) else ""
     return text if len(text) <= longest else ""
@@ -241,14 +241,14 @@ def _name(raw: Any) -> str:
 def clean_place(raw: dict[str, Any], kept: dict[str, str]) -> dict[str, Any] | None:
     """The place as the app is sent it, with every drawing there is already and the ones to make (`to_draw`). None when
     there's nothing to play: no title, nobody there, or not three goals that fit the pad."""
-    title, who = _said(raw.get("title"), MAX_TITLE), _said(raw.get("who"), MAX_WHO)
-    you = _said(raw.get("you"), MAX_WHO * 2)
+    title, who = said_in(raw.get("title"), MAX_TITLE), said_in(raw.get("who"), MAX_WHO)
+    you = said_in(raw.get("you"), MAX_WHO * 2)
     listed = raw.get("goals")
-    goals = [_said(g, MAX_GOAL).rstrip(".") for g in (listed if isinstance(listed, list) else [])]
+    goals = [said_in(g, MAX_GOAL).rstrip(".") for g in (listed if isinstance(listed, list) else [])]
     if not title or not who or not you or len(goals) != GOALS or not all(goals):
         return None
     told = raw.get("facts")
-    facts = [f for x in (told if isinstance(told, list) else []) if (f := _said(x, MAX_FACT))]
+    facts = [f for x in (told if isinstance(told, list) else []) if (f := said_in(x, MAX_FACT))]
     drawings: dict[str, str] = {}
     made: list[str] = []
     to_draw: list[dict[str, str]] = []
@@ -264,7 +264,7 @@ def clean_place(raw: dict[str, Any], kept: dict[str, str]) -> dict[str, Any] | N
             drawings[name] = kept[name]
             made.append(name)
         elif len(to_draw) < MAX_NEW:
-            what = _said(item.get("what"), MAX_WHAT) or name.replace("-", " ")
+            what = said_in(item.get("what"), MAX_WHAT) or name.replace("-", " ")
             to_draw.append({"name": name, "what": what})
         else:
             return ""

@@ -240,7 +240,7 @@ GLOSSES = {
     "ที": "time; turn",
     "ทีนี้": "now; next",
 }
-_PRAISE = (
+PRAISE = (
     ("ใช่ค่ะ", "That's right."),
     ("ถูกต้องค่ะ", "Correct."),
     ("ดีมากค่ะ", "Very good."),
@@ -361,7 +361,7 @@ def _reaction(now: Moment, heard: Verdict, turn: int) -> list[Said]:
         return [whole]
     if now.kind == "buy":
         return [("ได้ค่ะ", "Sure."), (f"{thai}ค่ะ", f"{_capital(english)}.")]
-    praise = _PRAISE[turn % len(_PRAISE)]
+    praise = PRAISE[turn % len(PRAISE)]
     return (
         [praise]
         if now.kind == "meet" or now.help

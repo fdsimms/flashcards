@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { drill } from '../support/drills';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OfflineError } from '../../src/core/connection';
@@ -49,6 +50,14 @@ describe('a copy', () => {
     const copy = copyOf(past(1, { chat: lesson }));
     expect(copy.lines[2]).toMatchObject({ did: judged });
     expect(copy.told).toMatchObject({ roles: { name: 'Pim' }, picture: { game: 'lesson', lesson: { settled: settledIn(lesson) } } });
+  });
+
+  it("says what the learner's line in a drill was taken for", () => {
+    const drilled = { heard: 'almost' as const, asks: 0, help: 2 as const, tries: 1 };
+    const drilling = { ...startPictureChat('th', drill()), lines: [{ speaker: 'them' as const, turn: turn('a') }, { speaker: 'you' as const, text: 'b' }, { speaker: 'them' as const, turn: turn('c', { drilled }) }] };
+    const copy = copyOf(past(1, { chat: drilling }));
+    expect(copy.lines[2]).toMatchObject({ did: drilled });
+    expect(copy.told).toMatchObject({ roles: { name: 'Pim' }, picture: { game: 'drill', drill: { title: 'แล้ว' } } });
   });
 
   it('says where a role-play goes on at the table', () => {

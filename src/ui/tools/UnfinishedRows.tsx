@@ -7,6 +7,7 @@ import type { ChatPicture } from '../../reader/picture/games';
 import { layOut } from '../../reader/picture/layout';
 import { eveningOf, moodIn as moodAtBar } from '../../reader/picture/meeting';
 import { pageNow, tutorMood } from '../../reader/picture/lesson';
+import { drillMood, drillPage } from '../../reader/picture/drill';
 import { padMood, playPage, thereMood } from '../../reader/picture/play';
 import { roomNow } from '../../reader/picture/moving';
 import { moodIn as moodAtStall, saleNow } from '../../reader/picture/selling';
@@ -19,6 +20,7 @@ import { CloseButton, Icon, Section, Tappable, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { BarView } from './BarView';
 import { FriendBadge } from './JustTalkCard';
+import { DrillPad } from './DrillPad';
 import { PadView } from './PadView';
 import { PictureView } from './PictureView';
 import { PlayPad } from './PlayPad';
@@ -87,6 +89,7 @@ function AsLeft({ chat, picture, style }: { chat: Chat; picture: ChatPicture; st
     if (picture.game === 'shop') return <StallView stall={picture.stall} stood={standing(picture.stall, saleNow(lines, picture).counter)} mood={moodAtStall(lines)} style={style} />;
     if (picture.game === 'lesson') return <PadView page={pageNow(lines, picture, false)} mood={tutorMood(lines)} style={style} />;
     if (picture.game === 'play') return picture.back ? <PlayPad page={playPage(lines, picture)} play={picture} mood={padMood(lines, picture)} style={style} /> : <StageView stage={picture.stage} drawings={picture.drawings} mood={thereMood(lines, picture)} style={style} />;
+    if (picture.game === 'drill') return <DrillPad page={drillPage(lines, picture)} drill={picture} mood={drillMood(lines)} style={style} />;
     if (picture.game === 'move') return <PictureView spots={layOut(roomNow(lines, picture), layOut(picture.things))} mine style={style} />;
     return <PictureView spots={layOut(picture.things)} mine rings={picture.game === 'differ' ? new Set(foundBy(lines, picture)) : undefined} style={style} />;
   }, [chat.lines, picture]); // eslint-disable-line react-hooks/exhaustive-deps

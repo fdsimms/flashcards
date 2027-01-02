@@ -221,7 +221,7 @@ def voice_of_line(
     if (
         conversation.friend
         or roles is None
-        or (picture and not (picture.stall or picture.lesson or picture.play))
+        or (picture and not (picture.stall or picture.lesson or picture.play or picture.drill))
     ):
         return chosen[gender]
     return voice_for(language, roles["name"], gender, chosen)

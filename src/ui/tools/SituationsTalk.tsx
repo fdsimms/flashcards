@@ -16,6 +16,7 @@ import { onlyHesitation } from '../../reader/hesitation';
 import { gameOf, inPicture, isTutorGame, nameOver, nameWaitedFor } from '../../reader/picture/games';
 import { linesShow } from '../../reader/picture/fit';
 import { TUTOR, type Tap } from '../../reader/picture/lesson';
+import { withMoreSince, type DrillUse } from '../../reader/picture/drill';
 import { justBack, playTitle, withDrawnSince } from '../../reader/picture/play';
 import { inSentence } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
@@ -59,6 +60,7 @@ import { HandsFreeBar } from './HandsFreeBar';
 import { LineBox } from './LineBox';
 import { useHandsFree } from './useHandsFree';
 import { usePointing } from './usePointing';
+import { useDrill } from './useDrill';
 import { usePlay, wentThere } from './usePlay';
 import { useSpotting } from './useSpotting';
 import { useSituationTakes } from './useSituationTakes';
@@ -78,7 +80,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, partway, at, onFeedback, onBack, onCarryOn, onOver, onMarkLine, onGoal, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDelete, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, partway, at, onFeedback, onBack, onCarryOn, onOver, onMarkLine, onGoal, onDrill, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDelete, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -106,7 +108,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   onTryAgain: (index: number) => void;
   /** Tells the same picture again, from the start. */
   onSamePicture: () => void;
-  /** After an evening at the bar or with the tutor: calls the friend to tell them about it. Not for one from Past conversations. */
+  /** After a drill: another with only these uses. */
+  onDrill: (uses: DrillUse[]) => void;
+  /** After an evening at the bar or with the tutor: calls the friend to tell them about it. Not for one from Past conversations. After a drill: to use what was drilled. */
   onTell?: () => void;
   /** A word they were missing was added from a question about their line. */
   onWanted: (word: { word: string; english: string }) => void;
@@ -148,6 +152,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const pointing = usePointing();
   const spotting = useSpotting({ chat, onChat, pointing });
   const playing = usePlay({ chat, now: () => chatRef.current, api, onChat, over: !!feedback }), { play } = playing;
+  useDrill({ chat, now: () => chatRef.current, api, onChat, over: !!feedback });
   const [waiting, setWaiting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const meeting = chat.picture?.game === 'meet' ? chat.picture : null, lesson = chat.picture?.game === 'lesson';
@@ -243,7 +248,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // For keepTrying: a request goes on being made while this is still the one wanted, and the screen says so.
   const trying = (mine: number) => ({ wanted: () => asking.current === mine, onWait: () => setRetrying(true) });
   // A chat that was sent off for an answer, with what was done about it on the screen meanwhile.
-  const since = (from: Chat): Chat => withDrawnSince(withTriedSince(from, chatRef.current), chatRef.current);
+  const since = (from: Chat): Chat => withMoreSince(withDrawnSince(withTriedSince(from, chatRef.current), chatRef.current), chatRef.current);
   const turn = async (from: Chat) => {
     const mine = ++asking.current;
     setWaiting(true);
@@ -539,7 +544,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
                   {!chat.picture ? null : partway ? <PictureSoFar chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} {...adding} />
-                    : <PictureEnd chat={whole} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} at={at} onTell={onTell} onGoal={onGoal} {...adding} />}
+                    : <PictureEnd chat={whole} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} at={at} onTell={onTell} onGoal={onGoal} onDrill={onDrill} {...adding} />}
                   <HowEarlierWent language={chat.language} outcomes={outcomesOf(whole.earlier ?? [], feedback)} word={wordWent(whole, partway)} partway={partway} />
                   <SituationResult
                     chat={shown}

@@ -14,6 +14,8 @@ from franki_reader import (
     character_voices,
     corrections,
     describing,
+    drilled,
+    drilling,
     last_night,
     meeting,
     picture_games,
@@ -460,13 +462,80 @@ class SituationPlay(BaseModel):
         )
 
 
+class DrillSentence(BaseModel):
+    thai: PlayLine
+    english: str = Field(max_length=situations.MAX_LINE)
+
+    def model(self) -> drilled.Sentence:
+        return drilled.Sentence(" ".join(self.thai.split()), " ".join(self.english.split()))
+
+
+class DrillTurnRound(BaseModel):
+    """One round of a drill, as tutor_drill.py wrote it, with the use it's for in `word` and `use`."""
+
+    id: int = Field(ge=0, le=5000)
+    kind: drilled.Kind
+    word: Word
+    use: str = Field(min_length=1, max_length=400)
+    ask: DrillSentence
+    answer: DrillSentence
+    also: list[PlayLine] = Field(default_factory=list, max_length=10)
+    # As long as the writer allows (`clean_round`).
+    glosses: dict[Word, Annotated[str, StringConstraints(min_length=1, max_length=60)]] = Field(
+        default_factory=dict, max_length=40
+    )
+
+    def model(self) -> drilled.Round:
+        return drilled.Round(
+            self.id,
+            self.kind,
+            self.word,
+            self.use,
+            self.ask.model(),
+            self.answer.model(),
+            tuple(self.also),
+            tuple(self.glosses.items()),
+        )
+
+
+class SituationDrill(BaseModel):
+    """A drill with the tutor (drilling.py): the round being answered (none before the first), the one after it (none after
+    the last), and how much help this one has had."""
+
+    title: Word
+    now: DrillTurnRound | None = None
+    then: DrillTurnRound | None = None
+    help: int = Field(default=played.NONE, ge=0, le=played.TOLD)
+    tries: int = Field(default=0, ge=0, le=10)
+    # The learner's own sentence put right, which they're saying back.
+    fixed: DrillSentence | None = None
+    turn: int = Field(default=0, ge=0, le=5000)
+
+    @model_validator(mode="after")
+    def has_a_round(self) -> "SituationDrill":
+        if self.now is None and self.then is None:
+            raise ValueError("a drill needs a round")
+        return self
+
+    def model(self) -> drilled.Drill:
+        return drilled.Drill(
+            self.title,
+            self.now.model() if self.now else None,
+            self.then.model() if self.then else None,
+            self.help,
+            self.tries,
+            self.fixed.model() if self.fixed else None,
+            self.turn,
+        )
+
+
 class SituationPicture(BaseModel):
     """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
     being described, how many things it has to tell about and how many have been (`told`), what the
     friend has drawn, and which of that has a color still to tell (`uncolored`); of a room being
     moved into, all of it, and what is still to be carried in; to spot the difference, the friend's
     own picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);
-    in a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`). The feedback adds `shows`, what the picture shows, and
+    in a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`); in a drill, the round being answered (`drill`). The feedback adds `shows`, what the picture shows, and
     `off`, what the learner could have said."""
 
     game: describing.Game = "tell"
@@ -499,6 +568,7 @@ class SituationPicture(BaseModel):
     )
     lesson: SituationLesson | None = None
     play: SituationPlay | None = None
+    drill: SituationDrill | None = None
 
     @model_validator(mode="after")
     def has_its_own(self) -> "SituationPicture":
@@ -510,6 +580,8 @@ class SituationPicture(BaseModel):
             raise ValueError("a lesson goes with a tutor, and with no other game")
         if (self.game == "play") != (self.play is not None):
             raise ValueError("a role-play goes with its own game, and with no other")
+        if (self.game == "drill") != (self.drill is not None):
+            raise ValueError("a drill goes with its own game, and with no other")
         return self
 
     def model(self) -> describing.Picture:
@@ -534,6 +606,7 @@ class SituationPicture(BaseModel):
             self.play.model() if self.play else None,
             self.draws or 1,
             tuple(t for t in self.undressed if t in describing.THINGS),
+            self.drill.model() if self.drill else None,
         )
 
 
@@ -994,7 +1067,9 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.picture is not None:
             did = picture_games.rules_of(conversation.picture).did
             out |= {did: line[did], "game": conversation.picture.game}
-            if pad := acting.on_pad(conversation.picture, line[did]):
+            if pad := acting.on_pad(conversation.picture, line[did]) or drilling.on_pad(
+                conversation.picture, line[did]
+            ):
                 out["pad"] = render_sentence(
                     pad, lexicon, meanings, translits, engine.ai_ipa(language)
                 )

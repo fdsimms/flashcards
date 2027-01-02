@@ -29,6 +29,9 @@ export function PlayRow({ onPress }: { onPress: () => void }) {
   return <GameRow title={gameTitle('play', 'th')} about={gameAbout('play', 'th')} onPress={onPress} picture={(style) => <StageView stage={SAMPLE_STAGE} drawings={SAMPLE_DRAWINGS} style={style} />} />;
 }
 
+/** What the start buttons say while it's written, and when it can't be (PictureStartButtons). */
+export const PLAY_WRITING = { writing: 'Writing who you meet there and what there is to do.', failed: "Couldn't make this place." };
+
 /** Has Claude write the place for what was asked for. */
 export async function newPlay(api: Api, language: Language, place: string): Promise<RolePlay> {
   const play = makePlay(place.trim(), await api.situationPlace(language, place.trim(), prefs().situationsAzure));

@@ -2,6 +2,7 @@ import React from 'react';
 import type { ChatPicture } from '../../reader/picture/games';
 import type { Chat } from '../../reader/situations';
 import { BarTalk } from './BarTalk';
+import { DrillTalk } from './DrillTalk';
 import { DifferenceTalk } from './DifferenceTalk';
 import type { CountWord } from '../../reader/picture/counted';
 import { MovingTalk } from './MovingTalk';
@@ -20,6 +21,7 @@ export function PictureTop({ picture, note, tutor, away, onWord, ...rest }: { ch
   if (picture.game === 'shop') return <StallTalk shop={picture} {...rest} />;
   if (picture.game === 'lesson') return <TutorTalk tutoring={picture} tutor={tutor} onWord={onWord} {...rest} />;
   if (picture.game === 'play') return <PlayTalk chat={rest.chat} play={picture} away={away} keyboard={rest.keyboard} />;
+  if (picture.game === 'drill') return <DrillTalk chat={rest.chat} drill={picture} keyboard={rest.keyboard} />;
   if (picture.game === 'differ') return <DifferenceTalk pictures={picture} note={note} {...rest} />;
   return <PictureTalk picture={picture} {...rest} />;
 }
