@@ -5,7 +5,7 @@ import { LANGUAGES } from '../reader/languages';
 import { AnswerButton } from './AnswerButton';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { haptic } from './haptics';
-import { Tappable, Text, TextButton } from './kit';
+import { ErrorNote, Tappable, Text, TextButton } from './kit';
 import { NotAMistake, sayNotAMistake } from './NotAMistake';
 import { Reveal } from './motion';
 import type { SkillDrillState } from './SkillDrill';
@@ -15,10 +15,12 @@ import { emptyBubble, theirBubble } from './tools/bubble';
 import { FootButton } from './tools/PracticeCard';
 import { useApp } from './AppContext';
 import type { useAnswerScroll } from './useAnswerScroll';
+import type { Language } from '../reader/api';
 import type { SkillTalk } from './useSkillTalk';
 import { useGlossAhead } from './useSentenceGloss';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { answerSpeech } from '../core/speaking';
+import { changedLine, replyLines, type ReplyLine } from '../tools/unitTalk';
 import { space, type, useTheme } from './theme';
 
 /**
@@ -34,7 +36,7 @@ export function ReplyingFace({ skill, talk, mark }: { skill: SkillDrillState; ta
   if (!skill.drill || talk.asked?.kind !== 'replying') return null;
   const { language } = skill.drill;
   const { who, place, text, english: meaning } = talk.asked.opener;
-  if (!skill.shown) {
+  if (!skill.shown && !talk.changing) {
     const meant = english ? <Text style={{ ...type.callout, color: c.textSecondary }}>{meaning}</Text> : null;
     // Their line as a message, with an empty one of the learner's under it: what to do is on the card (the owner's
     // choice, 28 December 2026, over only rewording the labels, and over a text field always under the card).
@@ -73,8 +75,21 @@ export function ReplyingFace({ skill, talk, mark }: { skill: SkillDrillState; ta
       </View>
       <SaidLine center text={text} english={meaning} language={language} style={{ fontWeight: '600' }} />
       <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{meaning}</Text>
-      <View {...mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-      <Reveal rise={6} style={{ gap: space.l }}><ReplyBack skill={skill} talk={talk} /></Reveal>
+      {/* While the answer is being changed the line stays in view, so nothing scrolls to what's under it. */}
+      <View key={talk.changing ? 'changing' : 'answered'} {...(talk.changing ? null : mark)} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+      {talk.changing ? <AnswerLine line={changedLine(talk.changing)} language={language} /> : <Reveal rise={6} style={{ gap: space.l }}><ReplyBack skill={skill} talk={talk} /></Reveal>}
+    </View>
+  );
+}
+
+/** What was answered, or what the phone wrote of it, under its label. */
+function AnswerLine({ line, language, children }: { line: ReplyLine; language: Language; children?: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <View>
+      <Text style={{ ...type.footnote, color: c.textSecondary }}>{line.label}</Text>
+      <SaidLine text={line.text} language={language} style={line.quiet ? { color: c.textSecondary } : undefined} />
+      {children}
     </View>
   );
 }
@@ -87,25 +102,27 @@ function ReplyBack({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk })
   const { language } = skill.drill;
   const { opener } = talk.asked;
   const { said, spoken, check, problem, dismissed = false } = skill.reply;
+  const lines = replyLines(skill.reply);
   const label = { ...type.footnote, color: c.textSecondary };
   // Good answers in the language that don't answer the line have nothing to correct, and a note that says so.
   const fine = !!check && check.right && !check.missed;
   const back = check ? { text: check.reply, english: check.reply_english, written: false } : said === undefined ? { text: opener.reply, english: opener.reply_english, written: true } : undefined;
   // It shows at once, and goes back when it couldn't be saved. With it gone, Good is the rating outlined (`talkRating`).
   const mark = async (on: boolean) => {
-    skill.notMistake(on);
-    if (!await sayNotAMistake(api!, language, { id: check!.correction!, case: check!.mistake?.case, governor: check!.mistake?.governor }, on)) skill.notMistake(!on);
+    const id = check!.correction!;
+    skill.notMistake(id, on);
+    if (!await sayNotAMistake(api!, language, { id, case: check!.mistake?.case, governor: check!.mistake?.governor }, on)) skill.notMistake(id, !on);
   };
   return (
     <>
       {fine ? <Text style={{ ...type.headline, color: c.goodInk, textAlign: 'center' }}>Nothing to correct.</Text> : null}
-      {said === undefined ? null : (
-        <View>
-          <Text style={label}>{spoken ? 'You said' : 'You wrote'}</Text>
-          <SaidLine text={said} language={language} />
-          {check?.right && check.corrected_english ? <Text style={label}>{check.corrected_english}</Text> : null}
-        </View>
-      )}
+      {lines.map((line, i) => (
+        <AnswerLine key={line.label} line={line} language={language}>
+          {i === lines.length - 1 && check?.right && check.corrected_english ? <Text style={label}>{check.corrected_english}</Text> : null}
+          {/* There whether or not Claude changed a word: the phone can write a wrong one that makes sense. */}
+          {i === lines.length - 1 && spoken ? <TextButton small label="Change what I said" onPress={talk.changeReply} style={{ alignSelf: 'flex-start' }} /> : null}
+        </AnswerLine>
+      ))}
       {check && !check.right && check.corrected && !dismissed ? (
         <View>
           <Text style={label}>Corrected</Text>
@@ -154,13 +171,18 @@ function CorrectedText({ corrected, said, speech }: { corrected: string; said: s
   );
 }
 
-/** Under the card: Say it and Type your reply, over a way to see an example instead. Listening, checking and the typing box each take their place. */
+/**
+ * Under the card: Say it and Type your reply, over a way to see an example instead. Listening, checking and the typing box each take their
+ * place. For an answer being changed there's a box with its words in it, over Say it again and Check.
+ */
 export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: SkillTalk }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(talk.changing?.said ?? '');
+  // What the phone wrote when it was said again: unchanged, it's still the phone's words that go to be checked.
+  const [heard, setHeard] = useState<string>();
   const input = useRef<TextInputInstance>(null);
   const language = skill.drill?.language;
   const speech = language ? LANGUAGES[language].speech : undefined;
-  const spoken = useSpokenAnswer(answerSpeech(speech), { onHeard: () => undefined, onSaid: (said) => void talk.send(said, true), onBeforeListen: talk.quietDown });
+  const spoken = useSpokenAnswer(answerSpeech(speech), { onHeard: () => undefined, onSaid: (said) => { setText(said); setHeard(said); void talk.send(said, true); }, onBeforeListen: talk.quietDown });
   useEffect(() => { talk.onHearing(spoken.listening); }, [spoken.listening]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!language || talk.asked?.kind !== 'replying') return null;
   if (talk.checking) return <FootButton label="Checking your reply" busy busyLabel="Checking your reply" onPress={() => undefined} />;
@@ -172,8 +194,24 @@ export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: 
       </View>
     );
   }
+  // Said aloud it can only be corrected by the server, so with no connection the reply is typed and compared.
+  const canSay = spoken.available && talk.audible && !talk.offline;
+  const check = () => { if (text.trim()) void talk.send(text, !!talk.changing && text === heard); };
+  if (talk.changing) {
+    return (
+      <View style={{ gap: space.s }}>
+        {talk.problem ? <ErrorNote message={talk.problem} /> : null}
+        <ListeningNote spoken={spoken} language={LANGUAGES[language].name} />
+        <TextButton label="Cancel" onPress={talk.keepReply} style={{ alignSelf: 'center' }} />
+        <DrillAnswerRow input={input} compact label="What you said" placeholder="Your reply" value={text} onChangeText={setText} onSubmit={check} keyboardLanguage={speech} />
+        <View style={{ flexDirection: 'row', gap: space.s }}>
+          {canSay ? <FootButton label="Say it again" variant="speak" onPress={() => void spoken.start()} style={{ flex: 1 }} /> : null}
+          <FootButton label="Check" variant="write" disabled={!text.trim()} onPress={check} style={{ flex: 1 }} />
+        </View>
+      </View>
+    );
+  }
   if (talk.typing) {
-    const check = () => { if (text.trim()) void talk.send(text, false); };
     return (
       <View style={{ gap: space.s }}>
         <TextButton label="Cancel" onPress={() => { haptic.select(); talk.closeTyping(); }} style={{ alignSelf: 'center' }} />
@@ -181,8 +219,6 @@ export function ReplyingFooter({ skill, talk }: { skill: SkillDrillState; talk: 
       </View>
     );
   }
-  // Said aloud it can only be corrected by the server, so with no connection the reply is typed and compared.
-  const canSay = spoken.available && talk.audible && !talk.offline;
   return (
     <View style={{ gap: space.s }}>
       <ListeningNote spoken={spoken} language={LANGUAGES[language].name} />

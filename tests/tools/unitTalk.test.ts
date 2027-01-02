@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ReplyCheck } from '../../src/reader/api';
 import { COURSES, courseProgress, type CourseCardState, type CourseProgress } from '../../src/tools/courses';
 import {
-  barWidths, isTalkQuestion, isTalkStep, nextTalk, parseTalkSets, TALK_CARDS, talkKey, talkLines, talkPlaces, talkRating, talkSet, talksWanted, talkUnit, TALKS_ASKED,
+  barWidths, changedLine, isTalkQuestion, isTalkStep, mistakesAfter, nextTalk, parseTalkSets, replyLines, sameReply, TALK_CARDS, talkKey, talkLines, talkPlaces, talkRating, talkSet, talksWanted, talkUnit, TALKS_ASKED,
   type TalkCardPlace, type TalkQuestion,
 } from '../../src/tools/unitTalk';
 import { LISTENING, REPLYING } from '../support/talks';
@@ -125,8 +125,9 @@ describe('which cards the server writes for next', () => {
   });
 });
 
+const check = (over: Partial<ReplyCheck>): ReplyCheck => ({ said: 'x', right: true, corrected: 'x', corrected_english: 'x', note: '', missed: false, reply: 'x', reply_english: 'x', mistake: null, correction: null, ...over });
+
 describe('talkRating', () => {
-  const check = (over: Partial<ReplyCheck>): ReplyCheck => ({ said: 'x', right: true, corrected: 'x', corrected_english: 'x', note: '', missed: false, reply: 'x', reply_english: 'x', mistake: null, correction: null, ...over });
   it('outlines Good for the right choice, and Again for a wrong one or I don\'t know', () => {
     expect([1, 0, -1].map((picked) => talkRating(LISTENING, { picked }))).toEqual([3, 1, 1]);
     expect(talkRating(LISTENING, {})).toBeUndefined();
@@ -142,5 +143,62 @@ describe('talkRating', () => {
   it('outlines nothing when nobody checked the reply, or only the example was shown', () => {
     expect(talkRating(REPLYING, { reply: { said: 'x', problem: "You're offline." } })).toBeUndefined();
     expect(talkRating(REPLYING, { reply: {} })).toBeUndefined();
+  });
+});
+
+describe('what a Replying card shows as the answer', () => {
+  const WROTE = 'ทรายครับขอบคุณนะครับ';
+  const TAKEN = 'ใส่ครับ ขอบคุณนะครับ';
+  it('shows what the phone wrote and what it was taken as, when Claude read a word as another one', () => {
+    expect(replyLines({ said: TAKEN, spoken: true, wrote: WROTE, check: check({ said: TAKEN, corrected: TAKEN }) })).toEqual([
+      { label: 'Your phone wrote', text: WROTE, quiet: true },
+      { label: 'Taken as', text: TAKEN },
+    ]);
+  });
+  it('is one line when only the spaces, punctuation or capitals differ', () => {
+    expect(replyLines({ said: 'Tak, poproszę.', spoken: true, wrote: 'tak poproszę', check: check({}) })).toEqual([{ label: 'You said', text: 'Tak, poproszę.' }]);
+    expect(replyLines({ said: TAKEN, spoken: true, wrote: TAKEN.replaceAll(' ', ''), check: check({}) })).toEqual([{ label: 'You said', text: TAKEN }]);
+  });
+  it('calls an answer nobody could make out the phone\'s words, not the learner\'s', () => {
+    expect(replyLines({ said: WROTE, spoken: true, wrote: WROTE, check: check({ said: WROTE, right: false, corrected: '', missed: true }) })).toEqual([{ label: 'Your phone wrote', text: WROTE }]);
+  });
+  it('is what they said once put right by typing, or when nobody checked it, and what they wrote when it was only typed', () => {
+    expect(replyLines({ said: TAKEN, spoken: true, check: check({}) })).toEqual([{ label: 'You said', text: TAKEN }]);
+    expect(replyLines({ said: WROTE, spoken: true, wrote: WROTE, problem: "You're offline." })).toEqual([{ label: 'You said', text: WROTE }]);
+    expect(replyLines({ said: TAKEN, spoken: false, check: check({}) })).toEqual([{ label: 'You wrote', text: TAKEN }]);
+  });
+  it('is nothing when only the example was shown', () => {
+    expect(replyLines({})).toEqual([]);
+  });
+  it('keeps the phone\'s words on the card while the answer is changed, and the ones put right when it\'s changed again', () => {
+    expect(changedLine({ said: TAKEN, spoken: true, wrote: WROTE, check: check({}) })).toEqual({ label: 'Your phone wrote', text: WROTE, quiet: true });
+    expect(changedLine({ said: TAKEN, spoken: true, check: check({}) })).toEqual({ label: 'You said', text: TAKEN });
+  });
+});
+
+describe('an answer given in place of another', () => {
+  const before = (over: Partial<ReplyCheck>, dismissed?: boolean) => ({ said: 'x', spoken: true, check: check({ right: false, ...over }), dismissed });
+  const caseMistake = { kind: 'case', case: 'accusative', governor: 'na' } as ReplyCheck['mistake'];
+  it('is checked again unless it is the one already corrected', () => {
+    expect(sameReply(before({}), 'x')).toBe(true);
+    expect(sameReply(before({}), 'y')).toBe(false);
+    // Not made out, or not checked: pressing Check says those are the words.
+    expect(sameReply(before({ corrected: '' }), 'x')).toBe(false);
+    expect(sameReply({ said: 'x', spoken: true, problem: "You're offline." }, 'x')).toBe(false);
+  });
+  it('takes the earlier correction out of the mistakes, with its case', () => {
+    expect(mistakesAfter(before({ correction: 7, mistake: caseMistake }), check({}))).toEqual({ counts: false, takeOut: { id: 7, case: 'accusative', governor: 'na' } });
+    expect(mistakesAfter(before({ correction: 7 }), check({ right: false, correction: 8, mistake: caseMistake }))).toEqual({ counts: true, takeOut: { id: 7, case: undefined, governor: undefined } });
+  });
+  it('leaves the mistakes alone when the same correction came back, and counts it once', () => {
+    expect(mistakesAfter(before({ correction: 7, mistake: caseMistake }), check({ right: false, correction: 7, mistake: caseMistake }))).toEqual({ counts: false, takeOut: undefined });
+  });
+  it('has nothing to take out when none was kept or the learner already said it was no mistake', () => {
+    expect(mistakesAfter(before({ correction: null }), check({}))).toEqual({ counts: false, takeOut: undefined });
+    expect(mistakesAfter(before({ correction: 7 }, true), check({})).takeOut).toBeUndefined();
+    expect(mistakesAfter({ said: 'x', spoken: true, problem: "You're offline." }, check({ mistake: caseMistake, correction: 8 }))).toEqual({ counts: true, takeOut: undefined });
+  });
+  it('counts a first answer\'s mistake', () => {
+    expect(mistakesAfter(undefined, check({ right: false, correction: 7, mistake: caseMistake }))).toEqual({ counts: true, takeOut: undefined });
   });
 });
