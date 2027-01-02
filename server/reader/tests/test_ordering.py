@@ -14,7 +14,9 @@ from test_situations import client, playing
 
 from franki_reader import meeting, ordering
 from franki_reader.bar_menu import Count, Item, Menu, Slip
+from franki_reader.character_voices import gender_of
 from franki_reader.describing import Picture
+from franki_reader.gender import full_voices
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.meeting import (
     clean,
@@ -311,7 +313,8 @@ def test_the_turn_endpoint_takes_a_menu() -> None:
     lines.append({"speaker": "you", "text": "ขออันนี้ครับ", "about": "fish"})
     got = http.post("/api/situations/turn", json=body(lines, menu=SENT), headers=AUTH)
     assert got.status_code == 200, got.text
-    assert got.json()["did"]["who"] == "waiter" and got.json()["voice"] == "male"
+    assert got.json()["did"]["who"] == "waiter"
+    assert gender_of("th", got.json()["voice"], full_voices(LANGUAGES["th"].voices)) == "male"
     assert seen[0].picture is not None and seen[0].picture.meeting is not None
     assert seen[0].picture.meeting.menu == MENU
     assert seen[0].lines[2].waiter and seen[0].lines[3].about == "fish"

@@ -1,12 +1,13 @@
 """Review after the fact of what Claude wrote beyond the texts (audit.py), for the MCP: audio
-lessons, grammar pages and practice items. The texts' own review routes are in texts.py. Every
-route here only reads: none starts a write, records audio or changes a row."""
+lessons, grammar pages, practice items, and the app's copies of its conversations. The texts' own
+review routes are in texts.py. Every route here only reads: none starts a write, records audio or
+changes a row."""
 
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
-from franki_reader import audit
+from franki_reader import audit, conversation_copies
 from franki_reader.routes.context import AppContext
 
 
@@ -62,5 +63,22 @@ def router(ctx: AppContext) -> APIRouter:
             days=days,
             limit=limit,
         )
+
+    @routes.get("/api/audit/conversations", dependencies=authed)
+    async def audit_conversations(
+        language: str | None = None,
+        days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+        limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    ) -> list[dict[str, Any]]:
+        return conversation_copies.listed(
+            engine.conn, engine.clock(), language=language, days=days, limit=limit
+        )
+
+    @routes.get("/api/audit/conversations/{copy_id}", dependencies=authed)
+    async def audit_conversation(copy_id: str) -> dict[str, Any]:
+        found = conversation_copies.one(engine.conn, copy_id)
+        if found is None:
+            raise HTTPException(404, "No such conversation.")
+        return found
 
     return routes

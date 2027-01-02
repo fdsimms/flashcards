@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from franki_reader import (
     bar_menu,
+    character_voices,
     corrections,
     describing,
     last_night,
@@ -23,7 +24,7 @@ from franki_reader import (
 )
 from franki_reader import clips as clips_module
 from franki_reader.generator import Usage
-from franki_reader.languages import Code, VoiceSlot
+from franki_reader.languages import Code
 from franki_reader.reader import render_sentence
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
@@ -606,7 +607,8 @@ class ToTeachListOut(BaseModel):
 
 class SlowClipIn(BaseModel):
     language: Code
-    gender: VoiceSlot  # the turn's `voice`, where it had one
+    # The turn's `voice`, or from an older app, or for a line from one, the speaker's gender.
+    gender: str = Field(min_length=1, max_length=80)
     line: str = Field(min_length=1, max_length=situations.MAX_LINE)
 
 
@@ -646,9 +648,9 @@ def router(ctx: AppContext) -> APIRouter:
         )
 
     async def speak_clip(
-        language: Code, slot: str, line: str, slow: bool = False
+        language: Code, slot: str, line: str, slow: bool = False, voice: str | None = None
     ) -> tuple[str | None, int]:
-        return await clips_module.speak_clip(engine, clips, language, slot, line, slow)
+        return await clips_module.speak_clip(engine, clips, language, slot, line, slow, voice)
 
     def conversation_of(body: SituationIn) -> situations.Conversation:
         conversation = body.conversation(store.load_settings(engine.conn).register)
@@ -772,10 +774,16 @@ def router(ctx: AppContext) -> APIRouter:
             keep_failed_cost("situations", language, e.usage)
             raise HTTPException(503, str(e)) from e
         roles = line.get("roles") or (body.roles.model_dump() if body.roles else None)
-        voice = situations.voice_in(conversation, line.get("did"))
+        slot = situations.voice_in(conversation, line.get("did"))
+        voice = character_voices.voice_of_line(
+            conversation, roles, line.get("did"), engine.voices_for(language)
+        )
         audio, chars = (
             await speak_clip(
-                language, voice or (roles["gender"] if roles else "male"), line["line"]
+                language,
+                slot or (roles["gender"] if roles else "male"),
+                line["line"],
+                voice=voice,
             )
             if body.speak
             else (None, 0)
@@ -809,8 +817,7 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.picture is not None:
             did = picture_games.rules_of(conversation.picture).did
             out |= {did: line[did], "game": conversation.picture.game}
-        if voice:
-            out["voice"] = voice  # for hearing it slowly
+        out["voice"] = voice  # for hearing it slowly
         if situations.is_trying(conversation):
             out["used"], out["used_word"] = line["used"]
         return out
@@ -865,7 +872,11 @@ def router(ctx: AppContext) -> APIRouter:
         """One of their lines again, spoken slowly by Azure: the clip's key for
         `/api/situations/audio/{key}`, or None when it couldn't be recorded. Made the first time it's
         asked for and kept like any clip."""
-        key, chars = await speak_clip(body.language, body.gender, body.line, slow=True)
+        chosen = engine.voices_for(body.language)
+        own = character_voices.gender_of(body.language, body.gender, chosen)
+        key, chars = await speak_clip(
+            body.language, own or body.gender, body.line, slow=True, voice=own and body.gender
+        )
         if chars:
             store.save_call_cost(
                 engine.conn, "situations", body.language, engine.clock(), 0.0, chars

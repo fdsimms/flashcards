@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Language, Speakers } from '../../reader/api';
 import { endListening } from '../listeningActivity';
 import { useAudioQueue } from '../useAudioQueue';
+import { ConversationCopiesSetting } from './ConversationCopiesSetting';
 import { HandsFreeSendSetting } from './HandsFreeSendSetting';
 import { ReadOfflineSettings } from './ReadOfflineSettings';
 import { LANGUAGE_ORDER, flaggedName } from '../../reader/languages';
@@ -159,7 +160,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Situations"
           footer={(
             <Help>
-              Azure's voices sound more natural than the iPhone's, but each reply waits a moment and costs a little.
+              Azure's voices sound more natural than the iPhone's, and each person has their own. Each reply waits a moment and costs a little.
             </Help>
           )}
         >
@@ -176,6 +177,7 @@ export function ReadListening({ voices, setting, onVoices }: {
             <NavRow label="What Just talk remembers" onPress={() => router.push('/just-talk-memory')} />
           </Group>
         </Section>
+        <ConversationCopiesSetting />
         <HandsFreeSendSetting />
         <Section
           title="Topics"

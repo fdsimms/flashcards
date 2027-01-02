@@ -819,13 +819,23 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   made by the voice itself. The setting is `situationsAzure` in `src/reader/prefs.ts` (Settings,
   Reading and listening, Situations), off by default, for a language whose phone voice sounds too poor. The
   app sends it as `speak` on each turn, so the server records and bills nothing while it's off. With it
-  on, the line is spoken in the language's voice for their gender, as each arrives, and kept as a clip
+  on, the line is spoken in the voice of whoever says it, as each arrives, and kept as a clip
   for two days (`ClipCache`, `GET /api/situations/audio/{key}`) so a replay costs nothing. A line with
   no clip (Azure's voices off, or a failed recording) is read by the phone, so its button always plays.
-  Slow with Azure on is `POST /api/situations/slow` (`{language, gender, line}`), a clip of its own
+  Slow with Azure on is `POST /api/situations/slow` (`{language, gender, line}`, `gender` being the turn's `voice`), a clip of its own
   (`tts.SLOW_RATE`) recorded the first time and billed like any recording; if it can't be made, the
   normal clip plays stretched to 0.65. "Heard only" hides the text of each of their lines until the learner has
   answered it (`answered`; the owner's choice, 31 December 2026, over only on a tap), or taps Show the text.
+- **Everyone has a voice of their own, with Azure's voices on** (`character_voices.py`; 2 January 2027, the owner said yes to
+  "each character in Situations to have their own voice", as everyone of a gender had shared one). The language's friend keeps the first voice of their
+  gender, the one chosen in the app, and nobody else has it. Anyone else's is picked by their name from `PEOPLE`, the voices Azure
+  lists for the language (the app's second voice of their gender is one too), so somebody met again sounds the same with nothing stored, and a voice added
+  to the list moves only the people it goes to. At the bar the person met, the waiter and the friend never share one while there's another. Only the phone's
+  own voice speaks with the setting off, and it's the same for everyone.
+  - MAI voices are taken as their Flash kind: they answer sooner, which matters here since each line is waited for, and cost what a standard voice does.
+  - A turn's `voice` is the Azure voice's name. The app sends it back to hear the line slowly, so an app from before, which sent a slot, still works.
+  - **Open risk: none of these has been tried with a live key.** When Azure fails with one, the line is said in the voice of their gender
+    instead, and if that works the person's own is left alone for an hour (`ClipCache.works`), so a wrong name in the list costs a moment, never a line.
 - **The other person asks you to say it again when they can't tell what you meant** (4 December 2026, the
   owner: "the interlocutor should maybe ask you to repeat yourself if your response doesn't make very much
   sense"). The turn schema has `repeat`; the prompts (`_PLAY`, `_CHAT`) allow it only for a line too unclear
@@ -904,10 +914,21 @@ Decided 23 December 2026, the owner choosing from a mock (option A of each).
   again (`isScene`), so its list entry keeps the first time's score. Finish with nothing new said goes back to How it went.
   During the conversation a round arrow beside each of their lines does it (2 January 2027, the owner: "I never would have thought to tap the chat bubble";
   their choice from a mock, over a "Say it again" button under the newest line), and tapping the line still works.
-- **Past conversations are kept on the phone, not the server** (`pastConversations.ts`, `pastConversationsStorage.ts`,
+- **Past conversations are kept on the phone** (`pastConversations.ts`, `pastConversationsStorage.ts`,
   `/past-conversations`): the last `CONVERSATIONS_KEPT` (30) in each language with their feedback, as text. No recordings:
   the learner's go when the screen is left, and theirs are said by the phone's voice. One carried on after feedback is one entry: it takes the place
-  of how it was then (`withConversation`'s `instead`).
+  of how it was then (`withConversation`'s `instead`). One can be deleted, from its row or its How it went; the corrections in it stay in Mistakes.
+- **Copies on the server** (`conversationCopies.ts`, `ConversationCopies.tsx`; `conversation_copies.py`; 2 January 2027, the owner's choice after asking "does the
+  app save the conversations so I can have you audit the AI responses?", over a button that shares one as a file, which they'd have to remember). Before, a turn left nothing there but what it
+  corrected, so a wrong correction or the same opening every time could only be seen in a screenshot.
+  - **The phone sends them, and the feedback route keeps nothing**: one way in covers the conversations from before, ones finished offline, and a correction
+    marked as no mistake since, which sends its conversation again. What was sent is kept by id (`conversation-copies.json`), so each goes once.
+  - A copy has what Claude was told (`told`, `finishedOf`'s own), each line with its English and what it did in the picture, and the feedback. What the friend remembers about the learner is left out.
+  - **They stay for 30 days** (`KEPT`, and `COPY_DAYS` in the app, which a test holds to it; the owner's choice, the same day, as only the most recent ones need
+    checking, over a year). The server deletes older ones every hour, and the phone never sends one, though it may keep it longer itself.
+  - **On by default, with a switch** (Settings, Reading and listening, Texts, videos and podcasts). Turning it off asks whether the copies there go too.
+    Deleting a conversation in the app deletes its copy, and one carried on takes the place of how it was; a delete that can't be sent waits, and goes before anything else.
+  - **Only the audit reads them** (`/api/audit/conversations`, the MCP's `conversations` audit, `list_practice_conversations` and `get_practice_conversation`). Nothing said in one reaches a prompt, a count or a card.
 - **Every word they say can be tapped while the conversation goes on** (`TheirWords.tsx`, as in How it went; 2 January 2027, the owner: "you should be able
   to get full glosses of words if possible and if not it should let you add new words to the generation queue"). It opens the texts' own word panel: what the
   word means, how it's said, and Add to deck, which sends it to the note queue. Before, a tap showed a gray line with the meaning alone.
@@ -4072,6 +4093,7 @@ in the current language, with when one was last read to the end. What's been add
   man in Thai, Russian, Greek, Polish or Norwegian; no second woman in Greek) reads two speakers
   of that gender in the same voice until one is chosen. Azure's newer Dragon and MAI voices are
   offered in the picker, but none is a default, as they haven't been tried through this client.
+  The people in Situations have voices beyond these four ("Everyone has a voice of their own", above), some of them MAI.
   Azure's Multilingual voices (en-US-AvaMultilingualNeural) are listed under one locale but read
   any language, so `GET /api/voices` adds them after a language's own voices and the settings
   accept them for any language (`franki_speech.is_multilingual`); every other voice still has to
