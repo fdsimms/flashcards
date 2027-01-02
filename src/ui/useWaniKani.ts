@@ -184,16 +184,16 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
         }
       }
       while (s.outbox.length) {
-        const batch = [...s.outbox];
-        const result = await flushOutbox(batch, (o) => api.send(o));
-        // Anything added while this ran stays, after what's left of the batch.
-        s.outbox = [...result.left, ...s.outbox.slice(batch.length)];
-        // The offline copy still lists these items; they're left out of it (offline.ts).
-        s.sent = [...s.sent, ...result.sent, ...result.dropped];
-        // Kept until a screen has said so, rather than lost without a word.
-        s.dropped += result.dropped.length;
-        persist();
-        noteWaniKaniAnswers({ unsent: s.outbox.length, dropped: s.dropped });
+        const result = await flushOutbox([...s.outbox], (o) => api.send(o), (done, refused) => {
+          // Anything added while this runs stays in the queue.
+          s.outbox = s.outbox.filter((o) => o !== done);
+          // The offline copy still lists these items; they're left out of it (offline.ts).
+          s.sent = [...s.sent, done];
+          // Kept until a screen has said so, rather than lost without a word.
+          if (refused) s.dropped++;
+          persist();
+          noteWaniKaniAnswers({ unsent: s.outbox.length, dropped: s.dropped });
+        });
         if (result.problem) {
           setProblem(result.problem);
           break;

@@ -106,6 +106,15 @@ describe('answers waiting to be sent', () => {
     expect(result.problem).toBe('unavailable');
   });
 
+  it('says each answer has left the queue before sending the next', async () => {
+    const seen: string[] = [];
+    await flushOutbox([review(1), review(2), review(3)], async (o) => {
+      seen.push(`send ${o.assignmentId}`);
+      if (o.assignmentId === 2) throw new WaniKaniError('rejected', 422);
+    }, (o, refused) => seen.push(`${refused ? 'refused' : 'sent'} ${o.assignmentId}`));
+    expect(seen).toEqual(['send 1', 'sent 1', 'send 2', 'refused 2', 'send 3', 'sent 3']);
+  });
+
   it('sends everything when it can', async () => {
     const result = await flushOutbox([review(1), review(2)], async () => undefined);
     expect(result).toEqual({ left: [], sent: [review(1), review(2)], dropped: [] });
