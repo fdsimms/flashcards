@@ -41,6 +41,15 @@ export function fitInTalk({ width, height, textScale, keyboard }: { width: numbe
   };
 }
 
+/** The least height under a picture that shows anything readable of the lines. */
+const LEAST_LINES = 44;
+
+/**
+ * Whether the lines under a picture have room to be shown. The menu at the bar leaves them a strip a few points tall,
+ * where bits of them scrolled past, so they're hidden until there's room again.
+ */
+export const linesShow = (height: number): boolean => height >= LEAST_LINES;
+
 /** The bar's width over its height. */
 export const BAR_SHAPE = BAR_WIDTH / BAR_HEIGHT;
 /** The most of the height the bar takes, and the least room for what's beside it once it's narrower than the page. */
