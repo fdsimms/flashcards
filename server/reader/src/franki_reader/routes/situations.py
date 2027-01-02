@@ -62,6 +62,8 @@ class SituationLine(BaseModel):
     # One of theirs that the learner's friend said, at the bar, or the waiter.
     friend: bool = False
     waiter: bool = False
+    # One of theirs that was typed, not said.
+    typed: bool = False
 
 
 class SituationFocus(BaseModel):
@@ -734,6 +736,7 @@ class SituationIn(BaseModel):
                 ln.friend and ln.speaker == "them",
                 ln.waiter and ln.speaker == "them" and picture is not None,
                 ln.glass if picked else "",
+                ln.typed and ln.speaker == "you",
             )
             for ln in self.lines
         )
@@ -1067,6 +1070,8 @@ def router(ctx: AppContext) -> APIRouter:
         }
         if "roles" in line:
             out["roles"] = line["roles"]
+        if "your_line" in line:
+            out["your_line"] = line["your_line"]
         if situations.chooses_change(conversation) and "changed" in line:
             out["changed"] = line["changed"]
         if conversation.picture is not None:

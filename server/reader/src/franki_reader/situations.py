@@ -63,7 +63,13 @@ from franki_reader.languages import LANGUAGES, Code, VoiceSlot
 from franki_reader.last_night import LastNight
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.mishearing import BY_SOUND, only_misheard, only_stumbled
+from franki_reader.mishearing import (
+    BY_SOUND,
+    PHONE_SPELLS,
+    only_misheard,
+    only_spelled,
+    only_stumbled,
+)
 from franki_reader.picture_games import rules_of, shown_as, turn_schema
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
@@ -98,6 +104,7 @@ AGES = {"older": "older than", "same": "about the same age as", "younger": "youn
 
 # Written after a partner line in the feedback's conversation when it asked the learner to repeat.
 REPEAT_MARK = "[asked to repeat]"
+TYPED = "[typed]"
 
 _PLAY = """\
 You are playing one side of a spoken conversation with a learner of {language}, as practice. The
@@ -219,6 +226,41 @@ TURN_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
+# The learner's line given back with its stray capitals lowered. Their phone writes what it hears and
+# capitalizes the first word after each pause ("en medio Del cuarto"); it knows names, and we don't.
+_YOUR_LINE = {
+    "type": "string",
+    "description": (
+        "The learner's last line, character for character, except that a capital letter the language "
+        "wouldn't write there is lowercased: their phone capitalizes the word after each pause. Keep "
+        "the capitals of names, places and whatever else the language capitalizes. Change nothing "
+        "else: no punctuation, accents, spelling or words."
+    ),
+}
+
+
+def with_own_line(schema: dict[str, Any], conversation: "Conversation") -> dict[str, Any]:
+    """The schema asking for the learner's line too, when it's theirs that's being answered."""
+    if not conversation.lines or conversation.lines[-1].speaker != "you":
+        return schema
+    return {
+        **schema,
+        "properties": {**schema["properties"], "your_line": _YOUR_LINE},
+        "required": [*schema["required"], "your_line"],
+    }
+
+
+def lowered(said: str, written: object) -> str | None:
+    """`written` when it's `said` with only capitals lowered, past its first letter; None when it's the
+    same or anything else changed, so nothing but a capital is ever taken from Claude."""
+    if not isinstance(written, str) or written == said or len(written) != len(said):
+        return None
+    for i, (was, now) in enumerate(zip(said, written, strict=True)):
+        if was != now and not (i and was.isupper() and was.lower() == now):
+            return None
+    return written
+
+
 # Their first line in a scene done again: its roles are set, and Claude chooses what is different.
 AGAIN_SCHEMA: dict[str, Any] = {
     **TURN_SCHEMA,
@@ -269,6 +311,8 @@ FEEDBACK_SYSTEM = (
     " that they can listen to how they said it."
     " When you can't tell which word it was, leave that part out of `corrected`: never add something"
     " they didn't say."
+    f" A line marked {TYPED} was typed instead, so its spelling is theirs and none of that about the"
+    f" phone applies to it. Every other line was spoken. {PHONE_SPELLS}"
 )
 
 FEEDBACK_SCHEMA: dict[str, Any] = {
@@ -415,6 +459,8 @@ class Line:
     waiter: bool = False
     # Whose glass it was that the learner pointed at, where `about` is the drink in it (ordering.GUESTS).
     glass: str = ""
+    # One of theirs that they typed, so its spelling is their own. From an app before this, none are.
+    typed: bool = False
 
 
 @dataclass(frozen=True)
@@ -960,7 +1006,7 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
     changed = answer.get("changed")
     if isinstance(changed, str) and changed.strip():
         out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
-    for did in ("draw", "did", "used"):
+    for did in ("draw", "did", "used", "your_line"):
         if did in answer:
             out[did] = answer[did]  # as Claude gave it: `next_line` cleans the one it keeps
     return out
@@ -1022,6 +1068,9 @@ async def next_line(
             and not at_table
         )
         line["done"] = done or rules.over(did, conversation.picture)
+    own = line.pop("your_line", None)
+    if conversation.lines and (fixed := lowered(conversation.lines[-1].text, own)):
+        line["your_line"] = fixed
     # Nobody has said anything right that wasn't understood.
     line["used"] = trying.read_used(
         None if line["repeat"] else line.get("used"), conversation.earlier, conversation.missing
@@ -1254,6 +1303,7 @@ def feedback_message(conversation: Conversation) -> str:
         if line.speaker == "you":
             who = f"Learner line {i}" if i in judged else CHECKED
             who += _shown(line, conversation, "their partner")
+            who += f" {TYPED}" if line.typed else ""
         else:
             who = _said_by(line, conversation)
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
@@ -1326,6 +1376,13 @@ def clean_feedback(
         fixed = " ".join(corrected.split())
         if verdict == "almost" and only_stumbled(conversation.language, heard or own, fixed):
             # Said twice while thinking of the next word: asked for as right, and sometimes isn't given as it.
+            verdict, note = "right", ""
+        spoken = not conversation.lines[index].typed
+        if (
+            verdict != "right"
+            and spoken
+            and only_spelled(conversation.language, heard or own, fixed)
+        ):
             verdict, note = "right", ""
         if verdict == "right":
             fixed = own
@@ -1514,6 +1571,7 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
         else:
             schema = TURN_SCHEMA
         schema = trying.with_used(schema, is_trying(conversation))
+        schema = with_own_line(schema, conversation)
         return await ask_claude(client, system, messages, schema, MAX_TOKENS)
 
     return play

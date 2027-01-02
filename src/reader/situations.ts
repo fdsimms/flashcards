@@ -34,7 +34,7 @@ const NEARLY = 10;
 export const MAX_LINE = 400;
 
 /** A line of theirs as the screen keeps it: the turn the server sent, and for one that says what something comes to at the bar, the amounts the learner took it for (picture/orders.ts). A line of the owner's is its text, the thing in the picture they picked with it, and in a lesson the button it came from (picture/lesson.ts). */
-export type ChatLine = { speaker: 'them'; turn: SituationTurn; caught?: number[] } | { speaker: 'you'; text: string; about?: Point; tap?: Tap };
+export type ChatLine = { speaker: 'them'; turn: SituationTurn; caught?: number[] } | { speaker: 'you'; text: string; about?: Point; tap?: Tap; typed?: boolean };
 
 export interface Chat {
   language: SituationConversation['language'];
@@ -143,7 +143,7 @@ export function openingText(chat: Chat): string {
 export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language' | 'picture' | 'lines'>): string => (chat.friend ? `Just talk with ${FRIENDS[chat.language].name}` : chat.picture ? pastTitle(chat, chat.picture) : chat.scene);
 
 /** Every line as the server is sent it. */
-export const linesSent = (chat: Chat): SituationLine[] => chat.lines.map((l, i) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...pointSent(chat, i) }));
+export const linesSent = (chat: Chat): SituationLine[] => chat.lines.map((l, i) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...(l.typed ? { typed: true } : {}), ...pointSent(chat, i) }));
 
 /**
  * What goes to the server with each turn: the scene, the parts, and every line as text. Thai also sends the learner's
@@ -193,19 +193,23 @@ export const answered = (chat: Pick<Chat, 'lines' | 'done'>, index: number): boo
 /** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */
 export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
   const again = chat.again && turn.changed ? { again: { ...chat.again, changed: turn.changed } } : {};
-  return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
+  const { your_line, ...theirs } = turn;
+  const last = chat.lines[chat.lines.length - 1];
+  // Only its capitals can change: anything else isn't the line that was said.
+  const lines = your_line && last?.speaker === 'you' && your_line.toLowerCase() === last.text.toLowerCase() ? [...chat.lines.slice(0, -1), { ...last, text: your_line }] : chat.lines;
+  return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...lines, { speaker: 'them', turn: theirs }], done: turn.done };
 }
 
-/** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. `tap`: the button in a lesson that said it. */
-export function withMine(chat: Chat, text: string, about?: Point, tap?: Tap): Chat {
-  return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}), ...(tap ? { tap } : {}) }] };
+/** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. `tap`: the button in a lesson that said it. `typed`: sent from the typing box, so its spelling is their own. */
+export function withMine(chat: Chat, text: string, about?: Point, tap?: Tap, typed?: boolean): Chat {
+  return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}), ...(tap ? { tap } : {}), ...(typed ? { typed } : {}) }] };
 }
 
 /** Takes back the owner's last line, when the turn it asked for failed, so it can be sent again. */
-export function withoutMine(chat: Chat): { chat: Chat; text: string; about?: Point } | null {
+export function withoutMine(chat: Chat): { chat: Chat; text: string; about?: Point; typed?: boolean } | null {
   const last = chat.lines[chat.lines.length - 1];
   if (!last || last.speaker !== 'you') return null;
-  return { chat: { ...chat, lines: chat.lines.slice(0, -1) }, text: last.text, ...(last.about ? { about: last.about } : {}) };
+  return { chat: { ...chat, lines: chat.lines.slice(0, -1) }, text: last.text, ...(last.about ? { about: last.about } : {}), ...(last.typed ? { typed: true } : {}) };
 }
 
 /** The most lines this conversation can have. */

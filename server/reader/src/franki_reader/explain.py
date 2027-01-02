@@ -19,7 +19,7 @@ from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, NATURAL_ENGLISH, REGISTERS, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
-from franki_reader.mishearing import BY_SOUND
+from franki_reader.mishearing import BY_SOUND, PHONE_SPELLS
 
 log = logging.getLogger(__name__)
 
@@ -138,7 +138,7 @@ CONVERSATION = (
     "instead; never explain them as if they were right. When they are in the correction, say what it "
     "changed where that helps. If the learner asks whether a line says what they were trying to say, "
     "compare the two, say plainly when it doesn't, and give what they meant in the language. What they "
-    f"said aloud was written out by a phone, which mishears. {BY_SOUND}"
+    f"said aloud was written out by a phone, which mishears. {BY_SOUND} {PHONE_SPELLS}"
 )
 
 PHRASE_SCHEMA: dict[str, Any] = {

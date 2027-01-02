@@ -19,7 +19,7 @@ import { usePairFollowUps } from './usePairFollowUps';
 import { useRecorder } from './useRecorder';
 
 /** How an approval went: the notes saved, the ones the deck refused (still queued, with why), and the ones saved but not taken off the queue. */
-export type Approval = { saved: number; refused: { id: number; entry: string; reason: string }[]; stuck: string[] };
+export type Approval = { saved: number; refused: { id: number; entry: string; reason: string }[]; stuck: string[]; stuckError?: unknown };
 
 /**
  * "Approve all" on the queued notes: saves each ready note as the note editor would save it untouched
@@ -58,7 +58,7 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
         if (adopt) {
           await saveNote(repo, { id: adopt.existing.id, deck: adopt.existing.deck, model: adopt.existing.model, fields: adopt.adoption.fields, tags: adopt.adoption.tags });
           result.saved++;
-          try { await remove(note.id); } catch { result.stuck.push(note.entry); }
+          try { await remove(note.id); } catch (e) { result.stuck.push(note.entry); result.stuckError = e; }
           onProgress?.(++done, note.id, true);
           continue;
         }
@@ -85,8 +85,9 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
       }
       try {
         await remove(note.id);
-      } catch {
+      } catch (e) {
         result.stuck.push(note.entry);
+        result.stuckError = e;
       }
       onProgress?.(++done, note.id, true);
     }

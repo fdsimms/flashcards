@@ -8,6 +8,7 @@ most harm, a yes turned into a no (`adds_a_no`).
 """
 
 import re
+import unicodedata
 from difflib import SequenceMatcher
 
 from pythainlp.tokenize import word_tokenize
@@ -27,6 +28,45 @@ BY_SOUND = (
     " grilled fish), because ว่าง (free) says nothing about a fish and ย่าง (grilled) does. A word that makes"
     " no sense was still said as something, so look for that before you leave it out."
 )
+
+PHONE_SPELLS = (
+    "How a spoken line is spelled, its accent marks and punctuation included, is the phone's choice and"
+    " nothing the learner said. Where two spellings sound the same (si and sí, el and él, que and qué in"
+    " Spanish), don't correct it, count it against them or mention it. An accent that moves the stress"
+    " (hablo and habló) can be heard, so that one is theirs."
+)
+
+# Words said exactly alike and written two ways, each under the spelling they're compared by.
+_SAME_SOUND: dict[Code, tuple[str, ...]] = {
+    "es": (
+        "si sí", "el él", "tu tú", "mi mí", "te té", "de dé", "se sé", "mas más", "que qué",
+        "quien quién", "quienes quiénes", "como cómo", "donde dónde", "adonde adónde",
+        "cuando cuándo", "cual cuál", "cuales cuáles", "cuanto cuánto", "cuanta cuánta",
+        "cuantos cuántos", "cuantas cuántas", "aun aún", "solo sólo", "este éste",
+    ),
+    "fr": ("a à", "ou où", "la là", "du dû", "sur sûr"),
+    "de": ("das dass",),
+    "ru": (),  # ё is folded below
+    "el": ("που πού", "πως πώς"),
+}  # fmt: skip
+
+
+def only_spelled(language: Code, said: str, corrected: str) -> bool:
+    """Whether all a correction to a spoken line changed is what the phone chose when writing it down:
+    punctuation, capitals, or the spelling of a word that sounds the same, a word said twice aside."""
+    if language not in _SAME_SOUND:
+        return False
+    alike = {w: pair.split()[0] for pair in _SAME_SOUND[language] for w in pair.split()[1:]}
+
+    def fold(text: str) -> str:
+        words = _bare(unicodedata.normalize("NFC", text), " ").split()
+        if language == "ru":
+            words = [w.replace("ё", "е") for w in words]
+        return " ".join(alike.get(w, w) for w in words)
+
+    a, b = fold(said), fold(corrected)
+    return a == b or only_stumbled(language, a, b)
+
 
 # The words that make a sentence a no, in each language with a course.
 _NO: dict[Code, str] = {

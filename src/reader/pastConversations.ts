@@ -92,7 +92,7 @@ const wordsOf = (v: unknown): Word[] => (Array.isArray(v) ? v : []).filter((w): 
 
 function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
   const v = l as { speaker?: unknown; text?: unknown; about?: unknown; tap?: unknown; turn?: Partial<SituationTurn>; caught?: unknown } | null;
-  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}), ...(isTap(v.tap) ? { tap: v.tap } : {}) };
+  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}), ...(isTap(v.tap) ? { tap: v.tap } : {}), ...((v as { typed?: unknown }).typed === true ? { typed: true } : {}) };
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = wordsOf(t.words);

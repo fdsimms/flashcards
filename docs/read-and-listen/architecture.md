@@ -845,6 +845,10 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   an unallowed request comes back as an ordinary line, and the turn's message tells them not to ask. The app
   marks such a line (`repeat` on a `them` line, `conversationOf`) so the server can count; it ends a scene
   never. The feedback sees it as `[asked to repeat]` after that line and never calls the line before it right.
+- **Stray capitals in your line are lowered** (`your_line`, `situations.py`). The phone capitalizes the first word after
+  each pause ("en medio Del cuarto"), and can't be told apart from a name by code, so the reply to a line gives it back
+  with those lowered. Only a capital past the first letter can change, checked by the server and again by the app; none
+  is ever added. A lesson's or drill's set line asks Claude nothing, so the line before it stays as heard.
 - **The owner's lines** may hold an English word in [brackets] for a word they don't know; Claude
   answers as a helpful native speaker would. No correction during the conversation.
 - **Finish** (`POST /api/situations/feedback`): each of the owner's lines with a verdict, the line
@@ -1035,6 +1039,8 @@ friend draws it from what they say, and at the end the two are side by side. It'
   changed in the drawing (`draw`), held to what the app can draw: `picture_catalog.json`, made from the app's own list by
   `npm run catalog:picture`. The friend says so when
   something can't be drawn, a thing or what's said of one (a dog that is eating), and asks to hear a line again that makes no sense.
+- **Noodles are never in a second bowl** (`one_bowl`, `describing.py`). Their drawing has its own, so noodles the friend puts in
+  a bowl or on a plate stand where it was, and it's rubbed out unless it holds something else.
 - **A thing waits beside the friend's drawing until they're told where it goes** (2 January 2027, the owner, asked where a dog was
   that was already drawn in the right place; picked from a mock, over at the edge of the friend's paper and in their question).
   Saying "there's a dog" puts a dog under "Where does it go?" (`Placed.waiting`, `PictureWaiting.tsx`), and any place they give
@@ -1590,6 +1596,7 @@ Talking points for a lesson with a tutor (19 November 2026, the owner: from a vi
 - **A right line's note never reads as a correction** (2 January 2027, the owner, of "Natural reply: not yet, very hungry, and you?" under a line that said just that). It names one thing that was said well, beside a check mark, or there's only "Right." (`rightNote`, `src/reader/rightLine.ts`, which also leaves out the ones kept from before).
 - **A word that's wrong by its tone is tried first** (2 January 2027, the owner: the phone wrote ยาก for อยาก, and the correction guessed ไกล). `BY_SOUND` in `mishearing.py` says to try a word that differs only in a tone or a vowel's length before any other, and the note says what each of the two has. A sentence the phone wrote twice over isn't a mistake either: iOS rewrites a sentence as it hears it, even in another alphabet ("มายบอย" then "My boy ครับ" for ไม่บ่อยครับ), which `joinSegments` (`src/core/speaking.ts`) used to take for a second one.
 - **A word the phone probably wrote down wrong is violet** (2 January 2027, the owner: "a different highlight color than green for places where the model guesses that the phone just misunderstood"), in what they said and in the correction, and never struck out (`misheard` in the feedback, `src/core/misheard.ts`). A line with nothing else wrong counts as right and isn't kept as a mistake (`only_misheard`). The same day `BY_SOUND` was told to try a word that differs only in its first sound, by the words beside it: the phone wrote ปลาว่าง for ปลาย่าง, "grilled fish", and the correction dropped the word.
+- **The phone's spelling is never a mistake** (2 January 2027, the owner was marked down for "si" when they said "sí"). Claude is told that the spelling, accents and punctuation of a spoken line are the phone's, and a line changed only in those, or in which of two same-sounding words was written, counts as right (`only_spelled`, a list per language; an accent that moves the stress, hablo and habló, is heard and stays). A line typed into the box is marked `typed` and judged as written.
 - **A correction says what it means** (23 December 2026, the owner, whose garbled word had been replaced with "I went to bed late" and nothing on screen said so). Each corrected line has its English under it (`corrected_english`), which is also the meaning a missed line takes to a cram. The prompt says the line was written out by a phone that mishears: a word that makes no sense may be one that sounds like it, a guess is called one in the note, and what can't be worked out is left out rather than filled in.
 - **The server not answering doesn't end a conversation** (23 December 2026, the owner: Finish failed while the server was restarting after a merge). A turn and the feedback are asked for again for up to a minute (`keepTrying.ts`) when nothing answers or Caddy says 502, never when the server answered with a reason, and the screen says it's trying again. Hands-free is paused from Finish on, so an error never has the microphone open under it.
 - **No personal data as a seed**: a journal or the calendar is never sent; the seeds are the deck, the rounds and Practice only.

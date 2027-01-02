@@ -18888,6 +18888,11 @@
             "type": "boolean",
             "title": "Waiter",
             "default": false
+          },
+          "typed": {
+            "type": "boolean",
+            "title": "Typed",
+            "default": false
           }
         },
         "type": "object",

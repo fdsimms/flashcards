@@ -58,6 +58,10 @@ describe('a conversation', () => {
     const chat = withMine(withTheirs(startChat('th', 'x'), turn('a', { roles })), 'ขอ');
     expect(withoutMine(chat)).toEqual({ chat: withTheirs(startChat('th', 'x'), turn('a', { roles })), text: 'ขอ' });
     expect(withoutMine(withTheirs(startChat('th', 'x'), turn('a')))).toBeNull();
+    // A line that was typed says so to the server, and still does once it's put back in the box.
+    const typed = withMine(startChat('es', 'x'), 'si', undefined, undefined, true);
+    expect(conversationOf(typed).lines).toEqual([{ speaker: 'you', text: 'si', typed: true }]);
+    expect(withoutMine(typed)?.typed).toBe(true);
   });
 
   it('sends only after their line, within the limits, until the scene is over', () => {
@@ -345,5 +349,19 @@ describe('a picture described', () => {
   it('takes the drawing back too when a line is tried again', () => {
     expect(drawingOf(told, {})).toHaveLength(2);
     expect(drawingOf(tryAgain(told, 1, null)!, {})).toEqual([]);
+  });
+});
+
+describe('the capitals in what the phone heard', () => {
+  const heard = () => withMine(withTheirs(startChat('es', 'A bar'), turn('Hola', { roles })), 'Está en medio Del cuarto');
+
+  it('lowers them in your line when the reply gives it back', () => {
+    const chat = withTheirs(heard(), turn('Ah', { your_line: 'Está en medio del cuarto' }));
+    expect(chat.lines[1]).toEqual({ speaker: 'you', text: 'Está en medio del cuarto' });
+    expect(chat.lines[2]).not.toHaveProperty('turn.your_line');
+  });
+
+  it('leaves your line alone when more than capitals differ', () => {
+    expect(withTheirs(heard(), turn('Ah', { your_line: 'Estoy en medio del cuarto' })).lines[1]).toEqual({ speaker: 'you', text: 'Está en medio Del cuarto' });
   });
 });

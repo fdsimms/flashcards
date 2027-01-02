@@ -3,10 +3,11 @@ import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type 
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { cardScrolls, clampScroll, heldAfter, litPart, WORD_PART, type CardPart, type HeldPart } from '../core/cardParts';
 import { Chip } from './kit';
+import { useTableColor } from './ReviewTable';
 import { PINNED_HEIGHT, answerTop, belowPinned, wordGone } from '../core/pinnedWord';
 import { scrolledUnderPill } from '../core/underPill';
 import { Reveal, useReduceMotion } from './motion';
-import { MIN_TAP, radius, space, useTheme } from './theme';
+import { MIN_TAP, radius, space } from './theme';
 import { useAnswerScroll } from './useAnswerScroll';
 import { useFlash } from './useFlash';
 import type { useKeyboardScroll } from './useKeyboardScroll';
@@ -197,7 +198,7 @@ export function JumpPills({ on, card, children, ...props }: PillsProps & { on: b
 function PillRow({ jump, parts, onGo, end }: PillsProps) {
   const { lit } = useSyncExternalStore(jump.subscribe, jump.current);
   const reduce = useReduceMotion();
-  const c = useTheme();
+  const ground = useTableColor();
   const row = useRef<ScrollViewInstance>(null);
   const room = useRef({ view: 0, content: 0 });
   const pills = useRef(new Map<string, { x: number; width: number }>());
@@ -228,8 +229,8 @@ function PillRow({ jump, parts, onGo, end }: PillsProps) {
         <Svg pointerEvents="none" width={FADE} height="100%" style={{ position: 'absolute', top: 0, bottom: 0, right: 0 }}>
           <Defs>
             <LinearGradient id="pillFade" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor={c.bg} stopOpacity={0} />
-              <Stop offset="1" stopColor={c.bg} stopOpacity={1} />
+              <Stop offset="0" stopColor={ground} stopOpacity={0} />
+              <Stop offset="1" stopColor={ground} stopOpacity={1} />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#pillFade)" />
