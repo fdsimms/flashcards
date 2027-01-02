@@ -13,12 +13,23 @@ describe('drawing a picture', () => {
   it('has a drawing for every thing, in each look and color it can have', () => {
     for (const id of Object.keys(PARTS) as PartId[]) {
       const thing = id in THINGS ? THINGS[id as ThingId] : undefined;
-      const drawings = [undefined, ...(thing?.states ?? [])].flatMap((state) => (thing?.colored ? COLORS : [undefined]).map((color) => PARTS[id]({ state, color })));
+      const drawings = [undefined, ...(thing?.states ?? [])].flatMap((state) => (thing?.usual ? COLORS : [undefined]).map((color) => PARTS[id]({ state, color })));
       for (const d of drawings) expect(drawingProblems(d)).toEqual([]);
-      if (thing?.states || thing?.colored) expect(new Set(drawings).size).toBeGreaterThan(1);
+      if (thing?.states || thing?.usual) expect(new Set(drawings).size).toBeGreaterThan(1);
     }
     // A basket is drawn in two halves, so what's in it is between them.
     expect(THING_IDS.filter((id) => !(id in PARTS))).toEqual(['basket']);
+  });
+
+  it('can be drawn in any color, each its own', () => {
+    for (const id of Object.keys(PARTS) as PartId[]) {
+      const thing = id in THINGS ? THINGS[id as ThingId] : undefined;
+      for (const state of [undefined, ...(thing?.states ?? [])]) {
+        const drawings = COLORS.map((color) => PARTS[id]({ state, color }));
+        for (const d of drawings) expect(drawingProblems(d)).toEqual([]);
+        expect(new Set(drawings).size, `${id} ${state}`).toBe(COLORS.length);
+      }
+    }
   });
 
   it('is drawable whatever is in it, day and night', () => {
@@ -72,5 +83,18 @@ describe('one thing picked out of a picture', () => {
       expect(x! + w!).toBeLessThan(WIDTH - 3);
       expect(y! + h!).toBeLessThan(HEIGHT - 3);
     }
+  });
+});
+
+describe('a color somebody said', () => {
+  const drawn = (p: Placed) => alone(p, false);
+  it('is painted, unless it is the one the thing has anyway', () => {
+    expect(drawn({ thing: 'cat', color: 'green' })).not.toBe(drawn({ thing: 'cat' }));
+    expect(drawn({ thing: 'banana', color: 'yellow' })).toBe(drawn({ thing: 'banana' }));
+  });
+
+  it('is white for a door until one is, which a blue one would be taken for', () => {
+    expect(drawn({ thing: 'door', color: 'blue' })).not.toBe(drawn({ thing: 'door' }));
+    expect(drawn({ thing: 'door', color: 'white' })).toBe(drawn({ thing: 'door' }));
   });
 });

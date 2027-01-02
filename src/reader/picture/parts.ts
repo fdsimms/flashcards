@@ -7,16 +7,17 @@ import { E, F, G, INK, L, P } from './ink';
 import { standing } from './people';
 import type { Color, PartId, Look } from './things';
 
-/** Each color as its own and its shade. */
-const COLORS: Record<Color, readonly [string, string]> = {
-  red: ['#dd4b3e', '#b5362c'], green: ['#4fa35a', '#38814a'], yellow: ['#f5c63c', '#d9a21c'], blue: ['#3a62b8', '#294a91'],
-  pink: ['#f29ab8', '#d97497'], white: ['#fdfaf2', '#dcd5c4'], black: ['#4a4650', '#312e37'],
+/** Each color as its own, its shade and its light. */
+const COLORS: Record<Color, readonly [string, string, string]> = {
+  red: ['#dd4b3e', '#b5362c', '#f08f85'], orange: ['#f08a35', '#cb6a1b', '#f9bd86'], yellow: ['#f5c63c', '#d9a21c', '#fbe28f'], green: ['#4fa35a', '#38814a', '#8fcb97'],
+  blue: ['#3a62b8', '#294a91', '#86a3e0'], purple: ['#8a5cc4', '#69419f', '#b898e2'], pink: ['#f29ab8', '#d97497', '#fbcfde'], brown: ['#94603a', '#6f452a', '#bf8f69'],
+  black: ['#4a4650', '#312e37', '#77727f'], gray: ['#a3a8b0', '#7f858e', '#ccd0d6'], white: ['#fdfaf2', '#dcd5c4', '#ffffff'],
 };
 
 /** `night`: it's dark out, which a window shows. */
 type Drawing = (look: Look & { night?: boolean }) => string;
 
-export const PARTS: Record<PartId, Drawing> = {
+const DRAWN: Record<PartId, Drawing> = {
   noodles: () => noodleBowl(),
   bowl: () => bowl(),
   plate: () => E(0, -15, 46, 15, '#dfe9f2') + E(0, -18, 46, 15, '#fbfcfd') + E(0, -17.5, 30, 8.6, '#eaf1f6', 1.5) + L('M-37,-22 C-30,-28 -16,-30.5 -4,-30.6', '#7fa9d6', 2.4) + L('M37,-14 C30,-8 16,-5.6 4,-5.4', '#7fa9d6', 2.4),
@@ -57,6 +58,53 @@ export const PARTS: Record<PartId, Drawing> = {
   man: (s) => standing('man', s.state),
   woman: (s) => standing('woman', s.state),
 };
+
+/**
+ * What takes the color somebody says of a thing, as its own colors, which its drawing has until then: the main ones, the
+ * shades and the lights. Eyes, skin, a screen, a ribbon and green leaves stay as they are. A bed is all of it, and
+ * a person is their clothes. What isn't here is drawn in its color already.
+ */
+const PAINTED: Partial<Record<PartId, readonly [main: readonly string[], shade?: readonly string[], light?: readonly string[]]>> = {
+  table: [['#b87a42'], ['#8f5a2c', '#c48c50'], ['#dca468']],
+  chair: [['#d56a4c'], ['#a14a35'], ['#e98163', '#f0977a']],
+  bed: [['#5f86c9'], ['#466aa9', '#b87a42', '#a06632'], ['#8fb0e6']],
+  pillow: [['#fff7f2'], ['#efd9d2']],
+  door: [['#4f97a0'], ['#6db3ba']],
+  fridge: [['#bfe3dc'], ['#98cac1']],
+  fan: [['#74c3bb', '#5aa7a0']],
+  tv: [['#3a3741'], ['#55525c']],
+  window: [['#fdf6e6'], ['#e7d7b6']],
+  man: [['#6aa86a'], ['#4e8a50', '#4d6796']],
+  woman: [['#e9a63f'], ['#c78325', '#3f7f8f', '#2f6674']],
+  cat: [['#f0a04b'], ['#d27a2a']],
+  dog: [['#fbf1e0'], ['#9b6238', '#774626']],
+  basketBack: [['#c98a4b'], ['#7b4d22']],
+  basketFront: [['#dca35c'], ['#a86d32']],
+  bowl: [['#fdfaf2'], ['#e2d9c6', '#e6ddca']],
+  bowlFront: [['#fdfaf2'], ['#e2d9c6']],
+  plate: [['#fbfcfd', '#eaf1f6'], ['#dfe9f2']],
+  noodles: [['#ffe39a'], ['#cf9632']],
+  egg: [['#efb98a', '#f7b52c'], ['#d8986a']],
+  shrimp: [['#fa9a80', '#f58268'], ['#f0644a', '#e4614a', '#d94f3a'], ['#ffb29e', '#ffd6c9']],
+  lime: [['#7db83f'], ['#5f9a2c'], ['#c9e88f', '#b5d957']],
+  banana: [['#fbd548'], ['#eeb928', '#dfa51f'], ['#fff0ac']],
+  mango: [['#f8bf3a'], ['#e69a22', '#f2894b'], ['#fff0b4']],
+  glass: [['#dff1f7'], ['#bcdfec', '#a9d2e2'], ['#f4fbfd']],
+  book: [['#d2503f'], ['#9f3529']],
+  flowers: [['#f29ab8', '#f7f2ff', '#e9574c']],
+  gift: [['#7b6bd0'], ['#5c4db0'], ['#8f80e0']],
+  umbrella: [['#e4574a'], [], ['#f6a59b']],
+  hat: [['#f2cf7c', '#f6d98f'], ['#d6ab4e'], ['#fff3cf']],
+  bag: [['#d9a066'], ['#b87f48', '#a06a38'], ['#f0c693']],
+};
+
+/** A drawing in the color said of it. Every one of its own colors is looked up once, so a new color can't be taken for an old one. */
+function painted(id: PartId, body: string, color: Color): string {
+  const to = new Map((PAINTED[id] ?? []).flatMap((own, i) => (own ?? []).map((c) => [c, COLORS[color][i]!] as const)));
+  return to.size ? body.replace(/#[0-9a-f]{6}/g, (c) => to.get(c) ?? c) : body;
+}
+
+export const PARTS = Object.fromEntries(Object.entries(DRAWN).map(([id, draw]): [string, Drawing] => [id, (s) => (s.color ? painted(id as PartId, draw(s), s.color) : draw(s))])) as Record<PartId, Drawing>;
 
 function flower(x: number, y: number, c: string): string { return G(`translate(${x},${y})`, [0, 72, 144, 216, 288].map((a) => G(`rotate(${a})`, E(0, -7, 5.4, 6.4, c, 1.8))).join('') + E(0, 0, 4.6, 4.6, '#f7b52c', 1.8)); }
 function shoe(a: string, sole: string): string { return P('M-22,-22 C-14,-19 -8,-20 -4,-24 C2,-16 12,-13 22,-11 C27,-9 27,-6 26,-4 H-23 C-25,-10 -24,-17 -22,-22Z', a) + P('M-24,-5 H27 Q28,0 23,0 H-20 Q-25,0 -24,-5Z', sole, 2) + L('M-1,-20 L-5,-15 M5,-16.5 L1,-11.5 M11,-14 L7,-9', '#fff', 2.4); }

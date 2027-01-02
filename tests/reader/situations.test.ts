@@ -322,7 +322,7 @@ describe('a picture described', () => {
   });
 
   it('tells the feedback what it shows and what the drawing has wrong', () => {
-    expect(finishedOf(told, false).picture).toMatchObject({ things: 2, shows: ['The cat is sleeping under the table.', 'The dog is sitting.'], off: ['The dog is sitting.'] });
+    expect(finishedOf(told, false).picture).toMatchObject({ things: 2, shows: ['The cat is sleeping under the table.', 'The dog is sitting on the floor.'], off: ['The dog is sitting on the floor.'] });
     expect(finishedOf(startChat('th', 'x'), false)).toEqual(conversationOf(startChat('th', 'x')));
     expect(finishedOf(startChat('th', 'x'), true)).toMatchObject({ partway: true });
   });
@@ -343,7 +343,7 @@ describe('a picture described', () => {
   });
 
   it('takes the drawing back too when a line is tried again', () => {
-    expect(drawingOf(told)).toHaveLength(2);
-    expect(drawingOf(tryAgain(told, 1, null)!)).toEqual([]);
+    expect(drawingOf(told, {})).toHaveLength(2);
+    expect(drawingOf(tryAgain(told, 1, null)!, {})).toEqual([]);
   });
 });

@@ -24,9 +24,9 @@ import { myBubble, theirBubble } from './bubble';
 /**
  * One of their lines in a Situation (SituationsTool.tsx): its words to tap (TheirWords.tsx), a play
  * button, and its English behind a tap. In "Heard only", the words wait too: they show once the line
- * is `answered`, or on Show the text where the learner may `peek`.
+ * is `answered`, or on Show the text.
  */
-export function TheirLine({ turn, name, language, look, lang, heardOnly, answered, peek, hidden, onPlay, loading }: {
+export function TheirLine({ turn, name, language, look, lang, heardOnly, answered, hidden, onPlay, loading }: {
   turn: SituationTurn;
   name: string;
   language: Language;
@@ -34,8 +34,6 @@ export function TheirLine({ turn, name, language, look, lang, heardOnly, answere
   lang: string;
   heardOnly: boolean;
   answered: boolean;
-  /** Whether the text can be asked for before then. */
-  peek: boolean;
   /** Its words wait whatever the setting: they say what the learner is being asked for. */
   hidden?: boolean;
   onPlay?: PlaySound;
@@ -59,14 +57,14 @@ export function TheirLine({ turn, name, language, look, lang, heardOnly, answere
           <View style={wide ? { flex: 1 } : { flexShrink: 1 }}>
             <TheirWords turn={turn} language={language} look={look} lang={lang} />
           </View>
-        ) : peek && !hidden ? (
+        ) : !hidden ? (
           <TextButton label="Show the text" onPress={() => setRead(true)} style={{ flexShrink: 1 }} />
         ) : <UnreadLine height={look.lineHeight} />}
         {onPlay ? (
           <PlayDot label={`Play ${name}'s line`} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} />
         ) : null}
       </View>
-      {!shown && (hidden || !peek) ? null : english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
+      {hidden ? null : english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
         <TextButton label="Show English" onPress={() => setEnglish(true)} style={{ alignSelf: 'flex-start' }} />
       )}
     </View>

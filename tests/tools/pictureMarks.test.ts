@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../src/reader/api';
+import { COVERED, crowding, layOut } from '../../src/reader/picture/layout';
 import { toSay, type Change, type Placed } from '../../src/reader/picture/picture';
 import { COLORS, THING_IDS, THINGS, type ThingId } from '../../src/reader/picture/things';
 import { startPictureChat, type Chat, type ChatLine } from '../../src/reader/situations';
@@ -86,7 +87,7 @@ describe('keeping it', () => {
 describe('the next picture', () => {
   const share = (pattern: string, has: (p: Placed) => boolean, at = NOW) => {
     const random = randomFrom(9);
-    const all = Array.from({ length: 40 }, () => pictureWithMissed(new Set<ThingId>(['cat', 'table', 'book', 'man']), { [pattern]: { misses: 1, at } }, NOW, random));
+    const all = Array.from({ length: 40 }, () => pictureWithMissed(new Set<ThingId>(['cat', 'table', 'book', 'man']), { [pattern]: { misses: 1, at } }, NOW, [], random));
     return all.filter((things) => toSay(things).some(has)).length / all.length;
   };
 
@@ -94,12 +95,43 @@ describe('the next picture', () => {
     for (const id of THING_IDS) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id), id).toBeGreaterThan(.8);
     for (const place of ['on', 'under', 'in'] as const) expect(share(`place:${place}`, (p) => p.place === place), place).toBeGreaterThan(.8);
     for (const state of new Set(THING_IDS.flatMap((id) => THINGS[id].states ?? []))) expect(share(`state:${state}`, (p) => p.state === state), state).toBeGreaterThan(.8);
-    for (const color of COLORS.filter((x) => x !== 'white')) expect(share(`color:${color}`, (p) => p.color === color), color).toBeGreaterThan(.8);
+    for (const color of COLORS) expect(share(`color:${color}`, (p) => p.color === color), color).toBeGreaterThan(.8);
   });
 
   it('is any picture once that has faded, or when nothing was missed', () => {
     expect(share('thing:shirt', (p) => p.thing === 'shirt', NOW - (FADE_DAYS + 1) * DAY)).toBeLessThan(.6);
-    expect(toSay(pictureWithMissed(new Set(), undefined, NOW, randomFrom(2)))).toHaveLength(6);
+    expect(toSay(pictureWithMissed(new Set(), undefined, NOW, [], randomFrom(2)))).toHaveLength(6);
+  });
+});
+
+describe('one picture after another', () => {
+  const known = new Set<ThingId>(THING_IDS);
+  const makes = (remember: boolean) => {
+    const random = randomFrom(4);
+    const all: Placed[][] = [];
+    for (let i = 0; i < 40; i++) all.unshift(pictureWithMissed(known, undefined, NOW, remember ? all.slice(0, 6) : [], random));
+    return all;
+  };
+  const shared = (all: Placed[][]) => all.slice(1).reduce((n, things, i) => n + things.filter((p) => all[i]!.some((x) => x.thing === p.thing)).length, 0) / (all.length - 1);
+
+  it('has little of what was in the last ones', () => {
+    expect(shared(makes(true))).toBeLessThan(1);
+    expect(shared(makes(true))).toBeLessThan(shared(makes(false)) / 2);
+  });
+
+  it('has nothing always on the same side, and everything in view', () => {
+    const all = makes(true);
+    for (const id of ['door', 'bed', 'table', 'tv'] as const) {
+      const at = all.flatMap((things) => things.filter((p) => p.thing === id && !p.place).map((p) => p.at!));
+      expect(Math.max(...at) - Math.min(...at), id).toBeGreaterThan(100);
+    }
+    for (const things of all) expect(crowding(layOut(things))).toBeLessThanOrEqual(COVERED);
+  });
+
+  it('still has a word that was missed', () => {
+    const last = pictureWithMissed(known, undefined, NOW, [], randomFrom(8));
+    const missed = { [`thing:${last[1]!.thing}`]: { misses: 1, at: NOW } };
+    expect(pictureWithMissed(known, missed, NOW, [last], randomFrom(3)).some((p) => p.thing === last[1]!.thing)).toBe(true);
   });
 });
 
@@ -126,10 +158,10 @@ describe('what the other games missed', () => {
     const owed = recordPicture({}, { ...startPictureChat('th', DAY), lines: said([]) }, NOW, ['gift'])[LIST];
     expect(owed).toHaveProperty('thing:gift');
     for (let i = 0; i < 20; i++) {
-      const day = pictureFor('move', new Set(), owed, NOW, randomFrom(i));
+      const day = pictureFor('move', new Set(), owed, NOW, [], randomFrom(i));
       expect(day.game === 'move' && day.carried.some((c) => c.thing === 'gift')).toBe(true);
     }
-    expect(pictureFor('differ', new Set(), owed, NOW, randomFrom(1)).game).toBe('differ');
-    expect(pictureFor('tell', new Set(), owed, NOW, randomFrom(1)).game).toBeUndefined();
+    expect(pictureFor('differ', new Set(), owed, NOW, [], randomFrom(1)).game).toBe('differ');
+    expect(pictureFor('tell', new Set(), owed, NOW, [], randomFrom(1)).game).toBeUndefined();
   });
 });

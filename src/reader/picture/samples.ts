@@ -7,12 +7,12 @@ import type { Meeting } from './strangers';
 /** Describing a picture, on its row in Situations. */
 export const ROW_SAMPLE: readonly Placed[] = [
   { thing: 'table' }, { thing: 'mango', place: 'on', of: 'table' }, { thing: 'hat', place: 'on', of: 'table' },
-  { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door', state: 'open' }, { thing: 'man', state: 'sad' }, { thing: 'window' },
+  { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door', state: 'open', color: 'blue' }, { thing: 'man', state: 'sad' }, { thing: 'window' },
 ];
 
 /** On its start screen: a picture, and a drawing of it with the dog left out. */
 export const START_SAMPLE: readonly Placed[] = [
-  { thing: 'table' }, { thing: 'cat', place: 'on', of: 'table', state: 'sitting' }, { thing: 'dog', state: 'sleeping' }, { thing: 'door' },
+  { thing: 'table' }, { thing: 'cat', place: 'on', of: 'table', state: 'sitting' }, { thing: 'dog', state: 'sleeping' }, { thing: 'door', color: 'blue' },
 ];
 export const START_DRAWING: readonly Placed[] = START_SAMPLE.filter((p) => p.thing !== 'dog');
 
@@ -24,7 +24,7 @@ export const MOVE_SAMPLE: readonly Placed[] = [
 
 /** Spot the difference: the learner's, and the friend's with another color of shirt. */
 export const DIFFER_SAMPLE: readonly Placed[] = [
-  { thing: 'table' }, { thing: 'shirt', place: 'on', of: 'table', color: 'red' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door' },
+  { thing: 'table' }, { thing: 'shirt', place: 'on', of: 'table', color: 'red' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'door', color: 'blue' },
 ];
 export const DIFFER_THEIRS: readonly Placed[] = DIFFER_SAMPLE.map((p) => (p.thing === 'shirt' ? { ...p, color: 'green' } : p));
 

@@ -584,7 +584,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 <Fragment key={i}>
                   {chat.retry?.from === i ? retryNote : null}
                   {l.speaker === 'them'
-                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} language={chat.language} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} peek={!chat.picture || !!meeting || lesson} hidden={check?.index === i} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} />
+                    ? <TheirLine turn={l.turn} name={nameOver(chat, i)} language={chat.language} look={look} lang={info.speech} heardOnly={heardOnly} answered={answered(chat, i)} hidden={check?.index === i} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} />
                     : <MyLine text={l.text} about={l.about && inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}

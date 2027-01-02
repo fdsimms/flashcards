@@ -3,10 +3,11 @@
 // grades a card.
 import { differencesIn, foundBy, makeDifferences } from '../reader/picture/differing';
 import type { ChatPicture, FriendGame } from '../reader/picture/games';
+import { arranged } from '../reader/picture/layout';
 import { makeRoom, PLACE_WORDS, wordsUsed } from '../reader/picture/moving';
-import { compare, drawingOf, makePicture, toSay, type Placed, type ToldPicture } from '../reader/picture/picture';
+import { compare, drawingOf, makePicture, sameness, toSay, type Placed, type ToldPicture } from '../reader/picture/picture';
 import { isWare, WARES } from '../reader/picture/stalls';
-import { canBe, namesOf, RELATIONS, THING_IDS, THINGS, type ThingId } from '../reader/picture/things';
+import { canBe, namesOf, RELATIONS, THING_IDS, THINGS, unusual, type ThingId } from '../reader/picture/things';
 import { bracketed, type Chat } from '../reader/situations';
 import type { Language } from '../reader/api';
 import { markList, recordMark, weightOf, type Marks, type Tally } from './marks';
@@ -15,6 +16,8 @@ export const pictureList = (language: Language): string => markList('picture', l
 
 /** Pictures drawn to choose one from. Enough that something missed is in nearly every one while it's owed. */
 const TRIES = 60;
+/** And rooms to move into, which only what was in the last pictures chooses between. */
+const ROOMS = 12;
 /** The most kept for a language, the newest first, since every tool's are kept in one small value (storage.ts). */
 export const MAX_KEPT = 16;
 
@@ -51,7 +54,7 @@ export function pictureResults(chat: Pick<Chat, 'lines' | 'picture'>, called: re
 /** A picture described: a thing the friend drew is missed all the same if its name was asked. A thing never drawn says nothing about where it was or how it looked. */
 function toldResults(chat: Pick<Chat, 'lines'>, picture: ToldPicture): Results {
   const missed = new Set<string>(), right = new Set<string>();
-  const drawing = drawingOf(chat);
+  const drawing = drawingOf(chat, picture);
   const asked = inBrackets(chat);
   const shown = new Set(chat.lines.flatMap((l) => (l.speaker === 'you' && l.about ? [l.about] : [])));
   const wasAsked = (pattern: string) => {
@@ -67,8 +70,8 @@ function toldResults(chat: Pick<Chat, 'lines'>, picture: ToldPicture): Results {
     for (const pattern of patternsOf(p)) {
       // With nothing said of where it is, what it's on was never tried.
       if (pattern === `thing:${p.of}` && !drawn.place && !wasAsked(pattern)) continue;
-      // A look drawn the way the picture has it is right even when it was never said (`compare`).
-      const isRight = same.has(pattern) || (what !== 'looks' && /^(?:state|color):/.test(pattern));
+      // What a thing is doing, drawn the way the picture has it, is right even when it was never said (`compare`).
+      const isRight = same.has(pattern) || (what !== 'looks' && pattern.startsWith('state:'));
       (isRight && !wasAsked(pattern) ? right : missed).add(pattern);
     }
     // Said to be on something when it's just in the room.
@@ -100,35 +103,43 @@ function neededFor(pattern: string, known: ReadonlySet<ThingId>): ThingId[] {
   const [kind, name] = pattern.split(':') as [string, string];
   const holding = (place: string, id?: ThingId) => THING_IDS.filter((of) => THING_IDS.some((x) => (id === undefined || x === id) && RELATIONS.some((r) => r === place && canBe(x, r, of))));
   if (kind === 'thing') return [name as ThingId, ...RELATIONS.flatMap((r) => holding(r, name as ThingId))];
-  const all = kind === 'place' ? holding(name) : THING_IDS.filter((id) => (kind === 'color' ? THINGS[id].colored : THINGS[id].states?.some((s) => s === name)));
+  const all = kind === 'place' ? holding(name) : THING_IDS.filter((id) => (kind === 'color' ? unusual(id).some((c) => c === name) : THINGS[id].states?.some((s) => s === name)));
   return all.some((id) => known.has(id)) ? [] : all;
 }
 
 /** What was missed lately and not said right enough since. */
 const owedIn = (tallies: Record<string, Tally> | undefined, now: number) => Object.keys(tallies ?? {}).filter((p) => weightOf(tallies, [p], now) > 1);
 
-/** A new picture for a game, with what was missed lately in it where it fits. */
-export function pictureFor(game: FriendGame, known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, random: () => number = Math.random): ChatPicture {
-  if (game === 'move') return makeRoom(known, new Set(owedIn(tallies, now).flatMap((p) => (p.startsWith('thing:') ? [p.slice('thing:'.length) as ThingId] : []))), random);
-  const make = () => pictureWithMissed(known, tallies, now, random);
-  return game === 'differ' ? makeDifferences(make, random) : { things: make() };
+/** A new picture for a game: what was missed lately is in it where it fits, and as little as can be of what was in the learner's last ones (`recent`, the newest first). */
+export function pictureFor(game: FriendGame, known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, recent: readonly (readonly Placed[])[], random: () => number = Math.random): ChatPicture {
+  if (game === 'move') {
+    const owed = new Set(owedIn(tallies, now).flatMap((p) => (p.startsWith('thing:') ? [p.slice('thing:'.length) as ThingId] : [])));
+    const rooms = Array.from({ length: ROOMS }, () => makeRoom(known, owed, random));
+    return leastLike(rooms, ({ things, carried }) => [...things, ...carried], recent);
+  }
+  const make = () => pictureWithMissed(known, tallies, now, recent, random);
+  return game === 'differ' ? makeDifferences(make, random) : { things: make(), waits: true };
 }
 
-/** A picture with as much in it as fits of what was missed lately; any picture at all when nothing was. */
-export function pictureWithMissed(known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, random: () => number = Math.random): Placed[] {
+const leastLike = <T>(from: readonly T[], thingsOf: (x: T) => readonly Placed[], recent: readonly (readonly Placed[])[]): T =>
+  from.map((x) => ({ x, same: sameness(thingsOf(x), recent) })).reduce((a, b) => (b.same < a.same ? b : a)).x;
+
+/**
+ * A picture with as much in it as fits of what was missed lately, and of the ones with as much, the one least like the last
+ * ones: a word to practice again comes back in another scene. Set out so everything in it can be seen.
+ */
+export function pictureWithMissed(known: ReadonlySet<ThingId>, tallies: Record<string, Tally> | undefined, now: number, recent: readonly (readonly Placed[])[] = [], random: () => number = Math.random): Placed[] {
   const owed = owedIn(tallies, now);
-  if (!owed.length) return makePicture(known, random);
   // A missed word may be one the deck doesn't have, asked for in brackets, and a picture has few of those.
   const can = new Set([...known, ...owed.flatMap((p) => neededFor(p, known))]);
-  let best = makePicture(can, random);
-  const worth = (things: readonly Placed[]) => {
-    const has = new Set(toSay(things).flatMap(patternsOf));
-    return owed.reduce((n, p) => n + (has.has(p) ? weightOf(tallies, [p], now) - 1 : 0), 0);
-  };
-  let most = worth(best);
-  for (let i = 1; i < TRIES; i++) {
-    const next = makePicture(can, random), n = worth(next);
-    if (n > most) { best = next; most = n; }
+  for (;;) {
+    const some = Array.from({ length: TRIES }, () => makePicture(can, random)).map((things) => {
+      const has = new Set(toSay(things).flatMap(patternsOf));
+      return { things, worth: owed.reduce((n, p) => n + (has.has(p) ? weightOf(tallies, [p], now) - 1 : 0), 0), same: sameness(things, recent) };
+    });
+    for (const { things } of some.sort((a, b) => b.worth - a.worth || a.same - b.same)) {
+      const set = arranged(things, random);
+      if (set) return set;
+    }
   }
-  return best;
 }

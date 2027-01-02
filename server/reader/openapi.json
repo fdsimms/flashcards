@@ -12279,6 +12279,17 @@
             "maxLength": 40,
             "title": "Color",
             "default": ""
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting"
           }
         },
         "type": "object",
@@ -18562,6 +18573,35 @@
               }
             ]
           },
+          "told": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 40.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told"
+          },
+          "uncolored": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "type": "array",
+                "maxItems": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncolored"
+          },
           "lesson": {
             "anyOf": [
               {
@@ -18578,7 +18618,7 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and what the friend has drawn; of a room\nbeing moved into, all of it, and what is still to be carried in; to spot the difference, the\nfriend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar\n(`meeting`); in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could\nhave said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and how many have been (`told`), what the\nfriend has drawn, and which of that has a color still to tell (`uncolored`); of a room being\nmoved into, all of it, and what is still to be carried in; to spot the difference, the friend's\nown picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);\nin a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and\n`off`, what the learner could have said."
       },
       "SituationRoles": {
         "properties": {

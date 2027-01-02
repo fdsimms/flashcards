@@ -66,12 +66,12 @@ type Lines = Pick<Chat, 'lines'>;
 /** What a turn is sent of it: only what the friend may know. */
 export const sentOf = (chat: Lines, picture: ChatPicture) => ({
   game: picture.game ?? 'tell' as const, again: false, cat: false,
-  ...(picture.game === 'shop' ? sellingSent(chat, picture) : picture.game === 'meet' ? meetingSent(chat, picture) : picture.game === 'lesson' ? lessonSent(chat, picture) : picture.game === 'move' ? movingSent(chat, picture) : picture.game === 'differ' ? differingSent(chat, picture) : pictureSent(picture, drawingOf(chat))),
+  ...(picture.game === 'shop' ? sellingSent(chat, picture) : picture.game === 'meet' ? meetingSent(chat, picture) : picture.game === 'lesson' ? lessonSent(chat, picture) : picture.game === 'move' ? movingSent(chat, picture) : picture.game === 'differ' ? differingSent(chat, picture) : pictureSent(picture, drawingOf(chat, picture))),
 });
 
 /** What the feedback is sent besides. */
 export const answerOf = (chat: Lines, picture: ChatPicture) =>
-  (picture.game === 'shop' ? sellingAnswer(chat, picture) : picture.game === 'meet' ? meetingAnswer(chat, picture) : picture.game === 'lesson' ? { shows: [], off: [] } : picture.game === 'move' ? movingAnswer(chat, picture) : picture.game === 'differ' ? differingAnswer(chat, picture) : pictureAnswer(picture, drawingOf(chat)));
+  (picture.game === 'shop' ? sellingAnswer(chat, picture) : picture.game === 'meet' ? meetingAnswer(chat, picture) : picture.game === 'lesson' ? { shows: [], off: [] } : picture.game === 'move' ? movingAnswer(chat, picture) : picture.game === 'differ' ? differingAnswer(chat, picture) : pictureAnswer(picture, drawingOf(chat, picture)));
 
 /** Whether a turn is a server's that knows the game: it says what its line did, and for the later ones which game it took it for. One older than the people who come back takes them for somebody new. */
 export const answersGame = (picture: ChatPicture, turn: { draw?: unknown; did?: unknown; game?: string }): boolean => (picture.game !== 'meet' || !picture.back || Array.isArray((turn.did as { recalled?: unknown } | null | undefined)?.recalled)) && !!(picture.game === 'shop' || picture.game === 'meet' || picture.game === 'lesson' ? turn.did : turn.draw) && (!picture.game || turn.game === picture.game);

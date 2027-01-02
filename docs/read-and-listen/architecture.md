@@ -1012,11 +1012,29 @@ friend draws it from what they say, and at the end the two are side by side. It'
   changed in the drawing (`draw`), held to what the app can draw: `picture_catalog.json`, made from the app's own list by
   `npm run catalog:picture`. The friend says so when
   something can't be drawn, a thing or what's said of one (a dog that is eating), and asks to hear a line again that makes no sense.
+- **A thing waits beside the friend's drawing until they're told where it goes** (2 January 2027, the owner, asked where a dog was
+  that was already drawn in the right place; picked from a mock, over at the edge of the friend's paper and in their question).
+  Saying "there's a dog" puts a dog under "Where does it go?" (`Placed.waiting`, `PictureWaiting.tsx`), and any place they give
+  puts it in: on the floor and next to somebody too, which aren't told apart. Furniture, people and what's on the wall have one place to
+  be, so they go straight in (`needsPlace`). The friend asks where something is only while it waits. A conversation from
+  before this has no `waits` and is drawn as it was.
+- **Anything but a person can be any of 11 colors** (2 January 2027, the owner, who said a red door and got the blue one every door
+  was: "anything could be any color"). About half a picture's things, `TO_COLOR` (3), have a color they don't usually have (the
+  owner's choice, the same day), so there's always a color to say that can't be guessed. What a thing usually is (`usual`,
+  `things.ts`) needn't be said, and is right by any name for it. `PAINTED` (`parts.ts`) says which of a drawing's own colors change. A few
+  colors are never given because the thing would look like another: a purple mango is a plum (`MISTAKEN`). The app sends how much has been
+  told (`told`) and which things have a color still to say (`uncolored`), never which color; an app from before that sends
+  neither.
+- **No two are alike, and the words still come back** (2 January 2027, the owner: "extremely dynamic so no two exercises feel like
+  you're doing the exact same thing, even though you're getting rote practice in too"). Which room it is, what there's more of in it
+  and what has a color are drawn by lot (`makePicture`). Each thing that stands by itself gets a place across the room (`arranged`,
+  `Placed.at`), which the friend's drawing uses too, so a door isn't always on the left. Of many made, the one least like the last
+  6 pictures is used (`sameness`), after as much as fits of what was missed.
 - **How close it is is worked out in the app** (`compare`), not by Claude, and is about the drawing. The feedback is told what's
   different (`finishedOf`) only to say how each would be said in the language (`said`).
 - **"Listen and speak" or "With the text"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of
-  their lines is heard before it's read: its text shows once the learner has answered it (the owner's choice, 31 December 2026,
-  over text never shown at all). There's no Show the text to tap before then. "Heard only" in the menu isn't read for a picture, and
+  their lines is heard before it's read: its text shows once the learner has answered it, or taps Show the text (the owner's choice, 2 January
+  2027, over nothing to tap before then: a question that wasn't caught couldn't be answered). "Heard only" in the menu isn't read for a picture, and
   isn't offered on its start screen.
 - **Both pictures stay above the lines while they scroll** (`PictureTalk.tsx`). The learner's own is the full width with the
   friend's drawing under it, and the two go side by side where that would leave no room to read a line: a small phone, large

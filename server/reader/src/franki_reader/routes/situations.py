@@ -92,6 +92,8 @@ class DrawnThing(BaseModel):
     of: str = Field(default="", max_length=40)
     state: str = Field(default="", max_length=40)
     color: str = Field(default="", max_length=40)
+    # Beside the friend's drawing until they're told where it goes.
+    waiting: bool | None = None
 
 
 Fact = Annotated[str, StringConstraints(min_length=1, max_length=describing.MAX_FACT)]
@@ -109,7 +111,8 @@ def things_in(drawn: list[DrawnThing]) -> tuple[describing.Placed, ...]:
     for d in drawn:
         for change in describing.clean_draw([d.model_dump()], things):
             things = describing.changed(things, change)
-    return things
+    waiting = {d.thing for d in drawn if d.waiting}
+    return tuple(replace(p, waiting=p.thing in waiting and not p.place) for p in things)
 
 
 Word = Annotated[str, StringConstraints(min_length=1, max_length=40)]
@@ -391,11 +394,12 @@ class SituationLesson(BaseModel):
 
 class SituationPicture(BaseModel):
     """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
-    being described, how many things it has to tell about and what the friend has drawn; of a room
-    being moved into, all of it, and what is still to be carried in; to spot the difference, the
-    friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
-    (`meeting`); in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
-    have said."""
+    being described, how many things it has to tell about and how many have been (`told`), what the
+    friend has drawn, and which of that has a color still to tell (`uncolored`); of a room being
+    moved into, all of it, and what is still to be carried in; to spot the difference, the friend's
+    own picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);
+    in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and
+    `off`, what the learner could have said."""
 
     game: describing.Game = "tell"
     things: int = Field(ge=1, le=describing.MAX_DRAWN)
@@ -415,6 +419,11 @@ class SituationPicture(BaseModel):
     )
     stall: SituationStall | None = None
     meeting: SituationMeeting | None = None
+    # Describing one; an app from before these leaves them out.
+    told: int | None = Field(default=None, ge=0, le=describing.MAX_DRAWN)
+    uncolored: list[Annotated[str, StringConstraints(max_length=40)]] | None = Field(
+        default=None, max_length=describing.MAX_DRAWN
+    )
     lesson: SituationLesson | None = None
 
     @model_validator(mode="after")
@@ -441,6 +450,10 @@ class SituationPicture(BaseModel):
             tuple(t for t in self.found if t in describing.THINGS),
             self.stall.model() if self.stall else None,
             self.meeting.model() if self.meeting else None,
+            self.told,
+            None
+            if self.uncolored is None
+            else tuple(t for t in self.uncolored if t in describing.THINGS),
             self.lesson.model() if self.lesson else None,
         )
 
