@@ -1,11 +1,15 @@
 {
  "colors": [
   "red",
-  "green",
+  "orange",
   "yellow",
+  "green",
   "blue",
+  "purple",
   "pink",
+  "brown",
   "black",
+  "gray",
   "white"
  ],
  "things": {
@@ -192,7 +196,7 @@
     "closed",
     "open"
    ],
-   "colored": false,
+   "colored": true,
    "holds": {}
   },
   "window": {

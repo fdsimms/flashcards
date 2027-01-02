@@ -166,7 +166,7 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
       <View style={{ gap: space.s }}>
         <FootButton label="Listen and speak" icon="mic.fill" variant={hearing.available ? 'primary' : 'secondary'} busy={making === 'spoken'} onPress={() => { if (hearing.available) void start(true); else router.push('/speaking'); }} />
         <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
-          {hearing.available ? "Each line's text shows once you've answered it." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
+          {hearing.available ? "Each line's text shows once you've answered it, or when you tap Show the text." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
         </Text>
       </View>
       <View style={beside ? { flexDirection: 'row', alignItems: 'center', gap: space.s } : { gap: footerGap(c) }}>

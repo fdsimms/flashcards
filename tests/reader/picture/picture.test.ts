@@ -158,6 +158,7 @@ describe('what the server is sent', () => {
       again: false,
       drawing: [{ thing: 'table', place: '', of: '', state: '', color: '' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping', color: '' }],
       unplaced: [],
+      colored: ['door', 'shoes', 'shirt'],
     });
     expect(pictureAnswer({ things: ROOM }, drawing)).toEqual({
       shows: ['The cat is sleeping under the table.', 'The man is sad.', 'The door is open.', 'The red shoes are on the table.'],

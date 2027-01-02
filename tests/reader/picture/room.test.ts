@@ -21,6 +21,17 @@ describe('drawing a picture', () => {
     expect(THING_IDS.filter((id) => !(id in PARTS))).toEqual(['basket']);
   });
 
+  it('can be drawn in any color, each its own', () => {
+    for (const id of Object.keys(PARTS) as PartId[]) {
+      const thing = id in THINGS ? THINGS[id as ThingId] : undefined;
+      for (const state of [undefined, ...(thing?.states ?? [])]) {
+        const drawings = COLORS.map((color) => PARTS[id]({ state, color }));
+        for (const d of drawings) expect(drawingProblems(d)).toEqual([]);
+        expect(new Set(drawings).size, `${id} ${state}`).toBe(COLORS.length);
+      }
+    }
+  });
+
   it('is drawable whatever is in it, day and night', () => {
     const random = randomFrom(9);
     for (let i = 0; i < 100; i++) expect(drawingProblems(thingsIn(layOut(makePicture(new Set(), random)), i % 2 === 0))).toEqual([]);

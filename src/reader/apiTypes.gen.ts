@@ -5710,6 +5710,8 @@ export interface components {
             meeting?: components["schemas"]["SituationMeeting"] | null;
             /** Unplaced */
             unplaced?: string[];
+            /** Colored */
+            colored?: string[];
         };
         /** SituationRoles */
         SituationRoles: {

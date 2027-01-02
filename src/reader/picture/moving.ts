@@ -45,7 +45,7 @@ export function makeRoom(known: ReadonlySet<ThingId>, owed: ReadonlySet<ThingId>
   const carried = mixed([...first, ...others].slice(0, TO_CARRY));
   return {
     game: 'move',
-    things: [...furniture, wall, 'basket' as const].map((thing) => ({ thing, ...(thing === 'door' ? { state: 'closed' } : {}) })),
+    things: [...furniture, wall, 'basket' as const].map((thing) => ({ thing, ...(thing === 'door' ? { state: 'closed', color: mixed(SHOWN_COLORS)[0]! } : {}) })),
     carried: carried.map((thing) => ({ thing, ...(THINGS[thing].colored ? { color: mixed(SHOWN_COLORS)[0]! } : {}) })),
     cat: 1 + Math.floor(random() * (TO_CARRY - 2)),
   };

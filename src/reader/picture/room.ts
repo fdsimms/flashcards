@@ -4,7 +4,7 @@ import { G, INK, L, R } from './ink';
 import { boxOf, FLOOR, HEIGHT, layOut, WIDTH, type Box, type Spot } from './layout';
 import { PARTS } from './parts';
 import type { Placed } from './picture';
-import type { PartId, ThingId } from './things';
+import { THINGS, type PartId, type ThingId } from './things';
 
 const ROOM = { wall: '#c5ddd3', stripe: '#b8d3c8', base: '#fdf6e6', floor: '#e0a766', plank: '#cd9250' };
 const EVENING = { wall: '#31485a', stripe: '#395268', base: '#d8c9a8', floor: '#7a5232', plank: '#6a4528' };
@@ -28,7 +28,8 @@ export const backdrop = (mine: boolean, night: boolean): string => svg(!mine ? s
 /** What's drawn before and after what's in a thing. */
 const HALVES: Partial<Record<ThingId, readonly [PartId, PartId]>> = { basket: ['basketBack', 'basketFront'], bowl: ['bowl', 'bowlFront'] };
 
-const drawn = (part: PartId, s: Spot, night: boolean) => G(`translate(${round(s.x)},${round(s.y)}) scale(${s.scale})`, PARTS[part]({ state: s.state, color: s.color, night }));
+/** What has a color to say is white until it's said, so a door nobody has colored isn't taken for a blue one. */
+const drawn = (part: PartId, s: Spot, night: boolean) => G(`translate(${round(s.x)},${round(s.y)}) scale(${s.scale})`, PARTS[part]({ state: s.state, color: s.color ?? (THINGS[s.thing].colored ? 'white' : undefined), night }));
 const round = (n: number) => Math.round(n * 10) / 10;
 
 /** The things in `spots`, back to front, with a bowl's near side over what's in it. */

@@ -2,8 +2,8 @@
 // what it holds. The server is given the same list (server/reader picture_catalog.json, `npm run catalog:picture`), so
 // the other person can only draw what the phone can. Pure data, tested.
 
-export type Color = 'red' | 'green' | 'yellow' | 'blue' | 'pink' | 'black' | 'white';
-export const COLORS: readonly Color[] = ['red', 'green', 'yellow', 'blue', 'pink', 'black', 'white'];
+export type Color = 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'brown' | 'black' | 'gray' | 'white';
+export const COLORS: readonly Color[] = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'black', 'gray', 'white'];
 
 /** Where one thing is by another. Beside isn't one: it's too rough to compare, so a thing beside another is on the floor. */
 export type Relation = 'on' | 'under' | 'in';
@@ -56,7 +56,7 @@ const LIST = {
   chair: { english: 'chair', size: [62, 98], scale: 1, stands: back(124, 192), fixed: true, holds: { on: { y: -43, half: 20 }, under: { y: -2, half: 20 } } },
   fridge: { english: 'refrigerator', also: ['fridge'], size: [62, 132], scale: .96, stands: back(116), fixed: true },
   fan: { english: 'fan', also: ['electric fan'], size: [60, 108], scale: .9, stands: back(116), fixed: true },
-  door: { english: 'door', size: [64, 128], scale: 1, stands: { on: 'wall', x: 48, y: 154 }, fixed: true, states: ['closed', 'open'] },
+  door: { english: 'door', size: [64, 128], scale: 1, stands: { on: 'wall', x: 48, y: 154 }, fixed: true, states: ['closed', 'open'], colored: true },
   window: { english: 'window', size: [92, 80], scale: .92, stands: { on: 'wall', x: 170, y: 92 }, fixed: true },
   tv: { english: 'TV', also: ['television', 'tv set'], size: [90, 62], scale: .8, stands: { on: 'wall', x: 262, y: 84 } },
   man: { english: 'man', ...PERSON, stands: back(114, 200) },

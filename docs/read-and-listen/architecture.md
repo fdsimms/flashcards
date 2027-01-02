@@ -995,11 +995,15 @@ friend draws it from what they say, and at the end the two are side by side. It'
   drawn in the right place). Nothing but on, under and in is a place, so a dog on the floor has no more to say of it. The phone sends
   what is drawn by itself and is on, under or in something in the picture (`unplaced`), and never what or which. That does tell the
   friend that it's somewhere else, as the count tells them there's more. What's put in the wrong place isn't sent.
+- **A door has a color, and every drawing can be drawn in any of 11** (2 January 2027, the owner, who said a red door and got the
+  blue one every door was: "anything could be any color"). `PAINTED` (`parts.ts`) says which of a drawing's own colors change: a bed is
+  all of it and a person is their clothes. What pictures say a color of is `colored` (`things.ts`). The app sends which of those it
+  draws in a color (`colored`), so an app from before isn't asked for a color it can't keep on every turn.
 - **How close it is is worked out in the app** (`compare`), not by Claude, and is about the drawing. The feedback is told what's
   different (`finishedOf`) only to say how each would be said in the language (`said`).
 - **"Listen and speak" or "With the text"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of
-  their lines is heard before it's read: its text shows once the learner has answered it (the owner's choice, 31 December 2026,
-  over text never shown at all). There's no Show the text to tap before then. "Heard only" in the menu isn't read for a picture, and
+  their lines is heard before it's read: its text shows once the learner has answered it, or taps Show the text (the owner's choice, 2 January
+  2027, over nothing to tap before then: a question that wasn't caught couldn't be answered). "Heard only" in the menu isn't read for a picture, and
   isn't offered on its start screen.
 - **Both pictures stay above the lines while they scroll** (`PictureTalk.tsx`). The learner's own is the full width with the
   friend's drawing under it, and the two go side by side where that would leave no room to read a line: a small phone, large

@@ -18024,6 +18024,15 @@
             "type": "array",
             "maxItems": 40,
             "title": "Unplaced"
+          },
+          "colored": {
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Colored"
           }
         },
         "type": "object",

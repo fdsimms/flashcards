@@ -6,7 +6,7 @@ import type { Language, SituationFeedback } from '../api';
 import { friendRoles } from '../justTalk';
 import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { canBe, COLORS, isThing, RELATIONS, THINGS, type Look, type Relation, type ThingId } from './things';
+import { canBe, COLORS, isThing, RELATIONS, THING_IDS, THINGS, type Look, type Relation, type ThingId } from './things';
 
 /** A thing in a picture. One of each at most, so a sentence can name it. */
 export interface Placed extends Look {
@@ -232,6 +232,8 @@ export const pictureSent = (picture: ToldPicture, drawing: readonly Placed[]) =>
   again: !!picture.last,
   drawing: asSent(drawing),
   unplaced: unplaced(picture.things, drawing),
+  // What this app draws in a color: a newer server would go on asking an older one for a color it can't keep.
+  colored: THING_IDS.filter((id) => THINGS[id].colored),
 });
 
 /** What the feedback is sent besides: what it shows, and what the drawing has wrong. */

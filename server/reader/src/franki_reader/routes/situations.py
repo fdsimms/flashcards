@@ -346,6 +346,10 @@ class SituationPicture(BaseModel):
     unplaced: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
         default_factory=list, max_length=describing.MAX_DRAWN
     )
+    # What the app can draw in a color; one from before it said so has only these.
+    colored: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
+        default_factory=lambda: ["shoes", "shirt"], max_length=describing.MAX_DRAWN
+    )
 
     @model_validator(mode="after")
     def has_its_own(self) -> "SituationPicture":
@@ -370,6 +374,9 @@ class SituationPicture(BaseModel):
             self.stall.model() if self.stall else None,
             self.meeting.model() if self.meeting else None,
             tuple(t for t in self.unplaced if t in describing.THINGS),
+            tuple(
+                t for t in self.colored if t in describing.THINGS and describing.THINGS[t].colored
+            ),
         )
 
 

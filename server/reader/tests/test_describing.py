@@ -72,8 +72,10 @@ def test_a_thing_on_another_brings_it_when_it_isnt_drawn_yet() -> None:
 def test_what_cant_be_drawn_is_left_out() -> None:
     assert clean_draw([change("lamp"), "cat", None, {}], ()) == []
     assert clean_draw("cat", ()) == []
-    # A door has no color, a cat isn't open, and nobody stands on a table.
-    assert clean_draw([change("door", state="sleeping", color="red")], ()) == [{"thing": "door"}]
+    # A refrigerator has no color, a cat isn't open, and nobody stands on a table.
+    assert clean_draw([change("fridge", state="sleeping", color="red")], ()) == [
+        {"thing": "fridge"}
+    ]
     assert clean_draw([change("man", place="on", of="table")], ()) == [
         {"thing": "man", "place": "floor"}
     ]
@@ -138,6 +140,13 @@ def test_the_friend_asks_where_only_what_has_a_place_to_tell_is() -> None:
     assert "where it is" not in "\n".join(turn_parts(Picture(6, by_itself)))
     assert "where it is" not in "\n".join(turn_parts(Picture(6, DRAWN, unplaced=("cat",))))
     assert "Ask where something is only when the message says" in intro("Thai", "Mali")
+
+
+def test_a_door_has_a_color_and_only_an_app_that_can_draw_it_is_asked_for_one() -> None:
+    assert clean_draw([change("door", color="red")], ()) == [{"thing": "door", "color": "red"}]
+    shut = (Placed("door", state="closed"),)
+    assert "its color" not in "\n".join(turn_parts(Picture(6, shut)))
+    assert "the door: its color" in "\n".join(turn_parts(Picture(6, shut, colored=("door",))))
 
 
 def test_the_first_line_asks_what_the_learner_sees() -> None:

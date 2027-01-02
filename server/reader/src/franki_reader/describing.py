@@ -101,6 +101,9 @@ class Picture:
     # Describing one: what is drawn in the room by itself and is on, under or in something in the
     # picture, so that asking where it is has an answer. Empty from an app that doesn't say.
     unplaced: tuple[str, ...] = ()
+    # What the app can draw in a color. One from before it said so has only these, and a door whose
+    # color it can't keep would be asked about on every turn.
+    colored: tuple[str, ...] = ("shoes", "shirt")
 
 
 @dataclass(frozen=True)
@@ -261,12 +264,12 @@ def told(drawing: tuple[Placed, ...]) -> int:
     return sum(1 for p in drawing if p.place or p.thing not in holding)
 
 
-def _unsaid(p: Placed, unplaced: tuple[str, ...]) -> str:
+def _unsaid(p: Placed, picture: Picture) -> str:
     thing = THINGS[p.thing]
     missing = [
-        *(["where it is"] if p.thing in unplaced and not p.place else []),
+        *(["where it is"] if p.thing in picture.unplaced and not p.place else []),
         *([f"which it is of {', '.join(thing.states)}"] if thing.states and not p.state else []),
-        *(["its color"] if thing.colored and not p.color else []),
+        *(["its color"] if p.thing in picture.colored and not p.color else []),
     ]
     return f"the {thing.english}: {' and '.join(missing)}" if missing else ""
 
@@ -296,7 +299,7 @@ def turn_parts(picture: Picture) -> list[str]:
         ]
     parts = ["Your drawing so far (before their last line):"]
     parts.extend(f"- {describe(p)}" for p in picture.drawing)
-    if unsaid := [u for p in picture.drawing if (u := _unsaid(p, picture.unplaced))]:
+    if unsaid := [u for p in picture.drawing if (u := _unsaid(p, picture))]:
         parts.append(f"You haven't been told: {'; '.join(unsaid)}. Ask about these first.")
     left = picture.things - told(picture.drawing)
     if left > 0:
