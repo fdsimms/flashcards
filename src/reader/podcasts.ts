@@ -180,8 +180,8 @@ export function knownBatches(episodes: readonly { guid: string; transcript: bool
 
 /**
  * Where a show page's Play button starts (docs/read-and-listen/architecture.md, "A show's page"): the
- * episode started most lately and not finished (Resume), else the newest not yet played (Play). Episodes
- * come newest first, as the feed lists them; one with no audio can't be played. Null when nothing can.
+ * episode started most lately and not finished (Resume), else the first not yet played (Play). Episodes
+ * come in the list's sort; one with no audio can't be played. Null when nothing can.
  */
 export function showPlayFrom<E extends { guid: string; audio?: string | null; marked?: boolean }>(
   episodes: readonly E[],

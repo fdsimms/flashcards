@@ -39,6 +39,9 @@ function load(): Promise<void> {
   return loading;
 }
 
+/** The same, once the file has been read, for what isn't drawn. */
+export const loadEpisodeListState = (): Promise<EpisodeListState> => load().then(() => state);
+
 export const setEpisodeView = (feed: string, view: EpisodeView) => set(withView(state, feed, view));
 export const setVideoView = (id: string, view: VideoView) => set(withVideoView(state, id, view));
 export const setEpisodesArchived = (feed: string, guids: readonly string[], on: boolean) => set(withArchived(state, feed, guids, on));

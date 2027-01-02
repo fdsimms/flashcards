@@ -177,6 +177,12 @@ export function viewVideos<T extends { id: string; seconds: number | null }>(vid
   return kept.map(({ v }) => v);
 }
 
+/** Every video's id in the view's sort, archived and watched ones too: the order Up next and Watch go through. The filter only narrows what's listed. */
+export function videoOrder(videos: readonly { id: string; seconds: number | null }[], sort: VideoSort): string[] {
+  const everything: VideoContext = { shelf: () => undefined, archived: new Set(), marked: new Set() };
+  return viewVideos(videos, { sort, filter: 'all', hideWatched: false }, everything).map((v) => v.id);
+}
+
 /**
  * The sort and filter each show keeps (`views`, by feed) and each playlist or channel (`videoViews`, by its
  * id), and the guids or video ids archived out of each list (`archived`, by the same key).
