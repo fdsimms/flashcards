@@ -14,16 +14,16 @@ let last: Promise<unknown> = Promise.resolve();
 
 /**
  * Says that a correction was no mistake, or takes that back (src/reader/notMistake.ts). Resolves to what it changed of
- * the mistakes from before, or null when it couldn't be saved, which it has told the learner.
+ * the mistakes from before, or null when it couldn't be saved, which it has told the learner. `next`: what to do then.
  */
-export function sayNotAMistake(api: Api, language: Language, correction: Dismissable, dismissed: boolean): Promise<EarlierOutcome[] | null> {
+export function sayNotAMistake(api: Api, language: Language, correction: Dismissable, dismissed: boolean, next = 'Try again.'): Promise<EarlierOutcome[] | null> {
   const mine = last.then(async () => {
     try {
       const went = await api.notAMistake(correction.id, dismissed);
       mistakeTakenBack(api, language, correction, !dismissed);
       return went;
     } catch (e) {
-      Alert.alert("Couldn't save this change", failureText(e, { next: 'Try again.' }));
+      Alert.alert("Couldn't save this change", failureText(e, { next }));
       return null;
     }
   });
