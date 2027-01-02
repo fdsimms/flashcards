@@ -206,7 +206,8 @@ def router(ctx: AppContext) -> APIRouter:
                 cues = kept
             elif episode.transcript is None:
                 raise podcast.PodcastRefused(
-                    "This episode has no transcript, so there's nothing to read along with."
+                    "This show's feed has no transcript for this episode, so there's nothing to"
+                    " read along with."
                     " Transcribe it first."
                 )
             else:

@@ -123,7 +123,7 @@ def test_without_azure_an_episode_with_no_transcript_is_left_saying_why() -> Non
         p._feeds.clear()
         asyncio.run(e_pass(c, e))
     assert texts(e) == []
-    assert "no transcript" in auto_store.considered(e.conn, "podcast", FEED)["bare"]
+    assert "has no transcript" in auto_store.considered(e.conn, "podcast", FEED)["bare"]
 
 
 def test_a_followed_channels_new_videos_are_prepared_from_the_subtitles_the_phone_sends() -> None:

@@ -156,9 +156,9 @@ export function readAlongAsk(e: ListedEpisode | undefined): { label: string; hel
   if (e.transcript) return { label: 'Add to Listen', help: "This episode has a transcript. You'll see how much of it you'd understand before adding it.", disabled: false, watch: null };
   if (e.transcribe_usd != null) {
     const price = transcribePrice(e.transcribe_usd);
-    return { label: `Transcribe for reading along (${price})`, help: 'This episode has no transcript.', disabled: false, watch: null };
+    return { label: `Transcribe for reading along (${price})`, help: "This show's feed has no transcript for this episode.", disabled: false, watch: null };
   }
-  return { label: 'Read along', help: "This episode has no transcript, so it can't be read along.", disabled: true, watch: null };
+  return { label: 'Read along', help: "This show's feed has no transcript for this episode, so it can't be read along.", disabled: true, watch: null };
 }
 
 /** Episodes scored in one request (the server's `MAX_KNOWN` is 10), a few at a time so the first tags come quickly. */
