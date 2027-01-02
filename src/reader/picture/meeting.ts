@@ -11,7 +11,7 @@ import type { Bubble, BubbleId, Spot } from './bar';
 import type { FoodId } from './foods';
 import { afterServed, clearedFor, menuSent, newTab, owes, putDown, readServed, slipNote, tableSaid, totalOf, unsaid, withCaught, wrongOn, type Guest, type Served, type Tab } from './orders';
 import type { Mood } from './people';
-import { asBefore, CHANGING, FACTS, factDrawing, factOf, isChanged, isFact, JOBS, LIKES, personSent, type Changing, type Fact, type Meeting } from './strangers';
+import { asBefore, CHANGING, FACTS, factDrawing, factOf, homeSpelled, isChanged, isFact, JOBS, LIKES, personSent, type Changing, type Fact, type Meeting } from './strangers';
 
 /** Lines in a conversation here, more than in the others (the server's meeting.py has the same). */
 export const MEETING_LINES = 80;
@@ -85,6 +85,9 @@ export const eveningOf = (chat: Lines, m: Meeting): Evening => chat.lines.reduce
 /** Whether their name is in a line: one of its words, since in Thai and Japanese nothing stands between them. */
 const saysName = (turn: Pick<SituationTurn, 'line' | 'words'>, name: string): boolean => turn.words.some((w) => w.text === name) || new RegExp(`(?<![\\p{L}\\p{M}])${name}(?![\\p{L}\\p{M}])`, 'u').test(turn.line);
 
+/** What a line of the stranger's tells. A name said without the server marking it is a name told all the same: it's on the screen. */
+const tells = (turn: Pick<SituationTurn, 'line' | 'words'>, met: Met, m: Meeting): Fact[] => [...met.told, ...(saysName(turn, m.spelled) ? ['name' as const] : [])];
+
 function after(was: Evening, turn: Pick<SituationTurn, 'line' | 'words'>, met: Met, mine: number, m: Meeting): Evening {
   const known = new Set(was.known), told = { ...was.told }, recalled = { ...was.recalled };
   let heard = was.heard;
@@ -113,8 +116,7 @@ function after(was: Evening, turn: Pick<SituationTurn, 'line' | 'words'>, met: M
     if (right && !isChanged(m, fact)) known.add(fact);
   }
   if (met.who === 'stranger') {
-    // A name said without the server marking it is a name told all the same: it's on the screen.
-    for (const fact of [...met.told, ...(saysName(turn, m.spelled) ? ['name' as const] : [])]) {
+    for (const fact of tells(turn, met, m)) {
       // Putting the learner right isn't being asked again, and neither is saying no to something ordered.
       if (was.here && was.known.has(fact) && !told[fact]?.right && !met.refused && !met.introduced.some((i) => i.fact === fact)) told[fact] = { what: '', right: false, ...told[fact], again: true };
       known.add(fact);
@@ -161,6 +163,8 @@ export function whoSaid(chat: Lines, index: number): Who {
 }
 
 export const friendOf = (m: Meeting): string => FRIENDS[m.language].name;
+/** The friend's name as it's spelled in the language, for their plate. */
+export const friendSpelled = (m: Meeting): string => FRIENDS[m.language].spelled ?? friendOf(m);
 /** What the stranger is called before the learner has asked. */
 const NO_NAME = 'Someone new', FORGOT_NAME = "Someone you've met";
 export const strangerName = (now: Evening, m: Meeting): string => (now.known.has('name') ? m.name : m.back ? FORGOT_NAME : NO_NAME);
@@ -189,8 +193,21 @@ const filled = (m: Meeting, fact: BubbleId): Bubble => { const picture = factDra
 /** The facts there to see: what the learner knows, or once the friend is there, what the friend does. */
 export const shownFacts = (now: Evening): Fact[] => FACTS.filter((f) => (now.here ? now.told[f]?.right : now.known.has(f)));
 export const bubblesOf = (now: Evening, m: Meeting): Partial<Record<BubbleId, Bubble>> => Object.fromEntries(shownFacts(now).flatMap((f) => (f === 'name' ? [] : [[f, filled(m, f)]])));
-/** A place's name, with a line for each of its words. */
-export const bubbleWords = (m: Meeting, fact: Fact): string[] => (factDrawing(m, fact) ? [] : factOf(m, fact).split(' '));
+/** The words in one: where they're from, as it's said there, with how the app writes it where that's different. The others are drawn. */
+export function bubbleWords(m: Meeting, fact: BubbleId): { word: string; english?: string } | undefined {
+  if (fact !== 'from') return undefined;
+  const word = homeSpelled(m);
+  return { word, ...(word === m.home ? {} : { english: m.home }) };
+}
+/**
+ * The stranger's line that filled a bubble, or the plate, the newest where there are several, to read and hear again. None for one
+ * that's still empty, or that the learner remembered by themselves.
+ */
+export function lineTelling(chat: Lines, m: Meeting, fact: Fact): SituationTurn | undefined {
+  if (!shownFacts(eveningOf(chat, m)).includes(fact)) return undefined;
+  const line = chat.lines.findLast((l) => l.speaker === 'them' && l.turn.met?.who === 'stranger' && tells(l.turn, l.turn.met, m).includes(fact));
+  return line?.speaker === 'them' ? line.turn : undefined;
+}
 
 /** What the newest line changed, for what drops into place: facts, what was understood of the learner, and what was put on the table. */
 export function freshIn(chat: Lines, m: Meeting): { facts: Fact[]; about: string[]; spots: Spot[] } {
@@ -247,6 +264,8 @@ export const whatIs = (fact: Fact, m: Meeting): string => { const { they: one, t
 export const trayTitle = (fact: Fact, now: Evening, m: Meeting): string => (now.here ? `Say ${whatIs(fact, m)}${m.back ? ' now' : ''}` : m.back ? upper(whatIs(fact, m)) : ASK_TITLES[fact]);
 /** What VoiceOver calls an empty one. */
 export const waysLabel = (fact: Fact, now: Evening, m: Meeting): string => `Ways to ${!now.here && m.back ? 'ask ' : ''}${lower(trayTitle(fact, now, m))}`;
+/** What VoiceOver calls a full one, which opens the line that filled it. */
+export const lineLabel = (fact: Fact, m: Meeting): string => `${upper(they(m).their)} line about ${whatIs(fact, m)}`;
 /** Over the line that asks the stranger for it, with the friend there. */
 export const askLabel = (fact: Fact, now: Evening, m: Meeting): string => (now.known.has(fact) ? `Forgot? Ask ${they(m).them} again.` : `You didn't find this out. Ask ${they(m).them} now.`);
 

@@ -6,25 +6,29 @@ import { linesOverKeyboard, menuFits } from '../../reader/picture/fit';
 import { foodAlone } from '../../reader/picture/foodParts';
 import { FOODS, isFood, type FoodId } from '../../reader/picture/foods';
 import type { MenuItem } from '../../reader/picture/menu';
-import { eveningOf, inGlass } from '../../reader/picture/meeting';
+import { eveningOf, inGlass, lineTelling, strangerName, upper, whatIs } from '../../reader/picture/meeting';
 import { checkLine, foodLines, glassLines } from '../../reader/picture/orderLines';
 import { guestAt, owes, priceTag, slipNote, wrongOn, type Guest } from '../../reader/picture/orders';
-import type { Meeting } from '../../reader/picture/strangers';
+import type { Fact, Meeting } from '../../reader/picture/strangers';
+import type { SituationTurn } from '../../reader/api';
 import type { Chat } from '../../reader/situations';
 import { HoverPressable } from '../hover';
 import { CloseButton, Text, TextButton } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useParticle } from '../useParticle';
+import type { PlaySound } from '../useSoundingButton';
 import { BarTray, tallest } from './BarTray';
 import { ThingPicture } from './PictureView';
 import { Question, type Asking } from './PointedRow';
 import type { Pointing } from './usePointing';
 
-/** Over the microphone at the bar, whatever has been tapped there: an empty bubble (BarTray.tsx), the menu, a dish on the table or somebody's glass. */
-export function BarPointed({ chat, meeting, pointing, ...asking }: Asking & { chat: Chat; meeting: Meeting; pointing: Pointing }) {
+/** Over the microphone at the bar, whatever has been tapped there: an empty bubble (BarTray.tsx), a full one, the menu, a dish on the table or somebody's glass. */
+export function BarPointed({ chat, meeting, pointing, onHear, ...asking }: Asking & { chat: Chat; meeting: Meeting; pointing: Pointing; onHear: HearLine }) {
   const { fact, tray, clear } = pointing;
   const thing = isFood(pointing.thing) ? pointing.thing : undefined;
   const at = { chat, meeting, onClose: clear, ...asking };
+  const told = fact && lineTelling(chat, meeting, fact);
+  if (told) return <ToldTray key={fact} turn={told} fact={fact} onHear={onHear} {...at} />;
   if (fact) return <BarTray key={fact} fact={fact} {...at} />;
   if (tray === 'check') return <CheckTray {...at} />;
   const { tab } = eveningOf(chat, meeting), guest = tray ? undefined : guestAt(pointing.thing);
@@ -33,6 +37,9 @@ export function BarPointed({ chat, meeting, pointing, ...asking }: Asking & { ch
   if (thing && !tray && tab.dishes.some((d) => d.id === thing)) return <DishTray key={thing} thing={thing} {...at} />;
   return tray || thing ? <MenuTray thing={thing} onPick={pointing.pick} {...at} /> : null;
 }
+
+/** Plays one of their lines again, in the voice it was said in. */
+export type HearLine = (turn: SituationTurn) => ReturnType<PlaySound>;
 
 type At = Asking & { chat: Chat; meeting: Meeting; onClose: () => void };
 
@@ -104,6 +111,15 @@ function GlassTray({ chat, meeting, guest, onClose, ...asking }: At & { guest: G
   );
 }
 
+/** The line that filled a bubble or the plate, as it was said, since the bubble itself has only a picture or a name. */
+function ToldTray({ chat, meeting, fact, turn, onHear, onClose, ...asking }: At & { fact: Fact; turn: SituationTurn; onHear: HearLine }) {
+  return (
+    <Tray title={upper(whatIs(fact, meeting))} onClose={onClose}>
+      <Lines lines={[turn]} {...asking} onPlay={() => onHear(turn)} playLabel={`Play ${strangerName(eveningOf(chat, meeting), meeting)}'s line`} />
+    </Tray>
+  );
+}
+
 /** How to ask for the check, from the line under the picture. */
 function CheckTray({ chat, meeting: _meeting, onClose, ...asking }: At) {
   return <Tray title="Ask for the check" onClose={onClose}><Lines lines={[checkLine(chat.language, useParticle())]} {...asking} /></Tray>;
@@ -127,7 +143,7 @@ function Tray({ title, thing, says, open, onToggle, onClose, children }: { title
   );
 }
 
-function Lines({ lines, ...asking }: Asking & { lines: readonly { line: string; english: string }[] }) {
+function Lines({ lines, ...asking }: Asking & { playLabel?: string; lines: readonly { line: string; english: string }[] }) {
   const c = useTheme();
   const { height } = useWindowDimensions();
   return (

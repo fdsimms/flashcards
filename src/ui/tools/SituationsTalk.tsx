@@ -499,7 +499,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
         ) : arrived ? <WalkedIn chat={chat} meeting={meeting} onIntroduce={introduce} /> : check ? <CheckAmounts {...check} /> : (
           <View style={{ gap: space.s }}>
-            <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
+            <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} onHear={say} />
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (

@@ -11,7 +11,7 @@ import { PlayDot } from '../PlayCircle';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useParticle } from '../useParticle';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
-import { BarPointed } from './BarPointed';
+import { BarPointed, type HearLine } from './BarPointed';
 import { ThingPicture } from './PictureView';
 import type { TextLook } from './SituationLineResult';
 import { StallPointed } from './StallPointed';
@@ -26,8 +26,8 @@ export interface Asking {
   onPlay: (question: string) => ReturnType<PlaySound>;
 }
 
-/** A question to say, or another line, read and heard, with its `english` under it; `small` for one of several. `unsaid`: one with a gap in it, which isn't played. */
-export function Question({ question, english, small, unsaid, look, lang, keyboard, onPlay }: Asking & { question: string; english?: string; small?: boolean; unsaid?: boolean }) {
+/** A question to say, or another line, read and heard, with its `english` under it; `small` for one of several. `unsaid`: one with a gap in it, which isn't played. `playLabel`: what its button is, for a line that isn't the learner's to say. */
+export function Question({ question, english, small, unsaid, playLabel, look, lang, keyboard, onPlay }: Asking & { question: string; english?: string; small?: boolean; unsaid?: boolean; playLabel?: string }) {
   const c = useTheme();
   const { playing, loading, tap } = useSoundingButton();
   const least = Math.min(type.callout.fontSize, look.fontSize);
@@ -38,7 +38,7 @@ export function Question({ question, english, small, unsaid, look, lang, keyboar
         <Text accessibilityLanguage={lang} style={{ ...look, fontSize: size, lineHeight: size * (look.lineHeight / look.fontSize), color: c.text }}>{question}</Text>
         {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{english}</Text> : null}
       </View>
-      {unsaid ? null : <PlayDot label={english ? `Play how to say: ${english}` : 'Play the question'} playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />}
+      {unsaid ? null : <PlayDot label={playLabel ?? (english ? `Play how to say: ${english}` : 'Play the question')} playing={playing} loading={loading} onPress={() => tap(() => onPlay(question))} />}
     </View>
   );
 }
@@ -48,9 +48,9 @@ export function Question({ question, english, small, unsaid, look, lang, keyboar
  * learner's to say, so it waits behind How do I ask? `differs`: says it's different in the friend's picture
  * (useSpotting.ts), which is `name`'s.
  */
-export function PointedRow({ chat, pointing, name, differs, ...asking }: Asking & { chat: Chat; pointing: Pointing; name: string; differs?: () => void }) {
+export function PointedRow({ chat, pointing, name, differs, onHear, ...asking }: Asking & { chat: Chat; pointing: Pointing; name: string; differs?: () => void; onHear: HearLine }) {
   const { thing } = pointing, { picture } = chat;
-  if (picture?.game === 'meet') return <BarPointed chat={chat} meeting={picture} pointing={pointing} {...asking} />;
+  if (picture?.game === 'meet') return <BarPointed chat={chat} meeting={picture} pointing={pointing} onHear={onHear} {...asking} />;
   if (picture?.game === 'shop') return isStallPoint(thing) ? <StallPointed key={thing} chat={chat} shop={picture} point={thing} onClose={pointing.clear} {...asking} /> : null;
   if (!isThing(thing)) return null;
   return (

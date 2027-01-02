@@ -1,6 +1,8 @@
 // The bar (meeting.ts), drawn: the room, whoever is at the table from the head down (faces.ts), what's on it, and over them a
 // thought bubble for each thing there is to find out. Words in a bubble or on a name plate are the screen's own text, laid
 // over the picture (BarView.tsx). See parts.ts for who may draw; the owner sees each new drawing before it goes in.
+import { widthInEms } from '../../core/headwordSize';
+import { hasThai } from '../../core/script';
 import { drawingShapes, INK, SHAPES_BOX } from '../../core/noteIcon';
 import { bust, handsOf, type FaceId } from './faces';
 import { MENU_CARD, served } from './foodParts';
@@ -64,6 +66,16 @@ export const wordSize = (lines: readonly string[], room: { width: number; height
   Math.min(wanted, (room.width * px) / (Math.max(...lines.map((l) => l.length)) * LETTER), (room.height * px) / (lines.length * LINE));
 /** How wide a bold letter is to its size, about, and how tall a line is. */
 const LETTER = 0.58, LINE = 1.16;
+/** A Thai line is taller, for what goes over and under its letters. */
+const THAI_LINE = 1.5;
+/** How big the app's way of writing a place is beside the place, and the smallest it can be and still be read. */
+const UNDER = 0.64, READABLE = 9;
+/** How big a place can be in a bubble, and what's under it, which is left out (0) where it would be too small to read. */
+export function placeSizes({ word, english }: { word: string; english?: string }, room: { width: number; height: number }, px: number, wanted: number): { word: number; english: number } {
+  const line = hasThai(word) ? THAI_LINE : LINE, wide = Math.min(wanted, (room.width * px) / widthInEms(word)), high = room.height * px;
+  const both = Math.min(wide, high / (line + UNDER * LINE)), under = english ? Math.min(both * UNDER, (room.width * px) / widthInEms(english)) : 0;
+  return under >= READABLE ? { word: both, english: under } : { word: Math.min(wide, high / line), english: 0 };
+}
 
 const CLOUD = 'M-30,13 C-41,12 -44,-2 -34,-7 C-36,-19 -22,-25 -14,-19 C-7,-28 9,-28 14,-19 C24,-25 37,-17 34,-7 C44,-2 41,12 30,13 C27,22 14,23 9,18 C3,24 -8,23 -11,18 C-16,23 -28,22 -30,13Z';
 const FULL = '#fffdf6', EMPTY = '#3a2b4f', DASH = '#cbb8e6', PICKED = '#eeb83e';
@@ -96,7 +108,7 @@ function bubble(id: BubbleId, full: Bubble, { bubbles, scale }: Layout, picked: 
   const [x, y] = bubbles[id];
   return at(x, y, scale, `<path d="${CLOUD}" ${dashed(!full)} stroke-width="2.2" stroke-linejoin="round"${full ? '' : ' stroke-dasharray="5 5"'}/>`
     + (picked ? `<path d="${CLOUD}" fill="none" stroke="${PICKED}" stroke-width="5" stroke-linejoin="round"/>` : '')
-    + (full?.picture ? drawn(full.picture, 40) : '') + (full ? G('translate(31,-17)', BADGES[id]) : ''));
+    + (full?.picture ? drawn(full.picture, 40) : '') + (full ? G(id === 'from' ? 'translate(33,-22)' : 'translate(31,-17)', BADGES[id]) : ''));
 }
 
 // ==== all of it ====

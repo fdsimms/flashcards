@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, layoutOf, spotBox, spotRing, wordSize } from '../../../src/reader/picture/bar';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, layoutOf, placeSizes, spotBox, spotRing, wordSize } from '../../../src/reader/picture/bar';
 import { fitBar } from '../../../src/reader/picture/fit';
 import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
 import { barOf, factDrawing } from '../../../src/reader/picture/strangers';
@@ -59,6 +59,16 @@ describe('the bar', () => {
     expect(wordSize(['From'], BUBBLE_ROOM, 1, 15)).toBe(15);
     expect(wordSize(['Chiang', 'Mai'], BUBBLE_ROOM, 1, 40)).toBeLessThan(20);
     expect(wordSize(['Nizhny', 'Novgorod'], BUBBLE_ROOM, 1, 40)).toBeLessThan(wordSize(['Oslo'], BUBBLE_ROOM, 1, 40));
+  });
+
+  it('has a place as it’s said there, with how the app writes it under it where that can be read', () => {
+    const hatYai = { word: 'หาดใหญ่', english: 'Hat Yai' }, both = placeSizes(hatYai, BUBBLE_ROOM, 1.25, 16);
+    expect(both.word).toBeGreaterThan(14);
+    expect(both.english).toBeGreaterThanOrEqual(9);
+    expect(both.word * 1.5 + both.english * 1.16).toBeLessThanOrEqual(BUBBLE_ROOM.height * 1.25 + 0.01);
+    expect(placeSizes(hatYai, BUBBLE_ROOM, 0.95, 16)).toMatchObject({ english: 0 });
+    expect(placeSizes(hatYai, BUBBLE_ROOM, 0.95, 16).word).toBeGreaterThan(14);
+    expect(placeSizes({ word: 'Kraków' }, BUBBLE_ROOM, 1.25, 16)).toEqual({ word: 16, english: 0 });
   });
 
   it('is as wide as a phone, and narrower with what’s under it beside it where there’s no height for it', () => {

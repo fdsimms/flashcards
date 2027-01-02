@@ -1061,6 +1061,9 @@ bar, whom the learner gets to know and then introduces to their friend. Also a S
   a job, a love, a hate and a way of being (`MANNERS`), sent with every turn so they stay the same person. Jobs and likes are ones with a
   drawing already made for cards, mostly (`MOSTLY`) words the learner knows. Somebody new never looks like anyone who comes back (below) or was met in
   the last four conversations, or has their name. What they love or what they can't stand is true of the friend too, which neither knows until the learner says it.
+- **What they've told is there to read and hear again.** A town is in its bubble as it's spelled there (หาดใหญ่, with Hat Yai under it where
+  there's room), and so is each name on its plate, since "Hat Yai" says nothing of the tones (the owner asked, 2 January 2027). A tap on a
+  full bubble or a name opens the line that filled it (`lineTelling`), in their voice, as a job or a like in a bubble is only a picture.
 - **Claude is told what the picture shows**, so the learner can talk about it: how each of the three looks, what they drink and what's on
   the table.
 - **What they understood of the learner is shown**, going by the words that were said and not by what was probably meant: a dog said with
