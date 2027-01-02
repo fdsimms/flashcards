@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ghostWords, nothing } from '../../core/ghost';
 import type { GlossLanguage } from '../../reader/api';
 import type { QueuedEpisode } from '../../reader/audioQueue';
-import type { MediaRate } from '../../reader/playbackRate';
+import { type MediaRate, PODCAST_RATES, VIDEO_RATES } from '../../reader/playbackRate';
 import { scaledFontSize } from '../../reader/fonts';
 import { glossInfo } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
@@ -27,7 +27,7 @@ export function WatchSkeleton({ video, listed, episode, language, rate }: { vide
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
   const controls = (
-    <Waiting><WatchControls rate={rate} onRate={nothing} looping={false} loopDisabled={false} onLoop={nothing} shadowOn={false} shadowDisabled={false} onShadow={nothing} searching={false} onSearch={nothing} hidden={false} onHidden={nothing} english={false} onEnglish={nothing} onTheater={video ? nothing : undefined} /></Waiting>
+    <Waiting><WatchControls rate={rate} rates={video ? VIDEO_RATES : PODCAST_RATES} onRate={nothing} looping={false} loopDisabled={false} onLoop={nothing} shadowOn={false} shadowDisabled={false} onShadow={nothing} searching={false} onSearch={nothing} hidden={false} onHidden={nothing} english={false} onEnglish={nothing} onTheater={video ? nothing : undefined} /></Waiting>
   );
   const hidden = <WatchHidden title={episode?.title ?? ghostWords(30)} episode={episode} />;
   return (
