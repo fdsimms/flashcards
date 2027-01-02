@@ -58,7 +58,7 @@ function TalkFixes({ talk, language, onMark, repo, readerApi }: { talk: TalkDay;
       {talk.fixes.map((f, i) => (
         <View key={f.said} style={{ gap: space.s, ...(i ? { borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.l } : {}) }}>
           {f.dismissed ? <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.reading, color: c.text }}>{f.said}</Text> : <CorrectedLine line={{ index: i, corrected: f.corrected, corrected_english: f.english }} own={f.said} language={language} take={takes[i]} voice={voice}>
-            {f.note ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{f.note}</Text> : null}
+            {f.note ? <Text style={{ ...type.subhead, color: c.text }}>{f.note}</Text> : null}
           </CorrectedLine>}
           {f.correction === undefined ? null : <NotAMistake dismissed={!!f.dismissed} onChange={(on) => onMark(f, on)} />}
         </View>

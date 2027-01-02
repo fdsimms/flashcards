@@ -678,9 +678,10 @@ export interface DeckRow extends DeckNode {
   /** An Anki filtered deck: its menu rebuilds and empties it, and its options are its searches. */
   filtered?: boolean;
   /**
-   * The deck's own daily new card limit, from its preset (or the app's default), not today's: no
-   * Custom Study limit for today and no vacation scaling. With `unstudied`, how many days of new
-   * cards it has left (src/reader/newWords.ts). Missing from a row kept from before it was counted.
+   * The most new cards a day the deck can start (`newCardsADay`): its own limit from its preset (or the app's default),
+   * or less where its subdecks allow less. Not today's: no Custom Study limit for today and no vacation scaling. With
+   * `unstudied`, how many days of new cards it has left (src/reader/newWords.ts). Missing from a row kept from before it
+   * was counted.
    */
   newPerDay?: number;
 }
@@ -777,6 +778,23 @@ export function deckListTotals(rows: DeckRow[]): { due: number; fresh: number } 
 }
 
 /**
+ * The most new cards a day `deck` can start: its own limit, or less where the subdecks holding its new cards allow less
+ * between them. A daily goal can set a deck to 148 a day while three tiers under it allow 10 each, and divided by 148
+ * two weeks of new cards read as 2 days. `waiting` is each deck's own new cards that can come up.
+ */
+export function newCardsADay(deck: string, waiting: ReadonlyMap<string, number>, limitOf: (deck: string) => number): number {
+  const limit = limitOf(deck);
+  const children = new Set<string>();
+  const depth = deck.split('::').length;
+  for (const d of waiting.keys()) if (d !== deck && isInDeck(d, deck)) children.add(d.split('::').slice(0, depth + 1).join('::'));
+  // With no new cards under it the deck's own limit is the rate, so it still reads as out of cards.
+  if (!children.size) return limit;
+  let reachable = waiting.get(deck) ?? 0;
+  for (const child of children) reachable += newCardsADay(child, waiting, limitOf);
+  return Math.min(limit, reachable);
+}
+
+/**
  * The deck list: every deck, nested, with what studying it would show. `listed` adds decks that
  * hold no cards (`listedDecks`): Anki lists an empty deck too. `position` orders siblings (`deckTree`).
  */
@@ -796,6 +814,14 @@ export function* deckRowsSteps(input: TreeQueueInput, listed: Iterable<string> =
   const startedNotes = new Set<string>();
   for (const cards of input.cardsByDeck.values()) for (const c of cards) if (c.sched.state !== 0) startedNotes.add(c.noteId);
   const rows: DeckRow[] = [];
+  const limitOf = (deck: string) => input.newPerDayFor?.(deck) ?? input.paramsFor?.(deck)?.newPerDay ?? NEW_PER_DAY;
+  // Each deck's new cards that can come up, by the deck they're studied in, its own alone (`newCardsADay`).
+  const waiting = new Map<string, number>();
+  const canComeUp = (c: Card) => c.sched.state === 0 && !input.skillCards.has(c.id) && !input.held?.has(c.id);
+  for (const [deck, cards] of input.cardsByDeck) {
+    const n = studiable(cards).filter(canComeUp).length;
+    if (n) waiting.set(deck, n);
+  }
   for (const node of deckTree([...input.cardsByDeck.keys(), ...listed], position)) {
     if (isTierDeck(node.deck)) continue;
     yield;
@@ -810,14 +836,14 @@ export function* deckRowsSteps(input: TreeQueueInput, listed: Iterable<string> =
       const open = studiable(cards);
       total += open.length;
       for (const c of open) {
-        if (c.sched.state !== 0 || input.skillCards.has(c.id) || input.held?.has(c.id)) continue;
+        if (!canComeUp(c)) continue;
         unstudied++;
         if (!startedNotes.has(c.noteId) && !input.skillWords?.has(c.noteId)) unstarted.add(c.noteId);
       }
     }
     const cap = input.gateFor?.(node.deck);
     const gate = cap === undefined ? undefined : { inProgress: inProgressCount(node.deck, input.cardsByDeck, input.skillCards), cap };
-    const newPerDay = input.newPerDayFor?.(node.deck) ?? input.paramsFor?.(node.deck)?.newPerDay ?? NEW_PER_DAY;
+    const newPerDay = newCardsADay(node.deck, waiting, limitOf);
     // By the deck a card came from, not a filtered deck it's in: a deck's totals are its own notes.
     const home: Card[] = [];
     for (const [deck, cards] of byHome) if (isInDeck(deck, node.deck)) for (const c of cards) home.push(c);
