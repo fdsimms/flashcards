@@ -5,7 +5,7 @@
 import type { Language, SituationFeedback, SituationLine, SituationRoles } from './api';
 import { writtenWhen } from './journal';
 import { linesRight } from './notMistake';
-import type { Chat } from './situations';
+import { isAge, type Chat } from './situations';
 
 export interface PastScene {
   language: Language;
@@ -121,7 +121,7 @@ export function parseSceneHistory(value: unknown): PastScene[] {
       at: p.at,
       right: typeof p.right === 'number' ? p.right : 0,
       asked: typeof p.asked === 'number' ? p.asked : 0,
-      roles: { you: r.you, them: r.them, name: r.name, gender: r.gender },
+      roles: { you: r.you, them: r.them, name: r.name, gender: r.gender, ...(isAge(r.age) ? { age: r.age } : {}) },
       last: (Array.isArray(p.last) ? p.last : []).filter((l): l is SituationLine => (l?.speaker === 'you' || l?.speaker === 'them') && typeof l.text === 'string' && !!l.text).map(({ speaker, text }) => ({ speaker, text })),
       before: (Array.isArray(p.before) ? p.before : []).filter((b): b is string => typeof b === 'string' && !!b).slice(-BEFORE_MAX),
       ...(typeof p.opening === 'string' && p.opening ? { opening: p.opening } : {}),

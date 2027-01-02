@@ -27,6 +27,7 @@ glossed, since a conversation can't wait for a third.
 """
 
 import json
+import random
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import Any, Literal, cast
@@ -62,6 +63,7 @@ MAX_UNKNOWN = 2  # words in one of their lines outside the known ones
 MAX_LINES = 40  # lines in a conversation
 MAX_LINE = 400  # characters in one line
 MAX_WORDS = 6  # words to add
+MAX_ADDRESS = 400  # characters on how the learner addressed the other person
 MAX_REHEARSAL_WORDS = (
     15  # words a cram's rehearsal asks the other person to work in (an audio lesson's limit)
 )
@@ -81,6 +83,8 @@ SETUP_TOKENS = 1500
 
 Speaker = Literal["them", "you"]
 GENDERS = ("male", "female")
+# The other person's age beside the learner's, which decides how the two address each other.
+AGES = {"older": "older than", "same": "about the same age as", "younger": "younger than"}
 
 # Written after a partner line in the feedback's conversation when it asked the learner to repeat.
 REPEAT_MARK = "[asked to repeat]"
@@ -154,6 +158,7 @@ START_SCHEMA: dict[str, Any] = {
         "them": {"type": "string"},
         "name": {"type": "string"},
         "gender": {"type": "string", "enum": list(GENDERS)},
+        "age": {"type": "string", "enum": list(AGES)},
         "line": {"type": "string"},
         "english": {"type": "string"},
         "glosses": {
@@ -170,17 +175,28 @@ START_SCHEMA: dict[str, Any] = {
         # Their line asks the learner to say the last one again (it wasn't understood).
         "repeat": {"type": "boolean"},
     },
-    "required": ["you", "them", "name", "gender", "line", "english", "glosses", "names", "done"],
+    "required": [
+        "you",
+        "them",
+        "name",
+        "gender",
+        "age",
+        "line",
+        "english",
+        "glosses",
+        "names",
+        "done",
+    ],
     "additionalProperties": False,
 }
 # What a learner who speaks first is told: who is who, and why they are there.
 SETUP_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        **{k: START_SCHEMA["properties"][k] for k in ("you", "them", "name", "gender")},
+        **{k: START_SCHEMA["properties"][k] for k in ("you", "them", "name", "gender", "age")},
         "opening": {"type": "string"},
     },
-    "required": ["you", "them", "name", "gender", "opening"],
+    "required": ["you", "them", "name", "gender", "age", "opening"],
     "additionalProperties": False,
 }
 TURN_SCHEMA: dict[str, Any] = {
@@ -283,6 +299,7 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                 "additionalProperties": False,
             },
         },
+        "address": {"type": "string"},
         "words": {
             "type": "array",
             "items": {
@@ -297,7 +314,7 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
             },
         },
     },
-    "required": ["lines", "words"],
+    "required": ["lines", "address", "words"],
     "additionalProperties": False,
 }
 
@@ -337,6 +354,15 @@ def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
     }
 
 
+_ADDRESS = (
+    " Also give `address`: one to three short plain English sentences to the learner on whether the"
+    " way they spoke to this person would be fine in real life, given that person's age, who they"
+    ' are to each other and the place: the familiar or polite "you" (name the forms, like tú and'
+    " usted), titles, polite endings and how blunt the wording was. Say what they used, whether it"
+    " would sound odd or rude and what to use instead, and when it would change (a much older"
+    " person, say). An empty string when the language and these lines give nothing to say. A form"
+    ' that would be odd or rude to this person makes a line "almost", fixed in `corrected`.'
+)
 _REMEMBER = (
     f" Then give `remember`: up to {MAX_NEW_MEMORY} things the learner told their friend about"
     " themselves or their life in this conversation that a friend would remember and might ask"
@@ -363,6 +389,7 @@ class Roles:
     them: str  # the other person's ("the vendor")
     name: str  # the other person's first name
     gender: str  # theirs, for the voice: "male" or "female"
+    age: str = ""  # theirs beside the learner's, one of `AGES`; empty when the scene doesn't say
 
 
 @dataclass(frozen=True)
@@ -444,6 +471,35 @@ class Conversation:
     check_from: int = 0
     # Set in a game with a picture. Its roles come from the app, as Just talk's do.
     picture: describing.Picture | None = None
+    # The age to give the other person when the parts aren't set yet, drawn so that scenes differ.
+    age_hint: str = ""
+
+
+def _variety(language: Code) -> str:
+    """Which of the language's kinds to use (Mexican Spanish), empty where there's only one."""
+    return LANGUAGES[language].variety
+
+
+def _age_ask(conversation: "Conversation") -> str:
+    """What the first turn is told of the age to choose; `age` says it back."""
+    if not conversation.age_hint:
+        return ""
+    return (
+        f" Be {AGES[conversation.age_hint]} the learner, unless the situation itself calls for"
+        " another age, and give which in `age`."
+    )
+
+
+def _aged(roles: dict[str, str]) -> dict[str, str]:
+    """The parts with their `age`, left out when Claude gave none the app knows."""
+    return {k: v for k, v in roles.items() if k != "age" or v in AGES}
+
+
+def _with_age(conversation: "Conversation") -> "Conversation":
+    """With an age drawn for the other person, unless one was given."""
+    if conversation.age_hint:
+        return conversation
+    return replace(conversation, age_hint=random.choice(tuple(AGES)))
 
 
 # One of their lines as Claude wrote it: {line, english, glosses, done}, plus the roles on the
@@ -537,6 +593,14 @@ def play_intro(conversation: Conversation) -> str:
             "fine if some of it never comes up. Never read this list out or mention that they "
             "prepared."
         )
+    if _variety(conversation.language):
+        notes.append(_variety(conversation.language))
+    if not conversation.friend:
+        notes.append(
+            "Address the learner as someone of your age and place here really would, and expect "
+            'the same back: the familiar or polite "you", titles and polite endings, as the '
+            "language has them. Never explain it."
+        )
     if conversation.register != DEFAULT:
         notes.append(f"Register for your lines: {instruction(conversation.register)}")
     if conversation.learner is not None and (
@@ -584,6 +648,9 @@ def feedback_system(conversation: Conversation) -> str:
             "each `note`, say how that line used it, or where it could have, whenever that is the "
             "most useful thing to say about the line."
         )
+    if _variety(conversation.language):
+        text += f" {_variety(conversation.language)} Judge and correct by that."
+    text += _ADDRESS
     if conversation.register != DEFAULT:
         text += (
             f" The learner chose a {conversation.register} register for this scene, so judge"
@@ -684,7 +751,8 @@ def _parts_line(conversation: Conversation, roles: Roles) -> str:
     stranger = _named(conversation) != roles.name
     return (
         f"The learner is {roles.you}. You are {roles.them}, {'' if stranger else roles.name + ', '}"
-        f"{'a woman' if roles.gender == 'female' else 'a man'}."
+        f"{'a woman' if roles.gender == 'female' else 'a man'}"
+        f"{f', {AGES[roles.age]} the learner' if roles.age in AGES else ''}."
         + (_THAI_FIT[roles.gender] if language == "th" and roles.gender in _THAI_FIT else "")
     )
 
@@ -761,13 +829,15 @@ def conversation_message(conversation: Conversation) -> str:
             'is "the person you\'re talking with"; give yourself a first name and gender, and say '
             "the first line: a short greeting and one open question that invites the learner to "
             "start telling you about the topic. Do not say anything about yourself on the topic "
-            "first." + _THAI_SPEAKER.get(language, "")
+            "first." + _age_ask(conversation) + _THAI_SPEAKER.get(language, "")
         )
     elif roles is None:
         parts.append(
             "Start the conversation. Choose the two parts the situation calls for (`you`: the "
             'learner\'s, like "a customer"; `them`: yours, like "the vendor"), a first name and '
-            "gender for yourself, and say the first line." + _THAI_SPEAKER.get(language, "")
+            "gender for yourself, and say the first line."
+            + _age_ask(conversation)
+            + _THAI_SPEAKER.get(language, "")
         )
     elif conversation.friend and not conversation.lines:
         parts.append(
@@ -869,11 +939,14 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
     }
     if "you" in answer:
         roles = {k: answer.get(k) for k in ("you", "them", "name", "gender")}
+        age = str(answer.get("age"))
         if not all(isinstance(v, str) and v.strip() for v in roles.values()):
             return None
         if roles["gender"] not in GENDERS:
             return None
-        out["roles"] = {k: cast(str, v).strip()[:80] for k, v in roles.items()}
+        out["roles"] = _aged(
+            {k: cast(str, v).strip()[:80] for k, v in roles.items()} | {"age": age}
+        )
     changed = answer.get("changed")
     if isinstance(changed, str) and changed.strip():
         out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
@@ -890,6 +963,8 @@ async def next_line(
     `MAX_UNKNOWN`. Returns the cleaned line, its unknown words and what both calls cost. A request
     to repeat that `may_ask_to_repeat` doesn't allow is kept as an ordinary line. In a lesson, most of the
     tutor's lines are ones she always says the same way, and cost nothing."""
+    if conversation.roles is None:
+        conversation = _with_age(conversation)
     set_line = None
     if (picture := conversation.picture) is not None and picture.lesson and conversation.lines:
         picture = tutoring.with_heard(picture, conversation.lines[-1].text)
@@ -1064,6 +1139,9 @@ def setup_system(conversation: Conversation) -> str:
         scene=conversation.scene,
         limit=MAX_OPENING,
     )
+    text += _age_ask(conversation).replace("Be ", "Make the other person ")
+    if _variety(conversation.language):
+        text += f" {_variety(conversation.language)}"
     if conversation.tutor:
         text += (
             "The situation is a topic from the learner's own life, which they are talking through with"
@@ -1087,19 +1165,21 @@ def setup_system(conversation: Conversation) -> str:
 def clean_setup(answer: dict[str, Any]) -> dict[str, Any] | None:
     """The parts and what the learner is told, trimmed; None when either is missing."""
     roles = {k: answer.get(k) for k in ("you", "them", "name", "gender")}
+    age = str(answer.get("age"))
     opening = answer.get("opening")
     if not all(isinstance(v, str) and v.strip() for v in roles.values()):
         return None
     if roles["gender"] not in GENDERS or not isinstance(opening, str) or not opening.strip():
         return None
     return {
-        "roles": {k: cast(str, v).strip()[:80] for k, v in roles.items()},
+        "roles": _aged({k: cast(str, v).strip()[:80] for k, v in roles.items()} | {"age": age}),
         "opening": " ".join(opening.replace("—", ", ").split())[:MAX_OPENING],
     }
 
 
 async def set_up(ask: SetUp, conversation: Conversation) -> tuple[dict[str, Any], Usage]:
     """Who is who, and what the learner is told before speaking first: {roles, opening}."""
+    conversation = _with_age(conversation)
     raw, used = await ask(conversation)
     setup = clean_setup(raw)
     if setup is None:
@@ -1122,6 +1202,8 @@ def feedback_message(conversation: Conversation) -> str:
     if roles is not None:
         name = f", {roles.name}" if _named(conversation) == roles.name else ""
         parts.append(f"The learner was {roles.you}; their partner was {roles.them}{name}.")
+        if roles.age in AGES:
+            parts.append(f"Their partner was {AGES[roles.age]} the learner.")
     if conversation.opening:
         parts.append(f"What the learner was told before speaking first: {conversation.opening}")
     if conversation.friend and conversation.remember and conversation.memory:
@@ -1262,6 +1344,9 @@ def clean_feedback(
         "lines": sorted(lines, key=lambda x: x["index"]),
         "words": words[:MAX_WORDS],
     }
+    address = answer.get("address")
+    if isinstance(address, str) and address.strip():
+        out["address"] = " ".join(address.replace("—", ", ").split())[:MAX_ADDRESS]
     if conversation.friend and conversation.remember:
         out["remember"] = clean_remember(answer.get("remember"), conversation.memory)
     if conversation.picture is not None:

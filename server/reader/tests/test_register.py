@@ -41,7 +41,7 @@ def test_a_scene_adds_its_register_to_the_other_persons_lines_and_the_feedback()
     casual = Conversation("th", "A cafe", None, (), register="casual")
     assert "Register for your lines" not in play_intro(plain)
     assert instruction("casual") in play_intro(casual)
-    assert feedback_system(plain) == situations.FEEDBACK_SYSTEM + kind_ask(
+    assert feedback_system(plain) == situations.FEEDBACK_SYSTEM + situations._ADDRESS + kind_ask(
         "pl", "each of the learner's lines"
     )
     assert "casual register" in feedback_system(casual)

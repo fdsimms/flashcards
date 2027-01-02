@@ -5916,6 +5916,12 @@ export interface components {
              * @enum {string}
              */
             gender: "male" | "female";
+            /**
+             * Age
+             * @default
+             * @enum {string}
+             */
+            age: "" | "older" | "same" | "younger";
         };
         /**
          * SituationStall

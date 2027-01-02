@@ -18,6 +18,7 @@ from franki_reader.lexicon import Entry, lexicon_from
 from franki_reader.picture_games import RULES
 from franki_reader.regulars import RULES as REGULARS
 from franki_reader.situations import (
+    AGES,
     MAX_REPEATS,
     MAX_UNKNOWN,
     REPEAT_MARK,
@@ -1005,6 +1006,7 @@ SETUP = {
     "them": "the vendor",
     "name": " Noi ",
     "gender": "male",
+    "age": "older",
     "opening": OPENING,
 }
 
@@ -1026,9 +1028,16 @@ def test_setting_up_says_who_is_who_and_why_the_learner_is_there() -> None:
     body = {"language": "th", "scene": SCENE}
     got = app.post("/api/situations/setup", json=body, headers=AUTH)
     assert got.json() == {
-        "roles": {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"},
+        "roles": {
+            "you": "a customer",
+            "them": "the vendor",
+            "name": "Noi",
+            "gender": "male",
+            "age": "older",
+        },
         "opening": OPENING,
     }
+    assert seen[0].age_hint in AGES
     assert seen[0].scene == SCENE and seen[0].lines == ()
     # One with nothing to tell the learner fails, and both calls' cost is kept.
     failed = app.post("/api/situations/setup", json=body, headers=AUTH)
@@ -1153,3 +1162,23 @@ def test_feedback_needs_a_line_said_since_the_point() -> None:
     body["check_from"] = 1
     assert app.post("/api/situations/feedback", json=body, headers=AUTH).status_code == 200
     assert seen[0].check_from == 1
+
+
+def test_how_the_learner_addressed_them_is_judged_by_their_age() -> None:
+    older = replace(ROLES, age="older")
+    conversation = Conversation("es", SCENE, older, (Line("them", "Hola"), Line("you", "Hola")))
+    mexican = "Write Mexican Spanish: ustedes, never vosotros."
+    assert mexican in play_intro(conversation)
+    assert mexican in feedback_system(conversation)
+    assert "`address`" in feedback_system(conversation)
+    assert "older than the learner" in conversation_message(conversation)
+    assert "Their partner was older than the learner." in feedback_message(conversation)
+    got = clean_feedback(
+        {"lines": [], "words": [], "address": " Use usted — she is older. "},
+        conversation,
+        lexicon_from(ENTRIES, "es"),
+    )
+    assert got["address"] == "Use usted , she is older."
+    assert "address" not in clean_feedback(
+        {"lines": [], "words": [], "address": ""}, conversation, lexicon_from(ENTRIES, "es")
+    )

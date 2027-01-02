@@ -18647,6 +18647,17 @@
               "female"
             ],
             "title": "Gender"
+          },
+          "age": {
+            "type": "string",
+            "enum": [
+              "",
+              "older",
+              "same",
+              "younger"
+            ],
+            "title": "Age",
+            "default": ""
           }
         },
         "type": "object",
