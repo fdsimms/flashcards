@@ -7,15 +7,15 @@ import { afterWordsSent, type HeldWords } from '../reader/heldNotes';
 import { useApp } from './AppContext';
 import { connection, useBackOnline } from './connection';
 import type { HeldReaderAction } from '../reader/downloads';
-import { heldJournal, heldReader, heldRecordings, heldWords } from './held';
+import { heldJournal, heldReader, heldRecordings, heldRemovals, heldWords } from './held';
 import { afterEntriesSent, type HeldEntry } from '../reader/journal';
 import { entryMistakesFound } from './journal/journalWork';
-import { queueWords } from './useNoteQueue';
+import { flushRemovals, queueWords } from './useNoteQueue';
 import { useRecorder } from './useRecorder';
 
 /**
  * Sends what was held while offline (src/core/held.ts): Read & Listen's language switches, readings,
- * listens and story choices (in order, so a choice goes before its reading), words to the note queue for Claude,
+ * listens and story choices (in order, so a choice goes before its reading), removals from and words for the note queue,
  * journal entries to be checked, and new notes' recordings. It runs at launch and each time the connection comes back. Drawn once,
  * under AppProvider (src/app/_layout.tsx), and draws nothing.
  *
@@ -42,7 +42,7 @@ export function HeldWork() {
     if (connection.cantReachHome()) return;
     sending.current = true;
     try {
-      await Promise.all([heldWords.load(), heldRecordings.load(), heldReader.load(), heldJournal.load()]);
+      await Promise.all([heldWords.load(), heldRecordings.load(), heldReader.load(), heldJournal.load(), heldRemovals.load()]);
 
       // Straight to the server, not through the offline answers, which would hold them again.
       const actions = heldReader.get();
@@ -55,6 +55,13 @@ export function HeldWork() {
         // was read before the choice arrived (409). One it couldn't take now (it was restarting, or
         // wants its passphrase) waits with the rest. Held while this ran are kept as they are.
         await heldReader.update((list) => afterSend(list, actions, result.left));
+      }
+
+      // Before the words: one removed and then added again offline must end up on the queue.
+      if (api && heldRemovals.get().length) {
+        // Still out of reach: they wait for the next look or reconnect.
+        const answer = await api.noteQueue().catch(() => null);
+        if (answer) await flushRemovals(api, answer);
       }
 
       const words = heldWords.get();

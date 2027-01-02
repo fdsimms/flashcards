@@ -2,7 +2,8 @@
 // (src/ui/held.ts) and sent to the note queue when it can be (src/ui/HeldWork.tsx). Like the queue
 // itself, nothing here adds a note: each word still waits to be reviewed in the note editor once
 // Claude has filled it in. Pure, so it's tested.
-import type { GlossLanguage, QueueEntry } from './api';
+import { afterSend, canStillSend, sendHeld } from '../core/held';
+import type { Api, GlossLanguage, NoteQueue, QueueEntry } from './api';
 
 export type HeldEntry = QueueEntry;
 
@@ -72,4 +73,51 @@ export function parseHeldWords(raw: unknown): HeldWords[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((g): g is HeldWords => typeof g?.language === 'string' && typeof g?.deck === 'string' && Array.isArray(g?.entries)
     && g.entries.every((e: HeldEntry) => typeof e?.entry === 'string' && typeof e?.meaning === 'string' && (e.heard === undefined || typeof e.heard?.source === 'string')));
+}
+
+// Words to take off the queue, when the server couldn't be told (the note was saved, or the owner
+// removed the row): hidden from the queue at once and asked again until the server answers.
+
+/** One word to take off. Its word and language go with the id: the server can give a deleted row's id to a new word. */
+export interface HeldRemoval {
+  id: number;
+  language: GlossLanguage;
+  entry: string;
+}
+
+const isRemoval = (r: HeldRemoval, n: HeldRemoval) => r.id === n.id && r.language === n.language && r.entry === n.entry;
+
+export function holdRemoval(list: readonly HeldRemoval[], { id, language, entry }: HeldRemoval): HeldRemoval[] {
+  return [...list.filter((r) => r.id !== id), { id, language, entry }];
+}
+
+/** The list once these words are queued again: asking for one takes back removing it. */
+export function queuedAgain(list: readonly HeldRemoval[], language: GlossLanguage, entries: readonly QueueEntry[]): HeldRemoval[] {
+  return list.filter((r) => r.language !== language || !entries.some((e) => e.entry === r.entry));
+}
+
+/** The queue as the owner left it: without the words still to be taken off. */
+export function withoutRemoved(queue: NoteQueue, removals: readonly HeldRemoval[]): NoteQueue {
+  if (!removals.length) return queue;
+  const items = queue.items.filter((n) => !removals.some((r) => isRemoval(r, n)));
+  return items.length === queue.items.length ? queue : { ...queue, items };
+}
+
+/**
+ * Asks the server to take off the held words its `queue` (as it answered, nothing hidden) still has;
+ * one it no longer has is done. `left` couldn't be asked yet, and `refused` the server won't remove.
+ */
+export function sendRemovals(api: Pick<Api, 'removeQueuedNote'>, queue: NoteQueue, removals: readonly HeldRemoval[]) {
+  return sendHeld(removals, async (r) => {
+    if (queue.items.some((n) => isRemoval(r, n))) await api.removeQueuedNote(r.id);
+  }, canStillSend);
+}
+
+/** The held list after `sendRemovals`: what's left waits, and anything held while it ran stays. */
+export const afterRemovalsSent = (list: readonly HeldRemoval[], tried: readonly HeldRemoval[], left: readonly HeldRemoval[]): HeldRemoval[] => afterSend(list, tried, left);
+
+export function parseHeldRemovals(raw: unknown): HeldRemoval[] {
+  return Array.isArray(raw)
+    ? raw.filter((r): r is HeldRemoval => typeof r?.id === 'number' && typeof r?.language === 'string' && typeof r?.entry === 'string')
+    : [];
 }

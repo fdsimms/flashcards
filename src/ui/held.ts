@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { parseRecordings, type HeldRecording } from '../core/held';
 import { parseHeldReader, type HeldReaderAction } from '../reader/downloads';
 import { parseHeldEntries, type HeldEntry } from '../reader/journal';
-import { parseHeldWords, type HeldWords } from '../reader/heldNotes';
+import { parseHeldRemovals, parseHeldWords, type HeldRemoval, type HeldWords } from '../reader/heldNotes';
 
 /**
  * The work held while offline (src/core/held.ts), one copy for every screen, kept in the documents
@@ -49,6 +49,8 @@ export function persistedList<T>(fileName: string, parse: (raw: unknown) => T[])
 }
 
 export const heldWords = persistedList<HeldWords>('held-words.json', parseHeldWords);
+/** Words to take off the note queue once the server can be asked (reader/heldNotes.ts). */
+export const heldRemovals = persistedList<HeldRemoval>('held-removals.json', parseHeldRemovals);
 export const heldRecordings = persistedList<HeldRecording>('held-recordings.json', parseRecordings);
 /** Readings, listens and story choices made in Read & Listen offline (reader/downloads.ts), sent in order. */
 export const heldReader = persistedList<HeldReaderAction>('held-reader.json', parseHeldReader);
