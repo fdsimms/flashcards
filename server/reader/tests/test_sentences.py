@@ -27,7 +27,7 @@ from franki_reader.sentences import (
     serve,
 )
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 MANGO = ENTRIES[3]
 EAT = ENTRIES[2]
 FULL = lexicon_from(ENTRIES, "th")

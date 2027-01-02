@@ -1002,9 +1002,26 @@ friend draws it from what they say, and at the end the two are side by side. It'
   together and none is made while someone waits. A drawing by Claude is allowed as long as Opus or Sonnet 5.6 or newer made it (the
   owner's choice, 31 December 2026; "A picture of the word" above has the rule and what it replaced). A new one is shown to the
   owner before it's used.
-- **Each picture has `TO_SAY` (6) things to say**, most of them words in the deck (`knownThings`, `src/tools/pictureWords.ts`: a note's
-  meaning is one of the thing's names, and its card is known well enough to use in a sentence). Where a thing is, what it's
+- **Each picture has `TO_SAY` (6) things to say**, besides the color of the wall and the floor. Where a thing is, what it's
   doing and its color are only ever what the picture shows plainly.
+- **Most of a picture is words in the deck, with one or two that aren't** (`MOST_NEW`; 2 January 2027, the owner: "the majority of the image
+  should be recognizable, but there's no reason to block new words totally", over leaving out what a language has no card for, and over every word
+  being as likely). A new one is there to ask the name of and add to the deck. What's known is `knownThings` (`src/tools/pictureWords.ts`: a note's
+  meaning is one of the thing's names, and its card is known well enough to use in a sentence), which counts things, clothes and colors. A deck
+  with none of them gets pictures made from everything. The same goes for the others: Moving day has one to carry or on the wall, the menu at the bar one
+  dish, and the lesson one thing. A stall has the same few things each time. Picture cards in Review ask the deck's own words, so they have no new ones.
+- **The start screen says when a language is down to its last few new words** (`lowOnNew`, `FEW_LEFT`; the owner's choice, the same day), which is
+  when to have more things drawn.
+- **The wall and the floor have a color of their own** (2 January 2027, the owner, after the friend said she couldn't draw either). They're things like any
+  other (`isGround`), so they can be picked to ask about, always there, and white with nothing to say when the color isn't asked for. The friend's are paper until
+  they're told, then painted in (`paintedOn`). She asks for them in a question of their own, after what else there is to ask.
+- **The friend dresses people from what she's told** (the owner's idea, 2 January 2027: "mali asks what they're wearing and you can tell her"; from a mock). A
+  man or a woman has clothes in the learner's picture (`Placed.wear`, `GARMENTS`), each another color. The friend draws them right away with their clothes penciled in,
+  asks, and colors in each as it's said (`dressed`, `people.ts`). Somebody's clothes count as one more thing to tell (`undressed`), and each is scored. Each can
+  be picked by itself (`WornId`, "man.shirt"); a tap anywhere else on them picks the person (the owner, the same day). Clothes lying about and dressed people aren't in one picture, since
+  "the red shirt" would be either. When too many of the words would be new, people look as they always did and nothing is asked of their clothes.
+- **The app says which drawings it has** (`DRAWS`, sent as `draws`), and the server leaves out of a reply whatever is newer (`Thing.since`), so the friend
+  never draws something in an app that can't show it. A new set of things counts it up.
 - **Everything asked for is there to be seen.** A drawing can't show that something is missing, so nothing in a picture has to
   be described as not there.
 - **The friend is never told what the picture shows** (`pictureSent`, `Picture.shows` in `describing.py`): a turn has how many things
@@ -1018,8 +1035,8 @@ friend draws it from what they say, and at the end the two are side by side. It'
   puts it in: on the floor and next to somebody too, which aren't told apart. Furniture, people and what's on the wall have one place to
   be, so they go straight in (`needsPlace`). The friend asks where something is only while it waits. A conversation from
   before this has no `waits` and is drawn as it was.
-- **Anything but a person can be any of 11 colors** (2 January 2027, the owner, who said a red door and got the blue one every door
-  was: "anything could be any color"). About half a picture's things, `TO_COLOR` (3), have a color they don't usually have (the
+- **Anything but a person can be any of 11 colors**, and so can what a person has on (2 January 2027, the owner, who said a red door and got the blue one every door
+  was: "anything could be any color"). About half a picture's things, `TO_COLOR` (3, or 2 beside somebody dressed), have a color they don't usually have (the
   owner's choice, the same day), so there's always a color to say that can't be guessed. What a thing usually is (`usual`,
   `things.ts`) needn't be said, and is right by any name for it. `PAINTED` (`parts.ts`) says which of a drawing's own colors change. A few
   colors are never given because the thing would look like another: a purple mango is a plum (`MISTAKEN`). The app sends how much has been
@@ -1062,7 +1079,7 @@ friend draws it from what they say, and at the end the two are side by side. It'
 31 December 2026, the owner's idea: asking what something is called is a skill of its own, so it's something the learner says, in the
 language, and is answered by the person they're talking with. From a mock.
 
-- **In a picture, a tap on a thing picks it** (`placesToTap`, `usePointing`), with an outline around it, and a row over the microphone
+- **In a picture, a tap on a thing picks it** (`placesToTap`, `usePointing`), the wall, the floor and each piece of clothing too, with an outline around it, and a row over the microphone
   says "Ask what this is called". The learner's next line goes with it (the line's `about`), however it's said: held, hands-free or typed.
 - **The friend is shown that one thing and nothing around it** (`shown_as`, `INTRO` in `describing.py`), so there's still a picture to
   describe. They say the word in a sentence and ask something that makes the learner use it, and draw nothing for it until they're told.
@@ -1104,7 +1121,7 @@ aren't the same, and the learner asks about the friend's to find which (`game` i
 - **A thing counts as found when the learner says so and the friend has said how it is in theirs**, so it can't be guessed. Before
   that, the note says to ask about it first, or to ask more. A thing that's the same in both says that.
 - **Three differences** (`TO_FIND`), of different kinds while there are enough: a color, what something is doing, where it is, one thing
-  not there. Nothing is only in the friend's picture, because the learner says which by tapping their own.
+  not there, a piece of somebody's clothes in another color. Nothing is only in the friend's picture, because the learner says which by tapping their own.
 - **Finding the third ends it, on the phone.** A tap isn't a turn, so there's no closing line from the friend.
 - **How it went** has what was found, the learner's lines, both pictures with all three ringed, and how the friend would say each that wasn't.
 
@@ -1211,7 +1228,7 @@ A few days after all five things were found out about somebody, they're at the b
 One lies on the table, and the learner can order from it. Ordering is optional: an evening can be had without it.
 
 - **The food is words from the learner's own decks** (the owner's choice, over the bar snacks there were first): eight things, mostly ones
-  known, one still to learn where the deck has any, then other food, with the bar's own snacks filling in. They're drawn as the
+  known, one still to learn where the deck has any (or else one it hasn't got), then other food, with the bar's own snacks filling in. They're drawn as the
   cards have them, on plates. Where a card shows a live fish, raw meat or a raw potato, the menu has a grilled fish, skewers or fries.
 - **It has pictures and prices, and no words.** What something is called is the learner's to know or to ask. A tap points at it, and the
   line sent says "this one", as at the stalls. A word asked for is in How it went, and changes no card.
@@ -2448,7 +2465,7 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   each of which has a gloss. Since the texts table records each text's coverage and floor, how
   often this happens can be read from it, and the exit check's median coverage still counts these
   texts as they are.
-- **Model:** `claude-sonnet-5-5` at `high` effort (raised from `medium` on 26 October 2026, so more
+- **Model:** `claude-sonnet-5-6` at `high` effort (raised from `medium` on 26 October 2026, so more
   texts meet the floor on the first try, at the cost of more output tokens per text), with server-side refusal fallbacks
   (`fallbacks: "default"`). The owner chose Sonnet to start, at half Opus's price; revisit once real
   texts show whether its Thai holds up within the vocabulary. The reply is JSON held to a schema (`output_config.format`): a title,
@@ -3794,7 +3811,7 @@ next episode is the top of the shelf.
   planning seasons", after the audit of รักที่กรุงเทพ). Sonnet planned a season inside its first
   episode's request, beside the lines, recap, choices and glosses, at `STORY_EFFORT`. Now the
   episode that opens a season (a new story's first included) is preceded by one call to a stronger
-  model (`season_plan.py`, `PLAN_MODEL` Opus 5.5 at effort high; Fable was more than a plan needs,
+  model (`season_plan.py`, `PLAN_MODEL` Opus 5.6 at effort high; Fable was more than a plan needs,
   the owner), told the story so
   far (cast, X-Ray facts, recaps, the last season's plan, the finale's last lines and the reader's
   choice) or what a new story is to be about, the genre and the names other stories use. It returns

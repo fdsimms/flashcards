@@ -246,6 +246,15 @@ describe('what is kept for the next lesson', () => {
     for (let i = 0; i < 10; i++) expect(makeLesson({}, new Set(['hat'])).things.ใบ[0]!.id).toBe('hat');
   });
 
+  it('has one thing whose Thai is new among them, and not first', () => {
+    const own = countedBy('ใบ').slice(0, 2), known = new Set(own.map((id) => COUNTED[id].name));
+    for (let i = 0; i < 10; i++) {
+      const ids = makeLesson({}, known).things.ใบ.map((t) => t.id);
+      expect(known.has(COUNTED[ids[0]!].name)).toBe(true);
+      expect(ids.slice(0, 3).filter((id) => !known.has(COUNTED[id].name))).toHaveLength(1);
+    }
+  });
+
   it('never shows the thing asked about beside one of two words', () => {
     for (const id of countedBy('แก้ว')) expect(standsFor('แก้ว', id)).not.toBe(id);
   });

@@ -3880,6 +3880,10 @@ export interface components {
             color: string;
             /** Waiting */
             waiting?: boolean | null;
+            /** Wear */
+            wear?: {
+                [key: string]: string;
+            } | null;
         };
         /** DrillsIn */
         DrillsIn: {
@@ -6039,6 +6043,10 @@ export interface components {
             told?: number | null;
             /** Uncolored */
             uncolored?: string[] | null;
+            /** Draws */
+            draws?: number | null;
+            /** Undressed */
+            undressed?: string[];
             lesson?: components["schemas"]["SituationLesson"] | null;
             play?: components["schemas"]["SituationPlay"] | null;
         };
@@ -6981,10 +6989,10 @@ export interface components {
             form: "dialogue" | "story";
             /**
              * Model
-             * @default claude-sonnet-5-5
+             * @default claude-sonnet-5-6
              * @enum {string}
              */
-            model: "claude-sonnet-5-5" | "claude-haiku-5-5";
+            model: "claude-sonnet-5-6" | "claude-haiku-5-5";
             /**
              * Genre
              * @default any

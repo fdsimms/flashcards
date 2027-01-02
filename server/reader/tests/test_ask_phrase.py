@@ -25,7 +25,7 @@ from franki_reader.engine import Engine
 from franki_reader.explain import ENGLISH, IN_LANGUAGE
 from franki_reader.generator import TextRequest, Usage
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 
 
 def client(ask: Any = None) -> tuple[TestClient, int, Any]:

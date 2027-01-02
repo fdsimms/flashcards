@@ -65,5 +65,5 @@ def can_pick(about: str, picture: Picture) -> bool:
     if picture.lesson is not None or picture.play is not None:
         return False
     if picture.stall is None:
-        return about in describing.THINGS
+        return describing.can_pick(about)
     return bool(selling.name_of(about, picture))

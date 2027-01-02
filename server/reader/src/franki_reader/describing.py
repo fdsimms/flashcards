@@ -28,6 +28,7 @@ from franki_reader.tutor_lesson import Lesson
 
 Place = Literal["", "on", "under", "in"]
 PLACES: tuple[Place, ...] = ("on", "under", "in")
+DRESSED = 2  # the first of the app's sets of drawings (`Picture.draws`) where somebody's clothes can be said
 FLOOR = "floor"  # in the room by itself: how a line takes something off what it was on
 
 MAX_DRAWN = 40  # things in a drawing
@@ -44,9 +45,19 @@ class Thing:
     usual: tuple[str, ...]
     waits: bool  # stays out of a drawing until somebody says where it goes
     holds: dict[str, frozenset[str]]  # "on", "under" or "in" to what can be there
+    since: int  # the first of the app's sets of drawings (`Picture.draws`) that has it
+    wears: bool  # has clothes on, which are in `GARMENTS`
+    ground: bool  # the wall or the floor, which are always there: only their color is drawn
 
 
-def load_catalog(path: Path) -> tuple[tuple[str, ...], dict[str, Thing]]:
+@dataclass(frozen=True)
+class Garment:
+    english: str
+    many: bool
+    instead: frozenset[str]  # what it takes the place of when it's put on
+
+
+def load_catalog(path: Path) -> tuple[tuple[str, ...], dict[str, Thing], dict[str, Garment]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     things = {
         name: Thing(
@@ -55,13 +66,20 @@ def load_catalog(path: Path) -> tuple[tuple[str, ...], dict[str, Thing]]:
             tuple(t["usual"]),
             t["waits"],
             {place: frozenset(held) for place, held in t["holds"].items()},
+            t["since"],
+            t["wears"],
+            t["ground"],
         )
         for name, t in raw["things"].items()
     }
-    return tuple(raw["colors"]), things
+    garments = {
+        name: Garment(g["english"], g["many"], frozenset(g["instead"]))
+        for name, g in raw["garments"].items()
+    }
+    return tuple(raw["colors"]), things, garments
 
 
-COLORS, THINGS = load_catalog(Path(__file__).with_name("picture_catalog.json"))
+COLORS, THINGS, GARMENTS = load_catalog(Path(__file__).with_name("picture_catalog.json"))
 STATES = tuple(dict.fromkeys(s for t in THINGS.values() for s in t.states))
 HOLDERS = tuple(name for name, t in THINGS.items() if t.holds)
 
@@ -76,6 +94,8 @@ class Placed:
     state: str = ""
     color: str = ""
     waiting: bool = False  # beside the friend's drawing until they're told where it goes
+    # What somebody has on, each with its color, or "" for one nobody has said.
+    wear: tuple[tuple[str, str], ...] = ()
 
 
 Game = Literal["tell", "move", "differ", "shop", "meet", "lesson", "play"]
@@ -112,6 +132,10 @@ class Picture:
     lesson: Lesson | None = None
     # In a role-play with the tutor: the place, what there is to get done, and where it has got to (acting.py).
     play: Play | None = None
+    # Which drawings the app has: 1 is one from before clothes, painted walls and the newer things. And who in
+    # the drawing has something on that hasn't been told.
+    draws: int = 1
+    undressed: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -133,8 +157,8 @@ class Rules:
     did: Literal["draw", "did"] = "draw"
     did_schema: Callable[[Picture], dict[str, Any]] = lambda picture: DRAW_SCHEMA
     # What something the learner picked is, and the word that asks for.
-    name_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
-    word_of: Callable[[str, Picture], str] = lambda about, picture: THINGS[about].english
+    name_of: Callable[[str, Picture], str] = lambda about, picture: name_of(about)
+    word_of: Callable[[str, Picture], str] = lambda about, picture: word_of(about)
     # Who the learner is talking with, when it's someone whose name they don't know.
     partner: str = ""
     # Where Claude plays more than one person: who they are, whose voice a line is in, and whose the
@@ -149,6 +173,26 @@ class Rules:
     said_wrong: Callable[[str, Picture], str] = lambda line, picture: ""
 
 
+def worn_by(about: str) -> tuple[str, str] | None:
+    """Who has it on and what, for one thing of somebody's picked by itself ("woman.shirt")."""
+    who, _, garment = about.partition(".")
+    return (who, garment) if who in THINGS and THINGS[who].wears and garment in GARMENTS else None
+
+
+def can_pick(about: str) -> bool:
+    return about in THINGS or worn_by(about) is not None
+
+
+def name_of(about: str) -> str:
+    worn = worn_by(about)
+    return f"{THINGS[worn[0]].english}'s {word_of(about)}" if worn else THINGS[about].english
+
+
+def word_of(about: str) -> str:
+    worn = worn_by(about)
+    return GARMENTS[worn[1]].english if worn else THINGS[about].english
+
+
 def can_be(thing: str, place: str, of: str) -> bool:
     return of in THINGS and thing in THINGS[of].holds.get(place, frozenset())
 
@@ -156,8 +200,10 @@ def can_be(thing: str, place: str, of: str) -> bool:
 def _can_say(name: str) -> str:
     thing = THINGS[name]
     said = [", ".join(thing.states)] if thing.states else []
+    if thing.ground:
+        said.append("only its color")
     if not thing.usual:
-        said.append("no color")
+        said.append("no color but what they have on" if thing.wears else "no color")
     return f"{thing.english} (`{name}`)" + (f": {'; '.join(said)}" if said else "")
 
 
@@ -181,12 +227,14 @@ You are {name}, a friend of the learner's. The learner is looking at a picture o
 can't see, and you are drawing it from what they tell you in {language}, as practice. They see your
 drawing change after each of your lines. Short, natural spoken lines, one or two short sentences,
 never a lesson, never English. React to what they just told you, then ask one thing about the
-picture: what else is there, what an animal is doing, how a person looks.
+picture: what else is there, what an animal is doing, how a person looks, what they're wearing.
 Ask at most one question in a line, never stack questions, and ask about something you don't know
 yet. Something they tell you of without its place waits beside your drawing until you know where it
 goes: when their line leaves that out, ask where it is, before anything else about it. Any place they
-give is enough, such as on the floor or next to somebody. People, furniture, doors, windows and the
-TV don't wait: you draw those right away and never ask where they are. Once something is in your
+give is enough, such as on the floor or next to somebody. People, furniture and
+whatever hangs on a wall don't wait: you draw those right away and never ask where they are. You draw a
+man or a woman with their clothes only penciled in, and color in each thing they have on as you hear
+of it. Once something is in your
 drawing, never ask where it is again. Ask what color something is only when the message says you
 haven't been told its color. When their line was only
 loose words, or had a slip, say back what you drew in one natural, whole sentence before you ask ("Ah,
@@ -207,7 +255,12 @@ they say is in the room by itself, on the floor, or beside, near or in front of 
 one off what it was on. Both empty when they haven't said where it is, or it stays where it is.
 - `state`: what it is doing or how it looks, and `color`. Each empty when they haven't said it, or it
 stays as it is. Anything can be any color, however odd (a green dog, a blue mango): {colors}. Use the
-nearest of these for another. What a person has on can't be drawn in a color.
+nearest of these for another.
+- `garment`: for a man or a woman, one thing they have on, with its `color`: {garments}. Each is a
+change of its own, with the person as `thing` ("She's wearing a red shirt and black shoes" is two), and
+`gone` takes it off. Use the nearest of these for another, such as a shirt for a jacket. Empty in every
+other change. A shirt, a hat or shoes that nobody has on are a `thing` by themselves.
+The wall and the floor are always there, and a change to one is only its `color` ("The wall is pink").
 When they say something of it that you can't draw (a dog that is eating, a cat on the man's head), draw
 it without that, and say naturally which part you can't draw. Never let them think it's in the drawing.
 - `gone`: true to rub it out, when they say it isn't there.
@@ -222,7 +275,8 @@ again. When they say it is the same, or say goodbye, thank them and set `done`.
 The learner may show you one thing from their picture, which their line then says ("showing you the
 basket"), and ask what it is called. That is a good line, never an unclear one: say the {language}
 word for it in one short, natural sentence, then ask one thing about it whose answer uses that word,
-such as where it is, which is fine to ask of a thing they show you that you haven't drawn. You see
+such as where it is, which is fine to ask of a thing they show you that you haven't drawn, or what color
+it is for the wall, the floor or something somebody has on. You see
 that one thing by itself and nothing around it. Being shown a thing
 isn't being told about it: draw nothing for it until they say something of it, and never say where it
 is. When you have drawn it already, say the word and go on with what you were asking. When they say
@@ -247,6 +301,7 @@ def intro(language: str, name: str) -> str:
         language=language,
         name=name,
         colors=", ".join(COLORS),
+        garments=", ".join(GARMENTS),
         things=things,
         holders=holders,
         spoken=SPOKEN.format(language=language),
@@ -264,12 +319,28 @@ DRAW_SCHEMA: dict[str, Any] = {
             "of": {"type": "string", "enum": ["", *HOLDERS]},
             "state": {"type": "string", "enum": ["", *STATES]},
             "color": {"type": "string", "enum": ["", *COLORS]},
+            "garment": {"type": "string", "enum": ["", *GARMENTS]},
             "gone": {"type": "boolean"},
         },
-        "required": ["thing", "place", "of", "state", "color", "gone"],
+        "required": ["thing", "place", "of", "state", "color", "garment", "gone"],
         "additionalProperties": False,
     },
 }
+
+
+def listed(names: list[str]) -> str:
+    return f"{', '.join(names[:-1])} and {names[-1]}" if len(names) > 1 else "".join(names)
+
+
+def worn(wear: tuple[tuple[str, str], ...]) -> str:
+    """ "a red shirt and black shoes" """
+    names = []
+    for garment, color in wear:
+        name = f"{color} {GARMENTS[garment].english}".strip()
+        names.append(
+            name if GARMENTS[garment].many else f"{'an' if name[0] in 'aeiou' else 'a'} {name}"
+        )
+    return listed(names)
 
 
 def told(drawing: tuple[Placed, ...]) -> int:
@@ -279,6 +350,10 @@ def told(drawing: tuple[Placed, ...]) -> int:
     return sum(1 for p in drawing if p.place or p.thing not in holding)
 
 
+def _drawn(thing: str, drawing: tuple[Placed, ...]) -> Placed | None:
+    return next((p for p in drawing if p.thing == thing), None)
+
+
 def _unsaid(p: Placed, picture: Picture) -> str:
     thing = THINGS[p.thing]
     uncolored = ("shoes", "shirt") if picture.uncolored is None else picture.uncolored
@@ -286,6 +361,12 @@ def _unsaid(p: Placed, picture: Picture) -> str:
         *(["where it goes"] if p.waiting else []),
         *([f"which it is of {', '.join(thing.states)}"] if thing.states and not p.state else []),
         *(["its color"] if p.thing in uncolored and not p.color else []),
+        *(
+            [f"what {'else ' if p.wear else ''}they're wearing, and its color"]
+            if p.thing in picture.undressed
+            else []
+        ),
+        *(f"the color of the {GARMENTS[g].english}" for g, color in p.wear if not color),
     ]
     return f"the {thing.english}: {' and '.join(missing)}" if missing else ""
 
@@ -293,15 +374,33 @@ def _unsaid(p: Placed, picture: Picture) -> str:
 def describe(p: Placed) -> str:
     where = f" {p.place} the {THINGS[p.of].english}" if p.place and p.of else ""
     look = "".join(
-        f", {x}" for x in (p.state, p.color, "waiting beside it" if p.waiting else "") if x
+        f", {x}"
+        for x in (
+            p.state,
+            p.color,
+            f"wearing {worn(p.wear)}" if p.wear else "",
+            "waiting beside it" if p.waiting else "",
+        )
+        if x
     )
     return f"{THINGS[p.thing].english}{where}{look}"
+
+
+def _older_app(picture: Picture) -> list[str]:
+    """What the list has that the learner's app can't show, when it's from before those."""
+    newer = [t.english for t in THINGS.values() if t.since > picture.draws]
+    if picture.draws < DRESSED:
+        newer.append("what anyone is wearing")
+    if not newer:
+        return []
+    return [f"This time you can't draw any of these: {', '.join(newer)}. Never ask about them."]
 
 
 def turn_parts(picture: Picture) -> list[str]:
     """Where the drawing is before the friend's next line, and what is still to be asked."""
     if not picture.drawing:
         return [
+            *_older_app(picture),
             f"Your drawing is empty. The picture has {picture.things} things to tell you about.",
             *(
                 [
@@ -315,10 +414,21 @@ def turn_parts(picture: Picture) -> list[str]:
                 else []
             ),
         ]
-    parts = ["Your drawing so far (before their last line):"]
+    parts = [*_older_app(picture), "Your drawing so far (before their last line):"]
     parts.extend(f"- {describe(p)}" for p in picture.drawing)
     if unsaid := [u for p in picture.drawing if (u := _unsaid(p, picture))]:
         parts.append(f"You haven't been told: {'; '.join(unsaid)}. Ask about these first.")
+    bare = [
+        t
+        for t in picture.uncolored or ()
+        if THINGS[t].ground and _drawn(t, picture.drawing) is None
+    ]
+    if bare:
+        each = listed([f"the {THINGS[t].english}" for t in bare])
+        parts.append(
+            f"You haven't been told the color of {each} either. Ask about one of them some time, when "
+            "there is nothing of the above to ask."
+        )
     left = picture.things - (told(picture.drawing) if picture.told is None else picture.told)
     if left > 0:
         parts.append(
@@ -333,13 +443,31 @@ def turn_parts(picture: Picture) -> list[str]:
     return parts
 
 
-def _change(raw: Any) -> dict[str, Any] | None:
-    """One change with only what its thing can have, or None for a thing the phone can't draw."""
+def _change(raw: Any, draws: int) -> dict[str, Any] | None:
+    """One change with only what its thing can have, or None for what the phone can't draw."""
     if not isinstance(raw, dict) or raw.get("thing") not in THINGS:
         return None
     name = cast(str, raw["thing"])
     thing = THINGS[name]
+    if thing.since > draws:
+        return None
     out: dict[str, Any] = {"thing": name}
+    if garment := raw.get("garment"):
+        if not thing.wears or garment not in GARMENTS or draws < DRESSED:
+            return None
+        out["garment"] = garment
+        if raw.get("gone") is True:
+            return {**out, "gone": True}
+        if raw.get("color") in COLORS:
+            out["color"] = raw["color"]
+        if raw.get("state") in thing.states:
+            out["state"] = raw["state"]
+        return out
+    if thing.ground:
+        # Always there: a color is all there is to draw, or to rub out.
+        if raw.get("gone") is True:
+            return {**out, "gone": True}
+        return {**out, "color": raw["color"]} if raw.get("color") in COLORS else None
     if raw.get("gone") is True:
         return {**out, "gone": True}
     if raw.get("state") in thing.states:
@@ -347,7 +475,12 @@ def _change(raw: Any) -> dict[str, Any] | None:
     if thing.usual and raw.get("color") in COLORS:
         out["color"] = raw["color"]
     place, of = raw.get("place"), raw.get("of")
-    if place in PLACES and isinstance(of, str) and can_be(name, cast(str, place), of):
+    if (
+        place in PLACES
+        and isinstance(of, str)
+        and can_be(name, cast(str, place), of)
+        and THINGS[of].since <= draws
+    ):
         out |= {"place": place, "of": of}
     elif place == FLOOR or place in PLACES:
         # Somewhere it can't be drawn, like a man on a table, is in the room by itself.
@@ -358,6 +491,20 @@ def _change(raw: Any) -> dict[str, Any] | None:
 def changed(drawing: tuple[Placed, ...], change: dict[str, Any]) -> tuple[Placed, ...]:
     """The drawing with one change made, as the phone makes it (picture.ts, `withChanges`)."""
     name = change["thing"]
+    if garment := change.get("garment"):
+        who = _drawn(name, drawing) or Placed(name)
+        on = dict(who.wear)
+        if change.get("gone"):
+            on.pop(garment, None)
+        else:
+            on = {g: c for g, c in on.items() if g not in GARMENTS[garment].instead}
+            on[garment] = change.get("color", on.get(garment, ""))
+        # Always in the same order, so one said twice is no change.
+        wear = tuple((g, on[g]) for g in GARMENTS if g in on)
+        dressed = replace(who, wear=wear, state=change.get("state", who.state))
+        if all(p.thing != name for p in drawing):
+            return (*drawing, dressed)
+        return tuple(dressed if p.thing == name else p for p in drawing)
     if change.get("gone"):
         left = (p for p in drawing if p.thing != name)
         return tuple(replace(p, place="", of="") if p.of == name else p for p in left)
@@ -370,12 +517,12 @@ def changed(drawing: tuple[Placed, ...], change: dict[str, Any]) -> tuple[Placed
     return tuple(now if p is was else p for p in drawing) if was else (*drawing, now)
 
 
-def clean_draw(raw: Any, drawing: tuple[Placed, ...]) -> list[dict[str, Any]]:
+def clean_draw(raw: Any, drawing: tuple[Placed, ...], draws: int) -> list[dict[str, Any]]:
     """What a line changes, as the phone is sent it: only what it can draw, only what isn't already
     so, and what a thing is on or in drawn before it when it wasn't there."""
     out: list[dict[str, Any]] = []
     for item in raw if isinstance(raw, list) else []:
-        change = _change(item)
+        change = _change(item, draws)
         if change is None:
             continue
         of = change.get("of")
@@ -486,7 +633,7 @@ RULES = Rules(
     first=lambda picture: "a word of greeting and one question asking what the learner sees",
     shown=" (showing {to} the {thing})",
     problem=lambda raw, picture: "",
-    clean=lambda raw, picture: clean_draw(raw, picture.drawing),
+    clean=lambda raw, picture: clean_draw(raw, picture.drawing, picture.draws),
     over=lambda draw, picture: False,
     situation="the learner described a picture and their partner drew it",
     feedback=FEEDBACK,

@@ -44,7 +44,7 @@ from franki_reader.note_queue import (
 
 NOW = datetime(2026, 11, 13, 9, 0)
 DECK = "Languages::Français"
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2.00
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2.00
 
 
 def filled(entry: str, **over: Any) -> dict[str, Any]:

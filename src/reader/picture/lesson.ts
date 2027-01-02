@@ -356,11 +356,15 @@ export const WHY_ROWS: readonly { word: string; counts: string; example: string;
 
 /** Enough for the longest lesson to ask each word with something else every time. */
 const DRAWS = 9, LEAST = 2, MOST = 4;
-/** A new one. `known`: what the words known in the deck mean (pictureWords.ts), whose things come first. */
+/** Which of the things a word is asked with has a new name, when there are others: not the first, which is for hearing the word itself. */
+const NEW_AT = 2;
+/** A new one. `known`: what the words known in the deck mean (pictureWords.ts), whose things come first but for one. */
 export function makeLesson(marks: LessonMarks, known: ReadonlySet<string>, random: () => number = Math.random): Tutoring {
   const helped = COUNT_WORDS.filter((w) => marks[w]?.how === 'help');
   const draws = (word: CountWord): Draw[] => {
-    const ids = shuffled(countedBy(word), random).sort((a, b) => Number(known.has(COUNTED[b].name)) - Number(known.has(COUNTED[a].name)));
+    const all = shuffled(countedBy(word), random), isKnown = (id: CountedId) => known.has(COUNTED[id].name);
+    const own = all.filter(isKnown), news = all.filter((id) => !isKnown(id));
+    const ids = own.length >= NEW_AT ? [...own.slice(0, NEW_AT), ...news.slice(0, 1), ...own.slice(NEW_AT), ...news.slice(1)] : [...own, ...news];
     let last = 0;
     return Array.from({ length: DRAWS }, (_, i): Draw => {
       let count = LEAST + Math.floor(random() * (MOST - LEAST + 1));

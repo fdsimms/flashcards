@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../src/reader/api';
 import { COVERED, crowding, layOut } from '../../src/reader/picture/layout';
 import { toSay, type Change, type Placed } from '../../src/reader/picture/picture';
-import { COLORS, THING_IDS, THINGS, type ThingId } from '../../src/reader/picture/things';
+import { COLORS, GARMENTS, isGround, THING_IDS, THINGS, type KnownWord, type ThingId } from '../../src/reader/picture/things';
 import { startPictureChat, type Chat, type ChatLine } from '../../src/reader/situations';
 import { FADE_DAYS, type Marks } from '../../src/tools/marks';
 import { MAX_KEPT, pictureFor, pictureList, pictureResults, pictureWithMissed, recordPicture } from '../../src/tools/pictureMarks';
@@ -52,6 +52,21 @@ describe('what a picture missed', () => {
   });
 });
 
+describe('what somebody has on, missed', () => {
+  const things: Placed[] = [{ thing: 'woman', state: 'sad', wear: { dress: 'red', shoes: 'black' } }];
+  const of = (draw: Change[], ...said: ChatLine[]) => pictureResults({ ...chat(draw), lines: [...said, theirs(draw)], picture: { things } });
+  const dressed: Change[] = [{ thing: 'woman', state: 'sad' }, { thing: 'woman', garment: 'dress', color: 'red' }, { thing: 'woman', garment: 'shoes', color: 'black' }];
+
+  it('is the color that was wrong, or the one never said', () => {
+    expect(of(dressed)).toEqual({ missed: [], right: ['thing:dress', 'color:red', 'thing:shoes', 'color:black', 'thing:woman', 'state:sad'] });
+    expect(of([dressed[0]!, { thing: 'woman', garment: 'dress', color: 'blue' }]).missed.sort()).toEqual(['color:red', 'thing:shoes']);
+  });
+
+  it('is one whose name was asked by tapping it', () => {
+    expect(of(dressed, { speaker: 'you', text: 'x', about: 'woman.dress' }).missed).toEqual(['thing:dress']);
+  });
+});
+
 describe('keeping it', () => {
   const missedCat = chat(ROOM.filter((p) => p.thing !== 'cat'));
 
@@ -85,22 +100,30 @@ describe('keeping it', () => {
 });
 
 describe('the next picture', () => {
-  const share = (pattern: string, has: (p: Placed) => boolean, at = NOW) => {
+  const share = (pattern: string, has: (p: Placed) => boolean, at = NOW, also: readonly KnownWord[] = []) => {
     const random = randomFrom(9);
-    const all = Array.from({ length: 40 }, () => pictureWithMissed(new Set<ThingId>(['cat', 'table', 'book', 'man']), { [pattern]: { misses: 1, at } }, NOW, [], random));
+    const all = Array.from({ length: 40 }, () => pictureWithMissed(new Set<KnownWord>(['cat', 'table', 'book', 'man', ...also]), { [pattern]: { misses: 1, at } }, NOW, [], random));
     return all.filter((things) => toSay(things).some(has)).length / all.length;
   };
 
-  it('has what was missed in nearly every one, known word or not', () => {
-    for (const id of THING_IDS) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id), id).toBeGreaterThan(.8);
+  // In parts, since each one makes thousands of pictures.
+  it.each([0, 1, 2, 3])('has a thing that was missed in nearly every one, known word or not (%i)', (part) => {
+    for (const id of THING_IDS.filter((_, i) => i % 4 === part)) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id || (p.wear !== undefined && id in p.wear)), id).toBeGreaterThan(.8);
+  });
+
+  it('has a place or a look that was missed in nearly every one', () => {
     for (const place of ['on', 'under', 'in'] as const) expect(share(`place:${place}`, (p) => p.place === place), place).toBeGreaterThan(.8);
     for (const state of new Set(THING_IDS.flatMap((id) => THINGS[id].states ?? []))) expect(share(`state:${state}`, (p) => p.state === state), state).toBeGreaterThan(.8);
-    for (const color of COLORS) expect(share(`color:${color}`, (p) => p.color === color), color).toBeGreaterThan(.8);
+  });
+
+  it('has something worn or a color that was missed in nearly every one', () => {
+    for (const garment of GARMENTS) expect(share(`thing:${garment}`, (p) => p.thing === garment || p.wear?.[garment] !== undefined, NOW, ['shirt', 'pants', 'shoes']), garment).toBeGreaterThan(.8);
+    for (const color of COLORS) expect(share(`color:${color}`, (p) => p.color === color || Object.values(p.wear ?? {}).includes(color)), color).toBeGreaterThan(.8);
   });
 
   it('is any picture once that has faded, or when nothing was missed', () => {
     expect(share('thing:shirt', (p) => p.thing === 'shirt', NOW - (FADE_DAYS + 1) * DAY)).toBeLessThan(.6);
-    expect(toSay(pictureWithMissed(new Set(), undefined, NOW, [], randomFrom(2)))).toHaveLength(6);
+    expect(toSay(pictureWithMissed(new Set(), undefined, NOW, [], randomFrom(2))).length).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -112,7 +135,7 @@ describe('one picture after another', () => {
     for (let i = 0; i < 40; i++) all.unshift(pictureWithMissed(known, undefined, NOW, remember ? all.slice(0, 6) : [], random));
     return all;
   };
-  const shared = (all: Placed[][]) => all.slice(1).reduce((n, things, i) => n + things.filter((p) => all[i]!.some((x) => x.thing === p.thing)).length, 0) / (all.length - 1);
+  const shared = (all: Placed[][]) => all.slice(1).reduce((n, things, i) => n + things.filter((p) => !isGround(p.thing) && all[i]!.some((x) => x.thing === p.thing)).length, 0) / (all.length - 1);
 
   it('has little of what was in the last ones', () => {
     expect(shared(makes(true))).toBeLessThan(1);

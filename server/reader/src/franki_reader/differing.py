@@ -11,6 +11,7 @@ from typing import Any
 
 from franki_reader.describing import (
     FLOOR,
+    GARMENTS,
     PLACES,
     SPOKEN,
     THINGS,
@@ -36,7 +37,9 @@ theirs, say how that is in yours. You don't know what theirs shows, so never say
 same or isn't, even when they ask: say how it is in yours. Never ask about theirs: they do the
 asking. When a line of theirs asks nothing, you can invite them to ask about something, without saying
 what is in your picture. Use words from the list (in any of their forms) wherever you can; where you
-need a word that isn't in it, use it. `glosses` gives the English of every word in your line that isn't
+need a word that isn't in it, use it. What you can say of a person's clothes, and of the color of the
+wall or the floor, is only what your picture says: when it says nothing of it, say you can't tell.
+`glosses` gives the English of every word in your line that isn't
 in the list, however common the word is (a tap on a word with no gloss shows no meaning), as a few
 words for the sense it has in your line.
 
@@ -47,7 +50,9 @@ nothing about your picture.
 - `place` and `of`: where your line says it is, "on", "under" or "in" another thing (`of`), or "floor"
 with an empty `of` for one that is in the room by itself. Both empty when your line doesn't say where.
 - `state` and `color`: each only when your line says it, even with just a yes.
-- `gone`: true when your line says that it isn't in your picture.
+- `garment`: one thing a man or a woman has on that your line tells of, with the person as `thing` and
+its `color` when the line says it. Each garment is an entry of its own. Empty in every other entry.
+- `gone`: true when your line says that it isn't in your picture, or that they don't have that `garment` on.
 
 The learner may show you one thing from their picture, which their line then says ("showing you the
 basket"), and ask what it is called. That is a good line, never an unclear one: say the {language}
@@ -95,13 +100,25 @@ def _said(raw: Any, picture: Picture) -> list[tuple[dict[str, Any], Placed | Non
     return [
         (item, theirs.get(item["thing"]))
         for item in (raw if isinstance(raw, list) else [])
-        if isinstance(item, dict) and item.get("thing") in THINGS
+        if isinstance(item, dict)
+        and item.get("thing") in THINGS
+        and (
+            not item.get("garment") or (item["garment"] in GARMENTS and THINGS[item["thing"]].wears)
+        )
     ]
 
 
 def _true(item: dict[str, Any], real: Placed | None) -> dict[str, Any] | None:
     """What a line says of a thing with only what is so, or None when nothing of it is."""
     thing = {"thing": item["thing"]}
+    if (garment := item.get("garment")) and real is not None:
+        on = dict(real.wear)
+        if item.get("gone") is True:
+            return {**thing, "garment": garment, "gone": True} if on and garment not in on else None
+        if garment not in on:
+            return None
+        told: dict[str, Any] = {**thing, "garment": garment}
+        return {**told, "color": on[garment]} if item.get("color") == on[garment] else told
     if item.get("gone") is True:
         return {**thing, "gone": True} if real is None else None
     if real is None:
@@ -120,12 +137,26 @@ def _true(item: dict[str, Any], real: Placed | None) -> dict[str, Any] | None:
     return out
 
 
+def _untold(item: dict[str, Any], real: Placed | None) -> bool:
+    """Whether it's about clothes or a wall in a picture that says nothing of those, as one from before they were
+    something to say does: then there's nothing to hold the line to, and nothing to go by."""
+    if real is None:
+        return THINGS[item["thing"]].ground
+    return bool(item.get("garment")) and not real.wear
+
+
 def problem(raw: Any, picture: Picture) -> str:
     """Something a line says of the friend's picture that isn't so."""
     wrong: list[str] = []
     for item, real in _said(raw, picture):
+        if _untold(item, real):
+            continue
         so = _true(item, real)
-        claimed = [k for k in ("place", "state", "color") if item.get(k)]
+        claimed = [
+            k
+            for k in (("color",) if item.get("garment") else ("place", "state", "color"))
+            if item.get(k)
+        ]
         if so is not None and (so.get("gone") or all(k in so for k in claimed)):
             continue
         english = THINGS[item["thing"]].english
@@ -140,7 +171,11 @@ def problem(raw: Any, picture: Picture) -> str:
 
 def clean(raw: Any, picture: Picture) -> list[dict[str, Any]]:
     """What a line says of the friend's picture, as the phone is sent it: only what is so."""
-    return [so for item, real in _said(raw, picture) if (so := _true(item, real)) is not None]
+    return [
+        so
+        for item, real in _said(raw, picture)
+        if not _untold(item, real) and (so := _true(item, real)) is not None
+    ]
 
 
 FEEDBACK = (

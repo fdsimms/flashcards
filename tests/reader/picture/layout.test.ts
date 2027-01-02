@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { arranged, boxOf, COVERED, crowding, HEIGHT, layOut, placesToTap, WIDTH } from '../../../src/reader/picture/layout';
 import { makePicture, type Placed } from '../../../src/reader/picture/picture';
-import { THING_IDS } from '../../../src/reader/picture/things';
+import { THING_IDS, type Wear } from '../../../src/reader/picture/things';
 import { randomFrom } from '../../support/randomFrom';
 
 const ROOM: Placed[] = [{ thing: 'table' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'plate', place: 'on', of: 'table' }, { thing: 'shrimp', place: 'on', of: 'plate' }, { thing: 'dog', state: 'running' }];
@@ -90,6 +90,19 @@ describe('where a finger picks a thing', () => {
         expect(b.y + b.height).toBeLessThanOrEqual(HEIGHT);
       }
     }
+  });
+
+  it('has each thing somebody has on in reach, and still somebody to pick, with the wall and the floor behind', () => {
+    const wear: Wear = { shirt: 'red', pants: 'blue', shoes: 'white', hat: 'yellow', glasses: 'black' };
+    const spots = layOut([{ thing: 'wall', color: 'pink' }, { thing: 'floor', color: 'green' }, { thing: 'man', wear }]), places = placesToTap(spots);
+    const hit = new Map<string, number>();
+    for (let x = 0; x < WIDTH; x++) for (let y = 0; y < HEIGHT; y++) {
+      const at = places.filter(({ box: b }) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height).pop()!;
+      hit.set(at.id, (hit.get(at.id) ?? 0) + 1);
+    }
+    expect([...hit.keys()].sort()).toEqual(['floor', 'man', 'man.glasses', 'man.hat', 'man.pants', 'man.shirt', 'man.shoes', 'wall']);
+    for (const [id, area] of hit) expect(area, id).toBeGreaterThan(400);
+    expect(places.slice(0, 2).map((p) => p.id).sort()).toEqual(['floor', 'wall']);
   });
 
   it('puts the small thing over the big one it is on', () => {

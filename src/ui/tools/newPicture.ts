@@ -10,7 +10,7 @@ import { isStall } from '../../reader/picture/stalls';
 import { makeStranger, type Meeting } from '../../reader/picture/strangers';
 import { loadRegulars } from '../../reader/regularsStorage';
 import type { Placed } from '../../reader/picture/picture';
-import type { ThingId } from '../../reader/picture/things';
+import type { KnownWord } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { pictureFor, pictureList, recordPicture } from '../../tools/pictureMarks';
 import { deckWords, knownThings } from '../../tools/pictureWords';
@@ -38,7 +38,7 @@ export async function newPicture(repo: ToolScreenProps['repo'], language: Langua
     return again ? comeBack(again, words) : makeStranger(language, words, await metBefore(language));
   }
   if (game === 'lesson') return makeLesson(await loadLessonMarks(), (await deck.then(([notes, cards]) => deckWords(language, notes, cards), () => NO_WORDS)).known);
-  const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
+  const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<KnownWord>());
   await loadToolMarks();
   return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now(), await picturesBefore());
 }

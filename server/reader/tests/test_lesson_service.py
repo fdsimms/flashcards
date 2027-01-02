@@ -16,7 +16,7 @@ from franki_reader.lexicon import Entry, lexicon_from
 from franki_reader.tts import TtsFailed
 
 NOW = datetime(2026, 11, 15, 12, 0)
-USAGE = Usage(input_tokens=1000, output_tokens=500, model="claude-sonnet-5-5")
+USAGE = Usage(input_tokens=1000, output_tokens=500, model="claude-sonnet-5-6")
 
 
 def good_plan() -> dict[str, Any]:

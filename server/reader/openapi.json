@@ -12506,6 +12506,25 @@
               }
             ],
             "title": "Waiting"
+          },
+          "wear": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "propertyNames": {
+                  "maxLength": 40
+                },
+                "type": "object",
+                "maxProperties": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wear"
           }
         },
         "type": "object",
@@ -18970,6 +18989,28 @@
             ],
             "title": "Uncolored"
           },
+          "draws": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draws"
+          },
+          "undressed": {
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Undressed"
+          },
           "lesson": {
             "anyOf": [
               {
@@ -21600,11 +21641,11 @@
           "model": {
             "type": "string",
             "enum": [
-              "claude-sonnet-5-5",
+              "claude-sonnet-5-6",
               "claude-haiku-5-5"
             ],
             "title": "Model",
-            "default": "claude-sonnet-5-5"
+            "default": "claude-sonnet-5-6"
           },
           "genre": {
             "type": "string",

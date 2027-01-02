@@ -77,7 +77,7 @@ def test_explains_the_line_with_the_whole_text_as_context() -> None:
 
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
         seen.append(request)
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain)
     response = c.post(url(text_id, 1), json={}, headers=AUTH)
@@ -97,7 +97,7 @@ def test_asks_once_per_line_and_per_version() -> None:
 
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
         calls.append(request.simple)
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain)
     for body in ({}, {}, {"simple": True}, {"simple": True}):
@@ -107,7 +107,7 @@ def test_asks_once_per_line_and_per_version() -> None:
 
 def test_costs_count_each_explanation_asked_for() -> None:
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain)
     assert c.get("/api/costs", headers=AUTH).json()["explanations"]["asked"] == 0
@@ -124,7 +124,7 @@ def test_a_failure_is_not_kept() -> None:
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
         if results:
             raise results.pop()
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain)
     failed = c.post(url(text_id), json={}, headers=AUTH)
@@ -134,7 +134,7 @@ def test_a_failure_is_not_kept() -> None:
 
 def test_needs_the_passphrase_and_a_real_line() -> None:
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain)
     assert c.post(url(text_id), json={}).status_code == 401
@@ -173,7 +173,7 @@ def test_the_request_names_the_language_and_context() -> None:
 
 def test_lists_the_grammar_found_in_the_line_with_the_choices_as_they_stand() -> None:
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     asks = draft(
         "ฉัน|อยาก|กิน|*ข้าวเหนียวมะม่วง*|ไหม",
@@ -218,7 +218,7 @@ def test_explains_a_phrase_from_the_line_with_the_whole_text() -> None:
 
     async def explain(request: PhraseRequest) -> tuple[dict[str, Any], Usage]:
         seen.append(request)
-        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(None, explain)
     shown = line_text(c, text_id, 1)
@@ -238,7 +238,7 @@ def test_asks_once_per_phrase_and_per_version() -> None:
 
     async def explain(request: PhraseRequest) -> tuple[dict[str, Any], Usage]:
         calls.append((request.phrase, request.simple))
-        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(None, explain)
     shown = line_text(c, text_id, 0)
@@ -256,10 +256,10 @@ def test_asks_once_per_phrase_and_per_version() -> None:
 
 def test_a_phrase_counts_with_the_explanations_in_costs() -> None:
     async def explain_line(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     async def explain(request: PhraseRequest) -> tuple[dict[str, Any], Usage]:
-        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain_line, explain)
     c.post(url(text_id), json={}, headers=AUTH)
@@ -285,7 +285,7 @@ def test_explains_a_phrase_that_runs_on_into_the_next_line() -> None:
 
     async def explain(request: PhraseRequest) -> tuple[dict[str, Any], Usage]:
         seen.append(request)
-        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(None, explain)
     first, second = line_text(c, text_id, 0), line_text(c, text_id, 1)
@@ -331,7 +331,7 @@ def test_a_failed_phrase_is_not_kept_and_says_so_without_claude() -> None:
     async def explain(request: PhraseRequest) -> tuple[dict[str, Any], Usage]:
         if results:
             raise results.pop()
-        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return ANSWER, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(None, explain)
     body = {"phrase": line_text(c, text_id, 0)[:2]}
@@ -424,7 +424,7 @@ def test_a_phrase_over_lines_names_and_marks_each_of_them() -> None:
 
 # ==== A failed call's cost ====
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
 
 def test_a_failed_call_claude_answered_counts_with_the_explanations_but_isnt_kept() -> None:
@@ -548,7 +548,7 @@ def test_the_notes_in_the_language_are_asked_and_kept_apart() -> None:
 
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
         calls.append(request.in_language)
-        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return POINTS, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(explain)
     bodies: tuple[dict[str, bool], ...] = (
@@ -593,7 +593,7 @@ def test_explains_a_form_once_per_word_and_keeps_it() -> None:
 
     async def explain(request: FormRequest) -> tuple[dict[str, Any], Usage]:
         seen.append(request)
-        return EXPLANATION, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return EXPLANATION, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(None, None, explain)
     body = form_body(c, text_id, 1)
@@ -624,7 +624,7 @@ def test_a_failed_form_is_not_kept_and_says_so_without_claude() -> None:
     async def explain(request: FormRequest) -> tuple[dict[str, Any], Usage]:
         if results:
             raise results.pop()
-        return EXPLANATION, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return EXPLANATION, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
     c, text_id = client(None, None, explain)
     body = form_body(c, text_id)

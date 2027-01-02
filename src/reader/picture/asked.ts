@@ -7,7 +7,7 @@ import { FOODS } from './foods';
 import { inPicture, isPoint, pointSent, type Seen } from './games';
 import { meaningAt } from './selling';
 import { WARES } from './stalls';
-import { THINGS, type ThingId } from './things';
+import { wordFor, type WordId } from './things';
 
 export interface AskedWord {
   /** The thing, as it looked in the learner's picture then. */
@@ -38,11 +38,11 @@ export function askedWords(chat: Pick<Chat, 'lines' | 'picture'>, feedback: Pick
     const after = chat.lines.slice(at + 1).flatMap((l) => (l.speaker === 'you' ? [l.text] : []));
     const where = after.findIndex((text) => hasWord(text, word));
     const seen = inPicture({ ...chat, lines: chat.lines.slice(0, at) }, thing);
-    return [{ seen, word, ...('food' in seen ? { meaning: FOODS[seen.food].names[0]!, comesBack: false } : 'ware' in seen ? { meaning: meaningAt(seen), comesBack: !seen.served && !!WARES[seen.ware].thing } : { meaning: meaningOf(seen.thing), comesBack: true }), used: where < 0 ? null : where === 0 ? 'next' : 'later' }];
+    return [{ seen, word, ...('food' in seen ? { meaning: FOODS[seen.food].names[0]!, comesBack: false } : 'ware' in seen ? { meaning: meaningAt(seen), comesBack: !seen.served && !!WARES[seen.ware].thing } : { meaning: meaningOf(seen.worn ?? seen.thing), comesBack: true }), used: where < 0 ? null : where === 0 ? 'next' : 'later' }];
   });
 }
 
-const meaningOf = (thing: ThingId): string => {
-  const { english, also } = THINGS[thing], one = english.replace(/s$/, '');
+const meaningOf = (id: WordId): string => {
+  const { english, also } = wordFor(id), one = english.replace(/s$/, '');
   return also?.includes(one) ? one : english;
 };
