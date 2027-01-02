@@ -219,6 +219,41 @@ TURN_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
+# The learner's line given back with its stray capitals lowered. Their phone writes what it hears and
+# capitalizes the first word after each pause ("en medio Del cuarto"); it knows names, and we don't.
+_YOUR_LINE = {
+    "type": "string",
+    "description": (
+        "The learner's last line, character for character, except that a capital letter the language "
+        "wouldn't write there is lowercased: their phone capitalizes the word after each pause. Keep "
+        "the capitals of names, places and whatever else the language capitalizes. Change nothing "
+        "else: no punctuation, accents, spelling or words."
+    ),
+}
+
+
+def with_own_line(schema: dict[str, Any], conversation: "Conversation") -> dict[str, Any]:
+    """The schema asking for the learner's line too, when it's theirs that's being answered."""
+    if not conversation.lines or conversation.lines[-1].speaker != "you":
+        return schema
+    return {
+        **schema,
+        "properties": {**schema["properties"], "your_line": _YOUR_LINE},
+        "required": [*schema["required"], "your_line"],
+    }
+
+
+def lowered(said: str, written: object) -> str | None:
+    """`written` when it's `said` with only capitals lowered, past its first letter; None when it's the
+    same or anything else changed, so nothing but a capital is ever taken from Claude."""
+    if not isinstance(written, str) or written == said or len(written) != len(said):
+        return None
+    for i, (was, now) in enumerate(zip(said, written, strict=True)):
+        if was != now and not (i and was.isupper() and was.lower() == now):
+            return None
+    return written
+
+
 # Their first line in a scene done again: its roles are set, and Claude chooses what is different.
 AGAIN_SCHEMA: dict[str, Any] = {
     **TURN_SCHEMA,
@@ -960,7 +995,7 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
     changed = answer.get("changed")
     if isinstance(changed, str) and changed.strip():
         out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
-    for did in ("draw", "did", "used"):
+    for did in ("draw", "did", "used", "your_line"):
         if did in answer:
             out[did] = answer[did]  # as Claude gave it: `next_line` cleans the one it keeps
     return out
@@ -1022,6 +1057,9 @@ async def next_line(
             and not at_table
         )
         line["done"] = done or rules.over(did, conversation.picture)
+    own = line.pop("your_line", None)
+    if conversation.lines and (fixed := lowered(conversation.lines[-1].text, own)):
+        line["your_line"] = fixed
     # Nobody has said anything right that wasn't understood.
     line["used"] = trying.read_used(
         None if line["repeat"] else line.get("used"), conversation.earlier, conversation.missing
@@ -1514,6 +1552,7 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
         else:
             schema = TURN_SCHEMA
         schema = trying.with_used(schema, is_trying(conversation))
+        schema = with_own_line(schema, conversation)
         return await ask_claude(client, system, messages, schema, MAX_TOKENS)
 
     return play
