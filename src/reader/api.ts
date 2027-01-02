@@ -355,6 +355,8 @@ export type SituationFeedback = {
     misheard?: Misheard[];
     /** Nothing was wrong with the line but those, so it counts as right (`lineRight`). */
     only_misheard?: boolean;
+    /** Words the correction needed that the learner didn't have, to add from under the line. Missing with none, and from an older server. */
+    new_words?: { word: string; english: string }[];
     /** What kind of mistake it had, null for a right line; missing from an older server. */
     mistake?: LineMistake | null;
     /** The correction kept for it, to say it was no mistake (`notAMistake`); missing when none was kept, or from an older server. */

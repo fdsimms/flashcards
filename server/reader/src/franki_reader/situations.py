@@ -80,6 +80,7 @@ MAX_UNKNOWN = 2  # words in one of their lines outside the known ones
 MAX_LINES = 40  # lines in a conversation
 MAX_LINE = 400  # characters in one line
 MAX_WORDS = 6  # words to add
+MAX_LINE_WORDS = 2  # words to add from one corrected line
 MAX_ADDRESS = 400  # characters on how the learner addressed the other person
 MAX_REHEARSAL_WORDS = (
     15  # words a cram's rehearsal asks the other person to work in (an audio lesson's limit)
@@ -271,6 +272,23 @@ AGAIN_SCHEMA: dict[str, Any] = {
     "required": ["changed", *TURN_SCHEMA["required"]],
 }
 
+# What `new_words` is, for a corrected line here and a fix of a One-minute talk (talk.py).
+NEW_WORDS_ASK = (
+    f"up to {MAX_LINE_WORDS} words that `corrected` needed and the learner didn't have: they left it "
+    "out, said it in English, asked for it, or used a word that doesn't exist or means something "
+    "else; never one they only put in the wrong form, each as the dictionary form (`word`) and its "
+    "English (`english`), and an empty list when it needed no new word"
+)
+NEW_WORDS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"word": {"type": "string"}, "english": {"type": "string"}},
+        "required": ["word", "english"],
+        "additionalProperties": False,
+    },
+}
+
 FEEDBACK_SYSTEM = (
     "You are a native-speaker tutor. The learner just talked through a situation in the language "
     "with a partner who played the other person. Judge each of the learner's lines (numbered) in "
@@ -292,7 +310,8 @@ FEEDBACK_SYSTEM = (
     "line that you took the phone to have written down wrong, as `wrote`, exactly as it is in their line, "
     "and `said`, the word you took it for, exactly as it is in `corrected`, or an empty string when you "
     "couldn't tell and left it out; never a mistake of the learner's own, and an empty list when there "
-    "is none). Then give `words`: up to {MAX_WORDS} words "
+    f"is none) and `new_words` ({NEW_WORDS_ASK}). Then give `words`: up to "
+    f"{MAX_WORDS} words "
     "worth adding to their deck, most useful first: each word the learner asked for, in [brackets] "
     "or by asking how to say it (as the language says it), then words their partner used that they "
     "likely didn't know. Each is "
@@ -345,10 +364,12 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                             "additionalProperties": False,
                         },
                     },
+                    "new_words": NEW_WORDS_SCHEMA,
                     **KIND_PROPERTIES,
                 },
                 "required": [
                     *("index", "verdict", "corrected", "note", "heard", "meant"),
+                    "new_words",
                     "corrected_english",
                     "misheard",
                     *KIND_PROPERTIES,
@@ -1353,12 +1374,33 @@ def clean_misheard(raw: object, own: str, fixed: str) -> list[dict[str, str]]:
     return out
 
 
+def line_words(raw: Any, own: str, taken: set[str], checker: Checker) -> list[dict[str, str]]:
+    """The words a corrected line needed, shown under it: none that's already known, that the learner
+    had in the line, or that's under an earlier line. Adds the ones kept to `taken`."""
+    had = {token.casefold() for token in checker.segment(own)}
+    out: list[dict[str, str]] = []
+    for item in raw if isinstance(raw, list) else []:
+        if len(out) == MAX_LINE_WORDS or not isinstance(item, dict):
+            continue
+        word, english = item.get("word"), item.get("english")
+        if not isinstance(word, str) or not isinstance(english, str):
+            continue
+        word, english = word.strip(), " ".join(english.replace("—", ", ").split())
+        key = word.casefold()
+        if not word or not english or key in taken or key in had or checker.status(word) == "known":
+            continue
+        taken.add(key)
+        out.append({"word": word, "english": english[:MAX_CHARS]})
+    return out
+
+
 def clean_feedback(
     answer: dict[str, Any], conversation: Conversation, checker: Checker
 ) -> dict[str, Any]:
     """Each of the learner's lines with its verdict, corrected version and note (lines Claude said
-    nothing of left out), and the words worth adding: each one kept only if it isn't already known,
-    and, if heard, if it was in one of their lines."""
+    nothing of left out) with the words its correction needed (`new_words`), and the other words
+    worth adding: each one kept only if it isn't already known, and, if heard, if it was in one of
+    their lines."""
     theirs = " ".join(ln.text for ln in conversation.lines if ln.speaker == "them").casefold()
     yours = to_check(conversation)
     lines: list[dict[str, Any]] = []
@@ -1419,6 +1461,20 @@ def clean_feedback(
     # A thing the learner asked the name of is given by itself, known or not.
     called = describing.clean_called(answer.get("called"), shown_things(conversation))
     taken = {c["word"].casefold() for c in called}
+    # Not left out of `words` below: an app that doesn't know `new_words` still lists them there.
+    under = set(taken)
+    lines.sort(key=lambda x: x["index"])
+    raw_words = {
+        item.get("index"): item.get("new_words")
+        for item in reversed(answer.get("lines") or [])
+        if isinstance(item, dict) and isinstance(item.get("index"), int)
+    }
+    for judged_line in lines:
+        if judged_line["verdict"] == "right" or judged_line["only_misheard"]:
+            continue
+        own = conversation.lines[judged_line["index"]].text
+        if new := line_words(raw_words.get(judged_line["index"]), own, under, checker):
+            judged_line["new_words"] = new
     for item in answer.get("words") or []:
         if not isinstance(item, dict):
             continue
@@ -1438,7 +1494,7 @@ def clean_feedback(
         taken.add(key)
         words.append({"word": word, "english": english[:MAX_CHARS], "why": cast(str, why)})
     out: dict[str, Any] = {
-        "lines": sorted(lines, key=lambda x: x["index"]),
+        "lines": lines,
         "words": words[:MAX_WORDS],
     }
     address = answer.get("address")

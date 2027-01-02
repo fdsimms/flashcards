@@ -42,7 +42,7 @@ import { WorkingLine } from '../WorkingMark';
 import { HoldToTalk, ListeningNote } from '../SpeakButton';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useSpokenAnswer } from '../useSpokenAnswer';
-import { useWordInDeck } from '../useWordInDeck';
+import { useAddWords } from './useAddWords';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
@@ -175,7 +175,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const tutor = useTutorHelp({ chat, hands, hush: () => hush(), say: (text, tap) => sendText(text, tap) });
   // What went wrong, and what Try again does: none when the owner's line went back in the box to send again.
   const [problem, setProblem] = useState<{ message: string; retry?: () => void } | null>(null);
-  const [added, setAdded] = useState<Record<string, 'adding' | 'added' | 'failed'>>({});
   const [deck, setDeck] = useState<string | null | undefined>(undefined);
   // Just talk: what the friend took from this call, kept as the feedback arrives; one forgotten here leaves the list.
   const [remembered, setRemembered] = useState<string[]>([]);
@@ -188,7 +187,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const phone = usePhoneSpeech(repo);
   const correctedVoice = useCorrectedVoice({ repo, readerApi: api, language: chat.language });
   const levelLines = useLevelLines({ repo, readerApi: api, language: chat.language, takes, finished: !!feedback });
-  const wordInDeck = useWordInDeck(repo);
+  const adding = useAddWords({ repo, readerApi: api, language: chat.language, deck });
   useEffect(() => () => { asking.current++; saying.current++; phone.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The conversation's time, for the weekly review's speaking time: until its feedback shows.
   useSpeakingTime(api, chat.language, !feedback);
@@ -460,17 +459,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       Alert.alert("Couldn't save this change", failureText(e, { next: 'Try again.' }));
     }
   };
-  const add = async (w: { word: string; english: string }) => {
-    if (!deck) return;
-    setAdded((a) => ({ ...a, [w.word]: 'adding' }));
-    try {
-      await api.queueNotes(chat.language, deck, [{ entry: w.word, meaning: w.english }], chat.language === 'th' ? await loadParticle() : undefined);
-      setAdded((a) => ({ ...a, [w.word]: 'added' }));
-      haptic.success();
-    } catch {
-      setAdded((a) => ({ ...a, [w.word]: 'failed' }));
-    }
-  };
 
   const lastLine = chat.lines[chat.lines.length - 1];
   // Whoever is speaking, or whose answer is next.
@@ -498,7 +486,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   );
   // A question or a corrected line, said over whatever of theirs is playing.
   const sayLine = (text: string) => { stopSaying(); return correctedVoice.play(text); };
-  const adding = { added, inDeck: (word: string) => wordInDeck(deck ?? undefined, word), onAdd: deck ? (w: { word: string; english: string }) => void add(w) : null };
   const retryNote = chat.retry ? (
     <SituationRetry
       key={`retry-${chat.retry.from}`}

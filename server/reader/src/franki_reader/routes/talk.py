@@ -33,11 +33,18 @@ class TalkMistakeOut(BaseModel):
     governor: str | None
 
 
+class TalkWordOut(BaseModel):
+    word: str
+    english: str
+
+
 class TalkFixOut(BaseModel):
     said: str
     corrected: str
     corrected_english: str
     note: str
+    # Words the fix needed that they didn't have, to add from under it.
+    new_words: list[TalkWordOut] = Field(default_factory=list)
     # None when Claude named none: the fix is still shown, but not counted with the mistakes.
     mistake: TalkMistakeOut | None
     # Its id where it's kept (corrections.py), to mark it as no mistake with.
@@ -75,7 +82,7 @@ def router(ctx: AppContext) -> APIRouter:
             ctx.keep_failed_cost("talk", body.language, e.usage)
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(engine.conn, "talk", body.language, engine.clock(), used.cost_usd())
-        fixes = talk.clean_fixes(answer, said)
+        fixes = talk.clean_fixes(answer, said, lexicon)
         found = talk.corrections_of(fixes)
         kept = corrections.keep(engine.conn, body.language, "talk", found.values(), engine.clock())
         for i, k in zip(found, kept, strict=True):

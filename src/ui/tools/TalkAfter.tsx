@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { comparedTalks, fixesHeading, isCorrected, type TalkDay, type TalkFix, type TalkNow } from '../../reader/talk';
@@ -6,10 +6,12 @@ import { LANGUAGES } from '../../reader/languages';
 import { Card, Text } from '../kit';
 import { NotAMistake } from '../NotAMistake';
 import { hairline, space, type, useTheme } from '../theme';
+import { ADD_NOTE, WordRow } from './AddWord';
 import { CorrectedLine } from './CorrectedLine';
 import type { ToolScreenProps } from './index';
 import { TalkChecking, TalkComparison, TalkTop } from './TalkParts';
 import { useFixTakes } from './talkSound';
+import { useAddWords } from './useAddWords';
 import { useCorrectedVoice } from './useCorrectedVoice';
 
 /**
@@ -44,6 +46,16 @@ function TalkFixes({ talk, language, onMark, repo, readerApi }: { talk: TalkDay;
   const c = useTheme();
   const voice = useCorrectedVoice({ repo, readerApi, language });
   const takes = useFixTakes(talk);
+  // The deck a word of a fix is added to: none while the server can't say.
+  const [deck, setDeck] = useState<string | null>(null);
+  const wanted = talk.fixes.some((f) => f.newWords?.length);
+  useEffect(() => {
+    let left = false;
+    setDeck(null);
+    if (wanted) readerApi?.settings().then((s) => { if (!left) setDeck(s.decks?.[language] ?? null); }, () => undefined);
+    return () => { left = true; };
+  }, [readerApi, language, wanted]);
+  const adding = useAddWords({ repo, readerApi, language, deck });
   if (!talk.fixes.length) {
     return (
       <Card style={{ gap: space.xs }}>
@@ -61,8 +73,15 @@ function TalkFixes({ talk, language, onMark, repo, readerApi }: { talk: TalkDay;
             {f.note ? <Text style={{ ...type.subhead, color: c.text }}>{f.note}</Text> : null}
           </CorrectedLine>}
           {f.correction === undefined ? null : <NotAMistake dismissed={!!f.dismissed} onChange={(on) => onMark(f, on)} />}
+          {f.dismissed || !f.newWords?.length ? null : (
+            <View style={{ gap: space.s, marginTop: space.s }}>
+              <Text style={{ ...type.overline, color: c.textSecondary }}>{f.newWords.length > 1 ? 'New words' : 'New word'}</Text>
+              {f.newWords.map((w) => <WordRow key={w.word} word={w.word} english={w.english} look={type.reading} lang={LANGUAGES[language].speech} {...adding} />)}
+            </View>
+          )}
         </View>
       ))}
+      {adding.onAdd && talk.fixes.some((f) => !f.dismissed && f.newWords?.length) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{ADD_NOTE}</Text> : null}
     </Card>
   );
 }

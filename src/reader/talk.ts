@@ -52,6 +52,8 @@ export interface TalkFix {
   corrected: string;
   english: string;
   note: string;
+  /** Words the correction needed that they didn't have, to add from under it. */
+  newWords?: { word: string; english: string }[];
   /** Where it is in the recording, in seconds, for Yours; none when it couldn't be found. */
   from?: number;
   to?: number;
@@ -255,7 +257,7 @@ export function withCheck(state: TalkState, language: Language, at: number, chec
     return {
       ...rest,
       words: check.words.filter((w) => !onlyHesitation(w)).length,
-      fixes: check.fixes.map((f) => ({ said: f.said, corrected: f.corrected, english: f.corrected_english, note: f.note, ...spanOf(text, f.said, marks, talk.seconds), ...keptFor(f) })),
+      fixes: check.fixes.map((f) => ({ said: f.said, corrected: f.corrected, english: f.corrected_english, note: f.note, ...(f.new_words?.length ? { newWords: f.new_words } : {}), ...spanOf(text, f.said, marks, talk.seconds), ...keptFor(f) })),
     };
   };
   return withRuns(state, language, (state.runs[language] ?? []).map((r) => ({ ...r, days: r.days.map(checked), ...(r.again ? { again: checked(r.again) } : {}) })));
@@ -341,6 +343,7 @@ function dayFrom(v: unknown): TalkDay | null {
   const fixes = (Array.isArray(v.fixes) ? v.fixes : []).flatMap((f): TalkFix[] => (
     isRecord(f) && typeof f.said === 'string' && typeof f.corrected === 'string' && typeof f.english === 'string'
       ? [{ said: f.said, corrected: f.corrected, english: f.english, note: typeof f.note === 'string' ? f.note : '', ...(num(f.from) && num(f.to) ? { from: f.from, to: f.to } : {}),
+        ...(Array.isArray(f.newWords) ? { newWords: f.newWords.filter((w): w is { word: string; english: string } => isRecord(w) && typeof w.word === 'string' && typeof w.english === 'string') } : {}),
         ...(num(f.correction) ? { correction: f.correction } : {}), ...(typeof f.case === 'string' ? { case: f.case } : {}), ...(typeof f.governor === 'string' ? { governor: f.governor } : {}), ...(f.dismissed === true ? { dismissed: true } : {}) }]
       : []));
   const marks = (Array.isArray(v.marks) ? v.marks : []).filter((m): m is Mark => Array.isArray(m) && num(m[0]) && num(m[1]));

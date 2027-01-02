@@ -20483,6 +20483,13 @@
             "type": "string",
             "title": "Note"
           },
+          "new_words": {
+            "items": {
+              "$ref": "#/components/schemas/TalkWordOut"
+            },
+            "type": "array",
+            "title": "New Words"
+          },
           "mistake": {
             "anyOf": [
               {
@@ -20656,6 +20663,24 @@
           "fixes"
         ],
         "title": "TalkOut"
+      },
+      "TalkWordOut": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "english"
+        ],
+        "title": "TalkWordOut"
       },
       "ThemeOut": {
         "properties": {

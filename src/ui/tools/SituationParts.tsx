@@ -5,7 +5,7 @@ import type { Language, SituationFeedback, SituationTurn } from '../../reader/ap
 import { keptLine } from '../../reader/corrections';
 import { seenSaid, type Seen } from '../../reader/picture/games';
 import { sinceThen } from '../../reader/carryOn';
-import { linesRight } from '../../reader/notMistake';
+import { lineCorrected, linesRight } from '../../reader/notMistake';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Icon, Segments, Tappable, Text, TextButton } from '../kit';
@@ -13,7 +13,7 @@ import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../the
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
-import { ADD_NOTE, AddWord, type AddingWords } from './AddWord';
+import { ADD_NOTE, WordRow, type AddingWords } from './AddWord';
 import { ThingPicture } from './PictureView';
 import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
 import { SituationWhole } from './SituationWhole';
@@ -107,10 +107,13 @@ export function MyLine({ text, about, look, lang, onPress }: { text: string; abo
   );
 }
 
+/** Whether a line has a word to add under it, which is shown only against its correction. */
+const hasLineWords = (lines: SituationFeedback['lines']) => lines.some((l) => lineCorrected(l) && !!l.new_words?.length);
+
 /**
  * How it went, as the body of a card: a ring for how many of the owner's lines were right, then either those
  * lines alone, each with Claude's correction against it and a note, or the whole conversation (SituationWhole.tsx).
- * Under the owner's lines come the words worth adding, each with Add (to the note queue, filled in there and
+ * Under a corrected line come the words its correction needed, and under the owner's lines the other words worth adding, each with Add (to the note queue, filled in there and
  * saved in the note editor: nothing reaches the deck until it's saved). In a conversation carried on after feedback
  * (src/reader/carryOn.ts) these are the lines said since, and the ring and the whole conversation have all of them.
  */
@@ -129,8 +132,12 @@ export function SituationResult({ chat, feedback: whole, partway, lesson, added,
   const c = useTheme();
   const [view, setView] = useState<'yours' | 'whole'>('yours');
   const { look, lang } = line;
+  const adding = { added, inDeck, onAdd };
   const feedback = sinceThen(chat, whole);
   const mine = linesToCheck(chat);
+  // A word under a line isn't listed again at the bottom.
+  const under = new Set(feedback.lines.flatMap((l) => (lineCorrected(l) ? l.new_words ?? [] : [])).map((w) => w.word.toLowerCase()));
+  const words = feedback.words.filter((w) => !under.has(w.word.toLowerCase()));
   const switcher = (
     <Segments<'yours' | 'whole'> options={[{ value: 'yours', label: 'Your lines' }, { value: 'whole', label: 'Whole conversation' }]} value={view} onChange={setView} />
   );
@@ -148,7 +155,8 @@ export function SituationResult({ chat, feedback: whole, partway, lesson, added,
         {score}
         {switcher}
         {address}
-        <SituationWhole chat={chat} feedback={whole} onPlay={onPlay} onTryAgain={onTryAgain} {...line} />
+        <SituationWhole chat={chat} feedback={whole} onPlay={onPlay} onTryAgain={onTryAgain} {...line} {...adding} />
+        {adding.onAdd && hasLineWords(whole.lines) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{ADD_NOTE}</Text> : null}
       </View>
     );
   }
@@ -161,7 +169,7 @@ export function SituationResult({ chat, feedback: whole, partway, lesson, added,
         {chat.checkFrom === undefined ? null : <Text style={{ ...type.overline, color: c.textSecondary }}>{chat.soFar ? 'Your lines since the last feedback' : 'Your lines, this try'}</Text>}
         {feedback.lines.map((l, i) => (
           <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
-            <SituationLineResult line={l} own={mine.get(l.index) ?? ''} retry={chat.retry} {...line} />
+            <SituationLineResult line={l} own={mine.get(l.index) ?? ''} retry={chat.retry} {...line} {...adding} />
           </View>
         ))}
         {feedback.lines.length < mine.size ? (
@@ -172,22 +180,13 @@ export function SituationResult({ chat, feedback: whole, partway, lesson, added,
         ) : null}
         {lesson}
       </View>
-      {feedback.words.length ? (
+      {words.length ? (
         <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>Words to add</Text>
-          {feedback.words.map((w) => (
-            <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}>
-              <View style={{ flex: 1, gap: space.xs }}>
-                <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{w.word}</Text>
-                <Text style={{ ...type.subhead, color: c.textSecondary }}>{w.english}</Text>
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>{w.why === 'asked' ? 'You asked for it' : 'You heard it'}</Text>
-              </View>
-              <AddWord word={w.word} english={w.english} added={added} inDeck={inDeck} onAdd={onAdd} />
-            </View>
-          ))}
+          {words.map((w) => <WordRow key={w.word} word={w.word} english={w.english} why={w.why === 'asked' ? 'You asked for it' : 'You heard it'} look={look} lang={lang} {...adding} />)}
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{ADD_NOTE}</Text>
         </View>
-      ) : null}
+      ) : adding.onAdd && hasLineWords(feedback.lines) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{ADD_NOTE}</Text> : null}
     </View>
   );
 }

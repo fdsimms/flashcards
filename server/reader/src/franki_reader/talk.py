@@ -20,7 +20,12 @@ from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lesson import Learner
 from franki_reader.mishearing import PHONE_SPELLS, only_spelled, only_stumbled
 from franki_reader.production import MAX_CHARS
-from franki_reader.situations import ask_claude
+from franki_reader.situations import (
+    NEW_WORDS_ASK,
+    NEW_WORDS_SCHEMA,
+    ask_claude,
+    line_words,
+)
 
 # Few enough to say right the next day.
 MAX_FIXES = 2
@@ -38,7 +43,8 @@ SYSTEM = (
     "`said` (the shortest whole sentence or clause that has the mistake, copied from the text below "
     "character for character), `corrected` (the same with only its mistakes fixed), `corrected_english` "
     f"(what `corrected` says in English, all of it, under {MAX_CHARS} characters) and `note` (one short "
-    f"plain English sentence on what changed; under {MAX_CHARS} characters). Never add something they "
+    f"plain English sentence on what changed; under {MAX_CHARS} characters) and `new_words` "
+    f"({NEW_WORDS_ASK}). Never add something they "
     "didn't say, and never correct style: a plain sentence a speaker would accept is right."
     " The text can hold the sounds they made while thinking (um, อ่า, เอ่อ, えっと), a word they started over"
     " and a sentence they gave up on. Those are not mistakes: leave the sounds and the restarts out of"
@@ -58,9 +64,13 @@ SCHEMA: dict[str, Any] = {
                     "corrected": {"type": "string"},
                     "corrected_english": {"type": "string"},
                     "note": {"type": "string"},
+                    "new_words": NEW_WORDS_SCHEMA,
                     **KIND_PROPERTIES,
                 },
-                "required": ["said", "corrected", "corrected_english", "note", *KIND_PROPERTIES],
+                "required": [
+                    *("said", "corrected", "corrected_english", "note", "new_words"),
+                    *KIND_PROPERTIES,
+                ],
                 "additionalProperties": False,
             },
         },
@@ -103,10 +113,11 @@ def words_of(text: str, checker: Checker) -> list[str]:
     return [w for w in checker.segment(text) if is_word(w)]
 
 
-def clean_fixes(answer: dict[str, Any], talk: Talk) -> list[dict[str, Any]]:
+def clean_fixes(answer: dict[str, Any], talk: Talk, checker: Checker) -> list[dict[str, Any]]:
     """The fixes the app can show: of something in the talk word for word, which changes it, and
-    says what it means. One sentence is corrected once."""
+    says what it means, with the words it needed (`new_words`). One sentence is corrected once."""
     out: list[dict[str, Any]] = []
+    taken: set[str] = set()
     for item in answer.get("fixes") or []:
         if not isinstance(item, dict):
             continue
@@ -122,16 +133,19 @@ def clean_fixes(answer: dict[str, Any], talk: Talk) -> list[dict[str, Any]]:
             continue
         if said not in talk.text or any(said in f["said"] or f["said"] in said for f in out):
             continue
+        if len(out) == MAX_FIXES:
+            break
         out.append(
             {
                 "said": said,
                 "corrected": corrected,
                 "corrected_english": english[:MAX_CHARS],
                 "note": note[:MAX_CHARS],
+                "new_words": line_words(item.get("new_words"), said, taken, checker),
                 "mistake": mistake_of(item, said, talk.language),
             }
         )
-    return out[:MAX_FIXES]
+    return out
 
 
 def corrections_of(fixes: list[dict[str, Any]]) -> dict[int, NewCorrection]:

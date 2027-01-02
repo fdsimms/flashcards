@@ -8,6 +8,7 @@ import { Icon, Text } from '../kit';
 import { NotAMistake } from '../NotAMistake';
 import { space, type, useTheme } from '../theme';
 import { TapSentence } from '../TapSentence';
+import { WordRow, type AddingWords } from './AddWord';
 import { AskLine } from './AskLine';
 import { CorrectedLine } from './CorrectedLine';
 import { English } from './English';
@@ -33,10 +34,10 @@ export interface LineLook {
 }
 
 /**
- * One of the owner's lines in How it went: the line, or the line against its correction, each with its English, then why, Ask about this line and Not a mistake. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
+ * One of the owner's lines in How it went: the line, or the line against its correction, each with its English, then why, Ask about this line, Not a mistake, and the words its correction needed, each with Add. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
  * was picked up again from (`retry`) shows both tries.
  */
-export function SituationLineResult({ line, own, retry, language, look, lang, voice, takeOf, levelOf, onMark }: LineLook & {
+export function SituationLineResult({ line, own, retry, language, look, lang, voice, takeOf, levelOf, onMark, ...adding }: LineLook & AddingWords & {
   line: SituationFeedback['lines'][number];
   own: string;
   retry?: Retry;
@@ -91,6 +92,12 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <AskLine line={line} own={own} language={language} />
           {mark}
+        </View>
+      )}
+      {asSaid || !line.new_words?.length ? null : (
+        <View style={{ gap: space.s, marginTop: space.s }}>
+          <Text style={label}>{line.new_words.length > 1 ? 'New words' : 'New word'}</Text>
+          {line.new_words.map((w) => <WordRow key={w.word} word={w.word} english={w.english} look={look} lang={lang} {...adding} />)}
         </View>
       )}
     </>
