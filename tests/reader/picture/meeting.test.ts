@@ -47,7 +47,7 @@ describe('what’s known at the bar', () => {
 
   it('is who the lines are by, from the first one on', () => {
     const lines = [met({}), mine(), met({ told: ['name'] }), met({ who: 'friend' })];
-    expect(nameAbove(chat(...lines.slice(0, 2)), 0, PLOY)).toBe('Someone new');
+    expect(nameAbove(chat(...lines.slice(0, 2)), 0, PLOY)).toBe('Stranger');
     expect(nameAbove(chat(...lines), 0, PLOY)).toBe('Ploy');
     expect([whoSaid(chat(...lines), 2), whoSaid(chat(...lines), 3), nameAbove(chat(...lines), 3, PLOY)]).toEqual(['stranger', 'friend', 'Mali']);
   });
@@ -121,7 +121,7 @@ describe('what the screen says', () => {
     expect(barNote({ ...there, told: Object.fromEntries(FACTS.map((f) => [f, { what: 'x', right: true }])) }, PLOY, true)).toBe('Mali knows all about Ploy.');
     expect(barNote({ ...there, told: { work: { what: 'a nurse', right: true } } }, PLOY, true)).toBe('You told Mali 1 of 5 things.');
     expect(barNote({ ...there, told: Object.fromEntries(FACTS.slice(1).map((f) => [f, { what: 'x', right: true }])) }, PLOY, false)).toBe('One thing left: say her name.');
-    expect(barSaid(none, PLOY)).toBe('Someone new at the bar. What you know: nothing yet.');
+    expect(barSaid(none, PLOY)).toBe('The stranger at the bar. What you know: nothing yet.');
     expect(barSaid(all, PLOY)).toBe("Ploy at the bar. What you know: From: Chiang Mai. Work: a nurse. Loves: singing. Can't stand: spicy food.");
     expect(barSaid(there, PLOY)).toBe('Ploy and Mali at the bar. What Mali knows: nothing yet.');
   });
@@ -136,7 +136,7 @@ describe('what the screen says', () => {
     expect([waysLabel('hates', none, PLOY), waysLabel('loves', there, PLOY)]).toEqual(["Ways to ask what they can't stand", 'Ways to say what she loves']);
     expect([introduceLabel(all, PLOY), introduceLabel(none, PLOY)]).toEqual(['Introduce Ploy to Mali', 'Introduce her to Mali']);
     expect([heardTitle(none, PLOY), heardTitle(all, PLOY), heardLabel(horse)]).toEqual(['What they know about you', 'What Ploy knows about you', 'Pet: a horse']);
-    expect([whoAnswers(chat(met({})), PLOY), whoAnswers(chat(...FRIEND), PLOY)]).toEqual(['Someone new', 'Ploy or Mali']);
+    expect([whoAnswers(chat(met({})), PLOY), whoAnswers(chat(...FRIEND), PLOY)]).toEqual(['The stranger', 'Ploy or Mali']);
     expect([askLabel('work', there, PLOY), askLabel('work', { ...there, known: new Set() }, PLOY)]).toEqual(['Forgot? Ask her again.', "You didn't find this out. Ask her now."]);
   });
 });

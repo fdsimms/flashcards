@@ -120,7 +120,7 @@ describe('a game with a picture', () => {
 
     it('names whoever said each line', () => {
       let chat = said(start, {});
-      expect([nameOver(chat, 0), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Someone new', 'Someone new', 'Ploy']);
+      expect([nameOver(chat, 0), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Stranger', 'The stranger', 'Ploy']);
       chat = said(withMine(chat, 'ชื่ออะไรครับ'), { told: ['name'] });
       chat = said(chat, { who: 'friend' });
       expect([nameOver(chat, 0), nameOver(chat, 3), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Ploy', 'Mali', 'Ploy or Mali', 'Ploy and Mali']);
