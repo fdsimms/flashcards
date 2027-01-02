@@ -6018,6 +6018,11 @@ export interface components {
              * @default false
              */
             waiter: boolean;
+            /**
+             * Typed
+             * @default false
+             */
+            typed: boolean;
         };
         /**
          * SituationMeeting
