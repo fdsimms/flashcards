@@ -223,6 +223,13 @@ def _can_say(name: str) -> str:
     return f"{thing.english} (`{name}`)" + (f": {'; '.join(said)}" if said else "")
 
 
+# For somebody who asks about the learner: asked how their day was and told "interesting", one at the bar said
+# "Interesting!" and asked their name (the owner, 2 January 2027).
+FOLLOW_UP = """\
+When they answer something you asked, stay with it: react to what that answer says, and where there's more
+to hear, ask about that before anything new. A word like "Interesting!" and then another subject sounds like
+you weren't listening. After "My day was interesting", ask what happened."""
+
 SPOKEN = """\
 The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
 えっと), sometimes run into the word beside them, and a word they started over. Read past those to what

@@ -1181,6 +1181,9 @@ bar, whom the learner gets to know. Also a Situations conversation with a `pictu
   over when asked, and over them walking in partway, which is how it was). Walking in cut a conversation short, and telling the five facts one by one
   with the stranger sitting there felt like a quiz about things never asked. So the evening goes on until the learner says goodbye or taps Finish, nothing
   counts lines, and not one of the five has to be found out. Saying it again from memory is still the practice, and it's the call below.
+- **An answer is followed up before anything new is asked** (`FOLLOW_UP`, `describing.py`, Just talk too; 2 January 2027, the owner: asked about
+  their day, they answered, and got "Interesting!" and "what's your name?", which felt like steering). A short answer to a question isn't a stall, and
+  the things to ask the learner about aren't a list to get through.
 - **Somebody new starts in one of a dozen ways** (`OPENINGS`, `meeting.py`; 2 January 2027, the owner: "every bar convo seems to start this way, with them remarking on
   how crowded it is"). Asked only for an easy remark about the place, Claude always made the same one. Which it is follows from who they are, so asking again gives the same one.
 - **Who it is is random, and fixed before the first line** (the owner asked, 1 January 2027): a face with its clothes, a name, a hometown,
