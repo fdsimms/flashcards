@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, dishBox, drawingAlone, layoutOf, wordSize } from '../../../src/reader/picture/bar';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, layoutOf, spotBox, spotRing, wordSize } from '../../../src/reader/picture/bar';
 import { fitBar } from '../../../src/reader/picture/fit';
 import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
 import { barOf, factDrawing } from '../../../src/reader/picture/strangers';
@@ -36,11 +36,19 @@ describe('the bar', () => {
       // A bowl from before there was a menu, on the side the menu is now.
       expect(barTable(before, friend, (spot) => spot === 'right')).not.toBe('');
       expect(barTable(before, friend, (spot) => spot === 'left' || spot === 'friend')).toBe('');
-      for (const spot of ['left', 'right'] as const) {
-        const { x, y, width, height } = dishBox(spot, friend);
+      for (const spot of ['left', 'right', 'stranger', 'learner', ...(friend ? ['friend' as const] : [])] as const) {
+        const { x, y, width, height } = spotBox(spot, friend)!;
+        expect(spotRing(spot, friend)).toContain('<ellipse');
         expect(x - width / 2 >= 0 && x + width / 2 <= BAR_WIDTH && y + height / 2 <= BAR_HEIGHT, `${spot} ${friend}`).toBe(true);
       }
     }
+  });
+
+  it('has nowhere to tap for a friend who hasn’t come, and no two glasses that share a tap', () => {
+    expect([spotBox('friend', false), spotRing('friend', false)]).toEqual([undefined, '']);
+    const [stranger, learner, friend] = (['stranger', 'learner', 'friend'] as const).map((spot) => spotBox(spot, true)!);
+    expect(stranger!.x + stranger!.width / 2).toBeLessThanOrEqual(learner!.x - learner!.width / 2);
+    expect(learner!.x + learner!.width / 2).toBeLessThanOrEqual(friend!.x - friend!.width / 2);
   });
 
   it('has every drawing as shapes, for a tile too', () => {

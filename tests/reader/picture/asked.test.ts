@@ -45,6 +45,11 @@ describe('the words asked for in a picture', () => {
     expect(askedWords({ picture: bar, lines }, { called })).toEqual([{ seen: { food: 'grapes' }, word: 'องุ่น', meaning: 'grape', used: 'next', comesBack: false }]);
   });
 
+  it('at the bar are what’s in a glass, too, asked about by pointing at it', () => {
+    const bar = { ...makeStranger('th'), drink: 'beer' as const }, lines: ChatLine[] = [them, you('อันนี้เรียกว่าอะไรครับ', 'glass:stranger'), them, you('ขอเบียร์ครับ')];
+    expect(askedWords({ picture: bar, lines }, { called: [{ thing: 'beer', word: 'เบียร์' }] })).toMatchObject([{ seen: { food: 'beer' }, word: 'เบียร์', meaning: 'beer', used: 'next' }]);
+  });
+
   it('leave out what the server, a newer one or an older one, gave no use for', () => {
     const chat = { picture, lines: [you('?', 'shoes')] };
     expect(askedWords(chat, {})).toEqual([]);

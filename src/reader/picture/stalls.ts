@@ -3,6 +3,7 @@
 // stallParts.ts: the server is sent all of this with each turn (selling.ts), so it needs nothing of its own. Pure data, tested.
 import type { Language } from '../api';
 import type { FoodId } from './foods';
+import type { Glass } from './orders';
 import type { ThingId } from './things';
 
 export type StallId = 'noodles' | 'clothes' | 'fruit';
@@ -111,7 +112,7 @@ const ALL: Record<WareId, Ware> = { ...NOODLES, ...CLOTHES, ...FRUIT };
 export const WARES: Readonly<Record<WareId, Ware>> = ALL;
 export const WARE_IDS = Object.keys(ALL) as WareId[];
 /** What a line can be said about: a thing in a picture, something at a stall, or something to eat or drink at the bar. */
-export type Point = ThingId | StallPoint | FoodId;
+export type Point = ThingId | StallPoint | FoodId | Glass;
 
 /** What there is to point at on a stall: what it sells, and what's been handed over. */
 export type StallPoint = WareId | ServedId;

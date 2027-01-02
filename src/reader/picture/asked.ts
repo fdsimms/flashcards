@@ -4,7 +4,7 @@ import { leadingArticle } from '../../core/gender';
 import type { SituationFeedback } from '../api';
 import type { Chat } from '../situations';
 import { FOODS } from './foods';
-import { inPicture, isPoint, type Seen } from './games';
+import { inPicture, isPoint, pointSent, type Seen } from './games';
 import { meaningAt } from './selling';
 import { WARES } from './stalls';
 import { THINGS, type ThingId } from './things';
@@ -33,7 +33,7 @@ function hasWord(line: string, word: string): boolean {
 /** What each thing the learner asked about is called (`feedback.called`), and whether they went on to use it. */
 export function askedWords(chat: Pick<Chat, 'lines' | 'picture'>, feedback: Pick<SituationFeedback, 'called'>): AskedWord[] {
   return (Array.isArray(feedback.called) ? feedback.called : []).flatMap(({ thing, word }): AskedWord[] => {
-    const at = chat.lines.findIndex((l) => l.speaker === 'you' && l.about === thing);
+    const at = chat.lines.findIndex((_, i) => pointSent(chat, i).about === thing);
     if (!isPoint(chat.picture, thing) || typeof word !== 'string' || !word || at < 0) return [];
     const after = chat.lines.slice(at + 1).flatMap((l) => (l.speaker === 'you' ? [l.text] : []));
     const where = after.findIndex((text) => hasWord(text, word));

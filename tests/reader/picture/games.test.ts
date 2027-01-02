@@ -143,6 +143,18 @@ describe('a game with a picture', () => {
       expect([isPoint(PLOY, 'fish'), isPoint(PLOY, 'mango'), isPoint({ ...PLOY, menu: undefined }, 'fish')]).toEqual([true, false, false]);
     });
 
+    it('has a glass beside the line as what was in it then, and whose it was', () => {
+      const first = withMine(said(start, { order: [] }), 'ขออีกแก้วครับ', 'glass:stranger');
+      const chat = withMine(said(first, { who: 'stranger', told: ['name'], order: [{ thing: 'fish', count: 1, for: [] }] }), 'อร่อยไหมครับ', 'glass:stranger');
+      expect([1, 3].map((i) => inPicture({ ...chat, lines: chat.lines.slice(0, i) }, 'glass:stranger'))).toEqual([{ food: 'soda', whose: 'her' }, { food: 'soda', whose: "Ploy's" }]);
+      expect(inPicture(chat, 'glass:learner')).toEqual({ food: 'limeSoda', whose: 'your' });
+      expect([seenSaid({ food: 'limeSoda', whose: 'your' }), seenSaid({ food: 'soda', whose: "Ploy's" })]).toEqual(['Pointing at your lime soda', "Pointing at Ploy's orange soda"]);
+      // Sent as the drink, which a server older than glasses that can be picked knows, and whose it is.
+      expect(conversationOf(chat).lines[3]).toEqual({ speaker: 'you', text: 'อร่อยไหมครับ', about: 'soda', glass: 'stranger' });
+      expect(['glass:stranger', 'limeSoda', 'glass:waiter'].map((p) => isPoint(PLOY, p))).toEqual([true, true, false]);
+      expect(isPoint({ ...PLOY, menu: undefined }, 'glass:learner')).toBe(false);
+    });
+
     it("isn't over while the waiter's amount is still to be picked out, whatever Claude says", () => {
       const over = (did: Partial<Met>) => readTurn(start, { ...sent({ order: [], ...did }), done: true }).done;
       expect([over({}), over({ who: 'waiter', bill: true })]).toEqual([true, false]);

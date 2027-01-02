@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, layoutOf, NEW_TAG, PICKED_EDGE, PLATE, PLATE_ROOM, WORDS, wordSize, type BubbleId, type Spot } from '../../reader/picture/bar';
 import { BAR_SHAPE } from '../../reader/picture/fit';
-import { bubblesOf, bubbleWords, friendOf, LABELS, waysLabel, type Evening } from '../../reader/picture/meeting';
+import { bubblesOf, bubbleWords, friendOf, inGlass, LABELS, waysLabel, type Evening } from '../../reader/picture/meeting';
 import { tableOn } from '../../reader/picture/orders';
 import type { Mood } from '../../reader/picture/people';
 import { barOf, type Fact, type Meeting } from '../../reader/picture/strangers';
@@ -18,7 +18,7 @@ const READABLE = 180;
 /**
  * The bar and who is at it (src/reader/picture/bar.ts), as wide as what it's in: a bubble for each thing there is to find
  * out, filled as it is, a plate for each name, and what's been ordered. With `onPick`, a tap on an empty one picks it, and with
- * `taps` the menu and the dishes take one too (BarTable.tsx). What's in `fresh`, and what's just been `put` on the table, falls
+ * `taps` the menu, the dishes and the glasses take one too (BarTable.tsx). What's in `fresh`, and what's just been `put` on the table, falls
  * into place. `label` is what VoiceOver says of it; without one it's only an example, and is passed over.
  */
 export function BarView({ meeting: m, now, moods, fresh = NONE, put = NOTHING, picked, onPick, taps, bubbles = true, label, style }: {
@@ -49,7 +49,7 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, put = NOTHING, p
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: BAR_SHAPE, overflow: 'hidden' }, style]}>
       <View accessible={!!label} accessibilityElementsHidden={!label} accessibilityRole="image" accessibilityLabel={label} style={StyleSheet.absoluteFill}>
         <Layer xml={behind} />
-        <TableThings bar={bar} friend={here} fresh={put} dish={taps?.dish} />
+        <TableThings bar={bar} friend={here} fresh={put} picked={taps?.picked} />
         {bubbles && still.length ? <Layer xml={over(still)} /> : null}
         {bubbles ? still.map(words) : null}
         {bubbles && falling.length ? <Falling key={falling.join(' ')} xml={over(falling)}>{falling.map(words)}</Falling> : null}
@@ -71,7 +71,7 @@ export function BarView({ meeting: m, now, moods, fresh = NONE, put = NOTHING, p
           />
         );
       }) : null}
-      {taps ? <TableSpots bar={bar} friend={here} taps={taps} /> : null}
+      {taps ? <TableSpots bar={bar} friend={here} whose={(guest) => inGlass(now, m, guest).whose} taps={taps} /> : null}
     </View>
   );
 }

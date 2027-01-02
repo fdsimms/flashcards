@@ -8,7 +8,8 @@ import type { SituationFeedback, SituationTurn } from '../api';
 import { FRIENDS } from '../justTalk';
 import type { Chat } from '../situations';
 import type { Bubble, BubbleId, Spot } from './bar';
-import { afterServed, clearedFor, menuSent, newTab, owes, putDown, readServed, slipNote, tableSaid, totalOf, unsaid, withCaught, wrongOn, type Served, type Tab } from './orders';
+import type { FoodId } from './foods';
+import { afterServed, clearedFor, menuSent, newTab, owes, putDown, readServed, slipNote, tableSaid, totalOf, unsaid, withCaught, wrongOn, type Guest, type Served, type Tab } from './orders';
 import type { Mood } from './people';
 import { asBefore, CHANGING, FACTS, factDrawing, factOf, isChanged, isFact, JOBS, LIKES, personSent, type Changing, type Fact, type Meeting } from './strangers';
 
@@ -137,6 +138,14 @@ export function walkedIn(chat: Pick<Chat, 'lines' | 'done'>, m: Meeting): boolea
 export const introduceLabel = (now: Evening, m: Meeting): string => (m.back ? `Tell ${friendOf(m)} what's new` : `Introduce ${now.known.has('name') ? m.name : they(m).them} to ${friendOf(m)}`);
 /** Who an answer being waited for can come from, as a name in a sentence. */
 export const whoAnswers = (chat: Lines, m: Meeting): string => { const now = eveningOf(chat, m), name = strangerName(now, m), to = chat.lines[chat.lines.length - 1]; return to?.speaker === 'you' && to.about ? `${name} or the waiter` : now.here ? `${name} or ${friendOf(m)}` : name; };
+/** What's in somebody's glass, and whose it is: "your", "Ploy's", or "her" while her name isn't known. */
+export function inGlass(now: Evening, m: Meeting, guest: Guest): { food: FoodId; whose: string } {
+  const { glasses } = now.tab;
+  return {
+    food: glasses[guest] ?? glasses.learner,
+    whose: guest === 'learner' ? 'your' : guest === 'friend' ? `${friendOf(m)}'s` : now.known.has('name') ? `${m.name}'s` : they(m).their,
+  };
+}
 /** Over what the stranger has understood of the learner. */
 export function heardTitle(now: Evening, m: Meeting): string {
   const name = now.known.has('name') ? m.name : undefined;

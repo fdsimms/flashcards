@@ -9,7 +9,7 @@ import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
 import { lineRight } from './notMistake';
-import { answerOf, answersGame, linesIn, pastTitle, pictureAt, rolesIn, sceneOf, sentOf, type ChatPicture } from './picture/games';
+import { answerOf, answersGame, linesIn, pastTitle, pictureAt, pointSent, rolesIn, sceneOf, sentOf, type ChatPicture } from './picture/games';
 import { readMet } from './picture/meeting';
 import { readChanges } from './picture/picture';
 import { readDid } from './picture/selling';
@@ -135,7 +135,7 @@ export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language' | 'pict
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
-  const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...(l.about ? { about: l.about } : {}) }));
+  const lines: SituationLine[] = chat.lines.map((l, i) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...pointSent(chat, i) }));
   return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 

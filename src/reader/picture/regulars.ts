@@ -54,7 +54,7 @@ export function knownAfter(chat: Pick<Chat, 'lines'>, m: Meeting, at: number): R
   const learned = Object.fromEntries(CHANGING.filter((f) => isChanged(m, f) && !now.known.has(f)).map((f) => [f, then[f]]));
   const { learner, stranger } = now.tab.glasses;
   return {
-    who: { ...who, ...learned, snacks: [], ...(learner || stranger ? { glasses: { ...(learner ? { learner } : {}), ...(stranger ? { stranger } : {}) } } : {}) },
+    who: { ...who, ...learned, snacks: [], glasses: { learner, stranger } },
     heard: now.heard.map(({ about, what, picture }) => ({ about, what, ...(picture ? { picture } : {}) })),
     at, wait: nextWait(now, m), times: (m.back?.times ?? 0) + 1,
   };
@@ -139,7 +139,7 @@ export function comeBack(r: Regular, words: DeckWords = NO_WORDS, random: () => 
   const liked = (['loves', 'hates'] as const).filter((f) => was[f] !== undefined), { loves, hates } = now;
   const menu = makeMenu(words, { loves, hates }, MONEY[now.language], random), wrong = wrongDish(menu, hates, random);
   return {
-    ...now, menu, ...(wrong ? { wrong } : {}), shared: liked[Math.floor(random() * liked.length)] ?? now.shared,
+    ...now, menu, wrong, shared: liked[Math.floor(random() * liked.length)] ?? now.shared,
     back: { at: r.at, times: r.times, wait: r.wait, was, heard: r.heard },
   };
 }

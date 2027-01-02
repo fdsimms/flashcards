@@ -7,8 +7,9 @@ import { FRIENDS, friendRoles } from '../justTalk';
 import type { Chat } from '../situations';
 import { differingAnswer, differingSent, foundBy, readDiffering, type Differences } from './differing';
 import { FOODS, type FoodId } from './foods';
-import { MEETING_LINES, meetingAnswer, meetingSent, nameAbove, friendOf, eveningOf, whoAnswers } from './meeting';
+import { MEETING_LINES, meetingAnswer, meetingSent, nameAbove, friendOf, eveningOf, inGlass, whoAnswers } from './meeting';
 import { movingAnswer, movingSent, readMoving, roomNow, type MovingDay } from './moving';
+import { guestAt, onOffer, type Guest } from './orders';
 import { drawingOf, pictureAnswer, pictureScene, pictureSent, readTold, type Placed, type ToldPicture } from './picture';
 import { isStallPoint, nameAt, readSelling, saleNow, seenAt, sellingAnswer, sellingSent, type AtStall, type Selling } from './selling';
 import { isStall, STALL_IDS, STALLS, type Point, type StallId } from './stalls';
@@ -73,19 +74,30 @@ export const answersGame = (picture: ChatPicture, turn: { draw?: unknown; did?: 
 /** The picture for a conversation gone back to `lines`: what was found by an answer taken out isn't found anymore. */
 export const pictureAt = (picture: ChatPicture, lines: Chat['lines']): ChatPicture => (picture.game === 'differ' ? { ...picture, found: foundBy({ lines }, picture) } : picture);
 
-/** Something in a picture as the learner sees it, or saw it with only these lines said. At the bar it's on the menu or the table. */
-export type Seen = Placed | AtStall | { food: FoodId };
+/** Something in a picture as the learner sees it, or saw it with only these lines said. At the bar it's on the menu or the table, or in somebody's glass: `whose`. */
+export type Seen = Placed | AtStall | { food: FoodId; whose?: string };
 export function inPicture(chat: Pick<Chat, 'lines' | 'picture'>, point: Point): Seen {
   const { picture } = chat;
   if (picture?.game === 'shop') return isStallPoint(point) ? seenAt(saleNow(chat, picture), picture.stall, point) : { ware: STALLS[picture.stall].wares[0]! };
-  if (picture?.game === 'meet') return { food: point as FoodId };
+  if (picture?.game === 'meet') { const guest = guestAt(point); return guest ? inGlass(eveningOf(chat, picture), picture, guest) : { food: point as FoodId }; }
   const thing = point as ThingId;
   const seen = !picture ? [] : picture.game === 'move' ? [...roomNow(chat, picture), ...picture.carried] : picture.things;
   return seen.find((p) => p.thing === thing) ?? { thing };
 }
 
+/**
+ * What a line is sent with of what was picked for it. A glass is sent as the drink in it and who it's in front of, so that a
+ * server older than glasses that can be picked still knows what "this" is.
+ */
+export function pointSent(chat: Pick<Chat, 'lines' | 'picture'>, index: number): { about?: string; glass?: Guest } {
+  const l = chat.lines[index];
+  if (l?.speaker !== 'you' || !l.about) return {};
+  const guest = guestAt(l.about), seen = guest && inPicture({ ...chat, lines: chat.lines.slice(0, index) }, l.about);
+  return seen && 'food' in seen ? { about: seen.food, glass: guest } : { about: l.about };
+}
+
 /** Something as it's said of the learner's line about it, aloud: at a stall and at the bar it's pointed at. */
-export const seenSaid = (seen: Seen): string => ('food' in seen ? `Pointing at the ${FOODS[seen.food].english}` : 'ware' in seen ? `Pointing at the ${nameAt(seen)}` : `About the ${THINGS[seen.thing].english}`);
+export const seenSaid = (seen: Seen): string => ('food' in seen ? `Pointing at ${seen.whose ?? 'the'} ${FOODS[seen.food].english}` : 'ware' in seen ? `Pointing at the ${nameAt(seen)}` : `About the ${THINGS[seen.thing].english}`);
 
 /** Who said one of their lines, as the screen writes it over the line: at the bar there are two of them. */
 export const nameOver = ({ picture, roles, lines }: Pick<Chat, 'picture' | 'roles' | 'lines'>, index: number): string => (picture?.game === 'meet' ? nameAbove({ lines }, index, picture) : roles?.name ?? 'Them');
@@ -93,8 +105,8 @@ export const nameOver = ({ picture, roles, lines }: Pick<Chat, 'picture' | 'role
 export const nameWaitedFor = ({ picture, roles, lines }: Pick<Chat, 'picture' | 'roles' | 'lines'>): string => (picture?.game === 'meet' ? whoAnswers({ lines }, picture) : roles?.name ?? 'Them');
 /** Everyone who isn't the learner, for a question about the whole conversation. */
 export const othersIn = ({ picture, roles, lines }: Pick<Chat, 'picture' | 'roles' | 'lines'>): string => (picture?.game === 'meet' && eveningOf({ lines }, picture).here ? `${picture.name} and ${friendOf(picture)}` : roles?.name ?? 'Them');
-/** Whether a saved line's `about` is something this picture can have: at the bar, something on its menu. */
-export const isPoint = (picture: ChatPicture | undefined, v: unknown): v is Point => (picture?.game === 'shop' ? isStallPoint(v) : picture?.game === 'meet' ? !!picture.menu?.some((i) => i.id === v) : isThing(v));
+/** Whether a saved line's `about` is something this picture can have: at the bar, something that's served there or somebody's glass. */
+export const isPoint = (picture: ChatPicture | undefined, v: unknown): v is Point => (picture?.game === 'shop' ? isStallPoint(v) : picture?.game === 'meet' ? !!picture.menu && (!!guestAt(v) || onOffer(picture).some((i) => i.id === v)) : isThing(v));
 
 /** A saved picture, or undefined when it isn't one. */
 export function readPicture(v: unknown): ChatPicture | undefined {

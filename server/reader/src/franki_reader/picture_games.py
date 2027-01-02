@@ -33,10 +33,13 @@ def turn_schema(turn: dict[str, Any], picture: Picture) -> dict[str, Any]:
     }
 
 
-def shown_as(about: str, picture: Picture, to: str = "you") -> str:
-    """What goes after the learner's name on a line said with one thing picked (`Rules.shown`)."""
+def shown_as(about: str, picture: Picture, to: str = "you", glass: str = "") -> str:
+    """What goes after the learner's name on a line said with one thing picked (`Rules.shown`), or with
+    the drink in somebody's `glass` (ordering.GUESTS)."""
     rules = rules_of(picture)
     name = rules.name_of(about, picture) if about else ""
+    if name and glass and picture.meeting is not None:
+        return meeting.glass_shown(name, glass, picture.meeting)
     return rules.shown.format(to=to, thing=name) if name else ""
 
 

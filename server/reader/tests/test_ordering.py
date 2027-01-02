@@ -117,6 +117,17 @@ def test_the_waiters_lines_and_what_was_pointed_at_are_given_as_such() -> None:
     assert can_pick("fish", bar()) and not can_pick("cat", bar()) and not can_pick("fish", START)
 
 
+def test_a_drink_pointed_at_says_whose_it_is() -> None:
+    def shown(glass: str) -> str:
+        line = Line("you", "อร่อยไหมครับ", about="beer", glass=glass)
+        return conversation_message(talking(bar(), Line("them", "สวัสดีค่ะ"), line))
+
+    assert "Learner (pointing at Ploy's beer): อร่อยไหมครับ" in shown("stranger")
+    assert "Learner (pointing at Mali's beer)" in shown("friend")
+    assert "Learner (pointing at their own beer)" in shown("learner")
+    assert "Learner (pointing at the beer)" in shown("")
+
+
 def test_the_answer_has_the_menus_part_only_where_there_is_one() -> None:
     def schema_of(picture: Picture) -> Any:
         fake = FakeClient(response("end_turn", json.dumps({**HERS, "did": did()})))
@@ -277,7 +288,8 @@ SENT: dict[str, Any] = {
 
 
 def test_the_turn_endpoint_takes_a_menu() -> None:
-    play, seen = playing({**HERS, "line": "ปลาครับ", "did": did(order=[one("fish")])})
+    took = {**HERS, "line": "ปลาครับ", "did": did(order=[one("fish")])}
+    play, seen = playing(took, took, took)
     http = client(play)
     lines = [*BODY["lines"], {"speaker": "them", "text": "ได้ครับ", "waiter": True}]
     lines.append({"speaker": "you", "text": "ขออันนี้ครับ", "about": "fish"})
@@ -287,6 +299,11 @@ def test_the_turn_endpoint_takes_a_menu() -> None:
     assert seen[0].picture is not None and seen[0].picture.meeting is not None
     assert seen[0].picture.meeting.menu == MENU
     assert seen[0].lines[2].waiter and seen[0].lines[3].about == "fish"
+    # Whose glass it is comes with a drink that's picked, and not with something this server doesn't know.
+    for about, glass in (("beer", "stranger"), ("stew", "")):
+        said_of = {**lines[3], "about": about, "glass": "stranger"}
+        http.post("/api/situations/turn", json=body([*lines[:3], said_of], menu=SENT), headers=AUTH)
+        assert seen[-1].lines[3].glass == glass
     for wrong in (
         {"dishes": ["stew"]},
         {"ordered": [{"thing": "stew", "count": 1}]},

@@ -6,9 +6,9 @@ import { linesOverKeyboard, menuFits } from '../../reader/picture/fit';
 import { foodAlone } from '../../reader/picture/foodParts';
 import { FOODS, isFood, type FoodId } from '../../reader/picture/foods';
 import type { MenuItem } from '../../reader/picture/menu';
-import { eveningOf } from '../../reader/picture/meeting';
-import { checkLine, foodLines } from '../../reader/picture/orderLines';
-import { owes, priceTag, slipNote, wrongOn } from '../../reader/picture/orders';
+import { eveningOf, inGlass } from '../../reader/picture/meeting';
+import { checkLine, foodLines, glassLines } from '../../reader/picture/orderLines';
+import { guestAt, owes, priceTag, slipNote, wrongOn, type Guest } from '../../reader/picture/orders';
 import type { Meeting } from '../../reader/picture/strangers';
 import type { Chat } from '../../reader/situations';
 import { HoverPressable } from '../hover';
@@ -20,14 +20,15 @@ import { ThingPicture } from './PictureView';
 import { Question, type Asking } from './PointedRow';
 import type { Pointing } from './usePointing';
 
-/** Over the microphone at the bar, whatever has been tapped there: an empty bubble (BarTray.tsx), the menu, or a dish on the table. */
+/** Over the microphone at the bar, whatever has been tapped there: an empty bubble (BarTray.tsx), the menu, a dish on the table or somebody's glass. */
 export function BarPointed({ chat, meeting, pointing, ...asking }: Asking & { chat: Chat; meeting: Meeting; pointing: Pointing }) {
   const { fact, tray, clear } = pointing;
   const thing = isFood(pointing.thing) ? pointing.thing : undefined;
   const at = { chat, meeting, onClose: clear, ...asking };
   if (fact) return <BarTray key={fact} fact={fact} {...at} />;
   if (tray === 'check') return <CheckTray {...at} />;
-  const { tab } = eveningOf(chat, meeting);
+  const { tab } = eveningOf(chat, meeting), guest = tray ? undefined : guestAt(pointing.thing);
+  if (guest) return <GlassTray key={guest} guest={guest} {...at} />;
   // A line that couldn't be sent comes back with what it pointed at, which can be on the menu.
   if (thing && !tray && tab.dishes.some((d) => d.id === thing)) return <DishTray key={thing} thing={thing} {...at} />;
   return tray || thing ? <MenuTray thing={thing} onPick={pointing.pick} {...at} /> : null;
@@ -87,6 +88,17 @@ function DishTray({ chat, meeting, thing, onClose, ...asking }: At & { thing: Fo
   const lines = foodLines(chat.language, thing, tab, 'table', useParticle());
   return (
     <Tray title={wrong?.id === thing ? slipNote(wrong) : POINTING} thing={thing} says open={open} onToggle={toggle} onClose={onClose}>
+      {open ? <Lines lines={lines} {...asking} /> : null}
+    </Tray>
+  );
+}
+
+/** Somebody's glass, theirs or the learner's own, and what could be said about it. */
+function GlassTray({ chat, meeting, guest, onClose, ...asking }: At & { guest: Guest }) {
+  const { open, toggle } = useOpen(asking.keyboard);
+  const now = eveningOf(chat, meeting), lines = glassLines(chat.language, guest, now.tab, useParticle());
+  return (
+    <Tray title={POINTING} thing={inGlass(now, meeting, guest).food} says open={open} onToggle={toggle} onClose={onClose}>
       {open ? <Lines lines={lines} {...asking} /> : null}
     </Tray>
   );

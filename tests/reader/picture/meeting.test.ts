@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
-import { askLabel, barNote, barSaid, bubblesOf, bubbleWords, eveningOf, factSaid, freshIn, heardLabel, heardTitle, introduceLabel, MEETING_LINES, meetingAnswer, meetingSent, moodsIn, nameAbove, readMet, shownFacts, trayTitle, walkedIn, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
+import { askLabel, barNote, barSaid, bubblesOf, bubbleWords, eveningOf, factSaid, freshIn, heardLabel, heardTitle, inGlass, introduceLabel, MEETING_LINES, meetingAnswer, meetingSent, moodsIn, nameAbove, readMet, shownFacts, trayTitle, walkedIn, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
 import { FACTS, factDrawing, type Meeting } from '../../../src/reader/picture/strangers';
 import type { Chat } from '../../../src/reader/situations';
 
@@ -111,6 +111,11 @@ describe('what the screen says', () => {
     expect(barSaid(none, PLOY)).toBe('Someone new at the bar. What you know: nothing yet.');
     expect(barSaid(all, PLOY)).toBe("Ploy at the bar. What you know: From: Chiang Mai. Work: a nurse. Loves: singing. Can't stand: spicy food.");
     expect(barSaid(there, PLOY)).toBe('Ploy and Mali at the bar. What Mali knows: nothing yet.');
+  });
+
+  it('says whose a glass is, by name only once the learner has it', () => {
+    expect((['learner', 'stranger', 'friend'] as const).map((g) => inGlass(all, PLOY, g).whose)).toEqual(['your', "Ploy's", "Mali's"]);
+    expect([inGlass(none, PLOY, 'stranger').whose, inGlass(none, { ...PLOY, back: { at: 0, times: 1, wait: 0, was: { work: 'nurse' }, heard: [] } }, 'stranger').whose]).toEqual(['her', 'her']);
   });
 
   it('goes with who is there to say it to', () => {

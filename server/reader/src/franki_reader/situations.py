@@ -205,8 +205,10 @@ FEEDBACK_SYSTEM = (
     "else, or has more than two mistakes), `corrected` (the learner's line with only the mistakes "
     "fixed, and any English in [brackets] put in the language, except a word the line asks how to "
     "say; exactly their line when it is right) "
-    "`note` (one short plain English sentence on the main thing that changed, or on why it works "
-    f"when it is right; under {MAX_CHARS} characters), `heard` (what you took the learner to have "
+    "`note` (one short plain English sentence on the main thing that changed; when the line is right, on "
+    "one thing in it that they said well, naming the word or the pattern in the language, never what the "
+    "line means over again and never another way to say it, which would read as a correction, or an empty "
+    f"string when there is nothing to name; under {MAX_CHARS} characters), `heard` (what you took the learner to have "
     "said: their line written out in the language's own script when they wrote it in Latin letters "
     "(romanization, however they spell it), and an empty string when they already wrote it in the "
     "language's script) and `meant` (what the line says in English, as you understood it, even when "
@@ -224,10 +226,13 @@ FEEDBACK_SYSTEM = (
     " Asking how to say something is a good thing to do, so a line that asks it is judged as a question"
     ' like any other: well put, it is "right", with the English word it asks about left in it.'
     " A line may have been spoken, so it can hold the sounds the learner made while thinking (um, อ่า,"
-    " เอ่อ, えっと), sometimes run into the word beside them, and a word they started over. Those are not"
+    " เอ่อ, えっと), sometimes run into the word beside them, a word they started over, and now and then the"
+    " same sentence written out twice, nearly the same both times, which they said once. Those are not"
     " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
     " leave them out of `corrected` when something else in the line needed fixing. It was also written"
-    f" out by a phone, which mishears. {BY_SOUND} Say in the `note` that it is a guess."
+    f" out by a phone, which mishears. {BY_SOUND} Say in the `note` that it is a guess, and when the two"
+    " words differ only in a tone or a vowel, what each one has (อยาก has a low tone, ยาก a falling one), so"
+    " that they can listen to how they said it."
     " When you can't tell which word it was, leave that part out of `corrected`: never add something"
     " they didn't say."
 )
@@ -350,6 +355,8 @@ class Line:
     # Said by the learner's friend, or by a waiter, where there's someone else as well (meeting.py).
     friend: bool = False
     waiter: bool = False
+    # Whose glass it was that the learner pointed at, where `about` is the drink in it (ordering.GUESTS).
+    glass: str = ""
 
 
 @dataclass(frozen=True)
@@ -728,7 +735,7 @@ def _again_parts(again: Again, roles: Roles, lines: tuple[Line, ...]) -> list[st
 def _shown(line: Line, conversation: Conversation, to: str = "you") -> str:
     """The thing in the picture a line of the learner's was said with, after their name."""
     picture = conversation.picture
-    return shown_as(line.about, picture, to) if picture else ""
+    return shown_as(line.about, picture, to, line.glass) if picture else ""
 
 
 def conversation_message(conversation: Conversation) -> str:

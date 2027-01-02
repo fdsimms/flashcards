@@ -78,6 +78,7 @@ const FOOD_LIST = {
   wine: { english: 'red wine', one: 'a glass of red wine', more: 'glasses of red wine', kind: 'drink', tier: 'glass', names: ['wine', 'red wine'], own: 'wine' },
   cola: { english: 'cola', one: 'a cola', more: 'colas', kind: 'drink', tier: 'soft', names: ['cola', 'coke'], own: 'cola' },
   soda: { english: 'orange soda', one: 'an orange soda', more: 'orange sodas', kind: 'drink', tier: 'soft', names: ['soda', 'orange soda', 'soft drink'], own: 'orange' },
+  limeSoda: { english: 'lime soda', one: 'a lime soda', more: 'lime sodas', kind: 'drink', tier: 'soft', names: ['lime soda'], own: 'lime' },
   water: { english: 'water', one: 'a glass of water', more: 'glasses of water', kind: 'drink', tier: 'soft', names: ['water'], drawing: 'glass' },
   juice: { english: 'juice', one: 'a juice', more: 'juices', kind: 'drink', tier: 'soft', names: ['juice', 'orange juice', 'fruit juice'], drawing: 'juice' },
   tea: { english: 'tea', one: 'a tea', more: 'teas', kind: 'drink', tier: 'soft', names: ['tea'], drawing: 'tea', is: 'tea' },
@@ -101,9 +102,11 @@ const PRICES: Record<Tier, Record<Money, number>> = {
   soft: { baht: 45, euros: 3, rubles: 180, zlotys: 12, kroner: 45, yen: 350, dollars: 4 },
   glass: { baht: 120, euros: 6, rubles: 350, zlotys: 16, kroner: 95, yen: 600, dollars: 8 },
 };
+/** That for one of them, for what's served but isn't on the menu. */
+export const usualPrice = (id: FoodId, money: Money): number => PRICES[FOODS[id].tier][money];
 /** How far a price is moved from that, so the menu has to be read and the bill listened to. */
 const step = (p: number): number => (p < 20 ? 1 : p < 100 ? 5 : p < 1000 ? 10 : 50);
 export function priceOf(id: FoodId, money: Money, random: () => number): number {
-  const p = PRICES[FOODS[id].tier][money];
+  const p = usualPrice(id, money);
   return p + (Math.floor(random() * 5) - 2) * step(p);
 }

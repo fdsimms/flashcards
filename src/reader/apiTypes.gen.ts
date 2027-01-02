@@ -5465,6 +5465,12 @@ export interface components {
              */
             about: string;
             /**
+             * Glass
+             * @default
+             * @enum {string}
+             */
+            glass: "" | "learner" | "stranger" | "friend";
+            /**
              * Friend
              * @default false
              */
