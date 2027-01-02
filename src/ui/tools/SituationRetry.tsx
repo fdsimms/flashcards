@@ -5,6 +5,7 @@ import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
+import { English } from './English';
 import type { TextLook } from './SituationLineResult';
 
 /**
@@ -35,7 +36,7 @@ export function SituationRetry({ retry, waiting, look, lang, onPlay }: {
             <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flex: 1 }}>{corrected ?? retry.said}</Text>
             {corrected ? <PlayDot label="Play the corrected line" playing={playing} loading={loading} onPress={() => tap(() => onPlay(corrected))} /> : null}
           </View>
-          {retry.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`In English: “${retry.english}”`}</Text> : null}
+          <English text={retry.english} />
         </View>
       ) : <TextButton label="Show what you said last time" onPress={() => setShown(true)} style={{ alignSelf: 'center' }} />}
     </View>

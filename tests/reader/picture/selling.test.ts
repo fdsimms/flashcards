@@ -122,6 +122,13 @@ describe('a line said pointing', () => {
     ]);
     expect(namedLines({ lines }, NOODLES, { lines: [] })).toEqual([]);
   });
+
+  it('is left out when it asked the name, or never said "this"', () => {
+    const lines: ChatLine[] = [them(), { speaker: 'you', text: 'x', about: 'shrimp' }];
+    const shown = (meant: string) => namedLines({ lines }, NOODLES, { named: [{ index: 1, line: 'y' }], lines: [{ index: 1, meant }] }).length;
+    for (const asked of ['And what is this called?', "What's the name of this?", "What's this?", 'How do you say this?', 'How much is the hat?']) expect(shown(asked)).toBe(0);
+    for (const said of ['I want this, please.', 'How much is it?', "What's that one cost?"]) expect(shown(said)).toBe(1);
+  });
 });
 
 describe('reading one back', () => {

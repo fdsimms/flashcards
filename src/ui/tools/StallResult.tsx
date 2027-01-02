@@ -69,7 +69,7 @@ function Named({ line: { seen, said, named, english }, first, ...line }: Pick<Li
       <View style={{ flex: 1, gap: space.xs }}>
         <Text style={small}>You pointed and said</Text>
         <Text accessibilityLanguage={line.lang} style={{ ...line.look, color: c.text }}>{said}</Text>
-        <Text style={{ ...small, marginTop: space.xs }}>With its name</Text>
+        <Text style={{ ...small, marginTop: space.xs }}>Instead of “this”, you could say</Text>
         <Said line={named} english={english} plain {...line} />
       </View>
     </View>
