@@ -60,6 +60,31 @@ def test_the_first_line_gives_nothing_away() -> None:
 # ==== What a line tells ====
 
 
+def test_clothes_and_the_wall_are_told_as_the_picture_has_them() -> None:
+    her = Placed("woman", state="sad", wear=(("dress", "red"), ("shoes", "blue")))
+    picture = replace(PICTURE, drawing=(Placed("wall", color="pink"), her))
+    assert "- woman, sad, wearing a red dress and blue shoes" in turn_parts(picture)
+    dress = change("woman", garment="dress", color="red")
+    wall = change("wall", color="pink")
+    hat = change("woman", garment="hat", gone=True)
+    assert clean([dress, wall, hat], picture) == [
+        {"thing": "woman", "garment": "dress", "color": "red"},
+        {"thing": "wall", "color": "pink"},
+        {"thing": "woman", "garment": "hat", "gone": True},
+    ]
+    assert problem([dress, wall, hat], picture) == ""
+    for wrong in (
+        change("woman", garment="dress", color="blue"),
+        change("woman", garment="hat", color="red"),
+        change("woman", garment="shoes", gone=True),
+        change("wall", color="blue"),
+    ):
+        assert "isn't so" in problem([wrong], picture)
+    # A picture from before those were something to say has nothing to hold the line to.
+    bare = replace(PICTURE, drawing=(Placed("woman", state="sad"),))
+    assert problem([dress, wall], bare) == "" and clean([dress, wall], bare) == []
+
+
 def test_only_what_the_line_says_counts_as_told() -> None:
     assert clean([change("cat", place="under", of="table")], PICTURE) == [
         {"thing": "cat", "place": "under", "of": "table"}

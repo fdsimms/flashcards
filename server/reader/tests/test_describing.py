@@ -17,13 +17,17 @@ from franki_reader.describing import (
     Picture,
     Placed,
     can_be,
+    can_pick,
     changed,
     clean_called,
     clean_draw,
     clean_said,
+    describe,
     intro,
+    name_of,
     told,
     turn_parts,
+    word_of,
 )
 from franki_reader.generator import Usage
 from franki_reader.lexicon import Entry
@@ -44,6 +48,7 @@ from franki_reader.situations import (
 MALI = Roles("a friend", "a friend", "Mali", "female")
 CAT = Placed("cat", "under", "table", "sleeping")
 DRAWN = (Placed("table"), CAT)
+NOW = 2  # an app with every drawing this server knows (`Picture.draws`)
 
 
 def picture_talk(picture: Picture, *lines: tuple[str, str]) -> Conversation:
@@ -60,31 +65,31 @@ def change(thing: str, **rest: Any) -> dict[str, Any]:
 
 
 def test_a_thing_on_another_brings_it_when_it_isnt_drawn_yet() -> None:
-    got = clean_draw([change("cat", place="under", of="table", state="sleeping")], ())
+    got = clean_draw([change("cat", place="under", of="table", state="sleeping")], (), NOW)
     assert got == [
         {"thing": "table"},
         {"thing": "cat", "state": "sleeping", "place": "under", "of": "table"},
     ]
     # With the table there already, only the cat is new.
-    assert len(clean_draw([change("cat", place="on", of="table")], (Placed("table"),))) == 1
+    assert len(clean_draw([change("cat", place="on", of="table")], (Placed("table"),), NOW)) == 1
 
 
 def test_what_cant_be_drawn_is_left_out() -> None:
-    assert clean_draw([change("lamp"), "cat", None, {}], ()) == []
-    assert clean_draw("cat", ()) == []
+    assert clean_draw([change("unicorn"), "cat", None, {}], (), NOW) == []
+    assert clean_draw("cat", (), NOW) == []
     # A refrigerator doesn't sleep, and nobody stands on a table.
-    assert clean_draw([change("fridge", state="sleeping", color="beige")], ()) == [
+    assert clean_draw([change("fridge", state="sleeping", color="beige")], (), NOW) == [
         {"thing": "fridge"}
     ]
-    assert clean_draw([change("man", place="on", of="table")], ()) == [
+    assert clean_draw([change("man", place="on", of="table")], (), NOW) == [
         {"thing": "man", "place": "floor"}
     ]
 
 
 def test_a_change_that_changes_nothing_is_left_out() -> None:
-    assert clean_draw([change("cat", place="under", of="table"), change("table")], DRAWN) == []
-    assert clean_draw([change("dog", gone=True)], DRAWN) == []
-    assert clean_draw([change("cat", state="running")], DRAWN) == [
+    assert clean_draw([change("cat", place="under", of="table"), change("table")], DRAWN, NOW) == []
+    assert clean_draw([change("dog", gone=True)], DRAWN, NOW) == []
+    assert clean_draw([change("cat", state="running")], DRAWN, NOW) == [
         {"thing": "cat", "state": "running"}
     ]
 
@@ -130,11 +135,11 @@ def test_the_friend_asks_about_what_hasnt_been_said_and_ends_when_its_all_there(
     assert "the man: which it is of smiling, surprised, sad" in parts
     assert "the shoes: its color" in parts and "the cat:" not in parts
     assert "say you are done" in parts
-    assert "empty" in turn_parts(Picture(6))[0]
+    assert "empty" in turn_parts(Picture(6, draws=NOW))[0]
 
 
 def test_what_has_no_place_yet_waits_and_is_asked_about() -> None:
-    dog = clean_draw([change("dog", state="sleeping")], ())
+    dog = clean_draw([change("dog", state="sleeping")], (), NOW)
     assert dog == [{"thing": "dog", "state": "sleeping"}]
     drawing = changed((), dog[0])
     assert drawing == (Placed("dog", state="sleeping", waiting=True),)
@@ -143,14 +148,14 @@ def test_what_has_no_place_yet_waits_and_is_asked_about() -> None:
     assert "the cat:" not in parts
     # Any place puts it in, the floor included, and only furniture and people go straight in.
     floor = [{"thing": "dog", "place": "floor"}]
-    assert clean_draw([change("dog", place="floor")], drawing) == floor
+    assert clean_draw([change("dog", place="floor")], drawing, NOW) == floor
     assert changed(drawing, floor[0]) == (Placed("dog", state="sleeping"),)
     assert not any(changed((), {"thing": t})[0].waiting for t in ("man", "bed", "door", "tv"))
 
 
 def test_anything_but_a_person_has_a_color_and_is_asked_for_one_it_has_to_tell() -> None:
-    assert clean_draw([change("door", color="red")], ()) == [{"thing": "door", "color": "red"}]
-    assert clean_draw([change("man", color="red")], ()) == [{"thing": "man"}]
+    assert clean_draw([change("door", color="red")], (), NOW) == [{"thing": "door", "color": "red"}]
+    assert clean_draw([change("man", color="red")], (), NOW) == [{"thing": "man"}]
     drawing = (Placed("door", state="closed"), Placed("bed"), Placed("shoes"))
     asked = "\n".join(turn_parts(Picture(6, drawing, uncolored=("bed",))))
     assert "the bed: its color" in asked and "the door:" not in asked and "the shoes:" not in asked
@@ -292,6 +297,68 @@ def test_what_a_thing_is_called_is_left_out_when_its_unusable() -> None:
     assert clean_called(None, ("basket",)) == []
 
 
+def test_what_somebody_has_on_is_drawn_a_piece_at_a_time() -> None:
+    red = {"thing": "woman", "garment": "shirt", "color": "red"}
+    shoes = {"thing": "woman", "garment": "shoes"}
+    raw = [change("woman", garment="shirt", color="red"), change("woman", garment="shoes")]
+    assert clean_draw(raw, (), NOW) == [red, shoes]
+    dressed = changed(changed((), red), shoes)
+    assert dressed == (Placed("woman", wear=(("shirt", "red"), ("shoes", ""))),)
+    assert describe(dressed[0]) == "woman, wearing a red shirt and shoes"
+    # Said again it's no change, a dress takes the shirt's place, and something else can be taken off.
+    assert clean_draw([change("woman", garment="shirt")], dressed, NOW) == []
+    assert changed(dressed, {**red, "garment": "dress"})[0].wear == (
+        ("dress", "red"),
+        ("shoes", ""),
+    )
+    gone = changed(dressed, {"thing": "woman", "garment": "shoes", "gone": True})
+    assert gone[0].wear == (("shirt", "red"),)
+    # Nobody else is dressed, and only in what there is.
+    assert clean_draw([change("dog", garment="hat"), change("man", garment="cape")], (), NOW) == []
+
+
+def test_the_friend_asks_what_somebody_is_wearing_until_its_all_told() -> None:
+    def asked(wear: tuple[tuple[str, str], ...], undressed: tuple[str, ...]) -> str:
+        her = Placed("woman", state="sad", wear=wear)
+        return "\n".join(turn_parts(Picture(6, (her,), told=1, draws=NOW, undressed=undressed)))
+
+    assert "the woman: what they're wearing, and its color" in asked((), ("woman",))
+    some = asked((("dress", ""),), ("woman",))
+    assert "what else they're wearing" in some and "the color of the dress" in some
+    assert "You haven't been told" not in asked((("dress", "red"), ("shoes", "blue")), ())
+
+
+def test_the_wall_and_the_floor_are_only_their_color() -> None:
+    assert clean_draw([change("wall", color="pink"), change("floor")], (), NOW) == [
+        {"thing": "wall", "color": "pink"}
+    ]
+    parts = turn_parts(Picture(6, DRAWN, told=1, uncolored=("wall", "floor"), draws=NOW))
+    assert any("the color of the wall and the floor either" in p for p in parts)
+    painted = (*DRAWN, Placed("wall", color="pink"))
+    parts = turn_parts(Picture(6, painted, told=2, uncolored=("floor",), draws=NOW))
+    assert "- wall, pink" in parts and any("the color of the floor either" in p for p in parts)
+
+
+def test_an_older_app_is_never_sent_what_it_cant_draw() -> None:
+    raw = [
+        change("sofa"),
+        change("wall", color="pink"),
+        change("man", garment="hat"),
+        change("cat", place="on", of="sofa"),
+        change("bed"),
+    ]
+    assert clean_draw(raw, (), 1) == [{"thing": "cat", "place": "floor"}, {"thing": "bed"}]
+    told_so = "\n".join(turn_parts(Picture(6, DRAWN)))
+    assert "you can't draw any of these" in told_so and "sofa" in told_so and "wearing" in told_so
+    assert "can't draw any" not in "\n".join(turn_parts(Picture(6, DRAWN, draws=NOW)))
+
+
+def test_one_thing_somebody_has_on_can_be_picked() -> None:
+    assert name_of("woman.shirt") == "woman's shirt" and word_of("woman.shirt") == "shirt"
+    assert can_pick("wall") and can_pick("man.glasses")
+    assert not any(can_pick(x) for x in ("dog.hat", "woman.cape", "woman.", "unicorn", ""))
+
+
 # ==== The API ====
 
 BODY: dict[str, Any] = {
@@ -312,12 +379,12 @@ def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
             "things": 6,
             "drawing": [
                 {"thing": "shoes", "color": "red", "place": "under", "of": "bed", "state": ""},
-                {"thing": "lamp"},
+                {"thing": "unicorn"},
                 {"thing": "dog", "waiting": True},
                 {"thing": "cat"},
             ],
             "told": 3,
-            "uncolored": ["dog", "lamp"],
+            "uncolored": ["dog", "unicorn"],
         },
     }
     got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
@@ -330,12 +397,37 @@ def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
         uncolored=("dog",),
     )
     # What a line shows them comes with it, and one this server doesn't know is only the line.
-    for about, told_of in (("basket", "basket"), ("lamp", "")):
+    for about, told_of in (("basket", "basket"), ("unicorn", "")):
         shown = {**body, "lines": [{"speaker": "you", "text": "อันนี้อะไร", "about": about}]}
         app.post("/api/situations/turn", json=shown, headers=AUTH)
         assert seen[-1].lines[0].about == told_of
     without: dict[str, Any] = {**body, "roles": None, "lines": []}
     assert app.post("/api/situations/turn", json=without, headers=AUTH).status_code == 422
+
+
+def test_the_turn_endpoint_takes_what_somebody_has_on() -> None:
+    hers = {**HERS, "draw": [change("woman", garment="shoes", color="black")]}
+    play, seen = playing(hers, hers)
+    body: dict[str, Any] = {
+        **BODY,
+        "lines": [{"speaker": "you", "text": "รองเท้าสีดำ", "about": "woman.shoes"}],
+        "picture": {
+            "things": 7,
+            "drawing": [
+                {"thing": "woman", "state": "sad", "wear": {"shirt": "red", "cape": "red"}}
+            ],
+            "told": 1,
+            "uncolored": ["wall"],
+            "undressed": ["woman"],
+            "draws": 2,
+        },
+    }
+    got = client(play).post("/api/situations/turn", json=body, headers=AUTH).json()
+    assert got["draw"] == [{"thing": "woman", "garment": "shoes", "color": "black"}]
+    picture = seen[0].picture
+    assert picture is not None and picture.undressed == ("woman",) and picture.draws == NOW
+    assert picture.drawing == (Placed("woman", state="sad", wear=(("shirt", "red"),)),)
+    assert seen[0].lines[0].about == "woman.shoes"
 
 
 def test_other_conversations_have_no_drawing() -> None:

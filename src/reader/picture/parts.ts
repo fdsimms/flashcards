@@ -4,18 +4,30 @@
 // December 2026, over only emoji and Tabler icons: earlier models couldn't draw this well). A new one is shown to the
 // owner before it goes in.
 import { E, F, G, INK, L, P } from './ink';
-import { standing } from './people';
-import type { Color, PartId, Look } from './things';
-
-/** Each color as its own, its shade and its light. */
-const COLORS: Record<Color, readonly [string, string, string]> = {
-  red: ['#dd4b3e', '#b5362c', '#f08f85'], orange: ['#f08a35', '#cb6a1b', '#f9bd86'], yellow: ['#f5c63c', '#d9a21c', '#fbe28f'], green: ['#4fa35a', '#38814a', '#8fcb97'],
-  blue: ['#3a62b8', '#294a91', '#86a3e0'], purple: ['#8a5cc4', '#69419f', '#b898e2'], pink: ['#f29ab8', '#d97497', '#fbcfde'], brown: ['#94603a', '#6f452a', '#bf8f69'],
-  black: ['#4a4650', '#312e37', '#77727f'], gray: ['#a3a8b0', '#7f858e', '#ccd0d6'], white: ['#fdfaf2', '#dcd5c4', '#ffffff'],
-};
+import { drawingShapes } from '../../core/noteIcon';
+import { CLOTH } from './cloth';
+import { dressed, standing } from './people';
+import ROOM_DRAWINGS from './roomDrawings.json';
+import type { Color, PartId, Look, Wear } from './things';
 
 /** `night`: it's dark out, which a window shows. */
-type Drawing = (look: Look & { night?: boolean }) => string;
+type Drawing = (look: Look & { wear?: Wear; night?: boolean }) => string;
+
+/** The things drawn as they are on their cards (`npm run catalog:room`): `drawings/` itself isn't in the app. Each stands on (0,0) like the rest. */
+const CARD_IDS = ['sofa', 'closet', 'washer', 'lamp', 'clock', 'mirror', 'painting', 'girl', 'boy', 'baby', 'rabbit', 'chicken', 'pig', 'monkey', 'elephant', 'turtle', 'mouse', 'apple', 'watermelon', 'pineapple', 'cake', 'coffee', 'milk', 'backpack', 'ball', 'doll', 'newspaper', 'computer'] as const satisfies readonly PartId[];
+/** The shapes of a box that are behind what's in it: its inside and the two far flaps. */
+const BOX_BACK: readonly number[] = [0, 5, 6];
+function shapesOf(id: keyof typeof ROOM_DRAWINGS, which: (i: number) => boolean = () => true): string {
+  return (drawingShapes(ROOM_DRAWINGS[id]) ?? []).filter((_, i) => which(i))
+    .map((s) => `<path d="${s.d}" fill="${s.fill ?? 'none'}"${s.line ? ` stroke="${s.line.color}" stroke-width="${s.line.width}" stroke-linejoin="round" stroke-linecap="round"` : ''}/>`).join('');
+}
+function fromCards(): Record<(typeof CARD_IDS)[number], Drawing> {
+  const out: Partial<Record<(typeof CARD_IDS)[number], Drawing>> = {};
+  for (const id of CARD_IDS) out[id] = () => shapesOf(id);
+  return out as Record<(typeof CARD_IDS)[number], Drawing>;
+}
+/** In what's been said of their clothes, where that's part of the picture. */
+const somebody = (who: 'man' | 'woman', { state, wear }: Look & { wear?: Wear }) => (wear ? dressed(who, state, wear) : standing(who, state));
 
 const DRAWN: Record<PartId, Drawing> = {
   noodles: () => noodleBowl(),
@@ -47,22 +59,25 @@ const DRAWN: Record<PartId, Drawing> = {
   gift: () => P('M-24,-36 H24 V0 H-24Z', '#7b6bd0') + F('M14,-35 H23 V-1 H14Z', '#5c4db0') + P('M-28,-46 H28 V-34 H-28Z', '#8f80e0') + P('M-6,-46 H6 V0 H-6Z', '#ffd95c', 2) + P('M0,-46 C-6,-62 -24,-62 -22,-53 C-21,-47 -8,-46 0,-46Z', '#ffd95c', 2) + P('M0,-46 C6,-62 24,-62 22,-53 C21,-47 8,-46 0,-46Z', '#ffd95c', 2) + E(0, -47, 4.6, 4, '#f0b93a', 1.8),
   umbrella: () => L('M0,-74 V-8 C0,1 -13,1 -13,-7', INK, 7) + L('M0,-74 V-8 C0,1 -13,1 -13,-7', '#c98a4b', 3.6) + P('M-42,-40 C-40,-66 -20,-80 0,-80 C20,-80 40,-66 42,-40 C36,-46 26,-46 21,-40 C15,-46 6,-46 0,-40 C-6,-46 -15,-46 -21,-40 C-26,-46 -36,-46 -42,-40Z', '#e4574a') + P('M0,-80 C-14,-72 -20,-56 -21,-40 C-15,-46 -6,-46 0,-40 C6,-46 15,-46 21,-40 C20,-56 14,-72 0,-80Z', '#fdf0cf', 2) + L('M0,-80 V-86', INK, 3.4) + L('M-34,-52 C-31,-61 -25,-67 -19,-71', '#f6a59b', 2.6),
   hat: () => P('M-38,-8 C-38,-15 -18,-18 0,-18 C18,-18 38,-15 38,-8 C38,-1 18,1 0,1 C-18,1 -38,-1 -38,-8Z', '#f2cf7c') + F('M-34,-5 C-20,1 20,1 34,-5 C20,-3 -20,-3 -34,-5Z', '#d6ab4e') + P('M-20,-12 C-21,-34 -12,-40 0,-37 C12,-40 21,-34 20,-12 C8,-7 -8,-7 -20,-12Z', '#f6d98f') + P('M-20.5,-19 C-8,-14 8,-14 20.5,-19 L20,-11.5 C8,-6.6 -8,-6.6 -20,-11.5Z', '#d2503f', 2) + L('M-12,-30 C-11,-33 -8,-35 -5,-35', '#fff3cf', 2.6),
-  shoes: (s) => { const [a, b] = COLORS[s.color ?? 'white']; return G('translate(-9,-9)', shoe(b, '#d9d2c0')) + G('translate(6,0)', shoe(a, '#fdfaf2')); },
+  shoes: (s) => { const [a, b] = CLOTH[s.color ?? 'white']; return G('translate(-9,-9)', shoe(b, '#d9d2c0')) + G('translate(6,0)', shoe(a, '#fdfaf2')); },
   bag: () => P('M-25,-56 L-20,-61 L-15,-56 L-10,-61 L-5,-56 L0,-61 L5,-56 L10,-61 L15,-56 L20,-61 L25,-56 V-3 Q25,0 22,0 H-22 Q-25,0 -25,-3Z', '#d9a066') + F('M12,-57.5 L15,-54.5 L20,-59.5 L24,-55.5 V-1.2 H15Z', '#b87f48') + L('M12,-56 L15,-1.5', '#a06a38', 1.8) + L('M-24,-14 C-14,-12 4,-12 14,-14', '#b87f48', 2) + L('M-18,-52 V-24', '#f0c693', 2.6) + P('M-6,-22 C-15,-26 -14,-38 -4,-43 C6,-38 6,-27 -6,-22Z', '#6cb552', 1.8) + L('M-5,-36 L-6,-19', '#3a7a35', 1.8),
-  shirt: (s) => { const [a, b] = COLORS[s.color ?? 'white']; return L('M0,-62 C0,-70 7,-68 6,-73 C5,-77 -1,-77 -2,-73', INK, 2.4) + P('M-13,-62 L-34,-50 L-26,-33 L-19,-37 V0 H19 V-37 L26,-33 L34,-50 L13,-62 C9,-54 -9,-54 -13,-62Z', a) + F('M11,-1 H18 V-37 L25,-34.5 L29,-41 L20,-45 L12,-36Z', b) + L('M-13,-62 C-9,-52 9,-52 13,-62', INK, 2.2) + L('M-19,-37 L-17,-44 M19,-37 L17,-44', INK, 2); },
+  shirt: (s) => { const [a, b] = CLOTH[s.color ?? 'white']; return L('M0,-62 C0,-70 7,-68 6,-73 C5,-77 -1,-77 -2,-73', INK, 2.4) + P('M-13,-62 L-34,-50 L-26,-33 L-19,-37 V0 H19 V-37 L26,-33 L34,-50 L13,-62 C9,-54 -9,-54 -13,-62Z', a) + F('M11,-1 H18 V-37 L25,-34.5 L29,-41 L20,-45 L12,-36Z', b) + L('M-13,-62 C-9,-52 9,-52 13,-62', INK, 2.2) + L('M-19,-37 L-17,-44 M19,-37 L17,-44', INK, 2); },
   bowlFront: () => P('M-46,-42 A46,13.5 0 0 0 46,-42 C45,-16 29,-5 18,-5 L-18,-5 C-29,-5 -45,-16 -46,-42Z', '#fdfaf2') + F('M16,-6.3 C31,-7 44,-18 44.5,-38 L37,-33 C35,-20 26,-11 10,-6.3Z', '#e2d9c6') + L('M-42,-26 C-30,-15 30,-15 42,-26', '#3f74c4', 3.4) + [-24, -8, 8, 24].map((x) => E(x, -12 - Math.abs(x) * .12, 2.2, 2.2, '#e4574a', 0)).join(''),
   basketBack: () => P('M-38,-36 C-36,-86 36,-86 38,-36 L32,-36 C30,-76 -30,-76 -32,-36Z', '#c98a4b') + E(0, -38, 39, 10, '#7b4d22'),
   basketFront: () => P('M-39,-38 C-36,-28 36,-28 39,-38 L32,-4 Q31,0 26,0 L-26,0 Q-31,0 -32,-4Z', '#dca35c') + ['M-36,-25 C-20,-17 20,-17 36,-25', 'M-34,-14 C-18,-7 18,-7 34,-14'].map((d) => L(d, '#a86d32', 2.2)).join('') + ['M-24,-31 L-21,-1', 'M-9,-29.5 L-8,-1', 'M9,-29.5 L8,-1', 'M24,-31 L21,-1'].map((d) => L(d, '#a86d32', 2.2)).join('') + `<path d="M-39,-38 C-36,-28 36,-28 39,-38 L32,-4 Q31,0 26,0 L-26,0 Q-31,0 -32,-4Z" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`,
   cat: (s) => (s.state === 'sleeping' ? catSleep() : s.state === 'running' ? catRun() : catSit()),
   dog: (s) => (s.state === 'sleeping' ? dogSleep() : s.state === 'running' ? dogRun() : dogSit()),
-  man: (s) => standing('man', s.state),
-  woman: (s) => standing('woman', s.state),
+  man: (s) => somebody('man', s),
+  woman: (s) => somebody('woman', s),
+  boxBack: () => shapesOf('box', (i) => BOX_BACK.includes(i)),
+  boxFront: () => shapesOf('box', (i) => !BOX_BACK.includes(i)),
+  ...fromCards(),
 };
 
 /**
  * What takes the color somebody says of a thing, as its own colors, which its drawing has until then: the main ones, the
- * shades and the lights. Eyes, skin, a screen, a ribbon and green leaves stay as they are. A bed is all of it, and
- * a person is their clothes. What isn't here is drawn in its color already.
+ * shades and the lights. Eyes, skin, a screen, a ribbon and green leaves stay as they are. A bed is all of it. A person's
+ * colors are their clothes' (people.ts). What isn't here is drawn in its color already.
  */
 const PAINTED: Partial<Record<PartId, readonly [main: readonly string[], shade?: readonly string[], light?: readonly string[]]>> = {
   table: [['#b87a42'], ['#8f5a2c', '#c48c50'], ['#dca468']],
@@ -74,8 +89,6 @@ const PAINTED: Partial<Record<PartId, readonly [main: readonly string[], shade?:
   fan: [['#74c3bb', '#5aa7a0']],
   tv: [['#3a3741'], ['#55525c']],
   window: [['#fdf6e6'], ['#e7d7b6']],
-  man: [['#6aa86a'], ['#4e8a50', '#4d6796']],
-  woman: [['#e9a63f'], ['#c78325', '#3f7f8f', '#2f6674']],
   cat: [['#f0a04b'], ['#d27a2a']],
   dog: [['#fbf1e0'], ['#9b6238', '#774626']],
   basketBack: [['#c98a4b'], ['#7b4d22']],
@@ -96,11 +109,38 @@ const PAINTED: Partial<Record<PartId, readonly [main: readonly string[], shade?:
   umbrella: [['#e4574a'], [], ['#f6a59b']],
   hat: [['#f2cf7c', '#f6d98f'], ['#d6ab4e'], ['#fff3cf']],
   bag: [['#d9a066'], ['#b87f48', '#a06a38'], ['#f0c693']],
+  sofa: [['#4f86c9'], ['#386aa8'], ['#6fa3de', '#a9c6f0']],
+  closet: [['#c98a4b'], ['#a86d38', '#5e3c22'], ['#e0a968']],
+  washer: [['#f1f6f9'], ['#cddae3']],
+  lamp: [['#fbd35c'], ['#e8ae2e'], ['#fff6cf']],
+  clock: [['#4f86c9']],
+  mirror: [['#e8ae2e'], [], ['#fff0bd']],
+  painting: [['#d99a3a']],
+  boxBack: [[], ['#8a5a2b', '#cf9553'], ['#edc68c']],
+  boxFront: [['#dba866'], ['#b97f40', '#cf9553'], ['#edc68c']],
+  rabbit: [['#fdf6ea'], ['#b9a08a', '#8d745c']],
+  chicken: [['#fbf3e2'], ['#dfd0b4', '#e6d3b0', '#b99a6c']],
+  pig: [['#f7b3c2'], ['#e58aa0']],
+  monkey: [['#9a623a']],
+  elephant: [['#9fb0c2'], ['#7b8da1']],
+  turtle: [['#8cc36a'], ['#5f9a48', '#b87a42', '#8a5628'], ['#d9a05c', '#e8c88a']],
+  mouse: [['#b3b0b8'], ['#8f8b96'], ['#e6e4ea']],
+  apple: [['#e4493c'], ['#b8322c'], ['#f9a99c']],
+  watermelon: [['#3f8a42', '#ee4f58'], ['#26622f', '#cf3540'], ['#f7747b', '#e9f3c8']],
+  pineapple: [['#f5b52e'], ['#d98c14', '#9b5f12']],
+  cake: [['#ef8fae', '#fff7ea'], ['#d3618a'], ['#f3cf8a']],
+  coffee: [['#fbfcfd', '#fdfaf2'], ['#dfe6ee', '#e2d9c6']],
+  milk: [['#fffdf6', '#fffefa'], ['#ddd8ca', '#e2e6ea']],
+  backpack: [['#4f86c9'], ['#386aa8'], ['#a9c6f0']],
+  ball: [['#e4574a', '#4f86c9'], ['#5cb052'], ['#fbc93a']],
+  doll: [['#8a6fd0', '#e07a2a'], ['#b8561a']],
+  newspaper: [['#faf6ec'], ['#d5cdba']],
+  computer: [['#cfd8e0', '#b9c5cf'], ['#a9b4bf', '#7f8b98']],
 };
 
 /** A drawing in the color said of it. Every one of its own colors is looked up once, so a new color can't be taken for an old one. */
 function painted(id: PartId, body: string, color: Color): string {
-  const to = new Map((PAINTED[id] ?? []).flatMap((own, i) => (own ?? []).map((c) => [c, COLORS[color][i]!] as const)));
+  const to = new Map((PAINTED[id] ?? []).flatMap((own, i) => (own ?? []).map((c) => [c, CLOTH[color][i]!] as const)));
   return to.size ? body.replace(/#[0-9a-f]{6}/g, (c) => to.get(c) ?? c) : body;
 }
 

@@ -1,7 +1,7 @@
 // Where each thing in a picture goes (picture.ts): worked out from the list alone, so the same list always gives the
 // same picture. Pure, so it's tested.
 import type { Placed } from './picture';
-import { THINGS, type Relation, type ThingId } from './things';
+import { asWorn, isGround, THINGS, wornBy, wornIn, type Garment, type Relation, type ThingId, type Wear, type WornId } from './things';
 
 export const WIDTH = 340, HEIGHT = 214;
 /** Where the wall meets the floor. */
@@ -31,14 +31,38 @@ export function boxOf(s: Spot): Box {
   return { x: s.x - (w * s.scale) / 2, y: s.y - h * s.scale, width: w * s.scale, height: h * s.scale };
 }
 
+/** Where each thing somebody can have on is, about their feet (people.ts, `dressed`): its left, its top, its width and its height. */
+const WORN_AT: Record<Garment, readonly [number, number, number, number]> = {
+  hat: [-33, -151, 66, 33], glasses: [-20, -119, 40, 17], shirt: [-29, -88, 58, 45], dress: [-29, -88, 58, 76], pants: [-16, -46, 32, 39], shorts: [-17, -46, 34, 22], skirt: [-23, -48, 46, 31], shoes: [-21, -8, 42, 9],
+};
+/** What one thing they have on covers. */
+export function wornBox(s: Pick<Spot, 'x' | 'y' | 'scale'>, garment: Garment): Box {
+  const [x, y, width, height] = WORN_AT[garment].map((n) => n * s.scale) as [number, number, number, number];
+  return { x: s.x + x, y: s.y + y, width, height };
+}
+/** What something picked covers, or null when it isn't there: a thing, or one thing somebody has on. */
+export function boxOfPick(spots: readonly Spot[], id: string): Box | null {
+  const worn = asWorn(id), s = spots.find((x) => x.thing === (worn?.who ?? id));
+  return !s ? null : !worn ? boxOf(s) : s.wear?.[worn.garment] === undefined ? null : wornBox(s, worn.garment);
+}
+
 /** How much more than a thing its place to tap covers, and the least one is: about 44 points across a phone. */
 const REACH = 4, LEAST = 38;
+/** The least a piece of clothing covers: less, or a hat and shoes would leave nothing of who has them on. */
+const LEAST_WORN = 22;
 
 /**
  * Where a finger picks each thing, in the picture's own units: the biggest first, so a small thing in front of or on a big
- * one is over it, where a tap finds it.
+ * one is over it, where a tap finds it. What somebody has on is over them, and under whatever is smaller than they are.
  */
-export const placesToTap = (spots: readonly Spot[]): Place<ThingId>[] => placesOver(spots.map((s) => ({ id: s.thing, box: boxOf(s) })));
+export const placesToTap = (spots: readonly Spot[]): Place<ThingId | WornId>[] => {
+  const wearing = new Map(spots.map((s) => [s.thing, wornPlaces(s, s.wear)]));
+  return placesOver(spots.map((s) => ({ id: s.thing, box: boxOf(s) }))).flatMap((p) => [p, ...(wearing.get(p.id) ?? [])]);
+};
+const wornPlaces = (s: Spot, wear: Wear | undefined): Place<WornId>[] => wornIn(wear).map((g) => {
+  const b = wornBox(s, g), height = Math.max(b.height, LEAST_WORN), y = b.y + (b.height - height) / 2;
+  return { id: wornBy(s.thing, g), box: { ...b, y, height } };
+}).sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height);
 
 /** Somewhere to tap, and what it picks. */
 export interface Place<Id extends string> {
@@ -73,7 +97,7 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.width, b.x + b.
  * two can be compared at a glance.
  */
 export function layOut(things: readonly Placed[], like: readonly Spot[] = [], near: ReadonlyMap<ThingId, number> = new Map()): Spot[] {
-  const alone = things.filter((p) => !p.place);
+  const alone = things.filter((p) => !p.place && !isGround(p.thing));
   const kept = new Map(like.filter((s) => !s.place).map((s) => [s.thing, s]));
   const spots = new Map<ThingId, Spot>();
   // The big things first: a cat finds room by a door more easily than a door by a cat. What's on furniture goes with it,
@@ -88,7 +112,7 @@ export function layOut(things: readonly Placed[], like: readonly Spot[] = [], ne
     let best = at(same ?? first);
     if (same === undefined) {
       const from = half + EDGE, to = WIDTH - half - EDGE;
-      const free = [...like.filter((s) => !s.place && !spots.has(s.thing) && things.some((t) => t.thing === s.thing)).map(boxOf), ...taken];
+      const free = [...like.filter((s) => !s.place && !isGround(s.thing) && !spots.has(s.thing) && things.some((t) => t.thing === s.thing)).map(boxOf), ...taken];
       let least = Infinity;
       for (let x = from; x <= to; x += STEP) {
         const s = at(x), b = boxOf(s);
@@ -100,7 +124,9 @@ export function layOut(things: readonly Placed[], like: readonly Spot[] = [], ne
     taken.push(...withHeld(best, things).map(boxOf));
   }
   const far = (s: Spot) => LAST[THINGS[s.thing].stands.on];
-  return [...spots.values()].sort((a, b) => far(a) - far(b) || a.y - b.y).flatMap((s) => withHeld(s, things));
+  // The room itself is behind everything, and in nothing's way.
+  const ground = things.filter((p) => isGround(p.thing)).map((p): Spot => ({ ...p, x: THINGS[p.thing].stands.x, y: THINGS[p.thing].stands.y, scale: 1 }));
+  return [...ground, ...[...spots.values()].sort((a, b) => far(a) - far(b) || a.y - b.y).flatMap((s) => withHeld(s, things))];
 }
 
 /**
@@ -132,7 +158,8 @@ const looksUnder = (a: Spot, b: Spot): boolean => {
 };
 
 /** The most of any one thing that what it isn't on, under or in is in front of or behind; all of it for something on the floor that looks as if it's under furniture. */
-export function crowding(spots: readonly Spot[]): number {
+export function crowding(drawn: readonly Spot[]): number {
+  const spots = drawn.filter((s) => !isGround(s.thing));
   const root = (s: Spot): ThingId => { const of = s.of && spots.find((x) => x.thing === s.of); return of ? root(of) : s.thing; };
   const all = spots.map((s) => ({ s, box: boxOf(s), root: root(s) }));
   const size = (b: Box) => b.width * b.height;
@@ -153,5 +180,5 @@ export function arranged(things: readonly Placed[], random: () => number = Math.
     const covered = crowding(spots);
     if (covered < least) { least = covered; best = spots; }
   }
-  return least > COVERED ? null : things.map((p) => (p.place ? p : { ...p, at: best.find((s) => s.thing === p.thing)!.x }));
+  return least > COVERED ? null : things.map((p) => (p.place || isGround(p.thing) ? p : { ...p, at: best.find((s) => s.thing === p.thing)!.x }));
 }

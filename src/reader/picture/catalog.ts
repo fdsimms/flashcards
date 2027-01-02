@@ -1,4 +1,4 @@
-import { canBe, COLORS, needsPlace, RELATIONS, THINGS, THING_IDS, type Relation, type ThingId } from './things';
+import { canBe, COLORS, GARMENTS, INSTEAD_OF, isGround, needsPlace, RELATIONS, THINGS, THING_IDS, wordFor, type Relation, type ThingId } from './things';
 
 /**
  * What the server needs to know of the things a picture can have (server/reader describing.py): what each is called,
@@ -8,7 +8,9 @@ import { canBe, COLORS, needsPlace, RELATIONS, THINGS, THING_IDS, type Relation,
  */
 export interface PictureCatalog {
   colors: string[];
-  things: Record<string, { english: string; states: string[]; usual: string[]; waits: boolean; holds: Partial<Record<Relation, ThingId[]>> }>;
+  things: Record<string, { english: string; states: string[]; usual: string[]; waits: boolean; holds: Partial<Record<Relation, ThingId[]>>; since: number; wears: boolean; ground: boolean }>;
+  /** What somebody can have on, and what each takes the place of. */
+  garments: Record<string, { english: string; many: boolean; instead: string[] }>;
 }
 
 export function pictureCatalog(): PictureCatalog {
@@ -22,7 +24,11 @@ export function pictureCatalog(): PictureCatalog {
       usual: [...(usual ?? [])],
       waits: needsPlace(id),
       holds: Object.fromEntries(RELATIONS.filter((r) => holds?.[r]).map((r) => [r, THING_IDS.filter((t) => canBe(t, r, id))])),
+      since: THINGS[id].since ?? 1,
+      wears: !!THINGS[id].wears,
+      ground: isGround(id),
     };
   }
-  return { colors: [...COLORS], things };
+  const garments = Object.fromEntries(GARMENTS.map((g) => [g, { english: wordFor(g).english, many: !!wordFor(g).many, instead: [...INSTEAD_OF[g]] }]));
+  return { colors: [...COLORS], things, garments };
 }

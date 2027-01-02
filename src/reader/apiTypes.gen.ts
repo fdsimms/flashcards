@@ -3800,6 +3800,10 @@ export interface components {
             color: string;
             /** Waiting */
             waiting?: boolean | null;
+            /** Wear */
+            wear?: {
+                [key: string]: string;
+            } | null;
         };
         /** DrillsIn */
         DrillsIn: {
@@ -5901,6 +5905,10 @@ export interface components {
             told?: number | null;
             /** Uncolored */
             uncolored?: string[] | null;
+            /** Draws */
+            draws?: number | null;
+            /** Undressed */
+            undressed?: string[];
             lesson?: components["schemas"]["SituationLesson"] | null;
         };
         /** SituationRoles */

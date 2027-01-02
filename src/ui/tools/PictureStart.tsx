@@ -18,6 +18,7 @@ import { useSpokenAnswer } from '../useSpokenAnswer';
 import { BAR_HOW, BarExample } from './BarStart';
 import type { ToolScreenProps } from './index';
 import { newPicture } from './newPicture';
+import { PicturesLow } from './PicturesLow';
 import { PictureView } from './PictureView';
 import { FootButton } from './PracticeCard';
 import { StallExample, stallHow } from './StallStart';
@@ -107,7 +108,7 @@ export function GameRow({ title, about, picture, onPress }: { title: string; abo
 }
 
 /** A game's start screen, as the front of a card: an example, and what will happen. */
-export function PictureStart({ game, language }: { game: Game; language: Language }) {
+export function PictureStart({ repo, game, language }: { repo: ToolScreenProps['repo']; game: Game; language: Language }) {
   const c = useTheme();
   const framed = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth } as const;
   if (game === 'lesson') return <TutorStart framed={framed} />;
@@ -120,6 +121,7 @@ export function PictureStart({ game, language }: { game: Game; language: Languag
       {(isStall(game) ? stallHow(game) : game === 'meet' ? BAR_HOW : SHOWN[game].how(friendIn(language))).map((line) => (
         <Text key={line} style={{ ...type.body, color: c.textSecondary, textAlign: 'center', maxWidth: 340 }}>{line}</Text>
       ))}
+      {game in SHOWN ? <PicturesLow repo={repo} language={language} /> : null}
     </View>
   );
 }

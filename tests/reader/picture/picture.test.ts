@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../../src/reader/api';
-import { compare, drawingOf, drawnBy, factOf, howItWent, makePicture, pictureAgain, pictureAnswer, parted, pictureSent, readChanges, readTold, rightThisTime, sameness, TO_COLOR, TO_SAY, toSay, withChanges, worthAnother, type Change, type ToldPicture, type Placed } from '../../../src/reader/picture/picture';
-import { canBe, THINGS, THING_IDS, unusual, type ThingId } from '../../../src/reader/picture/things';
+import { compare, drawingOf, drawnBy, factOf, factsOf, howItWent, makePicture, pictureAgain, pictureAnswer, parted, pictureSent, readChanges, readTold, rightThisTime, sameness, TO_COLOR, TO_SAY, toSay, withChanges, wordsIn, worthAnother, type Change, type ToldPicture, type Placed } from '../../../src/reader/picture/picture';
+import { canBe, COLORS, isGround, THINGS, unusual, WORD_IDS, type KnownWord } from '../../../src/reader/picture/things';
 import type { ChatLine } from '../../../src/reader/situations';
 import { randomFrom } from '../../support/randomFrom';
 
-const ALL = new Set<ThingId>(THING_IDS);
+const ALL = new Set<KnownWord>([...WORD_IDS, ...COLORS]);
 const CAT: Placed = { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' };
 const ROOM: Placed[] = [{ thing: 'table' }, CAT, { thing: 'man', state: 'sad' }, { thing: 'door', state: 'open' }, { thing: 'shoes', place: 'on', of: 'table', color: 'red' }];
 const theirs = (draw?: Change[]): ChatLine => ({ speaker: 'them', turn: { line: 'x', english: '', words: [], unknown: [], done: false, audio: null, ...(draw ? { draw } : {}) } satisfies SituationTurn });
@@ -15,8 +15,12 @@ describe('making a picture', () => {
   it('always has as many things to say, each once, where it can be', () => {
     const random = randomFrom(7);
     for (let i = 0; i < 400; i++) {
-      const picture = makePicture(new Set(THING_IDS.filter(() => random() < .5)), random);
-      expect(toSay(picture)).toHaveLength(TO_SAY);
+      const picture = makePicture(new Set([...WORD_IDS, ...COLORS].filter(() => random() < .5)), random);
+      const say = toSay(picture).filter((p) => !isGround(p.thing)), dressed = picture.filter((p) => p.wear);
+      // Somebody's clothes are one more thing to say.
+      expect(say.length + dressed.length).toBeGreaterThanOrEqual(TO_SAY);
+      expect(say.length + dressed.length).toBeLessThanOrEqual(TO_SAY + 1);
+      expect(picture.filter((p) => isGround(p.thing)).map((p) => p.thing)).toEqual(['wall', 'floor']);
       expect(new Set(picture.map((p) => p.thing)).size).toBe(picture.length);
       for (const p of picture) {
         if (p.place) {
@@ -27,16 +31,38 @@ describe('making a picture', () => {
         // A color it has anyway couldn't be told from one nobody has given it.
         if (p.color) expect(unusual(p.thing)).toContain(p.color);
       }
-      const colors = picture.flatMap((p) => p.color ?? []);
-      expect(new Set(colors).size).toBe(TO_COLOR);
-      expect(colors).toHaveLength(TO_COLOR);
+      expect(say.filter((p) => p.color)).toHaveLength(dressed.length ? TO_COLOR - 1 : TO_COLOR);
+      for (const p of dressed) {
+        const on = Object.values(p.wear!);
+        expect(['man', 'woman']).toContain(p.thing);
+        expect(new Set(on).size).toBe(on.length);
+        expect(on.every(Boolean)).toBe(true);
+        // "The red shirt" would be either.
+        expect(picture.some((x) => x.thing === 'shirt' || x.thing === 'hat' || x.thing === 'shoes')).toBe(false);
+      }
     }
+  });
+
+  it('is mostly words the learner knows, with one or two they do not, whatever those are', () => {
+    const random = randomFrom(5), seen = new Set<KnownWord>();
+    const often: KnownWord[] = ['table', 'bed', 'chair', 'cat', 'dog', 'book', 'hat', 'door', 'window', 'man', 'woman', 'shoes', 'bag', 'egg', 'shirt', 'pants', 'floor', 'red', 'blue', 'green', 'white', 'black'];
+    const known = new Set<KnownWord>(often);
+    const counts = Array.from({ length: 2000 }, () => wordsIn(makePicture(known, random)).filter((w) => !known.has(w))).map((fresh) => { fresh.forEach((w) => seen.add(w)); return fresh.length; });
+    expect(Math.max(...counts)).toBeLessThanOrEqual(2);
+    expect(counts.filter((n) => n > 0).length / counts.length).toBeGreaterThan(.9);
+    // None is kept out.
+    expect([...WORD_IDS, ...COLORS].filter((w) => !known.has(w) && !seen.has(w))).toEqual([]);
+  });
+
+  it('is a whole picture with every word known, and with none', () => {
+    const random = randomFrom(6);
+    for (const known of [ALL, new Set<KnownWord>()]) for (let i = 0; i < 100; i++) expect(toSay(makePicture(known, random)).length).toBeGreaterThanOrEqual(TO_SAY - 1);
   });
 
   it('leans on the words the learner knows', () => {
     const random = randomFrom(3);
-    const known = new Set<ThingId>(['table', 'cat', 'dog', 'book', 'hat', 'door', 'window', 'man', 'woman', 'shoes', 'bag']);
-    const share = (k: ReadonlySet<ThingId>) => {
+    const known = new Set<KnownWord>(['table', 'cat', 'dog', 'book', 'hat', 'door', 'window', 'man', 'woman', 'shoes', 'bag']);
+    const share = (k: ReadonlySet<KnownWord>) => {
       const all = Array.from({ length: 200 }, () => makePicture(k, random)).flat();
       return all.filter((p) => known.has(p.thing)).length / all.length;
     };
@@ -148,7 +174,7 @@ describe('telling the same one again', () => {
   it('is kept with the picture, and only when it can be read', () => {
     const again: ToldPicture = pictureAgain(first, { things: ROOM }, verdicts('right'));
     expect(readTold(JSON.parse(JSON.stringify(again)))).toEqual(again);
-    expect(readTold({ things: ROOM, last: { ...again.last, off: ['cat', 'lamp'] } })?.last?.off).toEqual(['cat']);
+    expect(readTold({ things: ROOM, last: { ...again.last, off: ['cat', 'unicorn'] } })?.last?.off).toEqual(['cat']);
     expect(readTold({ things: [{ thing: 'dog', at: 40 }], waits: true })).toEqual({ things: [{ thing: 'dog', at: 40 }], waits: true });
     expect(readTold({ things: ROOM, last: { same: 'x', of: 4, right: 1, lines: 1, off: [] } })).toEqual({ things: ROOM });
   });
@@ -158,11 +184,13 @@ describe('what the server is sent', () => {
   it('is how much there is and what is drawn on each turn, and what it shows only at the end', () => {
     const drawing: Placed[] = [{ thing: 'table' }, CAT];
     expect(pictureSent({ things: ROOM }, drawing)).toEqual({
+      draws: 2,
       things: 4,
       again: false,
       drawing: [{ thing: 'table', place: '', of: '', state: '', color: '' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping', color: '' }],
       told: 1,
       uncolored: [],
+      undressed: [],
     });
     expect(pictureAnswer({ things: ROOM }, drawing)).toEqual({
       shows: ['The cat is sleeping under the table.', 'The man is sad.', 'The door is open.', 'The red shoes are on the table.'],
@@ -213,6 +241,51 @@ describe('waiting for a place', () => {
   });
 });
 
+describe('what somebody has on', () => {
+  const HER: Placed = { thing: 'woman', state: 'sad', wear: { dress: 'red', shoes: 'black' } };
+  const ROOM_OF: Placed[] = [{ thing: 'wall', color: 'pink' }, { thing: 'floor' }, HER];
+  const told = (...lines: Change[][]) => drawingOf({ lines: lines.map(theirs) }, { things: ROOM_OF, waits: true });
+
+  it('is said in a sentence of its own', () => {
+    expect(factsOf(HER)).toEqual(['The woman is sad.', 'The woman is wearing a red dress and black shoes.']);
+    expect(factsOf({ thing: 'wall', color: 'pink' })).toEqual(['The wall is pink.']);
+  });
+
+  it('is penciled in until it is said, a piece at a time', () => {
+    expect(told([{ thing: 'woman' }])).toEqual([{ thing: 'woman', wear: {} }]);
+    const some = told([{ thing: 'woman', garment: 'shirt', color: 'red' }], [{ thing: 'woman', garment: 'shoes' }]);
+    expect(some).toEqual([{ thing: 'woman', wear: { shirt: 'red', shoes: '' } }]);
+    // A dress takes the shirt's place, and something can be taken off.
+    expect(withChanges(some, [{ thing: 'woman', garment: 'dress', color: 'red' }, { thing: 'woman', garment: 'shoes', gone: true }])[0]!.wear).toEqual({ dress: 'red' });
+    // A picture from before clothes has everybody as they were.
+    expect(drawingOf({ lines: [theirs([{ thing: 'woman' }])] }, { things: [{ thing: 'woman', state: 'sad' }] })).toEqual([{ thing: 'woman' }]);
+  });
+
+  it('is asked for until all of it is told, and so is the wall', () => {
+    expect(pictureSent({ things: ROOM_OF }, told([{ thing: 'woman', state: 'sad' }]))).toMatchObject({ things: 3, told: 1, uncolored: ['wall'], undressed: ['woman'] });
+    const all = told([{ thing: 'woman', state: 'sad' }, { thing: 'woman', garment: 'dress', color: 'red' }, { thing: 'woman', garment: 'shoes', color: 'black' }, { thing: 'wall', color: 'pink' }]);
+    expect(pictureSent({ things: ROOM_OF }, all)).toMatchObject({ things: 3, told: 3, uncolored: [], undressed: [] });
+    expect(compare(ROOM_OF, all)).toEqual({ same: 4, of: 4, off: [] });
+  });
+
+  it('counts each piece, and says what is wrong in one sentence', () => {
+    const wrong = told([{ thing: 'woman', state: 'sad' }, { thing: 'woman', garment: 'dress', color: 'blue' }, { thing: 'wall', color: 'pink' }]);
+    expect(compare(ROOM_OF, wrong)).toEqual({ same: 2, of: 4, off: [{ thing: 'woman', what: 'wears', said: 'The woman is wearing a red dress and black shoes.' }] });
+    const hat = told([{ thing: 'woman', state: 'sad' }, ...(['dress', 'shoes', 'hat'] as const).map((garment): Change => ({ thing: 'woman', garment, color: garment === 'dress' ? 'red' : 'black' })), { thing: 'wall', color: 'pink' }]);
+    expect(compare(ROOM_OF, hat).off).toEqual([{ thing: 'woman', what: 'wears', said: "The woman isn't wearing a black hat." }]);
+  });
+
+  it('leaves a white floor out, until it is painted another color', () => {
+    const painted = told([{ thing: 'floor', color: 'green' }]);
+    expect(compare(ROOM_OF, painted).off).toContainEqual({ thing: 'floor', what: 'looks', said: 'The floor is white.' });
+  });
+
+  it('is read back as it was saved', () => {
+    expect(readTold(JSON.parse(JSON.stringify({ things: ROOM_OF })))).toEqual({ things: ROOM_OF });
+    expect(readChanges([{ thing: 'woman', garment: 'hat', color: 'red' }, { thing: 'woman', garment: 'cape', gone: true }, { thing: 'dog', garment: 'hat' }])).toEqual([{ thing: 'woman', garment: 'hat', color: 'red' }]);
+  });
+});
+
 describe('a color', () => {
   const only = (p: Placed, d: Placed) => compare([p], [d]).off.map((o) => o.said);
 
@@ -246,14 +319,14 @@ describe('being like the last ones', () => {
 describe('reading one back', () => {
   it('gives back a picture as it was saved, and nothing for one it has no drawing for', () => {
     expect(readTold(JSON.parse(JSON.stringify({ things: ROOM })))).toEqual({ things: ROOM });
-    expect(readTold({ things: [{ thing: 'lamp' }] })).toBeUndefined();
+    expect(readTold({ things: [{ thing: 'unicorn' }] })).toBeUndefined();
     expect(readTold({ things: [] })).toBeUndefined();
     expect(readTold(null)).toBeUndefined();
     expect(readTold({})).toBeUndefined();
   });
 
   it('keeps only what this app can draw of a change', () => {
-    expect(readChanges([{ thing: 'lamp' }, { thing: 'cat', state: 'flying', color: 'beige', place: 'on', of: 'dog' }, { thing: 'man', color: 'red' }, null, { thing: 'cat', gone: true }])).toEqual([{ thing: 'cat' }, { thing: 'man' }, { thing: 'cat', gone: true }]);
+    expect(readChanges([{ thing: 'unicorn' }, { thing: 'cat', state: 'flying', color: 'beige', place: 'on', of: 'dog' }, { thing: 'man', color: 'red' }, null, { thing: 'cat', gone: true }])).toEqual([{ thing: 'cat' }, { thing: 'man' }, { thing: 'cat', gone: true }]);
     expect(readChanges([{ thing: 'cat', place: 'floor' }])).toEqual([{ thing: 'cat', place: 'floor' }]);
     expect(readChanges(undefined)).toEqual([]);
   });

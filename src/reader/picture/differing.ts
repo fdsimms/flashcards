@@ -5,8 +5,8 @@
 import type { SituationFeedback } from '../api';
 import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { asSent, factOf, holding, noneOf, readThings, statesAt, toSay, type Placed } from './picture';
-import { canBe, isThing, RELATIONS, THINGS, unusual, type ThingId } from './things';
+import { asSent, factOf, factsOf, holding, noneOf, readThings, statesAt, toSay, wornFact, type Change, type Placed } from './picture';
+import { asWorn, canBe, COLORS, isThing, RELATIONS, THINGS, wordFor, wornIn, unusual, type Garment, type ThingId, type WornId } from './things';
 
 export interface Differences {
   game: 'differ';
@@ -21,7 +21,9 @@ export interface Differences {
 /** One thing that isn't the same in the two, and in what way. */
 export interface Difference {
   thing: ThingId;
-  what: 'missing' | 'where' | 'state' | 'color';
+  what: 'missing' | 'where' | 'state' | 'color' | 'wear';
+  /** Which of the things somebody has on is another color. */
+  garment?: Garment;
 }
 
 /** As many as there are to find. */
@@ -38,7 +40,7 @@ export function makeTheirs(mine: readonly Placed[], random: () => number = Math.
     const kinds = new Set(done.values());
     // A different kind of change each time while there is one. Only one thing is missing, and only one has moved.
     const fresh = can.filter((x) => !kinds.has(x.what));
-    const from = fresh.length ? fresh : can.filter((x) => x.what === 'state' || x.what === 'color');
+    const from = fresh.length ? fresh : can.filter((x) => x.what === 'state' || x.what === 'color' || x.what === 'wear');
     if (!from.length) return null;
     // Which way first, then which thing: one with three other places to be is no likelier to have moved.
     const ways = [...new Set(from.map((x) => x.what))];
@@ -57,6 +59,7 @@ function changesTo(p: Placed, things: readonly Placed[], done: ReadonlyMap<Thing
   const looks = [
     ...(state ? statesAt(thing, place, of).filter((s) => s !== state).map((s) => ({ thing, what: 'state' as const, next: { ...p, state: s } })) : []),
     ...(color ? unusual(thing).filter((c) => c !== color).map((c) => ({ thing, what: 'color' as const, next: { ...p, color: c } })) : []),
+    ...wornIn(p.wear).flatMap((garment) => COLORS.filter((c) => !Object.values(p.wear!).includes(c)).map((c) => ({ thing, what: 'wear' as const, garment, next: { ...p, wear: { ...p.wear, [garment]: c } } }))),
   ];
   // Something something else is on stays where it is, or that would be a second thing to find.
   if (fixed || holding(things, thing)) return looks;
@@ -81,8 +84,9 @@ export function makeDifferences(make: () => Placed[], random: () => number = Mat
 export function differencesIn({ things, theirs }: Pick<Differences, 'things' | 'theirs'>): Difference[] {
   return things.flatMap((p): Difference[] => {
     const t = theirs.find((x) => x.thing === p.thing);
-    const what = !t ? 'missing' : t.place !== p.place || t.of !== p.of ? 'where' : t.state !== p.state ? 'state' : t.color !== p.color ? 'color' : null;
-    return what ? [{ thing: p.thing, what }] : [];
+    const garment = wornIn(p.wear).find((g) => t?.wear?.[g] !== p.wear![g]);
+    const what = !t ? 'missing' : t.place !== p.place || t.of !== p.of ? 'where' : t.state !== p.state ? 'state' : t.color !== p.color ? 'color' : garment ? 'wear' : null;
+    return what ? [{ thing: p.thing, what, ...(what === 'wear' ? { garment } : {}) }] : [];
   });
 }
 
@@ -92,7 +96,7 @@ type Lines = Pick<Chat, 'lines'>;
 const saidOf = (chat: Lines, thing: ThingId) => chat.lines.flatMap((l) => (l.speaker === 'them' ? l.turn.draw ?? [] : [])).filter((c) => c.thing === thing);
 
 /** Whether the friend has said how it is in theirs, so finding it isn't a guess. */
-const isSaid = (chat: Lines, { thing, what }: Difference) => saidOf(chat, thing).some((c) => (what === 'missing' ? c.gone : what === 'where' ? c.place : c[what]) !== undefined);
+const isSaid = (chat: Lines, { thing, what, garment }: Difference) => saidOf(chat, thing).some((c) => (what === 'wear' ? (c.garment === garment ? c.color : undefined) : c.garment ? undefined : what === 'missing' ? c.gone : what === 'where' ? c.place : c[what]) !== undefined);
 
 /** What's been found, leaving out any whose answer was taken back by going back a line. */
 export function foundBy(chat: Lines, pictures: Differences): ThingId[] {
@@ -100,18 +104,19 @@ export function foundBy(chat: Lines, pictures: Differences): ThingId[] {
   return pictures.found.filter((id) => real.some((d) => d.thing === id && isSaid(chat, d)));
 }
 
-const the = (id: ThingId) => `the ${THINGS[id].english}`;
-
 /**
  * The learner says a thing is different in the friend's picture: `found` when it is and the friend has said so, else
- * why not, and whether there's more to `ask` about it. Nothing the friend hasn't said is given away but that.
+ * why not, and whether there's more to `ask` about it. Nothing the friend hasn't said is given away but that. One thing that
+ * somebody has on can be picked by itself, and is only that.
  */
-export function claim(chat: Lines, pictures: Differences, thing: ThingId, name: string): { found: ThingId[] } | { note: string; ask: boolean } {
-  const it = differencesIn(pictures).find((d) => d.thing === thing);
+export function claim(chat: Lines, pictures: Differences, point: ThingId | WornId, name: string): { found: ThingId[] } | { note: string; ask: boolean } {
+  const worn = asWorn(point), thing = worn?.who ?? (point as ThingId);
+  const it = differencesIn(pictures).find((d) => d.thing === thing && (!worn || d.garment === worn.garment));
+  const { english, many } = wordFor(worn?.garment ?? thing), about = (c: Change) => !worn || c.garment === worn.garment;
   if (it && isSaid(chat, it)) return { found: [...new Set([...foundBy(chat, pictures), thing])] };
-  if (!saidOf(chat, thing).length) return { note: `Ask ${name} about ${the(thing)} first.`, ask: true };
-  if (it) return { note: `Ask ${name} more about ${the(thing)}.`, ask: true };
-  return { note: `The ${THINGS[thing].english} ${THINGS[thing].many ? 'are' : 'is'} the same in both.`, ask: false };
+  if (!saidOf(chat, thing).some(about)) return { note: `Ask ${name} about the ${english} first.`, ask: true };
+  if (it) return { note: `Ask ${name} more about the ${english}.`, ask: true };
+  return { note: `The ${english} ${many ? 'are' : 'is'} the same in both.`, ask: false };
 }
 
 // ==== what the server is sent ====
@@ -126,14 +131,14 @@ export const differingSent = (chat: Lines, pictures: Differences) => ({
 /** What wasn't found, as it is in the friend's picture: "The cat is sitting under the table." */
 export function notFound(chat: Lines, pictures: Differences): { thing: ThingId; said: string }[] {
   const found = foundBy(chat, pictures);
-  return differencesIn(pictures).filter((d) => !found.includes(d.thing)).map(({ thing }) => {
+  return differencesIn(pictures).filter((d) => !found.includes(d.thing)).map(({ thing, garment }) => {
     const t = pictures.theirs.find((p) => p.thing === thing);
-    return { thing, said: !t ? noneOf(thing) : factOf(t) };
+    return { thing, said: !t ? noneOf(thing) : (garment && wornFact(t, [garment])) ?? factOf(t) };
   });
 }
 
 /** What the feedback is sent besides: what the friend's picture shows, and what wasn't found. */
-export const differingAnswer = (chat: Lines, pictures: Differences) => ({ shows: toSay(pictures.theirs).map((p) => factOf(p)), off: notFound(chat, pictures).map((n) => n.said) });
+export const differingAnswer = (chat: Lines, pictures: Differences) => ({ shows: toSay(pictures.theirs).flatMap((p) => factsOf(p)), off: notFound(chat, pictures).map((n) => n.said) });
 
 /** How a finished one went: what was found, and the learner's lines. */
 export const howSpotted = (chat: Lines, pictures: Differences, feedback: Pick<SituationFeedback, 'lines'>) => ({ found: foundBy(chat, pictures).length, of: differencesIn(pictures).length, right: linesRight(feedback), lines: feedback.lines.length });

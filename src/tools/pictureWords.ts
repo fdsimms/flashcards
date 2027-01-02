@@ -7,10 +7,10 @@ import { meaningSet } from '../core/synonyms';
 import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import type { DeckWords } from '../reader/picture/menu';
-import { asName, namesOf, THING_IDS, type ThingId } from '../reader/picture/things';
+import { asName, COLORS, namesOf, WORD_IDS, type KnownWord } from '../reader/picture/things';
 import { languageOfDeck } from './skills';
 
-const BY_NAME: ReadonlyMap<string, ThingId> = new Map(THING_IDS.flatMap((id) => namesOf(id).map((name) => [name, id] as const)));
+const BY_NAME: ReadonlyMap<string, KnownWord> = new Map<string, KnownWord>([...WORD_IDS.flatMap((id) => namesOf(id).map((name) => [name, id] as const)), ...COLORS.map((c) => [c, c] as const), ['grey', 'gray']]);
 
 type SomeCards = Iterable<{ noteId: string; sched: Pick<Card['sched'], 'state' | 'scheduledDays'>; suspended?: boolean; retired?: boolean }>;
 
@@ -30,7 +30,17 @@ export function deckWords(language: Language, notes: Iterable<Note>, cards: Some
   return { known, learning: new Set([...learning].filter((m) => !known.has(m))) };
 }
 
-/** The things whose word in `language` is known. */
-export function knownThings(language: Language, notes: Iterable<Note>, cards: SomeCards): Set<ThingId> {
+/** The things, clothes and colors whose word in `language` is known. */
+export function knownThings(language: Language, notes: Iterable<Note>, cards: SomeCards): Set<KnownWord> {
   return new Set([...deckWords(language, notes, cards).known].flatMap((m) => BY_NAME.get(m) ?? []));
+}
+
+/** With this many words in the pictures still new in a language, or fewer, it's time more things were drawn (the owner asked for a check, 2 January 2027). */
+export const FEW_LEFT = 8;
+/** What there is to say of a language whose pictures have nearly run out of new words, each picture having one or two (picture.ts, `MOST_NEW`). Null while there are plenty. */
+export function lowOnNew(language: string, known: ReadonlySet<KnownWord>): string | null {
+  const left = WORD_IDS.filter((id) => !known.has(id)).length;
+  if (left > FEW_LEFT) return null;
+  return left ? `Only ${left} ${left === 1 ? 'word' : 'words'} in these pictures ${left === 1 ? 'is' : 'are'} still new to you in ${language}. It's time to have more things drawn.`
+    : `You know every word in these pictures in ${language}. It's time to have more things drawn.`;
 }

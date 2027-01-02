@@ -9,6 +9,28 @@ export const COLORS: readonly Color[] = ['red', 'orange', 'yellow', 'green', 'bl
 export type Relation = 'on' | 'under' | 'in';
 export const RELATIONS: readonly Relation[] = ['on', 'under', 'in'];
 
+/** What a person can have on, each in any color. A shirt, a hat and shoes are also things of their own. */
+export const GARMENTS = ['shirt', 'dress', 'pants', 'shorts', 'skirt', 'hat', 'glasses', 'shoes'] as const;
+export type Garment = (typeof GARMENTS)[number];
+/** What somebody has on and its color, or '' for one whose color nobody has said. */
+export type Wear = Partial<Record<Garment, Color | ''>>;
+/** What can't be worn with each: putting one on takes the others off. */
+export const INSTEAD_OF: Record<Garment, readonly Garment[]> = {
+  shirt: ['dress'], dress: ['shirt', 'pants', 'shorts', 'skirt'], pants: ['dress', 'shorts', 'skirt'], shorts: ['dress', 'pants', 'skirt'], skirt: ['dress', 'pants', 'shorts'],
+  hat: [], glasses: [], shoes: [],
+};
+/** Somebody with one more thing on, or one they have on in another color. */
+export const putOn = (wear: Wear, garment: Garment, color?: Color): Wear =>
+  ({ ...Object.fromEntries(Object.entries(wear).filter(([g]) => !INSTEAD_OF[garment].includes(g as Garment))), [garment]: color ?? wear[garment] ?? '' });
+/** What they have on, always in the same order. */
+export const wornIn = (wear: Wear | undefined): Garment[] => GARMENTS.filter((g) => wear?.[g] !== undefined);
+
+/**
+ * Which drawings this app has, sent with a picture being described so the friend never draws what an older app can't: 2 added
+ * clothes, the colors of the wall and the floor, and the things marked `since: 2`. Count up with each set of new things.
+ */
+export const DRAWS = 2;
+
 /** How a thing looks: only what it can be (`Thing.states`, `Thing.usual`). */
 export interface Look {
   state?: string;
@@ -47,12 +69,18 @@ export interface Thing {
   holds?: Partial<Record<Relation, Hold>>;
   /** Furniture and people: never on, under or in something else. */
   fixed?: true;
+  /** Has clothes on (`GARMENTS`). */
+  wears?: true;
+  /** The first `DRAWS` that had it, after 1. */
+  since?: number;
 }
 
 const ANIMAL = { sizes: { sleeping: [76, 46], running: [104, 62] } as const, states: ['sitting', 'sleeping', 'running'] } as const;
-const PERSON = { size: [66, 146], scale: .98, fixed: true, states: ['smiling', 'surprised', 'sad'] } as const;
+const PERSON = { size: [66, 146], scale: .98, fixed: true, wears: true, states: ['smiling', 'surprised', 'sad'] } as const;
 const floor = (x: number) => ({ on: 'floor', x, y: 208 }) as const;
 const back = (x: number, y = 190) => ({ on: 'back', x, y }) as const;
+const wall = (x: number, y: number) => ({ on: 'wall', x, y }) as const;
+const NEW = { since: 2 } as const;
 
 const LIST = {
   table: { english: 'table', size: [134, 82], scale: 1, stands: back(268), fixed: true, holds: { on: { y: -73, half: 62 }, under: { y: -3, half: 46 } } },
@@ -86,11 +114,70 @@ const LIST = {
   shirt: { english: 'shirt', also: ['t-shirt'], size: [70, 78], scale: .62, stands: floor(178) },
   umbrella: { english: 'umbrella', size: [86, 86], scale: .84, stands: floor(178) },
   pillow: { english: 'pillow', also: ['cushion'], size: [54, 28], scale: .9, stands: floor(178) },
+  // Drawn as on their cards (roomDrawings.json), whose sizes these are.
+  sofa: { english: 'sofa', also: ['couch'], size: [116, 81], scale: 1.25, stands: back(240, 192), fixed: true, holds: { on: { y: -33, half: 36 } }, ...NEW },
+  closet: { english: 'closet', also: ['wardrobe'], size: [112, 114], scale: 1.12, stands: back(90, 188), fixed: true, ...NEW },
+  washer: { english: 'washing machine', also: ['washer'], size: [90, 109], scale: .88, stands: back(100), fixed: true, ...NEW },
+  lamp: { english: 'lamp', size: [106, 111], scale: .62, stands: floor(178), ...NEW },
+  clock: { english: 'clock', also: ['wall clock'], size: [110, 110], scale: .44, stands: wall(90, 70), ...NEW },
+  mirror: { english: 'mirror', size: [86, 112], scale: .62, stands: wall(200, 100), ...NEW },
+  painting: { english: 'painting', also: ['picture'], size: [114, 112], scale: .6, stands: wall(130, 90), ...NEW },
+  box: { english: 'box', also: ['cardboard box'], size: [116, 92], scale: .68, stands: floor(178), holds: { in: { y: -38, half: 26 } }, ...NEW },
+  girl: { english: 'girl', size: [92, 110], scale: .94, stands: back(160, 202), fixed: true, ...NEW },
+  boy: { english: 'boy', size: [66, 114], scale: .94, stands: back(160, 202), fixed: true, ...NEW },
+  baby: { english: 'baby', size: [90, 115], scale: .56, stands: floor(178), ...NEW },
+  rabbit: { english: 'rabbit', also: ['bunny'], size: [98, 113], scale: .54, stands: floor(196), ...NEW },
+  chicken: { english: 'chicken', also: ['hen'], size: [106, 111], scale: .54, stands: floor(196), ...NEW },
+  pig: { english: 'pig', size: [106, 96], scale: .72, stands: floor(196), ...NEW },
+  monkey: { english: 'monkey', size: [97, 114], scale: .68, stands: floor(196), ...NEW },
+  // Too big to be on or under anything.
+  elephant: { english: 'elephant', size: [116, 100], scale: 1.05, stands: floor(196), fixed: true, ...NEW },
+  turtle: { english: 'turtle', also: ['tortoise'], size: [121, 80], scale: .54, stands: floor(196), ...NEW },
+  mouse: { english: 'mouse', size: [107, 104], scale: .38, stands: floor(196), ...NEW },
+  apple: { english: 'apple', size: [107, 112], scale: .3, stands: floor(178), ...NEW },
+  watermelon: { english: 'watermelon', size: [112, 78], scale: .44, stands: floor(178), ...NEW },
+  pineapple: { english: 'pineapple', size: [75, 114], scale: .44, stands: floor(178), ...NEW },
+  cake: { english: 'cake', size: [110, 107], scale: .44, stands: floor(178), ...NEW },
+  coffee: { english: 'coffee', size: [105, 93], scale: .38, stands: floor(178), ...NEW },
+  milk: { english: 'milk', size: [102, 110], scale: .42, stands: floor(178), ...NEW },
+  backpack: { english: 'backpack', size: [94, 112], scale: .5, stands: floor(178), ...NEW },
+  ball: { english: 'ball', size: [107, 106], scale: .4, stands: floor(178), ...NEW },
+  doll: { english: 'doll', size: [101, 101], scale: .48, stands: floor(178), ...NEW },
+  newspaper: { english: 'newspaper', size: [104, 106], scale: .42, stands: floor(178), ...NEW },
+  computer: { english: 'computer', size: [110, 109], scale: .56, stands: floor(178), ...NEW },
+  // The room itself, each as big as what's drawn of it (layout.ts). Only a color can be said of them.
+  wall: { english: 'wall', size: [340, 154], scale: 1, stands: wall(170, 154), fixed: true, ...NEW },
+  floor: { english: 'floor', size: [340, 60], scale: 1, stands: { on: 'floor', x: 170, y: 214 }, fixed: true, ...NEW },
 } as const satisfies Record<string, Thing>;
 
 export type ThingId = keyof typeof LIST;
 /** What has a drawing: every thing, and the halves drawn behind and in front of what's in it. */
-export type PartId = Exclude<ThingId, 'basket'> | 'bowlFront' | 'basketBack' | 'basketFront';
+export type PartId = Exclude<ThingId, 'basket' | 'box' | 'wall' | 'floor'> | 'bowlFront' | 'basketBack' | 'basketFront' | 'boxBack' | 'boxFront';
+/** Whether it's the room itself, which everything else is in front of. */
+export const isGround = (id: ThingId): id is 'wall' | 'floor' => id === 'wall' || id === 'floor';
+/** What a word can be for: a thing, or something only ever worn. */
+export type WordId = ThingId | Garment;
+/** And what a word somebody knows can be, when a picture is made. */
+export type KnownWord = WordId | Color;
+/** Who has clothes on. */
+export type Wearer = 'man' | 'woman';
+/** One thing somebody in a picture has on, picked by itself: "man.shirt". */
+export type WornId = `${Wearer}.${Garment}`;
+export const wornBy = (who: ThingId, garment: Garment): WornId => `${who as Wearer}.${garment}`;
+/** Whose it is and what, or null for anything else. */
+export function asWorn(v: unknown): { who: Wearer; garment: Garment } | null {
+  const [who, garment, more] = typeof v === 'string' ? v.split('.') : [];
+  return (who === 'man' || who === 'woman') && GARMENTS.some((g) => g === garment) && more === undefined ? { who, garment: garment as Garment } : null;
+}
+export const isWorn = (v: unknown): v is WornId => !!asWorn(v);
+/** Somebody, who is asked about with the English word: nobody says "What's this called?" of a person. */
+const PEOPLE: readonly ThingId[] = ['man', 'woman', 'girl', 'boy', 'baby'];
+export const isSomebody = (id: ThingId): boolean => PEOPLE.includes(id);
+/** The words for what a person has on that aren't also a thing's. */
+const WORN: Record<Exclude<Garment, ThingId>, Pick<Thing, 'english' | 'many' | 'also'>> = {
+  dress: { english: 'dress' }, skirt: { english: 'skirt' }, pants: { english: 'pants', many: true, also: ['trousers', 'pair of pants', 'pair of trousers'] },
+  shorts: { english: 'shorts', many: true }, glasses: { english: 'glasses', many: true, also: ['eyeglasses', 'spectacles'] },
+};
 
 /** See `Thing.usual`. */
 const USUAL: Partial<Record<ThingId, readonly Color[]>> = {
@@ -99,6 +186,11 @@ const USUAL: Partial<Record<ThingId, readonly Color[]>> = {
   bowl: ['white'], plate: ['white', 'blue'], noodles: ['yellow', 'white'], egg: ['brown', 'orange', 'white', 'yellow'], shrimp: ['orange', 'pink', 'red'],
   lime: ['green'], banana: ['yellow'], mango: ['yellow', 'orange'], glass: ['white', 'blue'], book: ['red'], flowers: ['red', 'pink', 'white'],
   gift: ['purple', 'blue'], bag: ['brown', 'orange'], hat: ['yellow', 'brown', 'white'], shoes: ['white'], shirt: ['white'], umbrella: ['red', 'white'], pillow: ['white', 'pink'],
+  sofa: ['blue'], closet: ['brown', 'orange'], washer: ['white', 'gray'], lamp: ['yellow', 'orange'], clock: ['blue', 'white'], mirror: ['yellow', 'orange', 'brown', 'blue'],
+  painting: ['brown', 'orange', 'yellow', 'green', 'blue'], box: ['brown', 'orange', 'yellow'], rabbit: ['white'], chicken: ['white'], pig: ['pink'], monkey: ['brown', 'orange'], elephant: ['gray', 'blue'],
+  turtle: ['green', 'brown'], mouse: ['gray', 'white', 'pink'], apple: ['red'], watermelon: ['green', 'red'], pineapple: ['yellow', 'orange', 'green'], cake: ['pink', 'white', 'yellow'],
+  coffee: ['white', 'brown'], milk: ['white', 'blue'], backpack: ['blue', 'yellow'], ball: ['red', 'yellow', 'blue', 'white', 'green'], doll: ['purple', 'orange'], newspaper: ['white', 'gray'],
+  computer: ['gray', 'white', 'blue'], wall: ['white'], floor: ['white'],
 };
 
 export const THINGS: Record<ThingId, Thing> = Object.fromEntries(Object.entries(LIST).map(([id, t]) => [id, { ...t, ...(USUAL[id as ThingId] ? { usual: USUAL[id as ThingId] } : {}) }])) as Record<ThingId, Thing>;
@@ -106,7 +198,10 @@ export const THING_IDS = Object.keys(LIST) as ThingId[];
 export const isThing = (id: unknown): id is ThingId => typeof id === 'string' && Object.hasOwn(LIST, id);
 
 /** What the drawn things are named by on a card: their name here and the others it may have, in lower case. */
-export const namesOf = (id: ThingId): string[] => [THINGS[id].english, ...(THINGS[id].also ?? [])].map((n) => n.toLowerCase());
+export const namesOf = (id: WordId): string[] => { const { english, also } = wordFor(id); return [english, ...(also ?? [])].map((n) => n.toLowerCase()); };
+/** How a thing, or something worn, is named. */
+export const wordFor = (id: WordId): Pick<Thing, 'english' | 'many' | 'also'> => (isThing(id) ? THINGS[id] : WORN[id]);
+export const WORD_IDS: readonly WordId[] = [...new Set<WordId>([...THING_IDS, ...GARMENTS])];
 
 /** One meaning off a card as those names are written: without its article. */
 export const asName = (meaning: string): string => meaning.replace(/^(?:an?|the)\s+/, '');

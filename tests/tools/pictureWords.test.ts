@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_TAG } from '../../src/core/skillTag';
 import type { Note } from '../../src/core/types';
-import { deckWords, knownThings } from '../../src/tools/pictureWords';
+import { deckWords, FEW_LEFT, knownThings, lowOnNew } from '../../src/tools/pictureWords';
+import { WORD_IDS } from '../../src/reader/picture/things';
 import { omniNote } from '../support/fixtures';
 
 const note = (id: string, Entry: string, Meaning: string, over: Partial<Note> = {}): Note => ({ ...omniNote({ Entry, Meaning }), id, ...over });
@@ -40,6 +41,25 @@ describe('which things a picture can have because their words are known', () => 
   it("goes by the word itself in an English deck, whose meanings aren't in English", () => {
     const dog = note('a', 'dog', 'หมา', { deck: 'Languages::English' });
     expect([...knownThings('en', [dog], [card('a')])]).toEqual(['dog']);
+  });
+});
+
+describe('clothes, colors and the room', () => {
+  it('are words like any other', () => {
+    expect(known(note('a', 'กางเกง', 'pants; trousers'))).toEqual(['pants']);
+    expect(known(note('a', 'กำแพง', 'a wall'))).toEqual(['wall']);
+    expect(known(note('a', 'สีเทา', 'grey'))).toEqual(['gray']);
+  });
+});
+
+describe('running out of new words', () => {
+  const allBut = (n: number) => new Set(WORD_IDS.slice(n));
+  it('is said once only a few are left, and not before', () => {
+    expect(lowOnNew('Thai', new Set())).toBeNull();
+    expect(lowOnNew('Thai', allBut(FEW_LEFT + 1))).toBeNull();
+    expect(lowOnNew('Thai', allBut(FEW_LEFT))).toBe("Only 8 words in these pictures are still new to you in Thai. It's time to have more things drawn.");
+    expect(lowOnNew('Thai', allBut(1))).toMatch(/^Only 1 word in these pictures is still new/);
+    expect(lowOnNew('Thai', allBut(0))).toMatch(/^You know every word/);
   });
 });
 

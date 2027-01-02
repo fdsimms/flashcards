@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HEIGHT, layOut, WIDTH } from '../../../src/reader/picture/layout';
 import { PARTS } from '../../../src/reader/picture/parts';
 import { makePicture, type Placed } from '../../../src/reader/picture/picture';
-import { alone, backdrop, layersOf, outlineOn, ringsOn, thingsIn } from '../../../src/reader/picture/room';
-import { COLORS, THINGS, THING_IDS, type PartId, type ThingId } from '../../../src/reader/picture/things';
+import { alone, backdrop, layersOf, outlineOn, paintedOn, ringsOn, thingsIn } from '../../../src/reader/picture/room';
+import { COLORS, GARMENTS, THINGS, THING_IDS, type Color, type PartId, type ThingId, type Wear } from '../../../src/reader/picture/things';
 import { drawingProblems } from '../../support/drawingProblems';
 import { randomFrom } from '../../support/randomFrom';
 
@@ -17,13 +17,15 @@ describe('drawing a picture', () => {
       for (const d of drawings) expect(drawingProblems(d)).toEqual([]);
       if (thing?.states || thing?.usual) expect(new Set(drawings).size).toBeGreaterThan(1);
     }
-    // A basket is drawn in two halves, so what's in it is between them.
-    expect(THING_IDS.filter((id) => !(id in PARTS))).toEqual(['basket']);
+    // A basket and a box are drawn in two halves, so what's in one is between them, and the room itself is painted (`backdrop`).
+    expect(THING_IDS.filter((id) => !(id in PARTS))).toEqual(['basket', 'box', 'wall', 'floor']);
   });
 
   it('can be drawn in any color, each its own', () => {
     for (const id of Object.keys(PARTS) as PartId[]) {
       const thing = id in THINGS ? THINGS[id as ThingId] : undefined;
+      // Nobody is a color: only what they have on is.
+      if (thing && !thing.usual) continue;
       for (const state of [undefined, ...(thing?.states ?? [])]) {
         const drawings = COLORS.map((color) => PARTS[id]({ state, color }));
         for (const d of drawings) expect(drawingProblems(d)).toEqual([]);
@@ -35,8 +37,35 @@ describe('drawing a picture', () => {
   it('is drawable whatever is in it, day and night', () => {
     const random = randomFrom(9);
     for (let i = 0; i < 100; i++) expect(drawingProblems(thingsIn(layOut(makePicture(new Set(), random)), i % 2 === 0))).toEqual([]);
-    for (const mine of [true, false]) for (const night of [true, false]) expect(drawingProblems(backdrop(mine, night))).toEqual([]);
-    expect(backdrop(true, true)).not.toBe(backdrop(true, false));
+    for (const mine of [true, false]) for (const night of [true, false]) expect(drawingProblems(backdrop([], mine, night))).toEqual([]);
+    expect(backdrop([], true, true)).not.toBe(backdrop([], true, false));
+  });
+
+  it('paints the wall and the floor in any color, and leaves the friend paper until they are told', () => {
+    const room = (color: Color): Placed[] => [{ thing: 'wall', color }, { thing: 'floor', color }];
+    for (const night of [false, true]) {
+      expect(new Set(COLORS.map((c) => backdrop(room(c), true, night))).size).toBe(COLORS.length);
+      for (const c of COLORS) for (const p of paintedOn(room(c), night)) expect(drawingProblems(p.svg)).toEqual([]);
+    }
+    expect(backdrop(room('pink'), false, false)).toBe(backdrop([], false, false));
+    expect(paintedOn([{ thing: 'floor', color: 'pink' }, { thing: 'cat' }], false).map((p) => p.id)).toEqual(['floor']);
+    // One with nothing to say of it is white, and one from before walls had a color looks as it did.
+    expect(backdrop([{ thing: 'wall' }, { thing: 'floor' }], true, false)).toBe(backdrop(room('white'), true, false));
+    expect(backdrop([{ thing: 'cat' }], true, false)).toBe(backdrop([], true, false));
+    for (const thing of ['wall', 'floor'] as const) expect(drawingProblems(alone({ thing, color: 'green' }, false))).toEqual([]);
+  });
+
+  it('dresses somebody, with what nobody has said only penciled in', () => {
+    for (const who of ['man', 'woman'] as const) {
+      const of = (wear?: Wear) => PARTS[who]({ state: 'smiling', wear });
+      const looks = [of(), of({}), ...GARMENTS.flatMap((g) => [of({ [g]: '' }), ...COLORS.map((c) => of({ [g]: c }))])];
+      for (const d of looks) expect(drawingProblems(d)).toEqual([]);
+      expect(new Set(looks).size).toBe(looks.length);
+    }
+    const spots = layOut([{ thing: 'woman', wear: { dress: 'red', shoes: 'blue' } }]);
+    expect(outlineOn(spots, 'woman.dress')).not.toBe('');
+    expect(outlineOn(spots, 'woman.hat')).toBe('');
+    expect(alone(spots[0]!, false, [], 'shoes')).not.toBe(alone(spots[0]!, false));
   });
 
   it("draws a bowl's near side over what is in it, and nothing else", () => {

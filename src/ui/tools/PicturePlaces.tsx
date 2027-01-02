@@ -4,15 +4,15 @@ import { HEIGHT, placesOver, placesToTap, WIDTH, type Place, type Spot } from '.
 import { nameAt, seenAt, type Sale } from '../../reader/picture/selling';
 import { covered, type Stood } from '../../reader/picture/stallParts';
 import type { Point, StallId } from '../../reader/picture/stalls';
-import { THINGS } from '../../reader/picture/things';
+import { asWorn, wordFor, type ThingId } from '../../reader/picture/things';
 import type { Pointing } from './usePointing';
 
 type Tapping = { hint: string; pointing: Pointing };
 
-/** What there is to tap over a picture: a place on each thing, a small one over the big one it's on. `hint`: what picking one is for. */
+/** What there is to tap over a picture: a place on each thing and each piece of clothing, a small one over the big one it's on, with the wall and the floor behind them all. `hint`: what picking one is for. */
 export function Places({ spots, ...tapping }: { spots: readonly Spot[] } & Tapping) {
   const places = useMemo(() => placesToTap(spots), [spots]);
-  return <Taps places={places} named={(id) => THINGS[id].english} {...tapping} />;
+  return <Taps places={places} named={(id) => wordFor(asWorn(id)?.garment ?? (id as ThingId)).english} {...tapping} />;
 }
 
 /** The same over a stall: everything on it, and what's been handed over. */

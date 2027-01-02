@@ -96,6 +96,14 @@ class DrawnThing(BaseModel):
     color: str = Field(default="", max_length=40)
     # Beside the friend's drawing until they're told where it goes.
     waiting: bool | None = None
+    # What somebody has on, each with its color, or "" for one nobody has said.
+    wear: (
+        dict[
+            Annotated[str, StringConstraints(max_length=40)],
+            Annotated[str, StringConstraints(max_length=40)],
+        ]
+        | None
+    ) = Field(default=None, max_length=len(describing.GARMENTS))
 
 
 Fact = Annotated[str, StringConstraints(min_length=1, max_length=describing.MAX_FACT)]
@@ -108,10 +116,15 @@ class PictureSpot(BaseModel):
     of: str = Field(max_length=40)
 
 
+# What the app has drawn it can draw.
+EVERYTHING = max(t.since for t in describing.THINGS.values())
+
+
 def things_in(drawn: list[DrawnThing]) -> tuple[describing.Placed, ...]:
     things: tuple[describing.Placed, ...] = ()
     for d in drawn:
-        for change in describing.clean_draw([d.model_dump()], things):
+        wear = [{"thing": d.thing, "garment": g, "color": c} for g, c in (d.wear or {}).items()]
+        for change in describing.clean_draw([d.model_dump(), *wear], things, EVERYTHING):
             things = describing.changed(things, change)
     waiting = {d.thing for d in drawn if d.waiting}
     return tuple(replace(p, waiting=p.thing in waiting and not p.place) for p in things)
@@ -426,6 +439,11 @@ class SituationPicture(BaseModel):
     uncolored: list[Annotated[str, StringConstraints(max_length=40)]] | None = Field(
         default=None, max_length=describing.MAX_DRAWN
     )
+    # Which drawings the app has (things.ts, `DRAWS`), and who in the friend's has something on still to tell.
+    draws: int | None = Field(default=None, ge=1, le=1000)
+    undressed: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
+        default_factory=list, max_length=describing.MAX_DRAWN
+    )
     lesson: SituationLesson | None = None
 
     @model_validator(mode="after")
@@ -457,6 +475,8 @@ class SituationPicture(BaseModel):
             if self.uncolored is None
             else tuple(t for t in self.uncolored if t in describing.THINGS),
             self.lesson.model() if self.lesson else None,
+            self.draws or 1,
+            tuple(t for t in self.undressed if t in describing.THINGS),
         )
 
 

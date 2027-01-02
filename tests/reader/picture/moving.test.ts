@@ -97,5 +97,5 @@ describe('what the server is sent', () => {
 
 it('is read back as it was saved', () => {
   expect(readMoving(JSON.parse(JSON.stringify(DAY)))).toEqual(DAY);
-  for (const bad of [null, {}, { ...DAY, carried: [] }, { ...DAY, things: [{ thing: 'sofa' }] }, { ...DAY, cat: 'x' }]) expect(readMoving(bad)).toBeUndefined();
+  for (const bad of [null, {}, { ...DAY, carried: [] }, { ...DAY, things: [{ thing: 'unicorn' }] }, { ...DAY, cat: 'x' }]) expect(readMoving(bad)).toBeUndefined();
 });
