@@ -38,6 +38,12 @@ describe('which way a word went', () => {
     expect(whichWay(line(1, 2.5, 3, 1, -2, -4))).toBe('fell');
   });
 
+  it('hears a rise that dipped about as far as it then climbed', () => {
+    // A native recording of หา and a close copy of it.
+    expect(whichWay(line(4.2, 2, 0, -1.4, -1.6, -1.6, 0, 3, 5))).toBe('rose');
+    expect(whichWay(line(2.6, 2, 0, -1.2, -1.4, -1.6, 0, 3, 3.8))).toBe('rose');
+  });
+
   it("doesn't take a word that did neither for the nearer of the two", () => {
     expect(whichWay(line(0, 0.3, 0, -0.2, 0.1))).toBe('unclear');
     // Up and back down again as far.
