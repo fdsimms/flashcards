@@ -3093,8 +3093,10 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
 - **Watch's controls are one row of buttons** (`WatchControls`): Loop line, Shadow, the speed (`SpeedMenu`: it shows the speed
-  playing, filled when that isn't 1×, and opens iOS's menu of 0.5×, 0.75×, 1×, 1.25× and 1.5×, the owner's
-  choice from a mock on 22 December 2026; a video's speed is kept, `prefs.watchRate`, an
+  playing, filled when that isn't 1×, and opens iOS's menu, the owner's
+  choice from a mock on 22 December 2026. A video's menu is 0.5×, 0.75×, 1×, 1.25× and 1.5×, YouTube's steps of
+  0.25; an episode's adds 0.6×, 0.7×, 0.8×, 0.85×, 0.9×, 0.95× and 1.1× (`PODCAST_RATES`, the owner's choice,
+  2 January 2027, over one list for both); a video's speed is kept, `prefs.watchRate`, an
   episode's is Up Next's `podcastRate`, and theater mode has the same button), Search,
   Hide text and English, each in the main button's color while on, and Theater first for a video. The owner chose
   them from a mock on 5 December 2026, and on 25 December 2026, from another, a name under each symbol
