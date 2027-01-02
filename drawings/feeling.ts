@@ -2,8 +2,8 @@
 import { E, F, G, INK, L, P } from '../src/reader/picture/ink';
 import { fist, pinch, point, press } from './hands';
 import { HAIR, M, MD, pale, SKIN, type Drawings } from './kit';
-import { at, BROWS, EYES, face, flip, front, head, JEANS, limb, lookAt, MOUTH, MOUTHS, PAPER, RED, REDD, SHOE, side, SIT, TEAL, TEALD, TONGUE } from './person';
-import { arrow, bubble, drop, faded, go, ground, heart, MOVE, mv, note, says, spark, stool, table } from './props';
+import { at, BROWS, EYES, face, flip, front, head, JEANS, limb, lookAt, MOUTH, MOUTHS, PAPER, RED, REDD, SHOE, side, TEAL, TEALD, TONGUE } from './person';
+import { arrow, bubble, drop, faded, go, ground, heart, MOVE, mv, note, says, spark, table } from './props';
 
 /** A Z, for sleep. */
 const zed = (x: number, y: number, s: number): string => `M${x},${y} H${x + s} L${x},${y + s} H${x + s}`;
@@ -65,10 +65,8 @@ export const FEELING: Drawings = {
     + E(-16, -54, 3, 2.6, '#fff', 2) + E(-8, -61, 4.4, 3.8, '#fff', 2)
     + P('M-4,-70 C-12,-84 4,-96 12,-92 C16,-106 36,-106 40,-94 C54,-96 58,-80 50,-74 C46,-64 32,-64 26,-68 C18,-62 2,-60 -4,-70Z', '#fff') + heart(12, -82, 6) + spark(28, -82, 8)
     + spark(42, -84, 5),
-  'to-eat': () => stool(-18)
-    + side({ ...SIT, look: { mouth: 'big' }, far: [[8, -52], [22, -46]], near: [[10, -58], [12, -80]], held: L('M0,-83 L22,-76', INK, 5) + L('M0,-83 L22,-76', MD, 2.4) + E(1, -83, 5, 3.4, MD, 2) })
-    + table(16, 56) + P('M22,-54 H52 C52,-44 46,-41 42,-41 H32 C28,-41 22,-44 22,-54Z', '#fff') + P('M24,-54 C28,-62 46,-62 50,-54Z', '#fbe9b8', 2.2)
-    + F('M24,-50 H51 L50,-47 H25Z', '#5fa8dc'),
+  'to-eat': () => lookAt({ eyes: EYES.happy, mouth: MOUTHS.big }) + P('M-52,-22 H52 V4 H-52Z', '#efebe2') + E(-6, -22, 34, 9, '#fff') + E(-6, -25, 18, 6, '#e0a33c')
+    + L('M28,-28 L12,-44', INK, 8) + L('M28,-28 L12,-44', M, 3.6) + E(9, -46, 7, 6, '#e0a33c') + E(31, -26, 10, 10, SKIN),
   'to-drink': () => side({ hip: [-14, -44], lean: -4, tilt: -22, look: { eye: 'shut', mouth: 'none' }, far: [[4, -58], [10, -66]], near: [[8, -66], [12, -88]], held: at(9, -91, P('M-8,-13 H8 L6,11 H-6Z', '#eef8fd') + F('M-7,-3 L7.4,-8 L5.4,9.6 H-5.4Z', '#7cc4ec'), 1, -68) })
     + mv('M40,-104 l8,-4 M44,-92 h9 M40,-80 l8,4'),
   'to-bite': () => at(-20, 0, side({ look: { mouth: 'none', eye: 'shut' }, far: [[14, -58], [30, -70]], near: [[10, -58], [24, -68]], held: at(28, -84, P('M0,-14 C12,-24 24,-10 18,6 C14,18 6,20 0,16 C-6,20 -12,18 -15,8 C-11,6 -10,2 -12,-1 C-16,-2 -17,-6 -14,-9 C-10,-17 -6,-18 0,-14Z', RED) + F('M-14.4,7 C-11,5 -10,2 -12,-1 C-15.4,-2 -16.6,-6 -13.8,-9 C-7,-9 -4,0 -7,8Z', '#fbf0d0') + L('M0,-14 C0,-19 2,-22 5,-24', INK, 2.4)) }))
@@ -99,9 +97,10 @@ export const FEELING: Drawings = {
     + G('translate(48,-29) rotate(-90)', SHOE) + P('M-22,-38 H8 C16,-38 18,-34 18,-28 V-18 H-22 C-26,-24 -26,-32 -22,-38Z', RED) + F('M-21,-25 H16.8 V-19.2 H-21Z', REDD)
     + P('M-28,-34 h9 v11 h-9z', SKIN, 2) + G('translate(-36,-38) rotate(-84)', head({ eye: 'shut' })) + limb('M-10,-32 L4,-26 L-1,-40', SKIN, 6.4)
     + P('M-18,-37 C-10,-40 -4,-36 -2,-32 L-6,-24 C-14,-24 -20,-28 -18,-37Z', REDD, 2.2) + L([zed(-18, -66, 10), zed(-3, -83, 13), zed(17, -105, 17)].join(' '), MOVE, 5),
-  'to-snore': () => pale('M-56,-26 V2 M55,-14 V2', '#efebe2', 4.6) + pale('M-54,-22 H55 V-6 H-54Z') + pale('M-54,-34 C-54,-42 -22,-42 -22,-34 V-22 H-54Z', PAPER)
-    + at(-32, -46, G('rotate(-78)', head({ eye: 'shut', mouth: 'big' }))) + P('M-20,-30 C-4,-46 34,-42 50,-34 Q56,-30 56,-24 V-8 H-22Z', '#7a9fd0')
-    + mv('M-12,-68 H4 L-12,-54 H4 M10,-88 H28 L10,-72 H28 M36,-108 H54 L36,-92 H54', 5),
+  'to-snore': () => at(-12, 0, pale('M-56,-26 V2 M55,-14 V2', '#efebe2', 4.6) + pale('M-54,-22 H55 V-6 H-54Z') + pale('M-54,-34 C-54,-42 -22,-42 -22,-34 V-22 H-54Z', PAPER), 0.86)
+    + at(-40, -36, G('rotate(-78)', head({ eye: 'shut', mouth: 'big' })), 0.86) + P('M-30,-24 C-16,-38 14,-36 24,-28 V-7 H-32Z', '#7a9fd0')
+    + mv('M-36,-56 C-30,-60 -23,-57 -21,-51 M-38,-67 C-27,-74 -15,-69 -11,-58 M-40,-78 C-24,-87 -7,-80 -1,-65', 4.6)
+    + at(34, -6, lookAt({ shirt: TEAL, eyes: EYES.tight, brows: BROWS.angry, mouth: MOUTHS.wavy, over: E(-30, -60, 10, 13, SKIN, 3) + E(30, -60, 10, 13, SKIN, 3) + limb('M-34,-18 L-40,-40 L-31,-54', SKIN, 11) + limb('M34,-18 L40,-40 L31,-54', SKIN, 11) }), 0.66),
   'to-wake-up': () => pale('M-56,-30 V2 M56,-18 V2', '#efebe2', 4.6) + pale('M-54,-24 H56 V-6 H-54Z') + pale('M-52,-36 C-52,-42 -30,-42 -30,-36 V-24 H-52Z', PAPER)
     + side({ hip: [-14, -24], lean: -2, look: { mouth: 'big', eye: 'shut' }, near: [[4, -70], [6, -90]], far: [[-20, -76], [-30, -92]], legs: [[[20, -26], [40, -24]], [[20, -26], [40, -24]]], shoes: '' })
     + P('M-8,-34 C6,-40 34,-36 50,-32 Q56,-30 56,-24 V-8 H-10 C-14,-16 -14,-28 -8,-34Z', '#7a9fd0')
