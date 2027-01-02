@@ -18,7 +18,7 @@ from franki_reader.coverage import Checker, is_word
 from franki_reader.generator import Usage
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lesson import Learner
-from franki_reader.mishearing import only_stumbled
+from franki_reader.mishearing import PHONE_SPELLS, only_spelled, only_stumbled
 from franki_reader.production import MAX_CHARS
 from franki_reader.situations import ask_claude
 
@@ -83,7 +83,11 @@ CheckTalk = Callable[[Talk], Awaitable[tuple[dict[str, Any], Usage]]]
 
 def system(talk: Talk) -> str:
     judged = speaker.judge_note(talk.language, talk.learner)
-    return SYSTEM + (f" {judged}" if judged else "") + kind_ask(talk.language, "each of `fixes`")
+    return (
+        f"{SYSTEM} {PHONE_SPELLS}"
+        + (f" {judged}" if judged else "")
+        + kind_ask(talk.language, "each of `fixes`")
+    )
 
 
 def message(talk: Talk) -> str:
@@ -112,7 +116,9 @@ def clean_fixes(answer: dict[str, Any], talk: Talk) -> list[dict[str, Any]]:
         )
         if not said or not corrected or not english or said == corrected or "—" in corrected:
             continue
-        if only_stumbled(talk.language, said, corrected):
+        if only_stumbled(talk.language, said, corrected) or only_spelled(
+            talk.language, said, corrected
+        ):
             continue
         if said not in talk.text or any(said in f["said"] or f["said"] in said for f in out):
             continue
