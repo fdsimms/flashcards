@@ -24,7 +24,7 @@ from franki_reader.fix_card import (
 )
 from franki_reader.generator import Usage
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 FIELDS = {
     "Entry": "เสีย",
     "Meaning": "to break down; to be sorry (เสียใจ)",
@@ -119,7 +119,7 @@ def test_asks_sonnet_with_the_schema_and_returns_the_cleaned_fix() -> None:
     fix, used = finish(claude_fix_card(fake)(card()))  # type: ignore[arg-type]
     assert fix.changes == {"Meaning": "to break down"}
     assert used.cost_usd() > 0
-    assert fake.calls[0]["model"] == "claude-sonnet-5-5"
+    assert fake.calls[0]["model"] == "claude-sonnet-5-6"
     assert fake.calls[0]["output_config"]["format"]["type"] == "json_schema"
 
 

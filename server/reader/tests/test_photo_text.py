@@ -21,7 +21,7 @@ from franki_reader.photo_text import (
     clean_lines,
 )
 
-COST = Usage(10_000, 0, 0, 0, "claude-sonnet-5-5")  # $0.02
+COST = Usage(10_000, 0, 0, 0, "claude-sonnet-5-6")  # $0.02
 
 
 class Reader:

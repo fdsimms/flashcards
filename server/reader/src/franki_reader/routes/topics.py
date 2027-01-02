@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from franki_reader import store
 from franki_reader.engine import Engine, NotAvailable, NotFound, TopicState
@@ -52,6 +52,13 @@ class WriteIn(BaseModel):
     model: TextModel = MODEL
     # The kind of text (genre.py); an app from before the choice leaves it out and gets "any".
     genre: Genre = "any"
+
+    @field_validator("model", mode="before")
+    @classmethod
+    def _replaced_model(cls, model: Any) -> Any:
+        # The server updates itself before the phone is rebuilt, and an app built before
+        # Sonnet 5.6 still asks for 5.5 by name.
+        return MODEL if model == "claude-sonnet-5-5" else model
 
 
 class StoryIn(BaseModel):

@@ -124,7 +124,7 @@ class Writer:
         batch = self.batches.pop(0)
         if isinstance(batch, Exception):
             raise batch
-        return batch, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+        return batch, Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 
 
 def whole_bank(language: str = "pl", per_band: int = ASKED_PER_BAND) -> list[dict[str, Any]]:
@@ -181,7 +181,7 @@ def test_a_failed_call_stores_nothing() -> None:
     assert store.vocab_spending(conn, NOW - timedelta(days=1)) == {}
 
 
-BILLED = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+BILLED = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 
 
 def test_a_failed_call_claude_answered_keeps_its_cost_and_the_bank_is_written_later() -> None:

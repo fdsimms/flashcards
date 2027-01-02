@@ -1266,7 +1266,12 @@ def test_a_text_is_written_by_the_model_asked_for_and_the_shelf_says_which() -> 
     assert shelf["texts"][0]["created_at"].endswith("+00:00")
     write_asked(c, "Market", "dialogue")  # an app from before the choice sends none: Sonnet
     shelf_settled(c, 2)
-    assert model.models_seen[-1] == "claude-sonnet-5-5"
+    assert model.models_seen[-1] == "claude-sonnet-5-6"
+    # an app built before Sonnet 5.6 still asks for 5.5
+    old = {"name": "Bakery", "model": "claude-sonnet-5-5"}
+    assert c.post("/api/shelf/write", json=old, headers=AUTH).is_success
+    shelf_settled(c, 3)
+    assert model.models_seen[-1] == "claude-sonnet-5-6"
     bad = c.post("/api/shelf/write", json={"name": "x", "model": "claude-opus-5-5"}, headers=AUTH)
     assert bad.status_code == 422
 

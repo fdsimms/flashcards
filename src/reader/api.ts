@@ -384,7 +384,7 @@ export type SituationFeedback = {
 export type Form = 'dialogue' | 'story';
 
 // Which model writes a text: Sonnet is the default, Haiku costs about a twentieth as much.
-export type TextModel = 'claude-sonnet-5-5' | 'claude-haiku-5-5';
+export type TextModel = 'claude-sonnet-5-6' | 'claude-haiku-5-5';
 
 // One thing worth knowing about a line: the part of it, and what to know.
 export type ExplainPoint = { phrase: string; note: string };

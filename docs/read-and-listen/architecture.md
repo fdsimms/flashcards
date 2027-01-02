@@ -2424,7 +2424,7 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   each of which has a gloss. Since the texts table records each text's coverage and floor, how
   often this happens can be read from it, and the exit check's median coverage still counts these
   texts as they are.
-- **Model:** `claude-sonnet-5-5` at `high` effort (raised from `medium` on 26 October 2026, so more
+- **Model:** `claude-sonnet-5-6` at `high` effort (raised from `medium` on 26 October 2026, so more
   texts meet the floor on the first try, at the cost of more output tokens per text), with server-side refusal fallbacks
   (`fallbacks: "default"`). The owner chose Sonnet to start, at half Opus's price; revisit once real
   texts show whether its Thai holds up within the vocabulary. The reply is JSON held to a schema (`output_config.format`): a title,
@@ -3770,7 +3770,7 @@ next episode is the top of the shelf.
   planning seasons", after the audit of รักที่กรุงเทพ). Sonnet planned a season inside its first
   episode's request, beside the lines, recap, choices and glosses, at `STORY_EFFORT`. Now the
   episode that opens a season (a new story's first included) is preceded by one call to a stronger
-  model (`season_plan.py`, `PLAN_MODEL` Opus 5.5 at effort high; Fable was more than a plan needs,
+  model (`season_plan.py`, `PLAN_MODEL` Opus 5.6 at effort high; Fable was more than a plan needs,
   the owner), told the story so
   far (cast, X-Ray facts, recaps, the last season's plan, the finale's last lines and the reader's
   choice) or what a new story is to be about, the genre and the names other stories use. It returns

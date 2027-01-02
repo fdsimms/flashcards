@@ -22,7 +22,7 @@ from franki_reader.aspect import (
 from franki_reader.engine import Engine
 from franki_reader.generator import Usage
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 PAIR = AspectPair("perfective", "wychodzić", "to go out, to leave")
 BODY = {"language": "pl", "word": "wyjść", "line": "Mysz nie wie, jak wyjść."}
 

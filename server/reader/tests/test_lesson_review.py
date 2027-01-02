@@ -8,7 +8,7 @@ from franki_reader import lesson, lesson_writer
 from franki_reader.generator import Usage
 from franki_reader.lesson_writer import REVIEW_KEY
 
-USAGE = Usage(input_tokens=1000, output_tokens=500, model="claude-sonnet-5-5")
+USAGE = Usage(input_tokens=1000, output_tokens=500, model="claude-sonnet-5-6")
 
 
 def phrase(text: str, english: str, *parts: str) -> dict[str, Any]:

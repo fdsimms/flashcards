@@ -33,7 +33,7 @@ from franki_reader.languages import LANGUAGES, Code
 log = logging.getLogger(__name__)
 
 # A stronger model than the episodes' (Sonnet), for one call a season (generator.PRICES).
-PLAN_MODEL = "claude-opus-5-5"
+PLAN_MODEL = "claude-opus-5-6"
 PLAN_EFFORT: Effort = "high"
 MAX_TOKENS = 32000
 # A request that thinks at length; the SDK wants its own timeout for one that could pass 10 minutes.
