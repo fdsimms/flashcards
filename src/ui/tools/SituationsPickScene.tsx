@@ -15,16 +15,18 @@ import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
 import { FRIEND_GAMES, GAMES, gamesIn, type ChatPicture, type Game } from '../../reader/picture/games';
 import type { Starter } from '../../reader/situations';
 import type { Unfinished } from '../../reader/unfinished';
+import type { DrillAgain } from '../../tools/drillSubjects';
 import { Form } from '../Ghost';
 import { ErrorNote, Group, NavRow, Section, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { footerGap, hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { BarRow } from './BarStart';
+import { DRILL_WRITING, DrillRow, useDrillStart } from './DrillStart';
 import { HandsFreeStart } from './HandsFreeBar';
 import { JustTalkCard } from './JustTalkCard';
 import { PictureRow, PictureStart, PictureStartButtons } from './PictureStart';
-import { newPlay, PlayRow, PlayStart } from './PlayStart';
+import { newPlay, PLAY_WRITING, PlayRow, PlayStart } from './PlayStart';
 import { FootButton, PracticeCard } from './PracticeCard';
 import { RegularStart, useThereAgain } from './RegularStart';
 import { FromLastTime, type Earlier } from './SituationEarlier';
@@ -48,7 +50,7 @@ type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
  * Where a Situation is picked: Just talk on top, then the ones left partway, the ones with a picture, a lesson, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
-export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, reopened, onPicture, onUnfinished }: {
+export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, reopened, drillAgain, onPicture, onUnfinished }: {
   tool: ToolScreenProps['tool'];
   repo: ToolScreenProps['repo'];
   api: Api;
@@ -70,6 +72,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   first?: Game;
   /** The game whose start screen is open to begin with, having come back to it: Back closes it to the list, as always. */
   reopened?: Game;
+  /** And with a drill, what it's about: the same one again, or the part of it that needed help. */
+  drillAgain?: DrillAgain;
   /** The games with a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
   onPicture?: (picture: ChatPicture, spoken: boolean) => void;
   /** Goes on with a conversation left partway, over everything there is to start (UnfinishedRows.tsx); left out where Just talk is. */
@@ -108,7 +112,9 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
     return () => { live = false; };
   }, [api, language, loads]);
   // A start screen isn't a screen of its own, so Back would leave Situations: it closes to the list instead.
-  usePreventRemove(open !== null && listed, () => setOpen(null));
+  // A drill's has two: which uses of a word comes after what to drill.
+  const drill = useDrillStart({ api, language, open: open === 'drill', again: drillAgain });
+  usePreventRemove(open !== null && (listed || !!drill.subject), () => { if (!drill.back()) setOpen(null); });
 
   const { again, meetNew } = useThereAgain(open === 'meet', language, dayStartsAtHour);
   const speech = LANGUAGES[language].speech;
@@ -146,10 +152,10 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       />
       <FromLastTime language={language} earlier={earlier} />
     </View>
-  ) : game === 'meet' && again !== null ? <RegularStart regular={again} now={now} dayStartsAtHour={dayStartsAtHour} /> : game === 'play' ? <PlayStart language={language} place={place} onPlace={setPlace} scenes={list} now={now} dayStartsAtHour={dayStartsAtHour} /> : game ? <PictureStart repo={repo} game={game} language={language} /> : scene ? (
+  ) : game === 'meet' && again !== null ? <RegularStart regular={again} now={now} dayStartsAtHour={dayStartsAtHour} /> : game === 'play' ? <PlayStart language={language} place={place} onPlace={setPlace} scenes={list} now={now} dayStartsAtHour={dayStartsAtHour} /> : game === 'drill' ? drill.front : game ? <PictureStart repo={repo} game={game} language={language} onDrill={() => setOpen('drill')} /> : scene ? (
     <SituationStart scene={scene.scene} past={past} focus={focus} language={language} earlier={earlier} now={now} dayStartsAtHour={dayStartsAtHour} onFresh={() => setOpen({ scene: scene.scene, fresh: true })} />
   ) : null;
-  const card = typeof open === 'string' ? `${open}${game === 'meet' && again !== null ? ' again' : ''}` : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
+  const card = typeof open === 'string' ? `${open}${game === 'meet' && again !== null ? ' again' : game === 'drill' && drill.subject ? ` ${drill.subject.word}` : ''}` : scene ? `${scene.scene}${past ? ' again' : ''}` : '';
 
   return (
     <ToolScreen
@@ -161,7 +167,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       onShow={() => undefined}
       onMark={() => undefined}
       fill={open !== null}
-      footer={game && onPicture ? <PictureStartButtons repo={repo} game={game} language={language} again={game === 'meet' ? again ?? undefined : undefined} onSomeoneNew={meetNew} {...(game === 'play' ? { make: () => newPlay(api, language, place), disabled: !place.trim() } : {})} onStart={onPicture} /> : open !== null ? (
+      footer={game === 'drill' && !drill.subject ? false : game && onPicture ? <PictureStartButtons repo={repo} game={game} language={language} again={game === 'meet' ? again ?? undefined : undefined} onSomeoneNew={meetNew} {...(game === 'play' ? { make: { picture: () => newPlay(api, language, place), ...PLAY_WRITING }, disabled: !place.trim() } : game === 'drill' ? { make: { picture: drill.make, ...DRILL_WRITING }, disabled: !drill.ready } : {})} onStart={onPicture} /> : open !== null ? (
         <View style={{ gap: footerGap(table) }}>
           <StarterChoice starter={starter} onStarter={onStarter} />
           <FootButton label="Start" onPress={() => start(false)} disabled={cannot} />
@@ -183,7 +189,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <>
           {onUnfinished ? <UnfinishedRows language={language} now={now} dayStartsAtHour={dayStartsAtHour} onOpen={onUnfinished} /> : null}
           {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}<TonePairsRow language={language} /></Section> : null}
-          {onPicture && gamesIn(language).includes('lesson') ? <Section title="With a tutor"><TutorRow onPress={() => setOpen('lesson')} /><PlayRow onPress={() => setOpen('play')} /></Section> : null}
+          {onPicture && gamesIn(language).includes('lesson') ? <Section title="With a tutor"><TutorRow onPress={() => setOpen('lesson')} /><PlayRow onPress={() => setOpen('play')} /><DrillRow onPress={() => setOpen('drill')} /></Section> : null}
           {onPicture ? <Section title="At the bar"><BarRow language={language} onPress={() => setOpen('meet')} /></Section> : null}
           {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
           {!focus && conversationsIn(talks, language).length ? (

@@ -1643,6 +1643,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/situations/drill/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Situation Drill Uses
+         * @description What the learner typed, as something to drill: how it's said, what it means, and the uses there are of it.
+         */
+        post: operations["situation_drill_uses_api_situations_drill_uses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/situations/drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Situation Drill
+         * @description Every round of a drill, or more of one that's going on. Never writes to Anki or grades a card.
+         */
+        post: operations["situation_drill_api_situations_drill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situations/phrase": {
         parameters: {
             query?: never;
@@ -3885,6 +3925,146 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
+        /**
+         * DrillCue
+         * @description What's on the pad to answer with: a drawing by name, or a word and what it means.
+         */
+        DrillCue: {
+            /** Drawing */
+            drawing: string;
+            /** Word */
+            word: string;
+            /** English */
+            english: string;
+        };
+        /** DrillIn */
+        DrillIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Uses */
+            uses: components["schemas"]["DrillUse"][];
+            /** Each */
+            each: number;
+            /** Mixed */
+            mixed: number;
+            /** Avoid */
+            avoid?: string[];
+        };
+        /** DrillOut */
+        DrillOut: {
+            /** Rounds */
+            rounds: components["schemas"]["DrillRound"][];
+            /** Drawings */
+            drawings: {
+                [key: string]: string;
+            };
+        };
+        /** DrillRound */
+        DrillRound: {
+            /** Use */
+            use: string;
+            /** Mixed */
+            mixed: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "picture" | "change" | "join" | "free";
+            /** Ask */
+            ask: string;
+            /** Ask English */
+            ask_english: string;
+            /** Tell */
+            tell: string;
+            /** Cues */
+            cues: components["schemas"]["DrillCue"][];
+            /** Answer */
+            answer: string;
+            /** Answer English */
+            answer_english: string;
+            /** Also */
+            also: string[];
+            /** Glosses */
+            glosses: {
+                [key: string]: string;
+            };
+            /** Words */
+            words: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** DrillSentence */
+        DrillSentence: {
+            /** Thai */
+            thai: string;
+            /** English */
+            english: string;
+        };
+        /**
+         * DrillTurnRound
+         * @description One round of a drill, as tutor_drill.py wrote it, with the use it's for in `word` and `use`.
+         */
+        DrillTurnRound: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "picture" | "change" | "join" | "free";
+            /** Word */
+            word: string;
+            /** Use */
+            use: string;
+            ask: components["schemas"]["DrillSentence"];
+            answer: components["schemas"]["DrillSentence"];
+            /** Also */
+            also?: string[];
+            /** Glosses */
+            glosses?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * DrillUse
+         * @description One thing a word is used for: `word` is what has to be said, `where` where it goes.
+         */
+        DrillUse: {
+            /** Key */
+            key: string;
+            /** Word */
+            word: string;
+            /** Means */
+            means: string;
+            /** Text */
+            text: string;
+            /** English */
+            english: string;
+            /** Where */
+            where: string;
+        };
+        /** DrillUsesIn */
+        DrillUsesIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Typed */
+            typed: string;
+        };
+        /** DrillUsesOut */
+        DrillUsesOut: {
+            /** Word */
+            word: string;
+            /** Means */
+            means: string;
+            /** Uses */
+            uses: components["schemas"]["DrillUse"][];
+        };
         /** DrillsIn */
         DrillsIn: {
             /** Points */
@@ -5637,6 +5817,33 @@ export interface components {
             word: string;
         };
         /**
+         * SituationDrill
+         * @description A drill with the tutor (drilling.py): the round being answered (none before the first), the one after it (none after
+         *     the last), and how much help this one has had.
+         */
+        SituationDrill: {
+            /** Title */
+            title: string;
+            now?: components["schemas"]["DrillTurnRound"] | null;
+            then?: components["schemas"]["DrillTurnRound"] | null;
+            /**
+             * Help
+             * @default 0
+             */
+            help: number;
+            /**
+             * Tries
+             * @default 0
+             */
+            tries: number;
+            fixed?: components["schemas"]["DrillSentence"] | null;
+            /**
+             * Turn
+             * @default 0
+             */
+            turn: number;
+        };
+        /**
          * SituationFix
          * @description One of the learner's lines the tutor has them put right (played.Fix).
          */
@@ -6003,7 +6210,7 @@ export interface components {
          *     friend has drawn, and which of that has a color still to tell (`uncolored`); of a room being
          *     moved into, all of it, and what is still to be carried in; to spot the difference, the friend's
          *     own picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);
-         *     in a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`). The feedback adds `shows`, what the picture shows, and
+         *     in a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`); in a drill, the round being answered (`drill`). The feedback adds `shows`, what the picture shows, and
          *     `off`, what the learner could have said.
          */
         SituationPicture: {
@@ -6012,7 +6219,7 @@ export interface components {
              * @default tell
              * @enum {string}
              */
-            game: "tell" | "move" | "differ" | "shop" | "meet" | "lesson" | "play";
+            game: "tell" | "move" | "differ" | "shop" | "meet" | "lesson" | "play" | "drill";
             /** Things */
             things: number;
             /**
@@ -6059,6 +6266,7 @@ export interface components {
             weather: boolean;
             lesson?: components["schemas"]["SituationLesson"] | null;
             play?: components["schemas"]["SituationPlay"] | null;
+            drill?: components["schemas"]["SituationDrill"] | null;
         };
         /**
          * SituationPlay
@@ -10323,6 +10531,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situation_drill_uses_api_situations_drill_uses_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrillUsesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillUsesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situation_drill_api_situations_drill_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillOut"];
+                };
             };
             /** @description Validation Error */
             422: {

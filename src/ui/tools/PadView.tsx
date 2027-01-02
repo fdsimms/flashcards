@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { hasThai } from '../../core/script';
 import { COUNTED, countedBy, COUNTS, drawingFor, romanOf, thaiNumber, type CountedId, type CountWord } from '../../reader/picture/counted';
 import { PAD_TITLE, pageSaid, standsFor, type Draw, type Page } from '../../reader/picture/lesson';
 import { HEADING, PAD_HEIGHT, PAD_TOP, PAD_WIDTH, padSvg, PAGE, PAPER } from '../../reader/picture/pad';
@@ -26,13 +27,14 @@ export function PadFrame({ title, mood, only = false, label, corner, children, s
   const [width, setWidth] = useState(0);
   const height = PAD_HEIGHT - (only ? PAD_TOP : 0);
   const scene = useMemo(() => padSvg(mood, only), [mood, only]);
+  // Thai's taller line would put the title down on the rule under it.
   /** From a part of the whole picture to a part of what's shown of it. */
   const down = (part: number): `${number}%` => `${((part * PAD_HEIGHT - (only ? PAD_TOP : 0)) / height) * 100}%`;
   const u = width / 100, small = Math.max(LEAST, 3.5 * u), readable = width >= READABLE, room = { u, small, readable }, beside = corner?.(room);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityElementsHidden={!label} style={[{ width: '100%', aspectRatio: PAD_WIDTH / height, overflow: 'hidden' }, style]}>
       <View accessible={!!label} accessibilityRole="image" accessibilityLabel={label} style={StyleSheet.absoluteFill}><Layer xml={scene} /></View>
-      {readable ? <Ink size={small} bold quiet style={{ position: 'absolute', left: `${HEADING.left * 100}%`, top: down(HEADING.top) }}>{title}</Ink> : null}
+      {readable ? <Ink size={small} bold quiet style={{ position: 'absolute', left: `${HEADING.left * 100}%`, top: down(HEADING.top), ...(hasThai(title) ? { marginTop: -0.55 * small } : {}) }}>{title}</Ink> : null}
       <View
         pointerEvents="box-none"
         style={{ position: 'absolute', left: `${PAGE.left * 100}%`, right: `${PAGE.right * 100}%`, top: down(PAGE.top), bottom: `${((PAGE.bottom * PAD_HEIGHT) / height) * 100}%`, alignItems: 'center', justifyContent: 'center', gap: 2 * u }}
@@ -88,7 +90,7 @@ export function Slip({ word, under, size, small, gold, unsure, tight }: { word: 
   );
 }
 
-function Gap({ size }: { size: number }) {
+export function Gap({ size }: { size: number }) {
   return (
     <View style={{ alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', minWidth: size * 2.6, borderRadius: 10, borderWidth: 2, borderStyle: 'dashed', borderColor: PAPER.gap }}>
       <Ink size={size} bold quiet>?</Ink>
@@ -96,7 +98,7 @@ function Gap({ size }: { size: number }) {
   );
 }
 
-const Across = ({ gap, children }: { gap: number; children: React.ReactNode }) => <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap }}>{children}</View>;
+export const Across = ({ gap, children }: { gap: number; children: React.ReactNode }) => <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap }}>{children}</View>;
 
 /** Said by somebody else in a tint of its own, so it isn't taken for a word on the page. */
 export function Note({ size, children }: { size: number; children: string }) {

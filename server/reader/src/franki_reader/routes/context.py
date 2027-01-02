@@ -32,6 +32,7 @@ from franki_reader import (
     store,
     talk,
     topic_image,
+    tutor_drill,
     unit_cards,
     vocab_check,
     wanikani_senses,
@@ -80,6 +81,9 @@ class AppContext:
     # The places of role-plays, and drawings of what there are none of (role_play.py).
     write_place: role_play.WritePlace | None
     draw_things: card_pictures.DrawPictures | None
+    # What there is to drill of a word, and the rounds of a drill (tutor_drill.py).
+    find_uses: tutor_drill.FindUses | None
+    write_rounds: tutor_drill.WriteRounds | None
     check_talk: talk.CheckTalk | None
     # Which corrected lines are worth practicing (worth.py).
     sorter: worth.Sorter

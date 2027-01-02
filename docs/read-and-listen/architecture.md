@@ -1308,6 +1308,27 @@ Situations conversation with a `picture`, whose `game` is `play` (`src/reader/pi
   place is worth doing again: the next day with help, in 4 days if nearly, and in 9, 21 and then 45 days when it goes well each time. It's a timing of its own (the owner left that
   to us): FSRS counts one fact remembered or not, and a role-play is dozens. No card is graded.
 
+### A drill
+
+2 January 2027, the owner ("I want to practice using leeow a lot so the tutor has me drill it with a bunch of different sentences"), from a mock. Also a
+Situations conversation with a `picture`, whose `game` is `drill` (`src/reader/picture/drill.ts`, `src/tools/drillSubjects.ts`; `tutor_drill.py`, `drilled.py`,
+`drilling.py`). Only where there's a tutor, so only in Thai for now.
+
+- **One thing, said in sentence after sentence, each one different**, with less talk from her than in a lesson. First each use by itself, then all of them mixed, where nothing says
+  which one it takes and the answers are the learner's own.
+- **What there is to drill**: what was hard lately (the uses that needed help in an earlier drill, and the grammar points corrected in conversations), what a lesson taught, the small words the
+  grammar book has the uses of, and anything typed, whose uses Claude finds. The app's own uses come first because they were checked.
+- **The learner picks which uses and for how long.** A word with seven uses starts with the three furthest apart, or with the ones that needed help the last time.
+- **Claude writes every round before it starts**, several requests at once, and code checks that each answer has what's drilled in it and no more than a word the learner doesn't know.
+  Where the grammar book can tell which use a sentence has, the phone drops a round that has another one. So most of what she says costs nothing and is there at once: Claude hears only an answer
+  that isn't one of those written down.
+- **"Until I stop" has more written as it goes**, once four are left (`useDrill.ts`). When they don't come, the earlier ones are asked again.
+- **Help comes a step at a time**: how this use is said, beside the thing to answer with, and then the sentence, to say back. One that needed help comes back once, three rounds later.
+- **The phone keeps the drill** and decides what's asked next, as with the other games. Each turn sends only the round being answered, the next one and the last four lines.
+- **How it went** says how many sentences there were and which uses came without help. From there it's one tap to drill only the ones that needed help, or to talk with the friend, who is told to lead to it
+  (`focus`, as in a scene that practices a grammar topic).
+- **How each use went is kept on the phone** (`drillMarksStorage.ts`), for what the next one offers. No card is graded.
+
 ### Which one did you say?
 
 31 December 2026, the owner, from a mock: the learner says the word for a picture and the friend draws the word they heard, which with

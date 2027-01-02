@@ -38,6 +38,7 @@ from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTe
 from franki_reader import (
     acting,
     describing,
+    drilling,
     last_night,
     meeting,
     selling,
@@ -984,6 +985,11 @@ async def next_line(
         picture = tutoring.with_heard(picture, conversation.lines[-1].text)
         conversation = replace(conversation, picture=picture)
         set_line = tutoring.set_line(picture, len(conversation.lines) // 2)
+    elif picture is not None and picture.drill:
+        said = conversation.lines[-1].text if conversation.lines else None
+        picture = drilling.with_heard(picture, said)
+        conversation = replace(conversation, picture=picture)
+        set_line = drilling.set_line(picture)
     line, unknown, used = (
         (set_line, [], Usage())
         if set_line is not None
@@ -995,7 +1001,13 @@ async def next_line(
         # A line that asks for theirs again understood nothing to act on.
         rules = rules_of(conversation.picture)
         did = rules.clean(None if line["repeat"] else line.get(rules.did), conversation.picture)
-        line = {**line, **(acting.judged(conversation.picture, did) or {}), rules.did: did}
+        hers = acting.judged(conversation.picture, did)
+        if conversation.picture.drill:
+            if conversation.lines:
+                did = drilling.checked(conversation.picture, did, conversation.lines[-1].text)
+            hers = drilling.line_of(conversation.picture, did, line) if set_line is None else None
+            unknown = unknown if hers is None else []  # those of a line that isn't the one said
+        line = {**line, **(hers or {}), rules.did: did}
         # A lesson ends where the phone has it end, or when the learner says goodbye; going over a role-play, with its
         # last line.
         at_table = (
@@ -1003,7 +1015,10 @@ async def next_line(
         )
         done = (
             line["done"]
-            and (not conversation.picture.lesson or did["heard"] == "other")
+            and (
+                not (conversation.picture.lesson or conversation.picture.drill)
+                or did["heard"] == "other"
+            )
             and not at_table
         )
         line["done"] = done or rules.over(did, conversation.picture)

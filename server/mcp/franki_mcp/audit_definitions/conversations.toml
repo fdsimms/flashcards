@@ -14,7 +14,8 @@ heard, so a wrong word may be the phone's. In a lesson (`told.picture.lesson`) t
 they're said: `settled` there has the indexes of those, which get no feedback on purpose, and the tutor's `did` \
 says what the learner's line before it was taken for. In a role-play (`told.picture.play`) \
 the tutor acts somebody at a place, and the lines from `said_back_at` on are her going over it at her table, where a mistake \
-is being fixed and gets no feedback. Lines before `told.check_from` were judged another time. A line the \
+is being fixed and gets no feedback. In a drill (`told.picture.drill`) she asks for one thing in sentence after sentence, which were written before it \
+started, and none of its lines get feedback: `did` says what she took each one for, and `fixed` how she put it right. Lines before `told.check_from` were judged another time. A line the \
 learner marked "Not a mistake" has `dismissed`. Quote the line in a finding. One that turns up in several \
 conversations is a problem in how they're written (server/reader's prompts), not in one of them: say so when \
 you report it."""

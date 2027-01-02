@@ -416,6 +416,8 @@ def client(
     set_up: Any = None,
     write_place: Any = None,
     draw_things: Any = None,
+    find_uses: Any = None,
+    write_rounds: Any = None,
 ) -> TestClient:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, entries, NOW)
@@ -441,6 +443,8 @@ def client(
         set_up=set_up,
         write_place=write_place,
         draw_things=draw_things,
+        find_uses=find_uses,
+        write_rounds=write_rounds,
         clips=ClipCache(tmp) if tmp else None,
     )
     c = started(app)

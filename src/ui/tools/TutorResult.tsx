@@ -43,7 +43,12 @@ export function TutorResult({ chat, tutoring, over, onTell }: { chat: Chat; tuto
         </View>
       ) : null}
       {onTell && words.length ? <TellFriend {...tellLesson(chat.language)} onPress={onTell} /> : null}
-      {linesToCheck(chat).size ? null : <Help>{`${TUTOR.name} helped with every line you said, so there's nothing more to fix.`}</Help>}
+      <AllHelped chat={chat} />
     </View>
   );
+}
+
+/** In place of how each line went, once the tutor went through all of them as they were said. */
+export function AllHelped({ chat }: { chat: Chat }) {
+  return linesToCheck(chat).size ? null : <Help>{`${TUTOR.name} helped with every line you said, so there's nothing more to fix.`}</Help>;
 }

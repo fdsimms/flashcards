@@ -5,7 +5,7 @@ import { loadLessonMarks } from '../../reader/lessonMarksStorage';
 import { COUNT_WORDS, COUNTS } from '../../reader/picture/counted';
 import { gameAbout, gameTitle } from '../../reader/picture/games';
 import { lastLesson, type LessonMarks, type Page } from '../../reader/picture/lesson';
-import { Text } from '../kit';
+import { Group, NavRow, Section, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { CountSlips } from './CountSlips';
 import { PadView } from './PadView';
@@ -16,7 +16,7 @@ const SAMPLE: Page = { page: 'title' };
 const SLIPS = COUNT_WORDS.map((word) => ({ word, under: COUNTS[word].short }));
 
 /** A lesson's start screen: the tutor and the words it's about, and the one that needed help last time. */
-export function TutorStart({ framed }: { framed: StyleProp<ViewStyle> }) {
+export function TutorStart({ framed, onDrill }: { framed: StyleProp<ViewStyle>; /** Opens a drill's start screen instead. */ onDrill?: () => void }) {
   const c = useTheme();
   const [marks, setMarks] = useState<LessonMarks>({});
   useFocusEffect(useCallback(() => {
@@ -33,6 +33,7 @@ export function TutorStart({ framed }: { framed: StyleProp<ViewStyle> }) {
       <CountSlips slips={SLIPS} />
       {last ? <Text style={said}>{last}</Text> : null}
       <Text style={said}>About 10 minutes</Text>
+      {onDrill ? <View style={{ alignSelf: 'stretch' }}><Section title="Something else"><Group><NavRow first label={gameTitle('drill', 'th')} detail={gameAbout('drill', 'th')} onPress={onDrill} /></Group></Section></View> : null}
     </View>
   );
 }
