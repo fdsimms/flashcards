@@ -87,23 +87,29 @@ export function PictureRow({ game, language, onPress }: { game: FriendGame; lang
   return <GameRow title={gameTitle(game, language)} about={gameAbout(game, language)} onPress={onPress} picture={(style) => <PictureView {...row} mine style={style} />} />;
 }
 
+/** What a row's words and its chevron need beside the picture, at the usual text size. With less, they go under it, so a long word isn't broken. */
+const WORDS_ROOM = 120;
+
 /** A row of the list, for these and for Which one did you say? (TonePairsRow.tsx): a picture, what it's called and what happens in it. */
 export function GameRow({ title, about, picture, onPress }: { title: string; about: string; picture: (style: StyleProp<ViewStyle>) => React.ReactElement; onPress: () => void }) {
   const c = useTheme();
+  const { fontScale } = useWindowDimensions();
   const edge = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, ...smooth } as const;
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       scaleTo={0.985}
-      style={{ ...edge, backgroundColor: c.surface, borderRadius: radius.l, padding: space.m, flexDirection: 'row', alignItems: 'center', gap: space.m }}
+      style={{ ...edge, backgroundColor: c.surface, borderRadius: radius.l, padding: space.m, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.m }}
     >
       {picture({ ...edge, width: '36%', maxWidth: 180, borderRadius: radius.m })}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{about}</Text>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: WORDS_ROOM * fontScale, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
+          <Text style={{ ...type.subhead, color: c.textSecondary }}>{about}</Text>
+        </View>
+        <Icon name="chevron.right" size={13} color={c.textDim} />
       </View>
-      <Icon name="chevron.right" size={13} color={c.textDim} />
     </Tappable>
   );
 }
