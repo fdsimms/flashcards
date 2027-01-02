@@ -40,12 +40,13 @@ export function BarTalk({ chat, meeting, keyboard, pointing, busy }: { chat: Cha
   // Nothing left to tell, and something to pay for.
   const toPay = !busy && allTold(now) && owes(now.tab);
   return (
-    <View style={[{ ...edge, borderBottomWidth: hairline }, beside ? { flexDirection: 'row', alignItems: 'center' } : null]}>
+    <View style={[{ ...edge, borderBottomWidth: 2 }, beside ? { flexDirection: 'row', alignItems: 'center' } : null]}>
       <BarView meeting={meeting} now={now} moods={moods} fresh={fresh.facts} put={fresh.spots} told={told} taps={taps} picked={pointing.fact} onPick={busy ? undefined : pointing.pickFact} label={barSaid(now, meeting)} style={{ width: wide, maxWidth: '100%', alignSelf: 'center' }} />
-      <View style={beside ? { flex: 1 } : { ...edge, borderTopWidth: hairline }}>
+      {/* A filled band under a bold title, so it isn't read as a line of the conversation (the owner's choice, 2 January 2027, over a strip of the table's color or a small heading on a line of its own). */}
+      <View style={[{ backgroundColor: c.fill }, beside ? { flex: 1, alignSelf: 'stretch', justifyContent: 'center' } : { ...edge, borderTopWidth: hairline }]}>
         {now.here || slip ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', columnGap: space.s, paddingVertical: space.s, paddingHorizontal: beside ? space.m : space.l, minHeight: now.here ? undefined : 60 }}>
-            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, color: slip ? c.text : c.textSecondary, flexShrink: 1 }}>{slip ?? barNote(now, meeting, chat.done)}</Text>
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, fontWeight: '700', color: c.text, flexShrink: 1 }}>{slip ?? barNote(now, meeting, chat.done)}</Text>
             {toPay && !slip ? <TextButton small label={largest ? 'How?' : 'How do I ask?'} accessibilityLabel="How do I ask for the check?" chevron={tray === 'check' ? 'up' : 'down'} accessibilityState={{ expanded: tray === 'check' }} onPress={() => pointing.openTray('check')} /> : null}
           </View>
         ) : <HeardSoFar now={now} meeting={meeting} fresh={fresh.about} beside={beside} largest={largest} />}
@@ -65,7 +66,7 @@ function HeardSoFar({ now, meeting, fresh, beside, largest }: { now: Evening; me
   useEffect(() => { if (newest) setTapped(null); }, [newest]);
   return (
     <View style={{ flexDirection: beside ? 'column' : 'row', alignItems: beside ? 'flex-start' : 'center', gap: space.s, paddingVertical: space.s, paddingHorizontal: beside ? space.m : space.l, minHeight: 60 }}>
-      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, color: said ? c.text : c.textSecondary, flexGrow: 1, flexShrink: 1 }}>{said ? heardLabel(said) : heardTitle(now, meeting)}</Text>
+      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, fontWeight: '700', color: c.text, flexGrow: 1, flexShrink: 1 }}>{said ? heardLabel(said) : heardTitle(now, meeting)}</Text>
       {now.heard.length ? (
         <ScrollView ref={tiles} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => tiles.current?.scrollToEnd({ animated: true })} style={{ flexGrow: 0, maxWidth: beside ? '100%' : '58%', borderRadius: radius.s, ...smooth }} contentContainerStyle={{ gap: space.s }}>
           {now.heard.map((h) => <HeardTile key={`${h.about} ${h.what}`} heard={h} fresh={fresh.includes(h.about)} picked={tapped === h.about} onPress={() => setTapped((t) => (t === h.about ? null : h.about))} />)}
