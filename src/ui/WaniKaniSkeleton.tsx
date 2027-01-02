@@ -5,8 +5,8 @@ import type { Subject } from '../wanikani/subjects';
 import { Ghost } from './Ghost';
 import { Button, TextInput } from './kit';
 import { CountCard, CountsRow } from './ReviewCounts';
-import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
-import { buttonShape, space, type, useTheme } from './theme';
+import { FOOTER_BUTTON_HEIGHT, LINE_HEIGHT } from './ReviewFooter';
+import { buttonShape, footerGap, space, type, useTheme } from './theme';
 import { SubjectCard } from './WaniKaniCard';
 
 const SAMPLE: Subject = {
@@ -30,6 +30,8 @@ export function WaniKaniFooterSkeleton({ typed }: { typed: boolean }) {
   const c = useTheme();
   return (
     <Ghost quiet>
+      {/* The Last answer line's room, empty until something has been answered. */}
+      <View style={{ height: LINE_HEIGHT, marginBottom: footerGap(c) }} />
       {typed ? (
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <TextInput style={{ fontSize: type.reading.fontSize, ...buttonShape(c), borderWidth: 1, flex: 1, minWidth: 0, minHeight: FOOTER_BUTTON_HEIGHT, backgroundColor: c.surface, borderColor: c.controlEdge }} />

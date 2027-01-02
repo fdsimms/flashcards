@@ -16,7 +16,7 @@ import { droppedText, lessonsToday } from '../wanikani/prefs';
 import { audioFileName, audioFor } from '../wanikani/production';
 import {
   buildSession, canAskLater, canMarkCorrect, canSaveMeaning, canUndo, currentQuestion, isTyped, questionMode, remaining, sessionItems, sessionProgress, startStudy, type QuestionKind, type Session, type TypedKinds,
-  canCredit, dropItem, missedItems, studyAnswer, studyCredit, studyAskLater, studyFlush, studyUndo, wrongSoFar, type Study,
+  canCredit, dropItem, missedItems, studyAnswer, studyCredit, studyAskLater, studyFlush, studyUndo, wrongSoFar, lastAnswered, type Study,
 } from '../wanikani/session';
 import { nextStage, outcomeText, stageChange, type StageChange } from '../wanikani/srs';
 import { stackSlots } from '../wanikani/stagePopups';
@@ -32,12 +32,13 @@ import { Button, Loading, Screen, Text, TextInput } from './kit';
 import { LessonsPausedNote } from './LessonsPausedNote';
 import { Reveal } from './motion';
 import { CountCard, CountsRow } from './ReviewCounts';
-import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { buttonHaptic, LastAnswerLine, useLastAnswer, type LastAnswer } from './ChangeRating';
+import { FOOTER_BUTTON_HEIGHT, REVIEW_FOOTER_STYLE } from './ReviewFooter';
 import { cardMargins, useAnswerFlash } from './SwipeCard';
 import type { WaniKaniState } from './useWaniKani';
 import { useWaniKaniAnswers } from './waniKaniAnswers';
 import { WaniKaniUpcoming } from './WaniKaniUpcoming';
-import { buttonShape, hairline, radius, smooth, space, type, useTheme, readable } from './theme';
+import { buttonShape, hairline, radius, smooth, space, type, useTheme, readable, footerGap } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 
 /** The room a note over the question band takes (up to two lines), kept clear under what's on the card. */
@@ -165,13 +166,15 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   // The popup a typed answer showed when it was judged, so a different answer can take it down again.
   const checkPopup = useRef<number | null>(null);
   const showStage = (change: StageChange) => popups.show(change);
+  // What a button on the Last answer line just did, said there for a moment (ChangeRating.tsx). The line itself is read from the study.
+  const lastLine = useLastAnswer();
   // A miss that moves the item into a lower group says so at once, not when the item finally finishes.
   // A second miss shows again only if it drops a further group.
-  const missPopup = (assignmentId: number): number | null => {
-    const it = study?.session.items[assignmentId];
-    if (!study || !it || it.lesson) return null;
+  const missPopup = (assignmentId: number, from: Study | null = study): number | null => {
+    const it = from?.session.items[assignmentId];
+    if (!from || !it || it.lesson) return null;
     const sys = srs.get(subjects.get(it.subjectId)?.srsId ?? 1);
-    const w = wrongSoFar(study.session, assignmentId);
+    const w = wrongSoFar(from.session, assignmentId);
     const change = stageChange(it.srsStage, w + 1, sys);
     const before = stageChange(it.srsStage, w, sys);
     return change && change.group !== before?.group ? showStage(change) : null;
@@ -410,40 +413,49 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   // The card washes green or red as an answer is given, as Review's does. Its card is a saturated subject
   // color (blue, pink, purple), where Review's neutral peak barely shows, so it starts stronger.
   const answerFlash = useAnswerFlash(WK_FLASH_PEAK);
-  const answer = (correct: boolean) => {
-    if (!study || !question || answeredFrom.current === study) return;
+  // `back` is the study with the last answer taken off, for Change to Good or Again: that question is answered again in the same step.
+  const answer = (correct: boolean, back?: Study) => {
+    if (!study || answeredFrom.current === study) return;
+    const from = back ?? study;
+    const asked = currentQuestion(from.session);
+    if (!asked) return;
     answeredFrom.current = study;
-    haptic.answer();
+    if (back) buttonHaptic(correct ? 3 : 1);
+    else haptic.answer();
     // A typed answer flashed when it was checked; flash again only when this answer differs from that verdict (or none was typed).
-    const shownAtCheck = !!verdict && verdict.result === (correct ? 'correct' : 'wrong');
+    const shownAtCheck = !back && !!verdict && verdict.result === (correct ? 'correct' : 'wrong');
     if (!shownAtCheck) answerFlash.flash(correct ? 3 : 1);
-    const ms = (itemMs.current.get(question.assignmentId) ?? 0) + Math.min(60_000, Date.now() - shownAt.current);
-    itemMs.current.set(question.assignmentId, ms);
-    const r = studyAnswer(study, correct, new Date());
+    // A changed answer's time was counted when it was first given.
+    const ms = (itemMs.current.get(asked.assignmentId) ?? 0) + (back ? 0 : Math.min(60_000, Date.now() - shownAt.current));
+    itemMs.current.set(asked.assignmentId, ms);
+    const r = studyAnswer(from, correct, new Date());
     // The outcome this answer made (if it finished an item) is the one now held: it gets the item's time.
     const held = r.study.held ? { ...r.study.held, takenMs: ms } : null;
     send(r.send);
     setStudy({ ...r.study, held });
-    resetQuestion();
     // An item that crossed into another stage group says so, by what WaniKani will do with this answer.
     const outcome = r.study.held;
     const change = outcome?.kind === 'review' ? stageChange(outcome.srsStage, outcome.wrongMeaning + outcome.wrongReading, srs.get(subjects.get(outcome.subjectId)?.srsId ?? 1)) : null;
     // A typed answer already showed its popup when it was judged (a rise when it finished the item, a
     // drop when it missed): leave that one up. A marked-correct answer or a button press shows it now.
     // The popup of the check, if there was one and this answer differs from it, comes down.
-    const shownBefore = checkPopup.current;
+    const shownBefore = back ? null : checkPopup.current;
     checkPopup.current = null;
     if (!shownAtCheck) {
       if (shownBefore !== null) popups.hide(shownBefore);
       if (change?.up) showStage(change);
-      else if (!correct) missPopup(question.assignmentId);
+      else if (!correct) missPopup(asked.assignmentId, from);
     }
     if (!currentQuestion(r.study.session)) haptic.success();
     else if (change) change.burned ? haptic.success() : haptic.select();
     // A marked item whose return is due comes up before the next question.
-    const id = String(question.assignmentId);
-    cramKind.current.set(id, question.kind);
-    cram.answered(id, correct ? 3 : 1, !currentQuestion(r.study.session), cramUsable(r.study.session));
+    const id = String(asked.assignmentId);
+    cramKind.current.set(id, asked.kind);
+    const due = cram.answered(id, correct ? 3 : 1, !currentQuestion(r.study.session), cramUsable(r.study.session));
+    // A change made from the line leaves the question on screen as it was (what's typed, a verdict), when it's still the one up.
+    const now = currentQuestion(r.study.session);
+    const stays = !!back && !due && !cram.showing && !!question && now?.assignmentId === question.assignmentId && now.kind === question.kind;
+    if (!stays) resetQuestion();
   };
 
   /** Whether a return may show this item: it's still in the session and its word is loaded. */
@@ -461,13 +473,14 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     resetQuestion();
   };
 
-  const undo = () => {
+  /** Takes the last answer off the study, with whatever it did besides. Null when there's nothing to take back. */
+  const takeBack = (): Study | null => {
     // Not from the session an answer was just given from (a tap landing before the screen has
     // drawn that answer): its held outcome has gone to WaniKani, and undoing from it would take
     // back the answer before, which can't be taken back.
-    if (study && answeredFrom.current === study) return;
+    if (study && answeredFrom.current === study) return null;
     const back = study && studyUndo(study);
-    if (!back) return;
+    if (!back) return null;
     // Undoing the answer that saved a synonym takes the synonym back too.
     const saved = savedFrom.current;
     if (saved && back.session.queue === saved.queue) {
@@ -475,14 +488,47 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       changeSynonym({ subjectId: saved.subjectId, synonym: saved.synonym, remove: true });
       setSynonyms((m) => new Map(m).set(saved.subjectId, withPending(saved.subjectId, m.get(saved.subjectId) ?? [], [{ subjectId: saved.subjectId, synonym: saved.synonym, remove: true }])));
     }
-    haptic.tap();
     cram.clearShowing();
+    checkPopup.current = null;
+    popups.hideAll();
+    return back;
+  };
+
+  const undo = () => {
+    const back = takeBack();
+    if (!back) return;
+    haptic.tap();
     answeredFrom.current = null;
     setStudy(back);
     resetQuestion();
-    checkPopup.current = null;
-    popups.hideAll();
   };
+
+  // ==== the Last answer line ====
+  const answered = study ? lastAnswered(study) : null;
+  const answeredSubject = answered ? subjects.get(study!.session.items[answered.assignmentId].subjectId) : undefined;
+  const last: LastAnswer | null = answered ? {
+    cardId: String(answered.assignmentId), rating: answered.correct ? 3 : 1,
+    word: answeredSubject?.characters ?? answeredSubject?.meanings[0]?.meaning,
+  } : null;
+  const undoLine = () => {
+    buttonHaptic();
+    undo();
+    lastLine.announce('undone');
+  };
+  // Change to Good or Again: take the last answer back and answer the same question again, in one step.
+  const changeLine = (to: number) => {
+    const back = takeBack();
+    if (!back) return;
+    answer(to === 3, back);
+    lastLine.announce(to === 3 ? 'good' : 'again');
+  };
+  // Over the buttons, and there when empty, so the card keeps one height.
+  const withLine = (buttons: React.ReactNode) => (
+    <View style={{ gap: footerGap(c) }}>
+      <LastAnswerLine last={last} notice={lastLine.notice} onUndo={undoLine} onChange={changeLine} />
+      {buttons}
+    </View>
+  );
 
   // Moves the question to the back of its pile without answering it, so nothing is counted wrong.
   const later = () => {
@@ -680,7 +726,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   if (!study) {
     return (
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
-        <Screen title={title} largeTitle={false} footer={<WaniKaniFooterSkeleton typed={prefs.typeMeaning} />}>
+        <Screen title={title} largeTitle={false} footer={<WaniKaniFooterSkeleton typed={prefs.typeMeaning} />} footerStyle={REVIEW_FOOTER_STYLE}>
           <WaniKaniSkeleton />
         </Screen>
       </View>
@@ -719,7 +765,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     ) : <Button label="Show answer" onPress={revealReturn} style={{ minHeight: FOOTER_BUTTON_HEIGHT }} />;
     return (
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: keyboardPad }}>
-        <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={returnToolbar} footer={returnFooter}>
+        <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={returnToolbar} footer={withLine(returnFooter)} footerStyle={REVIEW_FOOTER_STYLE}>
           {countsRow(sessionProgress(study.session))}
           {/* Tapping the card shows the answer. Not an accessibility element itself: Show answer is the control VoiceOver uses. */}
           <Pressable accessible={false} disabled={revealed} onPress={() => { haptic.select(); revealReturn(); }} style={{ flex: 1 }}>
@@ -875,7 +921,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const slots = stackSlots(popups.stack);
   return (
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: keyboardPad }}>
-      <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={toolbar} footer={footer} floating={typedNote}>
+      <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={toolbar} footer={withLine(footer)} footerStyle={REVIEW_FOOTER_STYLE} floating={typedNote}>
         {countsRow(sessionProgress(study.session))}
         {copySavedAt || wanikani.offline ? (
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center', marginTop: space.s, marginHorizontal: space.l }}>

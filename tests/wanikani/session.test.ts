@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   answerQuestion, askLater, buildSession, canAskLater, canCredit, canMarkCorrect, canSaveMeaning, canUndo, currentQuestion, questionMode, remaining, REVIEW_WINDOW, sessionProgress,
-  shuffled, startStudy, studyAnswer, studyAskLater, studyCredit, studyFlush, studyUndo, type SessionItem,
+  shuffled, startStudy, studyAnswer, studyAskLater, studyCredit, studyFlush, studyUndo, dropItem, lastAnswered, type SessionItem,
   sessionItems, windows, wrongSoFar, missedItems,
 } from '../../src/wanikani/session';
 import { parseAssignment, parseSubject } from '../../src/wanikani/subjects';
@@ -205,6 +205,27 @@ describe('undo', () => {
     study = studyUndo(r.study)!;
     expect(study.session.finished).toHaveLength(1);
     expect(canUndo(study)).toBe(false);
+  });
+
+  it('says which answer Undo would take back, and whether it was right', () => {
+    const start = startStudy(buildSession([vocab, radical], { mode: 'together' }, first));
+    expect(lastAnswered(start)).toBeNull();
+    const asked = currentQuestion(start.session)!.assignmentId;
+    const missed = studyAnswer(start, false, at, first).study;
+    expect(lastAnswered(missed)).toEqual({ assignmentId: asked, correct: false });
+    // Changed to Good: taken back and answered again.
+    const changed = studyAnswer(studyUndo(missed)!, true, at, first).study;
+    expect(lastAnswered(changed)).toEqual({ assignmentId: asked, correct: true });
+    expect(wrongSoFar(changed.session, asked)).toBe(0);
+    expect(lastAnswered(studyFlush(changed).study)).toBeNull();
+  });
+
+  it('does not take a skipped word\'s place for the next one answered', () => {
+    const start = startStudy(buildSession([vocab, radical], { mode: 'together' }, first));
+    const asked = currentQuestion(start.session)!.assignmentId;
+    const skipped = dropItem(studyAnswer(start, false, at, first).study, asked);
+    expect(lastAnswered(skipped)).toBeNull();
+    expect(canUndo(skipped)).toBe(false);
   });
 
   it('can go back over several misses while nothing is sent', () => {
