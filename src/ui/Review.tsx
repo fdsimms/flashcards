@@ -987,9 +987,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   useEffect(() => { if (typeItNext) setTyping(true); }, [typeItNext]); // eslint-disable-line react-hooks/exhaustive-deps
   // A card with nothing to type puts the keyboard away, once it's known what the card asks.
   const cardReady = drill ? !!(skill.question || skill.lesson) : !!(rendered || page);
+  // Not once a drill is done: its reveal, in an effect above, has just taken the keyboard to hold it.
   useEffect(() => {
-    if (!revealed && cardReady && !boxComing && !typeItNext) keyboardHold.release();
-  }, [showing, revealed, cardReady, boxComing, typeItNext]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!revealed && !skill.done && cardReady && !boxComing && !typeItNext) keyboardHold.release();
+  }, [showing, revealed, skill.done, cardReady, boxComing, typeItNext]); // eslint-disable-line react-hooks/exhaustive-deps
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
