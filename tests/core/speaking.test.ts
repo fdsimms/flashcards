@@ -173,6 +173,8 @@ describe('joinSegments', () => {
     const a = joinSegments('สวัสดีครับ', 'มายบอย', 'My boy ครับ', false, TALKING);
     expect(a.text).toBe('สวัสดีครับ My boy ครับ');
     expect(joinSegments(a.done, a.last, 'ไม่บ่อยครับ', false, TALKING).text).toBe('สวัสดีครับไม่บ่อยครับ');
+    // A word after a whole sentence is new, however soon: losing the sentence would be worse than writing it twice.
+    expect(joinSegments('', 'เมื่อวานผมไปตลาด', 'แล้ว', false, TALKING).text).toBe('เมื่อวานผมไปตลาดแล้ว');
     // Once iOS has finished with them, what comes next is new however soon.
     expect(joinSegments('', 'ไม่บ่อย', 'ครับ', true, TALKING).text).toBe('ไม่บ่อยครับ');
   });

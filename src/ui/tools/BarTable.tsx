@@ -5,6 +5,7 @@ import { FOODS, type FoodId } from '../../reader/picture/foods';
 import { upper } from '../../reader/picture/meeting';
 import { glassOf, type Glass, type Guest } from '../../reader/picture/orders';
 import { Falling, Layer } from './PictureView';
+import { space } from '../theme';
 
 /** What a tap on the table does, and what's been tapped there. */
 export interface TableTaps {
@@ -52,6 +53,8 @@ export function TableSpots({ bar: { table }, friend, whose, taps: { open, picked
           accessibilityLabel={name}
           accessibilityHint={menu ? 'Shows what there is to order' : 'Shows what you can say about this'}
           accessibilityState={{ expanded: menu ? open : picked === pointOf(spot, id) }}
+          // A glass is narrow: on a small phone, about 30 points across.
+          hitSlop={{ left: space.s, right: space.s }}
           style={{ flex: 1 }}
         />
       </View>
