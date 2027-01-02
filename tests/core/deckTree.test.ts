@@ -295,6 +295,19 @@ describe('deckRows', () => {
       ['Languages::Thai', 3],
     ]);
   });
+  it('says no more new cards a day than the subdecks holding them allow between them', () => {
+    const limit = (newPerDay: number) => ({ newPerDay, reviewsPerDay: 200 });
+    const limits = { Thai: limit(148), 'Thai::Tier 1': limit(10), 'Thai::Tier 2': limit(10) };
+    const perDay = (decks: Record<string, Card[]>) => {
+      const base = input(decks, limits);
+      return deckRows({ ...base, newPerDayFor: (d) => base.limitsFor(d).newPerDay }).find((r) => r.deck === 'Thai')!.newPerDay;
+    };
+    expect(perDay({ 'Thai::Tier 1': newCards(40), 'Thai::Tier 2': newCards(40) })).toBe(20);
+    // A card or two in the deck itself adds only itself, not the deck's whole limit.
+    expect(perDay({ Thai: newCards(2), 'Thai::Tier 1': newCards(40), 'Thai::Tier 2': newCards(40) })).toBe(22);
+    // With nothing new left anywhere under it, the deck's own limit stands.
+    expect(perDay({ 'Thai::Tier 1': reviewCards(3, 10) })).toBe(148);
+  });
   it("leaves a new card that's held back out of the unstudied count: it can't come up yet", () => {
     const cards = newCards(5);
     const rows = deckRows({ ...input({ Thai: cards }), held: new Set([cards[0].id, cards[1].id]) });
@@ -924,7 +937,7 @@ describe('a language being maintained', () => {
 
   it('takes no new cards in its deck or subdecks, keeps its reviews, and leaves the other languages alone', () => {
     const { input: i } = build();
-    expect(counts(i)).toEqual({ Langs: [3, 5, 50], 'Langs::Polski': [3, 0, 0], 'Langs::Polski::Odmiana': [0, 0, 0], 'Langs::Thai': [0, 5, 5] });
+    expect(counts(i)).toEqual({ Langs: [3, 5, 5], 'Langs::Polski': [3, 0, 0], 'Langs::Polski::Odmiana': [0, 0, 0], 'Langs::Thai': [0, 5, 5] });
     expect(treeQueue('Langs::Polski', i).fresh).toHaveLength(0);
     expect(treeQueue('Langs', i).fresh).toHaveLength(5);
   });

@@ -199,8 +199,9 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
     }
   };
 
-  // Azure transcribes the episode in the background; the page asks until it's ready, then checks
-  // it as any episode. A page left meanwhile stops asking (the server carries on).
+  // Azure transcribes the episode in the background and the server adds it to Listen, since asking for
+  // a transcript is asking to read along (the owner's choice, 2 January 2027, over checking it again
+  // first). The page asks until it's ready. A page left meanwhile stops asking (the server carries on).
   const opening = useRef(0);
   useEffect(() => () => { opening.current++; }, []);
   const transcribe = async (g: string) => {
@@ -222,7 +223,13 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
         setError(state.error ?? TRANSCRIBE_LOST);
         return;
       }
-      await check(g);
+      await reload();
+      // The server has added it; this says why if it couldn't (and adds it for a server that didn't).
+      await api.addPodcast(language, feed, g);
+      remember();
+      haptic.success();
+      await reload();
+      if (opening.current === mine) setBusy(null);
     } catch (e) {
       if (opening.current !== mine) return;
       setBusy(null);
@@ -405,7 +412,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
 
   const transcribing = (
     <Section title="Transcribing">
-      <Help>{TRANSCRIBE_TIME} You can leave this page: it carries on, and the episode shows as transcribed next time.</Help>
+      <Help>{TRANSCRIBE_TIME} You can leave this page. The episode is added to Listen when it's ready.</Help>
       <Loading />
     </Section>
   );

@@ -6,7 +6,7 @@ import { furiganaRuns, markRuns } from '../core/furigana';
 import { Ruby } from './Ruby';
 import { hasThai, japaneseFont, thaiTextStyle } from '../core/script';
 import { Reveal } from './motion';
-import { space, type, useTheme, type Colors } from './theme';
+import { hairline, space, type, useTheme, type Colors } from './theme';
 import { useFont } from './AppFont';
 import type { GlossLanguage } from '../reader/api';
 import type { SaidAt } from '../reader/phraseSource';
@@ -60,7 +60,7 @@ export function ComparisonLine({ comparison }: { comparison: TypedComparison }) 
  * `showExpected` adds the expected text with what was missed picked out; it's left off where the
  * screen already shows it. On a card's answer it's `AnswerCheck` instead, in a box under the word.
  */
-export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap, expectedAction, reading }: {
+export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap, expectedAction, reading, typedNote, expectedNote, ruled }: {
   comparison: TypedComparison;
   showExpected: boolean;
   /** The heading over what was typed: "Yours", or "You said" when it was spoken. */
@@ -82,6 +82,11 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
   expectedAction?: React.ReactNode;
   /** How the expected word is read, in kana: set over its kanji. Not with `tap`. */
   reading?: string;
+  /** Under what was typed, and under the expected text: each one's meaning in English. */
+  typedNote?: React.ReactNode;
+  expectedNote?: React.ReactNode;
+  /** A thin line between the two, for a screen that divides what it shows into sections. */
+  ruled?: boolean;
 }) {
   const c = useTheme();
   const base = useComparisonStyle(comparison, size, lang);
@@ -109,11 +114,12 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
           <Text style={label}>{typedLabel}</Text>
           {/* Typed just right, the expected line isn't shown again, so this one is it. */}
           {tap && comparison.exact ? expected : typed}
+          {typedNote}
         </Reveal>
       ) : null}
       {showExpected && !comparison.exact ? (
         // Follows what was typed, so the eye goes from the mistake to the fix.
-        <Reveal rise={4} delay={220} style={{ gap: space.xs }}>
+        <Reveal rise={4} delay={220} style={{ gap: space.xs, ...(ruled ? { borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m, marginTop: space.xs } : {}) }}>
           <Text style={label}>{expectedLabel}</Text>
           {expectedAction ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -121,6 +127,7 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
               {expectedAction}
             </View>
           ) : expected}
+          {expectedNote}
         </Reveal>
       ) : null}
       {showLine ? <Reveal rise={0} delay={400}><ComparisonLine comparison={comparison} /></Reveal> : null}
