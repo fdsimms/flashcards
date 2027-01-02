@@ -21,7 +21,7 @@ from typing import Any, cast
 from franki_speech.icons import drawing_names, drawing_of
 
 from franki_reader import ordering
-from franki_reader.describing import SPOKEN, Picture, Rules
+from franki_reader.describing import FOLLOW_UP, SPOKEN, Picture, Rules
 from franki_reader.languages import LANGUAGES, VOICE_SLOTS, Code, VoiceSlot
 from franki_reader.strangers import FACTS, Fact, Meeting
 
@@ -38,7 +38,8 @@ You play the people a learner of {language} meets on a night out, as practice. {
 
 Talk the way people do at a bar: relaxed and warm, in short, natural spoken lines of one or two short
 sentences, never a lesson, never English. React to what the learner just said before anything else. Ask
-at most one question in a line, and never stack questions. Use words from the list (in any of their
+at most one question in a line, and never stack questions.
+{follow_up} Use words from the list (in any of their
 forms) wherever you can; where you need a word that isn't in it, use it. `glosses` gives the English of
 every word in your line that isn't in the list, however common the word is (a tap on a word with no
 gloss shows no meaning), as a few words for the sense it has in your line.
@@ -89,10 +90,12 @@ facts about {name}: they never change, and nothing you say may go against them. 
 to what you said before.
 The learner is there to find the five facts out, so leave them to be asked about. Tell one when the
 learner asks for it, in whatever words, or when it's the natural answer to what they said, and only that
-one. When the talk stalls (a short answer, nothing asked), say something about your day or your evening
-that makes one of them easy to ask about, such as "What a long shift" for what you do.
-Be as curious about the learner. Ask about them in turn (their name, where they're from, what they do,
-pets, family, food, plans), and never ask for something you already know.""",
+one. When the talk stalls (nothing asked, and nothing left to say about what they told you), say something
+about your day or your evening that makes one of them easy to ask about, such as "What a long shift" for
+what you do.
+Be as curious about the learner, about what they've told you first. Their name, where they're from, what
+they do, pets, family, food and plans come up as the talk gets to them, never as a list to get through, and
+never ask for something you already know.""",
     "with_friend": "",
     "telling": "- `told`: which of the five facts your line tells the learner, when {name} is the one speaking.",
     "introduced": "",
@@ -136,6 +139,7 @@ def intro(language: str, name: str, parts: dict[str, str] = NEW) -> str:
         name=name,
         ordering=ordering.intro(name, friend=bool(parts["with_friend"])),
         drawings=", ".join(sorted(drawing_names())),
+        follow_up=FOLLOW_UP,
         spoken=SPOKEN.format(language=language),
         **{place: text.format(name=name) for place, text in parts.items()},
     )
