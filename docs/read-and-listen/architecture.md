@@ -1473,7 +1473,9 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   almost level when its pitch spreads less than 1.2 semitones around its average and the same line in the voice spreads at least twice
   as far, so a line that's meant to be level isn't picked out. Of 101 lines by native speakers it picked out 3, and of 103 flattened
   on a computer, 100. On the owner's own voice, it picked out all of the ten lines said flat and none of the same ones said well. A word
-  rose or fell when its largest climb and largest drop are far enough apart; all twelve words the owner said came out right, and all 33
+  rose when it ends much further above its lowest point than below its highest (2 January 2027: a rising tone dips about as
+  far as it climbs, so climb against drop called a close copy of a native recording unclear), and fell when its largest drop
+  is far enough past its largest climb. With the rule before that, all twelve words the owner said came out right, and all 33
   flat stretches as neither. **The cutoffs were set on those same recordings**, so how often it's wrong for somebody else, or in a
   noisy room, isn't known. Which syllable went wrong was tested too and is left out: it often marked tones that
   were said right (#1112).
