@@ -101,6 +101,10 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 
 Moved out of `CLAUDE.md`, verbatim.
 
+**Something that plays on with the screen locked sets its session with `listen`** (`src/ui/listeningAudio.ts`), never
+`setAudioModeAsync`: the mode is one for the whole app, and `idleMode()` answers with the listener's until
+`stopListening`, so a card's or a word's sound doesn't switch background playing off.
+
 **Audio plays with the silent switch on** (`idleMode()` in `src/ui/listeningAudio.ts`, set at launch by
 `src/ui/useSilentSwitchAudio.ts` and by Review's `useReviewSound`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
 play button look broken. Settings, Voices, Mute in Silent Mode (`src/ui/soundPrefs.ts`, off by default) lets iOS

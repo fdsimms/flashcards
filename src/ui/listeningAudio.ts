@@ -1,4 +1,5 @@
 import { setAudioModeAsync, type AudioMode } from 'expo-audio';
+import { createSessionHold } from '../reader/sessionHold';
 import { mutesInSilentMode } from './soundPrefs';
 
 /**
@@ -15,17 +16,32 @@ export const LISTENING_MODE: Partial<AudioMode> = {
 /**
  * The audio session when nothing is listening (card audio, play buttons, the iPhone voice): it mixes with
  * other apps, and plays in Silent Mode unless Settings, Voices, Mute in Silent Mode is on
- * (src/ui/soundPrefs.ts). A function rather than a constant so each call reads the setting as it is.
+ * (src/ui/soundPrefs.ts). A function rather than a constant so each call reads the setting as it is, and so that it can answer
+ * with a listener's mode while there is one (`listen`).
  * A recording can't be made in a session that follows the silent switch (expo-audio refuses it), so a mode
  * that records sets `playsInSilentMode` itself (`useSelfRecording`).
  */
 export function idleMode(): Partial<AudioMode> {
-  return {
+  return session.mode(() => ({
     playsInSilentMode: !mutesInSilentMode(),
     shouldPlayInBackground: false,
     interruptionMode: 'mixWithOthers',
-  };
+  }));
 }
+
+const session = createSessionHold<Partial<AudioMode>>();
+
+/**
+ * Sets a listener's session and keeps it: until `stopListening`, `idleMode` answers with it, so a card
+ * reviewed or a word played meanwhile doesn't switch off playing in the background.
+ */
+export function listen(mode: () => Partial<AudioMode> = () => LISTENING_MODE) {
+  session.hold(mode);
+  return setAudioModeAsync(mode()).catch(() => undefined);
+}
+
+/** Nothing is listened to anymore. Set `idleMode()` after it where the session should change now. */
+export const stopListening = session.release;
 
 /**
  * Sets the idle session (`idleMode`) before a sound a player starts on its own: a native player doesn't set the
