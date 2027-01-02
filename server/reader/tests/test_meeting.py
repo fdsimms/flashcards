@@ -16,7 +16,17 @@ from franki_reader import meeting, situations
 from franki_reader.describing import Picture
 from franki_reader.generator import Usage
 from franki_reader.lexicon import Entry
-from franki_reader.meeting import clean, clean_mixed, over, people, problem, turn_parts, voice
+from franki_reader.meeting import (
+    OPENINGS,
+    clean,
+    clean_mixed,
+    opening,
+    over,
+    people,
+    problem,
+    turn_parts,
+    voice,
+)
 from franki_reader.picture_games import can_pick
 from franki_reader.situations import (
     Conversation,
@@ -123,8 +133,15 @@ def test_each_line_is_given_with_who_said_it() -> None:
     assert text.endswith("Say the next line, Mali's or Ploy's.")
     assert conversation_message(talking(at(here="now"), *lines)).endswith("Say Mali's first line.")
     first = conversation_message(talking(START))
-    assert "say Ploy's first line, an easy remark" in first
+    assert f"say Ploy's first line, to someone sitting nearby: {opening(PLOY)}." in first
     assert first.startswith("Ploy (พลอย) is a woman")
+
+
+def test_people_dont_all_start_the_same_way() -> None:
+    homes = [replace(PLOY, facts={**PLOY.facts, "from": f"{n}"}) for n in range(300)]
+    assert {opening(m) for m in homes} == set(OPENINGS)
+    assert opening(homes[0]) == opening(homes[0])
+    assert not any("crowd" in o or "busy" in o for o in OPENINGS)
 
 
 def test_the_drawings_are_named_and_the_word_list_comes_last() -> None:
