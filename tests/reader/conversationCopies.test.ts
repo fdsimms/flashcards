@@ -6,8 +6,10 @@ import type { Correction, SituationFeedback, SituationTurn, Word } from '../../s
 import { COPY_DAYS, copyOf, hasCopy, markOf, NO_COPIES, parseCopies, sendCopies, toSend, withClear, withGone, withoutGone, withSent, type Copies } from '../../src/reader/conversationCopies';
 import { pastConversation, type PastConversation } from '../../src/reader/pastConversations';
 import { makeLesson, settledIn } from '../../src/reader/picture/lesson';
+import { withBack } from '../../src/reader/picture/play';
 import { makeStranger } from '../../src/reader/picture/strangers';
 import { startChat, startFriendChat, startPictureChat, withMine, withTheirs, type Chat } from '../../src/reader/situations';
+import { pier } from '../support/places';
 
 const turn = (line: string, over: Partial<SituationTurn> = {}): SituationTurn => ({ line, english: 'Hello.', words: [], unknown: [], done: false, audio: 'key', ...over });
 const feedback = (over: Partial<SituationFeedback> = {}): SituationFeedback => ({ lines: [{ index: 1, verdict: 'almost', corrected: 'c', note: 'n', correction: 7 }], words: [], ...over });
@@ -47,6 +49,13 @@ describe('a copy', () => {
     const copy = copyOf(past(1, { chat: lesson }));
     expect(copy.lines[2]).toMatchObject({ did: judged });
     expect(copy.told).toMatchObject({ roles: { name: 'Pim' }, picture: { game: 'lesson', lesson: { settled: settledIn(lesson) } } });
+  });
+
+  it('says where a role-play goes on at the table', () => {
+    const there = withMine(startPictureChat('th', { ...pier(), there: true as const }), 'ไปกี่โมงครับ'), back = { ...there, picture: withBack(pier(), there, { lines: [] }) };
+    expect(copyOf(past(1, { chat: there })).told).not.toHaveProperty('said_back_at');
+    expect(copyOf(past(1, { chat: back })).told).toMatchObject({ said_back_at: 1, picture: { game: 'play' } });
+    expect(copyOf(past(1, { chat: back })).lines).toHaveLength(1);
   });
 
   it("has what was brought back, and never what the friend remembers", () => {

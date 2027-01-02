@@ -16,10 +16,21 @@ class LastNight:
     missing: tuple[str, ...] = ()  # what they didn't: "what she does"
     shared: str = ""  # what's true of the friend too, of those: "love dogs"
     lesson: bool = False  # it was a lesson with their tutor, and the facts are what it was about
+    acted: bool = (
+        False  # the lesson was a role-play (acting.py), and the facts are what they did in it
+    )
 
 
 def _lesson_note(lesson: LastNight) -> str:
     facts = "\n".join(f"- {f}" for f in lesson.facts)
+    if lesson.acted:
+        return (
+            "The learner has just acted out a situation with their tutor, and this call is for them to tell you about "
+            "it. Ask where they went and what happened there, and react to what they say as a friend would. Then talk about "
+            "places like it: whether it would go that way for real, a time you were somewhere like that yourself, and "
+            "what each of you would do there. You aren't their teacher: never test them, never explain and never say that "
+            f"something was wrong. What happened in it:\n{facts}"
+        )
     return (
         "The learner has just had a lesson with their tutor, and this call is for them to tell you about it. Ask what "
         "they learned, and react to what they say as a friend would. After an answer or two, talk about everyday "

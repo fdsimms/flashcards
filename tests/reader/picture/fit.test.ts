@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideAtEnd, fitInTalk, fitPad, menuFits, linesOverKeyboard, SHAPE, linesShow } from '../../../src/reader/picture/fit';
+import { besideAtEnd, fitInTalk, fitPad, fitStage, menuFits, linesOverKeyboard, SHAPE, linesShow } from '../../../src/reader/picture/fit';
 
 const at = (width: number, height: number, more: Partial<{ textScale: number; keyboard: number }> = {}) => fitInTalk({ width, height, textScale: 1, keyboard: 0, ...more });
 
@@ -65,5 +65,14 @@ describe("a lesson's picture", () => {
   });
   it('leaves room for the lines on an iPad', () => {
     expect(pad(1024, 768).wide).toBeLessThan(500);
+  });
+});
+
+describe('the place of a role-play', () => {
+  it('is as wide as the page on a phone, and gives way to the keyboard', () => {
+    expect(fitStage({ width: 390, height: 844, keyboard: 0 })).toBe(390);
+    expect(fitStage({ width: 320, height: 568, keyboard: 0 })).toBe(271);
+    expect(fitStage({ width: 390, height: 844, keyboard: 336 })).toBe(242);
+    expect(fitStage({ width: 1024, height: 1366, keyboard: 0 })).toBe(651);
   });
 });
