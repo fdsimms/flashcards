@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Repo } from '../../db/repo';
 import type { Api, Language } from '../../reader/api';
 import { mediaFileUri } from '../../media/mediaFiles';
+import { CLIP_WAIT_MS } from '../drillClips';
 import { LANGUAGES } from '../../reader/languages';
 import { allWords, clipName, hearingVoices, HEARING, needsRecording, spokenText, type HearingWord } from '../../tools/hearing';
 import { startIdleSession } from '../listeningAudio';
@@ -51,23 +52,33 @@ function saveVoices(language: Language, voices: string[]): void {
   }
 }
 
+// One request per file at a time: a word recorded ahead may be asked for before it arrives.
+const making = new Map<string, Promise<File>>();
+
 /** The word's recording in `voice`, made through Read & Listen's server the first time and kept. */
 async function clipFor(api: Api | null, language: Language, word: HearingWord, voice: string): Promise<File | undefined> {
   const file = new File(folder(), clipName(word, voice));
   if (file.exists) return file;
   if (!api) return undefined;
-  const bytes = await api.speech(spokenText(word), voice, 1, LANGUAGES[language].speech, word.reading, word.ipa);
-  folder().create({ idempotent: true, intermediates: true });
-  file.create({ overwrite: true });
-  file.write(bytes);
-  return file;
+  let made = making.get(file.uri);
+  if (!made) {
+    made = api.speech(spokenText(word), voice, 1, LANGUAGES[language].speech, word.reading, word.ipa).then((bytes) => {
+      folder().create({ idempotent: true, intermediates: true });
+      file.create({ overwrite: true });
+      file.write(bytes);
+      return file;
+    }).finally(() => making.delete(file.uri));
+    making.set(file.uri, made);
+  }
+  return made;
 }
 
 /**
  * Plays Hearing sounds' words. With Read & Listen on, each word is recorded once in each of the
  * language's Azure voices (`hearingVoices`, up to four) and kept on the phone, and every word is
  * recorded ahead in the background so the tool works offline afterward. A recording already kept
- * plays with Read & Listen off too, since that reaches nothing. Without one, the phone's voice
+ * plays with Read & Listen off too, since that reaches nothing. A recording that takes longer than
+ * `CLIP_WAIT_MS` gives way to the same word kept in another voice. Without one, the phone's voice
  * says the word, and `HeardIn` says so, so the screen can tell the learner it's one voice only.
  *
  * `ahead: false` records a word only when it's played, for a tool that isn't Hearing sounds (the
@@ -135,6 +146,15 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
     return () => { live = false; };
   }, [ahead, api, language, list]);
 
+  /** The voice a turn falls to. */
+  const voiceAt = useCallback((turn: number) => (list?.length ? list[((turn % list.length) + list.length) % list.length] : undefined), [list]);
+
+  /** Records a word in the voice of a turn to come, so it plays at once when it's asked for. */
+  const prepare = useCallback((word: HearingWord, turn: number) => {
+    const voice = voiceAt(turn);
+    if (language && voice && !word.file) void clipFor(api, language, word, voice).catch(() => undefined);
+  }, [api, language, voiceAt]);
+
   const play = useCallback(async (word: HearingWord, turn: number): Promise<HeardIn> => {
     if (!language) return { kind: 'none' };
     const mine = ++latest.current;
@@ -156,22 +176,15 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
       return { kind: 'voice' };
     }
     if (word.file) return { kind: 'none' };
-    if (list?.length) {
-      let index = ((turn % list.length) + list.length) % list.length;
-      let file: File | undefined;
-      try {
-        file = await clipFor(api, language, word, list[index]);
-      } catch {
-        file = undefined;
-      }
-      if (!file) {
-        // Out of reach: another voice that has already said this word, before the phone's.
-        const kept = list.findIndex((voice) => new File(folder(), clipName(word, voice)).exists);
-        if (kept >= 0) {
-          index = kept;
-          file = new File(folder(), clipName(word, list[kept]));
-        }
-      }
+    const voice = voiceAt(turn);
+    if (list && voice) {
+      // Another voice that has already said this word: played when this one is too slow to come, or out of reach.
+      const kept = () => list.map((v) => new File(folder(), clipName(word, v))).find((f) => f.exists);
+      const asked = clipFor(api, language, word, voice).catch(() => undefined);
+      let file = await Promise.race([asked, new Promise<null>((resolve) => { setTimeout(() => resolve(null), CLIP_WAIT_MS); })]);
+      // With no voice kept there's nothing to give way to: it goes on waiting.
+      if (file === null) file = kept() ?? await asked;
+      file ??= kept();
       if (mine !== latest.current) return { kind: 'voice' };
       if (file) {
         // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word.
@@ -192,7 +205,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
     if (needsRecording(word)) return { kind: 'none' };
     void phone.sayWord(phoneText(word), LANGUAGES[language].speech);
     return { kind: 'phone', why: !api ? 'off' : list?.length || unreachable ? 'unreachable' : 'no-voices' };
-  }, [api, language, list, unreachable, phone, wake]);
+  }, [api, language, list, unreachable, phone, wake, voiceAt]);
 
   /** Plays words one after the other, each once the one before it has been said through: two words to compare. Stops at one that couldn't be played, or was paused. */
   const playInTurn = useCallback(async (words: readonly HearingWord[], turn: number): Promise<HeardIn> => {
@@ -212,5 +225,5 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language 
   /** Drops a word asked for that hasn't started: the screen has moved on from it. One already playing goes on. */
   const drop = useCallback(() => { latest.current++; }, []);
 
-  return { play, playInTurn, drop, ready: list !== null, voiceCount: list?.length ?? 0 };
+  return { play, playInTurn, prepare, drop, ready: list !== null, voiceCount: list?.length ?? 0 };
 }
