@@ -14,7 +14,7 @@ import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture/games';
 import { linesShow } from '../../reader/picture/fit';
-import { whoSaid } from '../../reader/picture/meeting';
+import { inSentence, whoSaid } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
@@ -400,7 +400,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
 
   const lastLine = chat.lines[chat.lines.length - 1];
   // Whoever is speaking, or whose answer is next.
-  const name = lastLine?.speaker === 'them' ? nameOver(chat, chat.lines.length - 1) : nameWaitedFor(chat);
+  const name = lastLine?.speaker === 'them' ? inSentence(nameOver(chat, chat.lines.length - 1)) : nameWaitedFor(chat);
   const stall = chat.picture?.game === 'shop' ? chat.picture : null;
   // Said under the picture already.
   const paid = !!stall && saleNow(chat, stall).paid;

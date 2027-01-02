@@ -72,7 +72,7 @@ describe('the waiter', () => {
   const brought = [met({}), mine('fish'), waiter([one('fish')])];
   it('is who the line is by, and doesn’t count as getting to know someone', () => {
     expect(nameAbove(chat(...brought), 2, PLOY)).toBe('Waiter');
-    expect(whoAnswers(chat(met({}), mine('fish')), PLOY)).toBe('Someone new or the waiter');
+    expect(whoAnswers(chat(met({}), mine('fish')), PLOY)).toBe('The stranger or the waiter');
   });
 
   it('may bring the wrong dish, once, and changes it when told', () => {

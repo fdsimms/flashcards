@@ -43,7 +43,7 @@ describe('what’s known at the bar', () => {
 
   it('is who the lines are by, from the first one on, and the friend’s in a conversation from when they walked in', () => {
     const lines = [met({}), mine(), met({ told: ['name'] }), met({ who: 'friend' })];
-    expect(nameAbove(chat(...lines.slice(0, 2)), 0, PLOY)).toBe('Someone new');
+    expect(nameAbove(chat(...lines.slice(0, 2)), 0, PLOY)).toBe('Stranger');
     expect(nameAbove(chat(...lines), 0, PLOY)).toBe('Ploy');
     expect([whoSaid(chat(...lines), 2), whoSaid(chat(...lines), 3), nameAbove(chat(...lines), 3, PLOY)]).toEqual(['stranger', 'friend', 'Mali']);
   });
@@ -81,7 +81,7 @@ describe('how she looks', () => {
 describe('what the screen says', () => {
   const none = eveningOf(chat(met({})), PLOY), all = eveningOf(chat(...ALL), PLOY);
   it('is who is there, and what the learner knows of them', () => {
-    expect(barSaid(none, PLOY)).toBe('Someone new at the bar. What you know: nothing yet.');
+    expect(barSaid(none, PLOY)).toBe('The stranger at the bar. What you know: nothing yet.');
     expect(barSaid(all, PLOY)).toBe("Ploy at the bar. What you know: From: Chiang Mai. Work: a nurse. Loves: singing. Can't stand: spicy food.");
   });
 
@@ -92,7 +92,7 @@ describe('what the screen says', () => {
 
   it('is how to ask, and who answers', () => {
     expect([trayTitle('from', PLOY), waysLabel('hates', PLOY)]).toEqual(["Ask where they're from", "Ways to ask what they can't stand"]);
-    expect([whoAnswers(chat(met({})), PLOY), whoAnswers(chat(...ALL), PLOY)]).toEqual(['Someone new', 'Ploy']);
+    expect([whoAnswers(chat(met({})), PLOY), whoAnswers(chat(...ALL), PLOY)]).toEqual(['The stranger', 'Ploy']);
   });
 });
 
