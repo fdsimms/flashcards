@@ -33,8 +33,9 @@ export const toBring = ({ shown, hidden }: ReturnType<typeof broughtBack>, dismi
 /** Over the ones shown before a conversation: none is left once each was said to be no mistake. */
 export const getRightTitle = (n: number): string => (!n ? 'Nothing to get right this time' : n === 1 ? 'Get this right this time' : 'Get these right this time');
 
-/** That it can be said, before the conversation. `tonight`: before an evening at the bar. */
-export const chanceLine = (n: number, tonight = false): string => `You'll get a chance to say ${n === 1 ? 'it' : 'both'}${tonight ? ' tonight' : ''}.`;
+/** How each gets said, before the conversation: they try to lead to it, which isn't sure to work, and never say so. `tonight`: before an evening at the bar. */
+export const chanceLine = (n: number, tonight = false): string =>
+  `${tonight ? 'Someone' : 'The other person'} will try to ask you something ${tonight ? 'tonight ' : ''}that you can answer with ${n === 1 ? 'this' : 'each of these'}. They won't tell you when.`;
 
 /** Under one whose kind of mistake (the genitive, a word's gender) was made more than once lately, in this line or others; nothing for a first time. */
 export const timesLine = (c: Pick<Correction, 'times'>): string | undefined => ((c.times ?? 1) < 2 ? undefined : `You've made this kind of mistake ${c.times === 2 ? 'twice' : `${c.times} times`}.`);
