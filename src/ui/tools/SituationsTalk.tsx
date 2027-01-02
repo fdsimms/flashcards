@@ -14,7 +14,7 @@ import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture/games';
 import { linesShow } from '../../reader/picture/fit';
-import { inSentence, whoSaid } from '../../reader/picture/meeting';
+import { inSentence } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
@@ -63,7 +63,7 @@ import { SituationRetry } from './SituationRetry';
 import { missedLines } from '../../core/cramMissed';
 import { gameRef } from '../../tools/planGames';
 import { recordPlanItem } from '../../tools/planStorage';
-import { forget, FRIENDS, withRemembered } from '../../reader/justTalk';
+import { forget, withRemembered } from '../../reader/justTalk';
 import { loadMemory, saveMemory } from '../../reader/justTalkStorage';
 import { JustTalkRemember } from './JustTalkRemember';
 

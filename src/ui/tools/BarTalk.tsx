@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import React, { useMemo } from 'react';
+import { Keyboard, useWindowDimensions, View } from 'react-native';
 import { fitBar, linesOverKeyboard } from '../../reader/picture/fit';
 import { barSaid, eveningOf, freshIn, lineTelling, moodIn, slipNow } from '../../reader/picture/meeting';
 import { isFood } from '../../reader/picture/foods';
@@ -7,7 +7,7 @@ import { isGlass } from '../../reader/picture/orders';
 import { FACTS, type Meeting } from '../../reader/picture/strangers';
 import type { Chat } from '../../reader/situations';
 import { Text } from '../kit';
-import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, space, type, useTheme } from '../theme';
 import { HeardSoFar } from './AboutYou';
 import { BarView } from './BarView';
 import type { Pointing } from './usePointing';
