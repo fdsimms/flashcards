@@ -389,8 +389,20 @@ export function studyUndo(study: Study): Study | null {
 }
 
 /**
+ * The answer `studyUndo` would take back, for the Last answer line. Null when there's none, or it
+ * was only a lesson being shown, which isn't rated. A right answer is one that added no miss.
+ */
+export function lastAnswered(study: Study): { assignmentId: number; correct: boolean } | null {
+  const back = study.history[study.history.length - 1];
+  const q = back?.queue[0];
+  if (!q || q.kind === 'lesson' || !study.session.progress[q.assignmentId]) return null;
+  return { assignmentId: q.assignmentId, correct: wrongSoFar(study.session, q.assignmentId) === wrongSoFar(back, q.assignmentId) };
+}
+
+/**
  * The session without an item (a word skipped for good): its questions go, and so does its place
- * in the totals, in every session undo can go back to, so undo can't bring it back. Nothing is sent.
+ * in the totals, in every session undo can go back to, so undo can't bring it back. A session that was
+ * about to ask it goes too, or it would stand for an answer to the next question. Nothing is sent.
  */
 export function dropItem(study: Study, assignmentId: number): Study {
   const without = (s: Session): Session => {
@@ -398,7 +410,7 @@ export function dropItem(study: Study, assignmentId: number): Study {
     const { [assignmentId]: _progress, ...progress } = s.progress;
     return { ...s, items, progress, queue: s.queue.filter((q) => q.assignmentId !== assignmentId), finished: s.finished.filter((id) => id !== assignmentId) };
   };
-  return { ...study, session: without(study.session), history: study.history.map(without) };
+  return { ...study, session: without(study.session), history: study.history.filter((s) => s.queue[0]?.assignmentId !== assignmentId).map(without) };
 }
 
 /** Closing the session: whatever is held goes now. */
