@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { videoOrder } from '../../src/reader/episodeView';
 import { firstToPlay, isReadable, positionLine, queuePosition, sharedChannel, shuffledIds, videoStatus, watchQueue, watchTarget, type ShelfEntry, type WatchList } from '../../src/reader/watchPlaylist';
 
 const video = (id: string) => ({ id, title: `Video ${id}`, channel: 'Comprehensible Thai', seconds: 600 });
@@ -21,6 +22,14 @@ describe('watch playlist', () => {
       ['d', null, false, false],
       ['e', 5, false, false],
     ]);
+  });
+
+  it('goes through the list in the sort its page has', () => {
+    const order = videoOrder(list.videos, 'reversed');
+    expect(order).toEqual(['e', 'd', 'c', 'b', 'a']);
+    const sorted = queue([], null, [], { ...list, order });
+    expect(sorted.map((v) => v.id)).toEqual(order);
+    expect(firstToPlay(sorted)?.id).toBe('e');
   });
 
   it('reads a video marked on the phone as watched', () => {

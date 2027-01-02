@@ -4,7 +4,7 @@ import { Alert, Linking, View } from 'react-native';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
 import { firstRows } from '../../core/renderWindow';
-import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
+import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoOrder, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { glossInfo } from '../../reader/languages';
 import { MAX_BATCH, prepareLabel, skippedNote } from '../../reader/library';
 import { followKey } from '../../reader/videoFollows';
@@ -102,16 +102,16 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
     return () => clearInterval(timer);
   }, [anyPreparing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Every video with where it stands, in the list's own order: what Play, Shuffle and Watch's bar go through.
-  const watchList: WatchList = { id: list.id, title: list.title, channel: byChannel, videos: list.videos, order: null };
-  const queue = useMemo(() => watchQueue(watchList, (id) => shelf.get(id), archived, marked, null), [list, shelf, archived, marked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Every video with where it stands, in the list's sort: what Play, Shuffle and Watch's bar go through.
+  const watchList: WatchList = { id: list.id, title: list.title, channel: byChannel, videos: list.videos, order: videoOrder(list.videos, view.sort) };
+  const queue = useMemo(() => watchQueue(watchList, (id) => shelf.get(id), archived, marked, null), [list, shelf, archived, marked, view.sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(queue.map((v) => [v.id, v])), [queue]);
   const itemOf = (v: PlaylistVideo): QueueItem => byId.get(v.id) ?? { ...v, textId: shelf.get(v.id)?.textId ?? null, preparing: !!shelf.get(v.id)?.preparing, watched: marked.has(v.id) };
 
   // Opens Watch on the video, handing it the list (watchList.ts) so its bar can go on to the next one.
   // A double tap would open it twice.
-  const play = useOpenOnce((item: QueueItem, order: readonly string[] | null = null) => {
-    setWatchList({ ...watchList, order });
+  const play = useOpenOnce((item: QueueItem, shuffled?: string[]) => {
+    setWatchList(shuffled ? { ...watchList, order: shuffled } : watchList);
     router.push({ pathname: '/watch', params: { ...watchTarget(item), language, list: list.id, play: '1' } });
   });
   const start = firstToPlay(queue);
