@@ -9,7 +9,7 @@ import { HIDEABLE, type HideableMark } from './marks';
 import { LISTEN_PAGES, type ListenPage } from './listenPages';
 import { STARTERS, type Starter } from './situations';
 import { SEND_AFTER, type SendAfter } from './turnTaking';
-import { MEDIA_RATES, type MediaRate, NORMAL_RATE, toRate } from './playbackRate';
+import { type MediaRate, NORMAL_RATE, PODCAST_RATES, toRate, VIDEO_RATES } from './playbackRate';
 
 /** When the shelf's texts are downloaded by themselves (Settings, Reading and listening, Download for offline). */
 export type OfflineDownloads = 'wifi' | 'any' | 'off';
@@ -68,8 +68,8 @@ export function parsePrefs(raw: string | null): Prefs {
     episodeOrder: EPISODE_ORDERS.find((o) => o === saved.episodeOrder) ?? DEFAULT_PREFS.episodeOrder,
     listeningActivity: typeof saved.listeningActivity === 'boolean' ? saved.listeningActivity : DEFAULT_PREFS.listeningActivity,
     episodeTextHidden: typeof saved.episodeTextHidden === 'boolean' ? saved.episodeTextHidden : DEFAULT_PREFS.episodeTextHidden,
-    podcastRate: MEDIA_RATES.find((r) => r === saved.podcastRate) ?? DEFAULT_PREFS.podcastRate,
-    watchRate: MEDIA_RATES.find((r) => r === saved.watchRate) ?? DEFAULT_PREFS.watchRate,
+    podcastRate: PODCAST_RATES.find((r) => r === saved.podcastRate) ?? DEFAULT_PREFS.podcastRate,
+    watchRate: VIDEO_RATES.find((r) => r === saved.watchRate) ?? DEFAULT_PREFS.watchRate,
     listenPage: LISTEN_PAGES.find((p) => p === saved.listenPage) ?? DEFAULT_PREFS.listenPage,
   };
 }

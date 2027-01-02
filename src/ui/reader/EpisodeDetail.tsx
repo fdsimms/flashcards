@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { GlossLanguage, PodcastEpisodes } from '../../reader/api';
 import { episodeItem } from '../../reader/audioQueue';
 import { placeLabel, placeOf } from '../../reader/episodePlaces';
-import { episodeDetail, transcribePrice } from '../../reader/podcasts';
+import { episodeDetail, transcribePrice, transcribeTotal } from '../../reader/podcasts';
 import { itemState } from '../../reader/library';
 import { CardStack } from '../CardPile';
 import { Button, Group, Help, NavRow, Text } from '../kit';
@@ -80,7 +80,7 @@ export function EpisodeActions({ share, onTranscribe, onCheck, onOpenText, ...sh
       : episode.transcript
         ? { label: 'Add to Listen', detail: 'To read along and tap its words. You see the price first.', onPress: onCheck }
         : episode.transcribe_usd != null
-          ? { label: 'Transcribe for reading along', detail: `It has no transcript yet. Making one costs about ${transcribePrice(episode.transcribe_usd)}.`, onPress: onTranscribe }
+          ? { label: 'Transcribe for reading along', detail: `It has no transcript yet. Making one and adding it to Listen costs about ${transcribePrice(transcribeTotal(episode))}.`, onPress: onTranscribe }
           : null;
   return (
     <>

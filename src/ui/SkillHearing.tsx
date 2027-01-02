@@ -39,7 +39,7 @@ export function useSkillHearing({ skill, showing, repo, sound }: { skill: SkillD
   const about = step?.sound;
   const words = useMemo(() => (language && about ? cardWords(language, about) : []), [language, about]);
   const audio = useHearingAudio(repo, api, language, { ahead: words });
-  const { play: playWord, drop, ready } = audio;
+  const { play: playWord, prepare, drop, ready } = audio;
   const asked = question?.kind === 'sound' && !skill.done ? heardOf(question) : undefined;
   const target = asked?.words[asked.target];
   /** This asking of the question: a pair that comes round again, or the next one after a skip, is another. */
@@ -82,6 +82,15 @@ export function useSkillHearing({ skill, showing, repo, sound }: { skill: SkillD
   }, [key, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const how = heard && heard.key === key ? heard.how : undefined;
+
+  // The next question's word is recorded while this one is answered: the list recorded ahead isn't in the round's order.
+  const coming = skill.next?.kind === 'sound' ? heardOf(skill.next) : undefined;
+  const comingWord = coming?.words[coming.target];
+  useEffect(() => {
+    // Until this question's word has played, its own voice is still to be used up.
+    if (comingWord) prepare(comingWord, turn.current + (how ? 0 : 1));
+  }, [comingWord, how, prepare]);
+
   return {
     /** The question's words, the one played and what to listen for in it. */
     asked,
