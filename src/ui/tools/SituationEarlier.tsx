@@ -2,49 +2,58 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { Correction, Language } from '../../reader/api';
-import { broughtBack, chanceLine, getRightTitle, outcomeLine, timesLine, toBring, type BroughtBack } from '../../reader/corrections';
+import { broughtBack, chanceLine, getRightTitle, outcomeLine, outcomeText, timesLine, toBring, type BroughtBack } from '../../reader/corrections';
 import { LANGUAGES } from '../../reader/languages';
+import { missingWord } from '../../reader/missingWord';
+import { loadPastConversations } from '../../reader/pastConversationsStorage';
+import type { Missing, wordWent } from '../../reader/trying';
 import { CorrectionLines } from '../CorrectionLines';
 import { Card, Text, TextButton } from '../kit';
 import { NotAMistake, useNotMistakes } from '../NotAMistake';
 import { hairline, radius, space, type, useTheme } from '../theme';
 import type { Api } from './SituationsTalk';
 
-const NONE = broughtBack([]);
-
-/** The corrections the next conversation brings back. */
+/** The corrections the next conversation brings back, and a word to say in it. */
 export interface Earlier {
   /** The ones to get right, shown before it. */
   shown: readonly Correction[];
   /** Everything it's sent: those, but for any said to be no mistake, and the ones to say from memory. */
   sent: readonly Correction[];
+  /** A word the learner was missing last time. Not shown before it, only in English during it. */
+  missing?: Missing;
   dismissed: ReadonlySet<number>;
   mark: (correction: Correction, dismissed: boolean) => void;
 }
 
 /**
- * The corrections the next conversation brings back (src/reader/corrections.ts), read when Situations opens,
- * when the language changes, and again by `reload` once a conversation's feedback has changed them. None while
- * they're read or when they can't be: a conversation starts without them rather than waiting.
+ * What the next conversation brings back: corrections (src/reader/corrections.ts) from the server and a word that was
+ * missing (src/reader/missingWord.ts) from the phone, read when Situations opens, when the language changes, and again by
+ * `reload` once a conversation's feedback has changed them. None while they're read or when they can't be: a conversation
+ * starts without them rather than waiting.
  */
 export function useEarlier(api: Api | null | undefined, language: Language): { earlier: Earlier; reload: () => void } {
-  const [found, setFound] = useState<{ language: Language; back: ReturnType<typeof broughtBack> } | null>(null);
+  const [found, setFound] = useState<{ language: Language; list: readonly Correction[] } | null>(null);
+  const [word, setWord] = useState<{ language: Language; missing?: Missing } | null>(null);
   const [loads, setLoads] = useState(0);
   const { dismissed, mark } = useNotMistakes(api, language);
   const asking = useRef(0);
   useEffect(() => {
     const mine = ++asking.current;
     setFound(null);
+    setWord(null);
     if (!api) return;
+    void loadPastConversations().then((past) => { if (asking.current === mine) setWord({ language, missing: missingWord(past, language, Date.now()) }); });
     api.corrections(language).then(
-      (list) => { if (asking.current === mine) setFound({ language, back: broughtBack(list) }); },
+      (list) => { if (asking.current === mine) setFound({ language, list }); },
       () => undefined,
     );
     return () => { asking.current++; };
   }, [api, language, loads]);
   const reload = useCallback(() => setLoads((n) => n + 1), []);
-  const back = found?.language === language ? found.back : NONE;
-  const earlier = useMemo(() => ({ shown: back.shown, sent: toBring(back, dismissed), dismissed, mark: (c: Correction, on: boolean) => void mark(c, on) }), [back, dismissed, mark]);
+  const list = found?.language === language ? found.list : undefined;
+  const missing = word?.language === language ? word.missing : undefined;
+  const back = useMemo(() => broughtBack(list ?? [], !!missing), [list, missing]);
+  const earlier = useMemo(() => ({ shown: back.shown, sent: toBring(back, dismissed), missing, dismissed, mark: (c: Correction, on: boolean) => void mark(c, on) }), [back, missing, dismissed, mark]);
   return { earlier, reload };
 }
 
@@ -96,25 +105,39 @@ export function FromLastTime({ language, earlier }: { language: Language; earlie
   );
 }
 
-/** In How it went: each mistake brought back, on how many days it's been said right, and when it comes back. */
-export function HowEarlierWent({ language, outcomes }: { language: Language; outcomes: readonly BroughtBack[] }) {
+/** In How it went: each mistake brought back, on how many days it's been said right and when it comes back, then the word that was missing. */
+export function HowEarlierWent({ language, outcomes, word }: { language: Language; outcomes: readonly BroughtBack[]; word: ReturnType<typeof wordWent> }) {
   const c = useTheme();
-  if (!outcomes.length) return null;
+  if (!outcomes.length && !word) return null;
+  const rule = { borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m } as const;
+  const said = { ...type.body, fontWeight: '600', color: c.text, flex: 1 } as const;
+  const how = (right: boolean) => ({ ...type.footnote, color: right ? c.goodInk : c.textSecondary });
+  const lang = LANGUAGES[language].speech;
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Mistakes from before</Text>
+      <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Try to say</Text>
       {outcomes.map((one, i) => {
         const { correction, went } = one;
+        const { text, english } = outcomeText(one);
         return (
-          <View key={correction.id} style={{ gap: space.xs, ...(i ? { borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m } : null) }}>
+          <View key={correction.id} style={{ gap: space.xs, ...(i ? rule : null) }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-              <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, fontWeight: '600', color: c.text, flex: 1 }}>{correction.corrected}</Text>
+              <Text accessibilityLanguage={english ? undefined : lang} style={said}>{text}</Text>
               {went.right === undefined || !went.of ? null : <DaysRight right={went.right} of={went.of} />}
             </View>
-            <Text style={{ ...type.footnote, color: went.outcome === 'right' ? c.goodInk : c.textSecondary }}>{outcomeLine(one)}</Text>
+            <Text style={how(went.outcome === 'right')}>{outcomeLine(one)}</Text>
           </View>
         );
       })}
+      {word ? (
+        <View style={{ gap: space.xs, ...(outcomes.length ? rule : null) }}>
+          <Text style={said}>
+            {word.word ? <Text accessibilityLanguage={lang}>{word.word}</Text> : word.english}
+            {word.word ? <Text style={{ ...type.subhead, fontWeight: '400', color: c.textSecondary }}>{`  ${word.english}`}</Text> : null}
+          </Text>
+          <Text style={how(word.right)}>{word.line}</Text>
+        </View>
+      ) : null}
     </Card>
   );
 }

@@ -39,7 +39,9 @@ export function AskLine(asked: Asked) {
     setOpen(null);
     const add = word.current;
     word.current = null;
-    if (add) host.mining?.onAdd(add.word, add.meaning);
+    if (!add) return;
+    host.mining?.onAdd(add.word, add.meaning);
+    host.onWanted?.({ word: add.word, english: add.meaning });
   };
   return (
     <>

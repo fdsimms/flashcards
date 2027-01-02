@@ -1,5 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
+import { withWanted } from './missingWord';
 import { parsePastConversations, withConversation, withFeedback, type PastConversation } from './pastConversations';
 
 /**
@@ -25,4 +26,9 @@ export async function savePastConversation(one: PastConversation): Promise<void>
 /** Saves the feedback of the one from `at` again, with a line of it said to be no mistake. One that's gone stays gone. */
 export async function savePastFeedback(at: number, feedback: PastConversation['feedback']): Promise<void> {
   writeJsonSafely(Paths.document, FILE, withFeedback(await loadPastConversations(), at, feedback));
+}
+
+/** Keeps a word the learner was missing with the conversation from `at`, for the next one (missingWord.ts). */
+export async function savePastWanted(at: number, word: { word: string; english: string }): Promise<void> {
+  writeJsonSafely(Paths.document, FILE, withWanted(await loadPastConversations(), at, word));
 }

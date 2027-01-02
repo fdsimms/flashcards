@@ -88,7 +88,9 @@ def router(ctx: AppContext) -> APIRouter:
         mistake = corrections.mistake_of(answer.pop("kind", None), request.attempt, body.language)
         if mistake is not None:
             note = answer["notes"][0] if answer["notes"] else ""
-            found = corrections.NewCorrection(request.attempt, answer["corrected"], note, mistake)
+            found = corrections.NewCorrection(
+                request.attempt, answer["corrected"], answer["english"], note, mistake
+            )
             now = engine.clock()
             (kept,) = corrections.keep(engine.conn, body.language, "sentences", [found], now)
             if kept is not None and not kept.dismissed:

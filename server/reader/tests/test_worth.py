@@ -55,8 +55,12 @@ def test_a_line_the_phone_alone_got_wrong() -> None:
     assert not only_misheard("es", "hola", "hola", [])
 
 
-def correction(kind: str, written: str, corrected: str) -> NewCorrection:
-    return NewCorrection(written, corrected, "Why.", {"kind": kind, "case": None})
+def correction(kind: str, written: str, corrected: str, english: str = "") -> NewCorrection:
+    return NewCorrection(written, corrected, english, "Why.", {"kind": kind, "case": None})
+
+
+def said(number: int, again: bool, english: str = "I have a dog.") -> dict[str, Any]:
+    return {"number": number, "again": again, "english": english}
 
 
 def judge(
@@ -80,9 +84,7 @@ def shown(app: TestClient) -> list[str]:
 
 
 def test_one_with_nothing_to_practice_never_comes_back() -> None:
-    ask, asked = judge(
-        [{"mistakes": [{"number": 1, "again": False}, {"number": 2, "again": True}]}]
-    )
+    ask, asked = judge([{"mistakes": [said(1, False), said(2, True)]}])
     app, engine, _ = client(judge_worth=ask)
     made = [
         correction("word_choice", "Mam pies.", "Mam psa."),
@@ -100,9 +102,7 @@ def test_one_with_nothing_to_practice_never_comes_back() -> None:
 
 
 def test_one_that_couldnt_be_asked_about_is_asked_about_again() -> None:
-    ask, asked = judge(
-        [SituationFailed("no"), {"mistakes": []}, {"mistakes": [{"number": 1, "again": True}]}]
-    )
+    ask, asked = judge([SituationFailed("no"), {"mistakes": []}, {"mistakes": [said(1, True)]}])
     app, engine, _ = client(judge_worth=ask)
     corrections.keep(
         engine.conn, "pl", "talk", [correction("word_choice", "Mam pies.", "Mam psa.")], NOW
@@ -145,6 +145,36 @@ def test_what_claude_is_asked() -> None:
     )
     junk = {"mistakes": [None, {"number": 5, "again": True}, {"number": 1, "again": "yes"}]}
     assert worth.read(junk, asked) == {}
+
+
+def test_what_each_says_comes_with_it_and_one_without_it_is_asked_about() -> None:
+    answers: list[dict[str, Any] | SituationFailed] = [
+        {"mistakes": [said(1, True, "I have a dog — really.")]},
+        {"mistakes": [said(1, True, "")]},
+        {"mistakes": [said(1, False, "I know Anna.")]},
+    ]
+    ask, asked = judge(answers)
+    app, engine, _ = client(judge_worth=ask)
+    given = correction("word_choice", "Mam kot.", "Mam kota.", "I have a cat.")
+    corrections.keep(engine.conn, "pl", "situations", [given], NOW)
+    shown(app)
+
+    def english() -> list[str]:
+        got = app.get("/api/corrections", params={"language": "pl"}, headers=AUTH).json()
+        return [c["english"] for c in got["corrections"]]
+
+    # What the check said of it stays.
+    assert english() == ["I have a cat."]
+    assert len(asked) == 1
+    # From before its English was kept: known to be worth practicing, so only that is missing.
+    old = correction("word_choice", "Znam Anna.", "Znam Annę.")
+    corrections.keep(engine.conn, "pl", "situations", [old], NOW)
+    engine.conn.execute("UPDATE corrections SET worth = 1 WHERE corrected = 'Znam Annę.'")
+    assert english() == ["I have a cat."]
+    assert english() == ["I have a cat."]
+    assert asked[1:] == [["Znam Annę."], ["Znam Annę."]]
+    assert english() == ["I know Anna.", "I have a cat."]
+    assert len(asked) == 3
 
 
 def test_a_line_wrong_only_by_what_the_phone_wrote_counts_as_right_and_isnt_kept() -> None:

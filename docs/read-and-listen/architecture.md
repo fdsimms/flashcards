@@ -489,19 +489,20 @@ journal's mistakes only.
   and then getting it wrong again, or never getting to say it): the next conversation, about three days after (`RESTS`), then about ten. Before, once was
   enough, with the right line on screen a moment earlier. Saying it again on the same day counts once. A miss starts it over, as the newer correction
   (`replaced_by`), and so does the same mistake made again in a line of its own, where every mistake of its kind is one thing (a case ending, a grammar point; `is_one_thing`).
-- **Only the first time is shown before the conversation** (`GET /api/corrections`, `broughtBack`, `SituationEarlier.tsx`). Up to two not said right yet
-  are shown, and up to two said right before come back with nothing said until How it went, so they're said from memory. Meanwhile no other line with the same mistake is shown,
-  since that would give it away.
+- **Only the first time is shown before the conversation** (`GET /api/corrections`, `broughtBack`, `SituationEarlier.tsx`). One not said right yet is shown,
+  two at most. One said right before comes back with only its English ("Try to say", below), so it's said from memory. Three come back in all, or two beside a word that was missing, and
+  the two kinds take turns. Meanwhile no other line with the same mistake is shown, since that would give it away.
+- **What there is to say stays over the microphone, in English** ("Try to say", next).
 - **Which come first** (`to_bring_back`): one that was missed again or never came up, for up to three conversations in a row (`MAX_FIRST`), then the kinds
   made most often in the last 60 days, then the newest, then the longest waiting. One never said right is brought back for 180 days (`BACK_DAYS`).
 - **Their ids go with each turn** (`earlier`), and the prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
-  correct them, and to leave one out when nothing leads to it. One that didn't come up last time is asked for in one of their first few lines (`_chances`).
+  correct them, and to leave one out when nothing leads to it. One that didn't come up last time is asked for in one of their first few lines (`trying.py`).
 - **The bar brings them back too**, on a page of their own after Listen and speak or With the text, and only when there's one not said right yet
   (`MistakesFirst.tsx`; the owner's choice from a mock, 1 January 2027, over on the start screen). Just talk has the same page before a call, and so does Play it again after a
   scene or a rehearsal, which skips the start screen (the owner, the same day). Otherwise a scene or a rehearsal has them on its start screen. The
   other games don't bring them back: they're about what's in the picture.
-- **How it went says what happened to each** ("Mistakes from before"), with a dot for each day it's been said right and when it comes back. One said from memory that never came up isn't
-  named, since that would show it before the next try. Claude judges them with the feedback, and one it says nothing usable of counts as not having come up.
+- **How it went says what happened to each** ("Try to say"), with a dot for each day it's been said right and when it comes back. One said from memory that never came up is there in
+  English only, since the line itself would show it before the next try. Claude judges them with the feedback, and one it says nothing usable of counts as not having come up.
 - **Not a mistake** (`NotAMistake.tsx`, `src/reader/notMistake.ts`; the owner asked for it, 1 January 2027: the phone mishears, and three days of practicing something
   that was said right is a waste). It's on each corrected line in How it went, before a conversation, in Mistakes, and after a One-minute talk, a Replying card and a
   Sentences check. The correction stops coming back and counts nowhere (`POST /api/corrections/{id}/dismissed`, `dismissed_at`), its miss in Which case is taken back, and its line counts as
@@ -510,6 +511,21 @@ journal's mistakes only.
 - **Mistakes and the week count them all, the journal's too** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
   and when it was last made. A case ending counts as a miss in Which case from any of them.
 - **A mistake on a grammar point whose card hasn't started makes it the next lesson** (23 December 2026; docs/grammar.md, step 8).
+
+### Try to say
+
+2 January 2027, the owner, who asked what "you'll get a chance to say it" meant, and for "a sort of toolbox" with the English of what to practice during the conversation. Picked from a mock: one
+line over the microphone that's always there, over a button saying how many there are that opens the list. On screen it's "Try to say", never a toolbox.
+
+- **One at a time, in English** (`TryToSay.tsx`, `src/reader/trying.ts`), in every conversation that brings mistakes back, the bar and Just talk included. A tap opens them all. It's away while something
+  on the picture is picked, while the feedback is on its way, and with the keyboard up where there's no room for it. "Hide until next time" puts it away for that conversation.
+- **It's checked off with the other person's next line.** The turn's answer says which ones the learner's line had right (`used`), whatever else was in that line: it only has to use the same words or structure,
+  so their own sentence counts. Then the next takes its place.
+- **Show gives how it's said, and that isn't saying it from memory.** It still gets its check, but not a day: it goes first next time (`looked_up`, `settle`).
+- **A word that was missing is the last of them** (`missingWord.ts`): the newest one asked for in the last 30 days, in [brackets] or by asking how to say it, or added to the deck after saying in Ask about this line
+  what they'd been trying to say (`wanted`). It comes from the past conversations on the phone and isn't a correction, so it has no days to count: once it's been said without looking, it's done. After three
+  conversations without it, the next word has its turn.
+- **The English is written by the call that says whether a mistake is worth practicing** (`worth.py`), the older ones' too, the first time the list is wanted. A correction with none yet isn't brought back.
   `GET /api/corrections/points` (`to_teach`) lists the newest mistake on each point and case ending in every language, the
   journal's too, leaving out one said right since. The app reads it at launch and after each correction (`mistakesFound`), and keeps a copy for offline.
 - **Rows are never deleted**, so All time and an earlier week's review keep their counts.

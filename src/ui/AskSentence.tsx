@@ -11,6 +11,8 @@ export interface PhraseHost {
   source: (said: SaidAt, phrase: string) => PhraseSource;
   /** Add to deck for the phrase; undefined with no deck for the language. */
   mining: PhraseMining | undefined;
+  /** A word the learner was missing was added from a question about their line (AskLine.tsx). */
+  onWanted?: (word: { word: string; english: string }) => void;
   /** A phrase is being dragged: the screen's scrolling stops, or it would take the finger. */
   onDragging: (on: boolean) => void;
 }

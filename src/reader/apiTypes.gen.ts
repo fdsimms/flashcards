@@ -1391,7 +1391,7 @@ export interface paths {
          * @description What the next conversation brings back, in the order to take it: lines corrected in Situations,
          *     Sentences, One-minute talk and Replying cards and not said right since, then those said right
          *     that are to be said again (corrections.to_bring_back). One that Claude hasn't yet been asked
-         *     about (worth.py) waits for the next time, and is asked about after this answer.
+         *     about, or whose English isn't known (worth.py), waits for the next time, and is asked about after this answer.
          */
         get: operations["corrections_to_say_api_corrections_get"];
         put?: never;
@@ -3621,6 +3621,11 @@ export interface components {
             right: number;
             /** Case */
             case?: string | null;
+            /**
+             * English
+             * @default
+             */
+            english: string;
         };
         /** CorrectionsOut */
         CorrectionsOut: {
@@ -5430,6 +5435,11 @@ export interface components {
             last_night?: components["schemas"]["SituationLastNight"] | null;
             /** Earlier */
             earlier?: number[];
+            missing?: components["schemas"]["SituationMissing"] | null;
+            /** Looked Up */
+            looked_up?: number[];
+            /** Checked Off */
+            checked_off?: number[];
             /** Particle */
             particle?: ("khrap" | "kha") | null;
             /** Speaker */
@@ -5610,6 +5620,13 @@ export interface components {
             asked: string;
             /** Brought */
             brought: string;
+        };
+        /** SituationMissing */
+        SituationMissing: {
+            /** Word */
+            word: string;
+            /** English */
+            english: string;
         };
         /** SituationPhraseIn */
         SituationPhraseIn: {
@@ -6369,6 +6386,11 @@ export interface components {
             days: number | null;
             /** By */
             by?: number | null;
+            /**
+             * Looked Up
+             * @default false
+             */
+            looked_up: boolean;
         };
         /** WordIn */
         WordIn: {

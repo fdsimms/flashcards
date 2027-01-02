@@ -149,7 +149,7 @@ def test_feedback_asked_for_twice_keeps_its_corrections_once() -> None:
 
 def missed(corrected: str, kind: str = "spelling", case: str = "") -> corrections.NewCorrection:
     mistake = {"kind": kind, "name": "", "case": case or None, "governor": None}
-    return corrections.NewCorrection(f"not {corrected}", corrected, "", mistake)
+    return corrections.NewCorrection(f"not {corrected}", corrected, "", "", mistake)
 
 
 def add(engine: Engine, corrected: str, kind: str, days_ago: float, case: str = "") -> int:
@@ -164,12 +164,27 @@ def day_start(at: datetime) -> datetime:
 
 
 def went(
-    engine: Engine, number: int, outcome: corrections.Outcome, at: datetime
+    engine: Engine,
+    number: int,
+    outcome: corrections.Outcome,
+    at: datetime,
+    *,
+    looked_up: bool = False,
+    checked_off: bool = False,
 ) -> corrections.Went:
     """A conversation in which the correction came back and nothing else was corrected."""
     earlier = corrections.by_ids(engine.conn, "pl", [number])
     judged = {number: corrections.Judged(outcome)}
-    (got,) = corrections.settle(engine.conn, earlier, judged, {}, at, day_start)
+    (got,) = corrections.settle(
+        engine.conn,
+        earlier,
+        judged,
+        {},
+        at,
+        day_start,
+        looked_up=[number] if looked_up else [],
+        checked_off=[number] if checked_off else [],
+    )
     return got
 
 
@@ -207,8 +222,10 @@ def test_earlier_mistakes_reach_the_scene_and_how_each_went_comes_back() -> None
     assert [c.corrected for c in seen[1].earlier] == ["Mam psa.", "Nie mam czasu."]
     chleba = got["lines"][1]["correction"]
     assert got["earlier"] == [
-        {"id": earlier[0], "outcome": "right", "right": 1, "of": 3, "days": 3, "by": None},
-        {"id": earlier[1], "outcome": "missed", "right": 0, "of": 3, "days": 0, "by": chleba},
+        {"id": earlier[0], "outcome": "right", "right": 1, "of": 3, "days": 3, "by": None}
+        | {"looked_up": False},
+        {"id": earlier[1], "outcome": "missed", "right": 0, "of": 3, "days": 0, "by": chleba}
+        | {"looked_up": False},
     ]
     # The one missed again comes back as it was made this time.
     assert [c["corrected"] for c in back(app)] == ["Nie mam chleba."]
@@ -277,6 +294,30 @@ def test_one_missed_with_no_line_to_show_for_it_isnt_counted_as_missed() -> None
     went(engine, psa, "right", NOW)
     at = NOW + timedelta(days=3)
     assert went(engine, psa, "missed", at) == corrections.Went(psa, "unused", 1, 0)
+
+
+def test_one_looked_up_counts_as_said_but_not_as_a_day_and_comes_back_next_time() -> None:
+    _, engine, _ = client()
+    psa = add(engine, "psa", "case", 9, "accusative")
+    add(engine, "newer", "gender", 1)
+    got = went(engine, psa, "right", NOW, looked_up=True)
+    assert got == corrections.Went(psa, "right", 0, 0, looked_up=True)
+    assert coming(engine, NOW)[0] == "psa"
+    went(engine, psa, "right", NOW)
+    at = NOW + timedelta(days=3)
+    got = went(engine, psa, "right", at, looked_up=True)
+    assert got == corrections.Went(psa, "right", 1, 0, looked_up=True)
+    assert "psa" in coming(engine, at)
+    # Looked up and then never said, or got wrong, is what it would be anyway.
+    assert went(engine, psa, "unused", at, looked_up=True) == corrections.Went(psa, "unused", 1, 0)
+
+
+def test_one_checked_off_while_talking_came_up_whatever_the_feedback_says() -> None:
+    _, engine, _ = client()
+    psa = add(engine, "psa", "case", 1, "accusative")
+    assert went(engine, psa, "unused", NOW, checked_off=True) == corrections.Went(
+        psa, "right", 1, 3
+    )
 
 
 def test_one_that_never_comes_up_goes_first_a_few_times_then_waits_for_the_others() -> None:
@@ -379,6 +420,7 @@ def test_one_missed_again_by_mistake_was_said_right_after_all() -> None:
     assert [c["corrected"] for c in back(app)] == ["Mam kota."]
 
     right = [{"id": psa, "outcome": "right", "right": 1, "of": 3, "days": 3, "by": None}]
+    right[0]["looked_up"] = False
     clock.now += timedelta(minutes=2)
     assert dismissing(app, kota) == right and back(app) == []
     assert dismissing(app, kota) == right
@@ -388,6 +430,7 @@ def test_one_missed_again_by_mistake_was_said_right_after_all() -> None:
     assert back(app) == []
 
     missed_again = [{"id": psa, "outcome": "missed", "right": 0, "of": 3, "days": 0, "by": kota}]
+    missed_again[0]["looked_up"] = False
     assert dismissing(app, kota, False) == missed_again
     assert [c["corrected"] for c in back(app)] == ["Mam kota."]
     clock.now += timedelta(days=4)
@@ -521,7 +564,7 @@ def test_the_next_lesson_comes_from_the_newest_mistake_on_a_point_or_a_case() ->
 
     def keep(language: Any, kind: str, case: str, corrected: str, days_ago: int) -> None:
         mistake = {"kind": kind, "case": case or None, "governor": None}
-        made = corrections.NewCorrection("x", corrected, "", mistake)
+        made = corrections.NewCorrection("x", corrected, "", "", mistake)
         at = NOW - timedelta(days=days_ago)
         corrections.keep(engine.conn, language, "situations", [made], at)
 

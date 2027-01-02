@@ -16,6 +16,7 @@ import { readChanges } from './picture/picture';
 import { readDid } from './picture/selling';
 import type { Point } from './picture/stalls';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
+import { triedOf, type Missing, type TryId } from './trying';
 
 /** Lines in a conversation; the server takes no more, except at the bar (`linesIn`). The screen offers to finish `NEARLY` lines before it's reached. */
 export const MAX_LINES = 40;
@@ -45,6 +46,10 @@ export interface Chat {
   prepared?: string[];
   /** Corrections from earlier practice shown before this conversation (corrections.ts): Claude gives a chance to say each right, and the feedback says how it went. */
   earlier?: Correction[];
+  /** And a word they were missing last time (missingWord.ts), which of all these they looked up in this one, and whether they've put them away (trying.ts). */
+  missing?: Missing;
+  looked?: TryId[];
+  triesHidden?: boolean;
   /** Just talk (justTalk.ts): the other person is the language's friend, with no scene, and these are the things they remember. `lastNight`: the call is to tell them about an evening at the bar (picture/tellFriend.ts). */
   friend?: { memory: string[]; remember: boolean; lastNight?: LastNight };
   /** A scene done before (sceneHistory.ts), with the same person: how it went last time, what was different the times before, and what is this time, which the first turn says. Never shown: it's for the owner to find out. */
@@ -101,9 +106,6 @@ export function startAgain(past: { language: Chat['language']; scene: string; ro
   return { ...startChat(past.language, past.scene, like?.focus, like?.words, like?.register), roles: past.roles, again: { last: past.last, before: past.before }, ...(past.opening ? { opening: past.opening } : {}) };
 }
 
-/** The chat with the corrections shown before it, which it gives a chance to say right. */
-export const withEarlier = (chat: Chat, earlier: readonly Correction[]): Chat => (earlier.length ? { ...chat, earlier: [...earlier] } : chat);
-
 /** The new chat with who says the first line. */
 export function startedBy(chat: Chat, starter: Starter): Chat {
   const { starts: _, ...rest } = chat;
@@ -137,12 +139,12 @@ export function conversationOf(chat: Chat, particle?: Particle): SituationConver
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
   const lines: SituationLine[] = chat.lines.map((l, i) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...pointSent(chat, i) }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.lastNight ? { last_night: chat.friend.lastNight } : {}), ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...(chat.missing ? { missing: { word: chat.missing.word, english: chat.missing.english } } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.lastNight ? { last_night: chat.friend.lastNight } : {}), ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 
-/** What goes to the server for the feedback: the same, and for a picture what it shows with what the learner could have said. */
+/** What goes to the server for the feedback: the same, with what was looked up and checked off of what there was to try to say, and for a picture what it shows with what the learner could have said. */
 export function finishedOf(chat: Chat, particle?: Particle): SituationConversation {
-  const sent = conversationOf(chat, particle);
+  const sent = { ...conversationOf(chat, particle), ...triedOf(chat) };
   return chat.picture && sent.picture ? { ...sent, picture: { ...sent.picture, ...answerOf(chat, chat.picture) } } : sent;
 }
 
@@ -208,18 +210,18 @@ export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0;
 /**
  * The conversation gone back to just before the learner's line `index`, to say it again and carry on with new
  * answers; null when that isn't a line of theirs. With `feedback` (from How it went) the lines before it have been
- * checked, so only new ones will be, and corrections brought back in it have had their turn. Without it (in the
+ * checked, so only new ones will be, and what there was to try to say in it has had its turn. Without it (in the
  * middle of a conversation) nothing has been checked yet, so everything still is.
  */
 export function tryAgain(chat: Chat, index: number, feedback: Pick<SituationFeedback, 'lines'> | null): Chat | null {
   const line = chat.lines[index];
   if (line?.speaker !== 'you') return null;
   const judged = feedback?.lines.find((l) => l.index === index && !lineRight(l));
-  const { earlier, ...rest } = chat;
+  const { earlier, missing, looked, triesHidden, ...rest } = chat;
   const lines = chat.lines.slice(0, index);
   return {
     ...rest,
-    ...(earlier && !feedback ? { earlier } : {}),
+    ...(feedback ? {} : { ...(earlier ? { earlier } : {}), ...(missing ? { missing } : {}), ...(looked ? { looked } : {}), ...(triesHidden ? { triesHidden } : {}) }),
     ...(feedback ? { checkFrom: index } : chat.checkFrom === undefined ? {} : { checkFrom: Math.min(chat.checkFrom, index) }),
     lines,
     ...(chat.picture ? { picture: pictureAt(chat.picture, lines) } : {}),
