@@ -128,6 +128,9 @@ test("keeps a video or podcast speed it offers", () => {
   expect(parsePrefs(JSON.stringify({ podcastRate: 0.5 })).podcastRate).toBe(0.5);
   expect(parsePrefs(JSON.stringify({ watchRate: 1.5 })).watchRate).toBe(1.5);
   expect(parsePrefs(JSON.stringify({ watchRate: 2 })).watchRate).toBe(1);
+  // An in-between speed is a podcast's only: YouTube's player steps by 0.25.
+  expect(parsePrefs(JSON.stringify({ podcastRate: 0.85 })).podcastRate).toBe(0.85);
+  expect(parsePrefs(JSON.stringify({ watchRate: 0.85 })).watchRate).toBe(1);
   expect(rateLabel(1.25)).toBe('1.25×');
 });
 

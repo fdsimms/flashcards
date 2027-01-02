@@ -13,8 +13,9 @@ import { SpeedMenu } from './SpeedMenu';
  * has as symbols alone: Loop line, Shadow, the speed, Search, Hide text and English. A video also gets Theater at the
  * start. The podcast puts the row in its player, above the play button; a video puts it under the picture.
  */
-export function WatchControls({ rate, onRate, looping, loopDisabled, onLoop, shadowOn, shadowDisabled, onShadow, searching, onSearch, hidden, onHidden, english, onEnglish, onTheater, theaterDisabled }: {
+export function WatchControls({ rate, rates, onRate, looping, loopDisabled, onLoop, shadowOn, shadowDisabled, onShadow, searching, onSearch, hidden, onHidden, english, onEnglish, onTheater, theaterDisabled }: {
   rate: MediaRate;
+  rates: readonly MediaRate[];
   onRate: (rate: MediaRate) => void;
   looping: boolean;
   loopDisabled: boolean;
@@ -37,7 +38,7 @@ export function WatchControls({ rate, onRate, looping, loopDisabled, onLoop, sha
       {onTheater ? <Control icon="arrow.up.left.and.arrow.down.right" name="Theater" disabled={theaterDisabled} onPress={onTheater} /> : null}
       <Control icon="repeat.1" name="Loop" label="Loop line" on={looping} disabled={loopDisabled} onPress={onLoop} />
       <Control icon="person.wave.2.fill" name="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={onShadow} />
-      <SpeedMenu rate={rate} onRate={onRate} style={{ flex: 1 }}>
+      <SpeedMenu rate={rate} rates={rates} onRate={onRate} style={{ flex: 1 }}>
         <Face name="Speed" value={rateLabel(rate)} on={rate !== 1} />
       </SpeedMenu>
       <Control icon="magnifyingglass" name="Search" on={searching} onPress={onSearch} />
