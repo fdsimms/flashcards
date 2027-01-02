@@ -7,7 +7,7 @@ import { canStillSend } from '../core/held';
 import type { Api, ConversationCopy } from './api';
 import type { Particle } from './lessons';
 import type { PastConversation } from './pastConversations';
-import { finishedOf, titleOf, type ChatLine } from './situations';
+import { finishedOf, linesSent, titleOf, type ChatLine } from './situations';
 
 export interface Copies {
   /** What was sent of each, by its conversation's id (`markOf`). */
@@ -35,9 +35,9 @@ export const markOf = ({ feedback }: Pick<PastConversation, 'feedback'>): string
 /** Of one of their lines, what's checked besides its words: the English of it and of the words the learner didn't know, and what it did in the picture (in a lesson, what the learner's line before it was taken for). */
 function theirs(line: ChatLine | undefined): Record<string, unknown> {
   if (line?.speaker !== 'them') return {};
-  const { english, words, unknown, draw, did, met, judged } = line.turn;
+  const { english, words, unknown, draw, did, met, judged, played } = line.turn;
   const glosses = words.filter((w) => w.gloss && unknown.includes(w.text)).map((w) => [w.text, w.gloss] as const);
-  const done = draw ?? did ?? met ?? judged;
+  const done = draw ?? did ?? met ?? judged ?? played;
   return { english, ...(glosses.length ? { glosses: Object.fromEntries(glosses) } : {}), ...(done ? { did: done } : {}) };
 }
 
@@ -46,8 +46,8 @@ function theirs(line: ChatLine | undefined): Record<string, unknown> {
  * with them (`told`), since a reply is only right or wrong beside that. `particle`: the learner's polite ending in Thai.
  */
 export function copyOf(p: PastConversation, particle?: Particle): ConversationCopy {
-  const { lines, memory: _, ...told } = finishedOf(p.chat, false, particle);
-  const { earlier, retry } = p.chat;
+  const { lines: _lines, memory: _, ...told } = finishedOf(p.chat, false, particle);
+  const { earlier, retry, picture } = p.chat;
   return {
     language: p.chat.language,
     at: new Date(p.at).toISOString(),
@@ -57,8 +57,10 @@ export function copyOf(p: PastConversation, particle?: Particle): ConversationCo
       ...told,
       ...(earlier?.length ? { earlier: earlier.map(({ id, written, corrected }) => ({ id, written, corrected })) } : {}),
       ...(retry ? { said_again_from: retry.from } : {}),
+      // Where a role-play goes on at the tutor's table, to go over what was said in it.
+      ...(picture?.game === 'play' && picture.back ? { said_back_at: picture.back.at } : {}),
     },
-    lines: lines.map((l, index) => ({ index, ...l, ...theirs(p.chat.lines[index]) })),
+    lines: linesSent(p.chat).map((l, index) => ({ index, ...l, ...theirs(p.chat.lines[index]) })),
     feedback: { ...p.feedback },
   };
 }

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from franki_reader.languages import Code, VoiceSlot
+from franki_reader.played import Play
 from franki_reader.stall import Stall
 from franki_reader.strangers import Meeting
 from franki_reader.tutor_lesson import Lesson
@@ -97,7 +98,7 @@ class Placed:
     wear: tuple[tuple[str, str], ...] = ()
 
 
-Game = Literal["tell", "move", "differ", "shop", "meet", "lesson"]
+Game = Literal["tell", "move", "differ", "shop", "meet", "lesson", "play"]
 
 
 @dataclass(frozen=True)
@@ -129,6 +130,8 @@ class Picture:
     uncolored: tuple[str, ...] | None = None
     # In a lesson: what the tutor has just asked, and what comes next (tutoring.py).
     lesson: Lesson | None = None
+    # In a role-play with the tutor: the place, what there is to get done, and where it has got to (acting.py).
+    play: Play | None = None
     # Which drawings the app has: 1 is one from before clothes, painted walls and the newer things. And who in
     # the drawing has something on that hasn't been told.
     draws: int = 1

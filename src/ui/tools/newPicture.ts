@@ -20,7 +20,7 @@ import type { ToolScreenProps } from './index';
 /** How many of the last pictures a new one is kept from being like. */
 const PICTURES = 6;
 /** What was in them, the newest first. One in another language counts as well: it's the same learner looking. */
-const picturesBefore = async (): Promise<Placed[][]> => (await loadPastConversations()).flatMap(({ chat: { picture: p } }) => (!p || p.game === 'shop' || p.game === 'meet' || p.game === 'lesson' ? [] : [p.game === 'move' ? [...p.things, ...p.carried] : p.things])).slice(0, PICTURES);
+const picturesBefore = async (): Promise<Placed[][]> => (await loadPastConversations()).flatMap(({ chat: { picture: p } }) => (!p || p.game === 'shop' || p.game === 'meet' || p.game === 'lesson' || p.game === 'play' ? [] : [p.game === 'move' ? [...p.things, ...p.carried] : p.things])).slice(0, PICTURES);
 /** How many of the people met last aren't met again. */
 const LATELY = 4;
 /** Who somebody new at the bar mustn't be taken for: the ones who come back first, then who was met lately, newest first. */
@@ -29,8 +29,8 @@ const metBefore = async (language: Language): Promise<Meeting[]> => [
   ...(await loadPastConversations()).flatMap(({ chat: { picture } }) => (picture?.game === 'meet' && picture.language === language ? [picture] : [])).slice(0, LATELY),
 ];
 
-/** A picture for a game, most of it things whose words are known, with what was missed in the last ones. A deck that can't be read only means it's made without knowing which. A stall is what it is, but for its prices. `again`: who is at the bar again. */
-export async function newPicture(repo: ToolScreenProps['repo'], language: Language, game: Game, again?: Regular): Promise<ChatPicture> {
+/** A picture for a game, most of it things whose words are known, with what was missed in the last ones. A deck that can't be read only means it's made without knowing which. A stall is what it is, but for its prices. Claude writes the place of a role-play (PlayStart.tsx). `again`: who is at the bar again. */
+export async function newPicture(repo: ToolScreenProps['repo'], language: Language, game: Exclude<Game, 'play'>, again?: Regular): Promise<ChatPicture> {
   if (isStall(game)) return makeStall(game, language);
   const deck = Promise.all([repo.listNotes(), repo.listCards()]);
   if (game === 'meet') {
@@ -47,6 +47,8 @@ export async function newPicture(repo: ToolScreenProps['repo'], language: Langua
 export function keepMissed(chat: Chat, feedback: Pick<SituationFeedback, 'called'>): void {
   // A lesson keeps how each of its words went, and nothing about the pictures.
   if (chat.picture?.game === 'lesson') { void saveLesson(chat, chat.picture).catch(() => undefined); return; }
+  // So does a role-play, in its own record (playRecordStorage.ts).
+  if (chat.picture?.game === 'play') return;
   const called = (feedback.called ?? []).map((w) => w.thing);
   void loadToolMarks().then(() => saveToolMarks(recordPicture(toolMarks(), chat, Date.now(), called)));
 }

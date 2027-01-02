@@ -11,6 +11,7 @@ from franki_speech.commons import Commons
 from franki_reader import (
     ask_card,
     aspect,
+    card_pictures,
     cram_phrases,
     cram_say,
     cram_words,
@@ -25,6 +26,7 @@ from franki_reader import (
     podcast,
     production,
     rare_words,
+    role_play,
     sentences,
     situations,
     store,
@@ -75,6 +77,9 @@ class AppContext:
     play: situations.Play | None
     give_feedback: situations.GiveFeedback | None
     set_up: situations.SetUp | None
+    # The places of role-plays, and drawings of what there are none of (role_play.py).
+    write_place: role_play.WritePlace | None
+    draw_things: card_pictures.DrawPictures | None
     check_talk: talk.CheckTalk | None
     # Which corrected lines are worth practicing (worth.py).
     sorter: worth.Sorter

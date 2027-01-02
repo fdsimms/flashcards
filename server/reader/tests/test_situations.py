@@ -414,6 +414,8 @@ def client(
     tmp: Path | None = None,
     entries: list[Entry] = ENTRIES,
     set_up: Any = None,
+    write_place: Any = None,
+    draw_things: Any = None,
 ) -> TestClient:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, entries, NOW)
@@ -437,6 +439,8 @@ def client(
         play=play,
         give_feedback=feedback,
         set_up=set_up,
+        write_place=write_place,
+        draw_things=draw_things,
         clips=ClipCache(tmp) if tmp else None,
     )
     c = started(app)

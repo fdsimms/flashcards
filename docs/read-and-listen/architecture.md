@@ -1278,6 +1278,30 @@ at the market with ลูก, ใบ and แก้ว. `gamesIn` says which lang
   (`lessonMarksStorage.ts`, on the phone only). No card is graded.
 - **It's offered in its course unit** (At the market, `LESSON_UNIT`) with the other practice, and the course never waits for it.
 
+### A role-play
+
+2 January 2027, the owner, who asked whether the lesson could "morph" into another situation and the tutor then go over how it went, from a mock. Also a
+Situations conversation with a `picture`, whose `game` is `play` (`src/reader/picture/play.ts`, `stage.ts`, `dream.ts`; `role_play.py`, `played.py`,
+`acting.py`). Only where there's a tutor, so only in Thai for now.
+
+- **It can be anywhere** (the owner: "so dynamic as to cover all of these situations without having to manually create them in code", outfits and settings
+  included). The learner says where, and Claude writes it in one request: who the tutor plays, three things to get done, what she knows of the place, and how it looks.
+  It looks like what it's put together from: the sky, the ground, what she stands behind, what she wears, and up to six things from Franki's own drawings. An outfit there are no parts for gets the
+  closest. The app and the server share the list of parts through the API's types, so one the app can't draw fails the typecheck.
+- **You go to the place, and she's there in costume** (the owner's choice, over the place coming to her table).
+- **The way there is a dream** (the owner's idea): her table sways and fades, clouds close over it, and she's at the place when they part. It takes about 1.9 seconds, 1.4 on the way
+  back. A tap skips it, and with Reduce Motion it's a plain fade.
+- **A thing there's no drawing of is drawn by Claude and shows right away**, and How it went has "Looks wrong" for each new one, which has it drawn anew
+  the next time (the owner's choice, over waiting for their OK). They're made while the learner reads what there is to do, and the server keeps them for other places.
+- **She doesn't interrupt in the place.** Back at her table, up to three of the learner's own lines are put right, one at a time, each a step at a time as in a
+  lesson: "What would you change?", a hint, and then the line is told. Which ones comes from the usual feedback on the lines, asked for on the way back, the wrong ones before the nearly right.
+- **Claude judges whether each goal got done**, since no code can for a place it has never heard of. So a goal can be put right with a tap in How it went.
+- **The phone keeps the role-play**, as with the other games. Each turn sends the whole of it with where it has got to, and only the lines since coming back
+  once they're back at the table.
+- **Each place has a record** (`playRecord.ts`, `playRecordStorage.ts`, on the phone only): what got done, how many lines were right and how many needed help. It says when the
+  place is worth doing again: the next day with help, in 4 days if nearly, and in 9, 21 and then 45 days when it goes well each time. It's a timing of its own (the owner left that
+  to us): FSRS counts one fact remembered or not, and a role-play is dozens. No card is graded.
+
 ### Which one did you say?
 
 31 December 2026, the owner, from a mock: the learner says the word for a picture and the friend draws the word they heard, which with

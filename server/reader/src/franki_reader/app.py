@@ -389,6 +389,11 @@ marked words, ideas) is in the current language, the `language` setting.
                                       learner starts: {roles, opening}, who is who and where the
                                       learner is and why, in English. The app sends both back on
                                       every turn after, the first of which ends with the learner's line
+    POST  /api/situations/place       {language, place} a role-play with the tutor, for wherever the learner says
+                                      (role_play.py): {title, you, who, goals, facts, stage, drawings, made, to_draw}
+    POST  /api/situations/place/drawings  {language, things: [{name, what}]} what a place needs that there's no
+                                      drawing of, drawn and kept: {drawings: {name: shapes}}
+    DELETE /api/situations/place/drawings/{name}  the learner says one looks wrong: drawn anew next time (204)
     POST  /api/situations/turn        {language, scene, roles?, lines: [{speaker, text}], focus?}
                                       `focus` {title, lead}: a grammar structure (one of Your
                                       topics) the other person works in and invites the learner to
@@ -537,6 +542,7 @@ from franki_reader import (
     ask_card,
     ask_phrase,
     aspect,
+    card_pictures,
     comprehension,
     config,
     conversation_copies,
@@ -562,6 +568,7 @@ from franki_reader import (
     production,
     question_editor,
     rare_words,
+    role_play,
     season_plan,
     sentences,
     situations,
@@ -672,6 +679,8 @@ def create_app(
     play: situations.Play | None = None,
     give_feedback: situations.GiveFeedback | None = None,
     set_up: situations.SetUp | None = None,
+    write_place: role_play.WritePlace | None = None,
+    draw_things: card_pictures.DrawPictures | None = None,
     check_talk: talk.CheckTalk | None = None,
     judge_worth: worth.JudgeWorth | None = None,
     write_topic: grammar_topics.WriteTopic | None = None,
@@ -820,6 +829,8 @@ def create_app(
         play=play,
         give_feedback=give_feedback,
         set_up=set_up,
+        write_place=write_place,
+        draw_things=draw_things,
         check_talk=check_talk,
         sorter=worth.Sorter(judge_worth),
         write_topic=write_topic,
@@ -888,6 +899,8 @@ def production_app() -> FastAPI:
     play: situations.Play | None = None
     give_feedback: situations.GiveFeedback | None = None
     set_up: situations.SetUp | None = None
+    write_place: role_play.WritePlace | None = None
+    draw_things: card_pictures.DrawPictures | None = None
     check_talk: talk.CheckTalk | None = None
     judge_worth: worth.JudgeWorth | None = None
     write_drills: drills.WriteDrills | None = None
@@ -951,6 +964,8 @@ def production_app() -> FastAPI:
         play = situations.claude_play(client)
         give_feedback = situations.claude_feedback(client)
         set_up = situations.claude_setup(client)
+        write_place = role_play.claude_place(client)
+        draw_things = card_pictures.claude_pictures(client)
         check_talk = talk.claude_talk(client)
         judge_worth = worth.claude_worth(client)
         write_drills = drills.claude_drills(client)
@@ -1066,6 +1081,8 @@ def production_app() -> FastAPI:
         play=play,
         give_feedback=give_feedback,
         set_up=set_up,
+        write_place=write_place,
+        draw_things=draw_things,
         check_talk=check_talk,
         judge_worth=judge_worth,
         write_topic=write_topic,
