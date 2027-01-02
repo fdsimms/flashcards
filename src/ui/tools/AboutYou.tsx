@@ -17,7 +17,7 @@ export function HeardSoFar({ now, meeting, fresh, beside, largest }: { now: Even
   const title = heardTitle(now, meeting), any = now.heard.length > 0;
   return (
     <View style={{ flexDirection: beside ? 'column' : 'row', alignItems: beside ? 'flex-start' : 'center', gap: beside ? space.s : space.m, paddingVertical: space.s, paddingHorizontal: beside ? space.m : space.l, minHeight: 60 }}>
-      <Text accessibilityLabel={title} maxFontSizeMultiplier={largest} style={{ ...type.subhead, color: c.textSecondary, flexShrink: any && !beside ? 0 : 1, flexGrow: 1 }}>{any && !beside ? 'About you' : title}</Text>
+      <Text accessibilityLabel={title} maxFontSizeMultiplier={largest} style={{ ...type.subhead, fontWeight: '700', color: c.text, flexShrink: any && !beside ? 0 : 1, flexGrow: 1 }}>{any && !beside ? 'About you' : title}</Text>
       {any ? (
         <ScrollView ref={tiles} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => tiles.current?.scrollToEnd({ animated: true })} style={{ flexGrow: 0, flexShrink: 1, maxWidth: '100%', borderRadius: radius.s, ...smooth }} contentContainerStyle={{ gap: space.s }}>
           {now.heard.map((h) => { const tile = <HeardTile key={h.about} heard={h} />; return fresh.includes(h.about) ? <Reveal key={`${h.about} ${h.what}`} rise={-10}>{tile}</Reveal> : tile; })}

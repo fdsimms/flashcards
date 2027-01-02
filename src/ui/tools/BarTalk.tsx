@@ -37,12 +37,13 @@ export function BarTalk({ chat, meeting, keyboard, pointing, busy }: { chat: Cha
   // While the dish is picked, what should have come is over what could be said about it.
   const slip = isFood(taps?.picked) ? undefined : brought;
   return (
-    <View style={[{ ...edge, borderBottomWidth: hairline }, beside ? { flexDirection: 'row', alignItems: 'center' } : null]}>
+    <View style={[{ ...edge, borderBottomWidth: 2 }, beside ? { flexDirection: 'row', alignItems: 'center' } : null]}>
       <BarView meeting={meeting} now={now} mood={mood} fresh={fresh.facts} put={fresh.spots} told={told} taps={taps} picked={pointing.fact} onPick={busy ? undefined : pointing.pickFact} label={barSaid(now, meeting)} style={{ width: wide, maxWidth: '100%', alignSelf: 'center' }} />
-      <View style={beside ? { flex: 1 } : { ...edge, borderTopWidth: hairline }}>
+      {/* A filled band under a bold title, so it isn't read as a line of the conversation (the owner's choice, 2 January 2027, over a strip of the table's color or a small heading on a line of its own). */}
+      <View style={[{ backgroundColor: c.fill }, beside ? { flex: 1, alignSelf: 'stretch', justifyContent: 'center' } : { ...edge, borderTopWidth: hairline }]}>
         {slip ? (
           <View style={{ justifyContent: 'center', paddingVertical: space.s, paddingHorizontal: beside ? space.m : space.l, minHeight: 60 }}>
-            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, color: c.text }}>{slip}</Text>
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={{ ...type.subhead, fontWeight: '700', color: c.text }}>{slip}</Text>
           </View>
         ) : <HeardSoFar now={now} meeting={meeting} fresh={fresh.about} beside={beside} largest={largest} />}
       </View>
