@@ -10,11 +10,12 @@ import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
 import { answered, canFinish, canSend, conversationOf, finishedOf, gettingLong, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
-import { canCarryOn, sinceThen, wholeChat } from '../../reader/carryOn';
+import { canCarryOn, NOTHING_SINCE, sinceThen, wholeChat } from '../../reader/carryOn';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture/games';
 import { linesShow } from '../../reader/picture/fit';
+import type { Tap } from '../../reader/picture/lesson';
 import { inSentence } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
 import { withTriedSince, wordWent } from '../../reader/trying';
@@ -50,6 +51,7 @@ import { PictureTop } from './PictureTop';
 import { AskHow, PointedRow } from './PointedRow';
 import { FootButton } from './PracticeCard';
 import { TryToSay } from './TryToSay';
+import { TutorHelpButton, useTutorHelp } from './TutorHelp';
 import { SquareButton } from './SquareButton';
 import { HandsFreeBar } from './HandsFreeBar';
 import { LineBox } from './LineBox';
@@ -138,7 +140,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const spotting = useSpotting({ chat, onChat, pointing });
   const [waiting, setWaiting] = useState(false);
   const [finishing, setFinishing] = useState(false);
-  const meeting = chat.picture?.game === 'meet' ? chat.picture : null;
+  const meeting = chat.picture?.game === 'meet' ? chat.picture : null, lesson = chat.picture?.game === 'lesson';
   // At the bar, the waiter has said what it all comes to, and the learner picks out how much (CheckAmounts.tsx): nothing listens meanwhile.
   const check = useCheck({ chat, meeting, onChat, onShown: () => toEnd() });
   // The server isn't answering, and the request is being made again (keepTrying).
@@ -152,6 +154,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     onFix: (line) => setDraft(line),
     onTake: takes.heard,
   });
+  // In a lesson: the button for help, and the page that says why.
+  const tutor = useTutorHelp({ chat, hands, hush: () => hush(), say: (text, tap) => sendText(text, tap) });
   // What went wrong, and what Try again does: none when the owner's line went back in the box to send again.
   const [problem, setProblem] = useState<{ message: string; retry?: () => void } | null>(null);
   const [added, setAdded] = useState<Record<string, 'adding' | 'added' | 'failed'>>({});
@@ -335,10 +339,10 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   }, [spoken.listening]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = () => { sendText(draft); };
   // Whether it was sent: hands-free puts a line that wasn't in the box to fix.
-  const sendText = (text: string): boolean => {
+  const sendText = (text: string, tap: Tap | undefined = tutor.looked): boolean => {
     if (!canSend(chat, text) || waiting) return false;
     haptic.tap();
-    const next = withMine(chat, text, pointing.thing);
+    const next = withMine(chat, text, pointing.thing, tap);
     pointing.clear();
     takes.sent(chat.lines.length, text);
     setDraft('');
@@ -349,11 +353,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   };
   // Hands-free, a line said just before Finish or Pause is still waiting out its quiet: it counts as said.
   const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
-  const said = unsent ? withMine(chat, unsent, pointing.thing) : chat;
+  const said = unsent ? withMine(chat, unsent, pointing.thing, tutor.looked) : chat;
   // `pausing`: to see how it's going and keep talking afterwards, where there's anything left to say.
   const finish = async (pausing: boolean) => {
     const goesOn = pausing && canCarryOn(said);
     if (!canFinish(said)) { onNothing(goesOn); return; }
+    // A lesson that put every line right as it was said has nothing left to ask about.
+    if (!linesToCheck(said).size) { asking.current++; hush(); onFeedback(NOTHING_SINCE, said, goesOn); return; }
     const mine = ++asking.current;
     hush();
     Keyboard.dismiss();
@@ -374,7 +380,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       onFeedback(got, said, goesOn);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
-      if (chat.picture) recordPlanItem(gameRef(gameOf(chat.picture)), chat.language);
+      const game = chat.picture && gameOf(chat.picture);
+      if (game && game !== 'lesson') recordPlanItem(gameRef(game), chat.language);
     } catch (e) {
       if (asking.current === mine) setProblem({ message: failureText(e, { what: "Couldn't get feedback on your lines.", next: 'Try again.' }), retry: () => void finish(pausing) });
     } finally {
@@ -531,6 +538,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <View style={{ gap: space.s }}>
             <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} onHear={say} />
             <TryToSay chat={chat} onChange={(to) => onChat(to(chatRef.current))} away={finishing || !!pointing.thing || !!pointing.fact || pointing.menu || pointing.how} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
+            {finishing || waiting ? null : <TutorHelpButton help={tutor} />}
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} onSee={canFinish(said) ? () => void finish(true) : undefined} />
             ) : holding ? (
@@ -552,7 +560,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
-            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done || !!check} note={spotting.note} /> : null}
+            {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done || !!check} note={spotting.note} tutor={tutor} onWord={sayLine} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               style={squeezed ? { opacity: 0 } : undefined}
               accessibilityElementsHidden={squeezed}
@@ -584,7 +592,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
-                    title={finishing ? 'Getting feedback' : stall ? 'Walking up to the stall' : meeting ? 'Sitting down at the bar' : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
+                    title={finishing ? 'Getting feedback' : stall ? 'Walking up to the stall' : meeting ? 'Sitting down at the bar' : lesson ? `Sitting down with ${name}` : chat.friend || chat.picture ? `Calling ${name}` : 'Setting the scene'}
                     detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : meeting ? 'Someone is about to say hello.' : chat.friend || chat.picture ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>

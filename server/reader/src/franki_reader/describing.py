@@ -10,7 +10,7 @@ Claude chooses what each line changes in the drawing (`draw`), from the things t
 drawings for (picture_catalog.json, written by the app: `npm run catalog:picture`), and `clean_draw`
 keeps only what the phone can show.
 
-The other games with a picture, moving.py, differing.py, selling.py and meeting.py, are built from what's here,
+The other games with a picture, moving.py, differing.py, selling.py, meeting.py and tutoring.py, are built from what's here,
 and picture_games.py says which is which.
 """
 
@@ -23,6 +23,7 @@ from typing import Any, Literal, cast
 from franki_reader.languages import Code, VoiceSlot
 from franki_reader.stall import Stall
 from franki_reader.strangers import Meeting
+from franki_reader.tutor_lesson import Lesson
 
 Place = Literal["", "on", "under", "in"]
 PLACES: tuple[Place, ...] = ("on", "under", "in")
@@ -76,7 +77,7 @@ class Placed:
     waiting: bool = False  # beside the friend's drawing until they're told where it goes
 
 
-Game = Literal["tell", "move", "differ", "shop", "meet"]
+Game = Literal["tell", "move", "differ", "shop", "meet", "lesson"]
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,8 @@ class Picture:
     # tell. None from an app that doesn't say, whose pictures have a color on shoes and shirts alone.
     told: int | None = None
     uncolored: tuple[str, ...] | None = None
+    # In a lesson: what the tutor has just asked, and what comes next (tutoring.py).
+    lesson: Lesson | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,8 @@ class Rules:
     # Whether a line says something there are no other words for, such as what the check comes to, so
     # words outside the learner's list don't send it back.
     exact: Callable[[Any, Picture], bool] = lambda did, picture: False
+    # The same as `problem`, for the line itself.
+    said_wrong: Callable[[str, Picture], str] = lambda line, picture: ""
 
 
 def can_be(thing: str, place: str, of: str) -> bool:

@@ -21,6 +21,7 @@ import { newPicture } from './newPicture';
 import { PictureView } from './PictureView';
 import { FootButton } from './PracticeCard';
 import { StallExample, stallHow } from './StallStart';
+import { TutorStart } from './TutorStart';
 
 const NOTHING = () => undefined;
 /** The friend, as a sentence says them. */
@@ -109,6 +110,7 @@ export function GameRow({ title, about, picture, onPress }: { title: string; abo
 export function PictureStart({ game, language }: { game: Game; language: Language }) {
   const c = useTheme();
   const framed = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth } as const;
+  if (game === 'lesson') return <TutorStart framed={framed} />;
   return (
     <View style={{ gap: space.m, alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.m, alignSelf: 'stretch', paddingBottom: space.s }}>

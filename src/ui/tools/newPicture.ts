@@ -1,6 +1,8 @@
 import type { Language, SituationFeedback } from '../../reader/api';
+import { loadLessonMarks, saveLesson } from '../../reader/lessonMarksStorage';
 import type { ChatPicture, Game } from '../../reader/picture/games';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
+import { makeLesson } from '../../reader/picture/lesson';
 import { NO_WORDS } from '../../reader/picture/menu';
 import { comeBack, type Regular } from '../../reader/picture/regulars';
 import { makeStall } from '../../reader/picture/selling';
@@ -18,7 +20,7 @@ import type { ToolScreenProps } from './index';
 /** How many of the last pictures a new one is kept from being like. */
 const PICTURES = 6;
 /** What was in them, the newest first. One in another language counts as well: it's the same learner looking. */
-const picturesBefore = async (): Promise<Placed[][]> => (await loadPastConversations()).flatMap(({ chat: { picture: p } }) => (!p || p.game === 'shop' || p.game === 'meet' ? [] : [p.game === 'move' ? [...p.things, ...p.carried] : p.things])).slice(0, PICTURES);
+const picturesBefore = async (): Promise<Placed[][]> => (await loadPastConversations()).flatMap(({ chat: { picture: p } }) => (!p || p.game === 'shop' || p.game === 'meet' || p.game === 'lesson' ? [] : [p.game === 'move' ? [...p.things, ...p.carried] : p.things])).slice(0, PICTURES);
 /** How many of the people met last aren't met again. */
 const LATELY = 4;
 /** Who somebody new at the bar mustn't be taken for: the ones who come back first, then who was met lately, newest first. */
@@ -35,6 +37,7 @@ export async function newPicture(repo: ToolScreenProps['repo'], language: Langua
     const words = await deck.then(([notes, cards]) => deckWords(language, notes, cards), () => NO_WORDS);
     return again ? comeBack(again, words) : makeStranger(language, words, await metBefore(language));
   }
+  if (game === 'lesson') return makeLesson(await loadLessonMarks(), (await deck.then(([notes, cards]) => deckWords(language, notes, cards), () => NO_WORDS)).known);
   const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
   await loadToolMarks();
   return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now(), await picturesBefore());
@@ -42,6 +45,8 @@ export async function newPicture(repo: ToolScreenProps['repo'], language: Langua
 
 /** A picture's conversation is finished: what was missed is kept for the next pictures. */
 export function keepMissed(chat: Chat, feedback: Pick<SituationFeedback, 'called'>): void {
+  // A lesson keeps how each of its words went, and nothing about the pictures.
+  if (chat.picture?.game === 'lesson') { void saveLesson(chat, chat.picture).catch(() => undefined); return; }
   const called = (feedback.called ?? []).map((w) => w.thing);
   void loadToolMarks().then(() => saveToolMarks(recordPicture(toolMarks(), chat, Date.now(), called)));
 }

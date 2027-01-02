@@ -9,6 +9,7 @@ from test_app import AUTH
 from test_meeting import PLOY, at, did
 from test_ordering import MENU
 from test_situations import SCENE, START, TURN, client, playing
+from test_tutoring import TRY, lesson
 
 from franki_reader.character_voices import (
     PEOPLE,
@@ -108,6 +109,11 @@ def test_the_friend_keeps_the_voice_chosen_for_them() -> None:
     assert voice_of_line(saying(Picture(5)), mali, None, THAI) == THAI["female"]
     # The same name in a scene is somebody else.
     assert voice_of_line(saying(), mali, None, THAI) != THAI["female"]
+
+
+def test_the_tutor_in_a_lesson_is_not_the_friend() -> None:
+    pim = {**NOI, "name": "Pim", "gender": "female"}
+    assert voice_of_line(saying(lesson(TRY)), pim, None, THAI) != THAI["female"]
 
 
 def turn(app: Any) -> dict[str, Any]:

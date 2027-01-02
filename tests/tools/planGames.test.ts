@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAMES } from '../../src/reader/picture/games';
+import { gamesIn } from '../../src/reader/picture/games';
 import { DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, parsePlanState, planDay, recordPlanDone, type PlanOffer } from '../../src/tools/plan';
 import { gameRef, nextGame, parseGameRef, planGames } from '../../src/tools/planGames';
 import { produceChoices, sameItem } from '../../src/tools/planSwap';
@@ -14,7 +14,7 @@ const days = (offer: PlanOffer, n: number) => Array.from({ length: n }, (_, day)
 describe("the Situations games in Today's plan", () => {
   it('lists every game, and the tone pairs only where they can be played', () => {
     expect(games().map((g) => g.id)).toEqual(['tell', 'move', 'differ', 'pairs', 'meet', 'noodles', 'clothes', 'fruit']);
-    expect(planGames('el', {}, false, NOW).map((g) => g.id)).toEqual(GAMES);
+    expect(planGames('el', {}, false, NOW).map((g) => g.id)).toEqual(gamesIn('el'));
     expect(planGames('el', {}, false, NOW)[0]).toEqual({ id: 'tell', title: 'Tell Eleni what you see', about: 'You get a picture. Eleni draws it from what you say.' });
   });
 

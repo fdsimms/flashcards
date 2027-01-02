@@ -118,7 +118,7 @@ _ENDINGS = frozenset(
     )
 )
 
-_NUMBERS = frozenset(
+NUMBERS = frozenset(
     [
         "หนึ่ง",
         "สอง",
@@ -142,7 +142,7 @@ _NUMBERS = frozenset(
 )
 
 # The common classifiers (the app's THAI_COUNTING_WORDS, src/core/thaiCounting.ts, and a few more).
-_CLASSIFIERS = frozenset(
+CLASSIFIERS = frozenset(
     [
         "ตัว",
         "คน",
@@ -183,16 +183,16 @@ _CLASSIFIERS = frozenset(
 
 
 def _is_number(w: str) -> bool:
-    return w in _NUMBERS or w.isdigit()
+    return w in NUMBERS or w.isdigit()
 
 
 def _counted(ws: list[str]) -> list[Span]:
     """A number and a classifier after it (สองแก้ว, 3 คน), as two words or one."""
     out = []
     for i, w in enumerate(ws):
-        if _is_number(w) and i + 1 < len(ws) and ws[i + 1] in _CLASSIFIERS:
+        if _is_number(w) and i + 1 < len(ws) and ws[i + 1] in CLASSIFIERS:
             out.append((i, i + 2))
-        elif any(w.startswith(n) and w[len(n) :] in _CLASSIFIERS for n in _NUMBERS):
+        elif any(w.startswith(n) and w[len(n) :] in CLASSIFIERS for n in NUMBERS):
             out.append((i, i + 1))
     return out
 
@@ -301,7 +301,7 @@ _NOT_RELATIVE_AFTER = frozenset(
         "ยินดี",
     ]
 )
-_NOT_RELATIVE_BEFORE = frozenset(("สุด", "แล้ว", "นี่", "นั่น", "โน่น", "ไหน", *_NUMBERS))
+_NOT_RELATIVE_BEFORE = frozenset(("สุด", "แล้ว", "นี่", "นั่น", "โน่น", "ไหน", *NUMBERS))
 
 
 def _relative(ws: list[str]) -> list[Span]:

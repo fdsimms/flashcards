@@ -90,10 +90,12 @@ export const FACES = {
   navy: { skin: 'brown', hair: 'buzz', color: 'black', top: 'sweater', cloth: ['#3f5687', '#2e4169'], glasses: true },
 } as const satisfies Record<string, Look>;
 export type FaceId = keyof typeof FACES;
+/** Pim, the tutor in a Thai lesson (lesson.ts), who is never at the bar. The owner's choice, 2 January 2027: her name and face, from a mock. */
+export const PIM: Look = { skin: 'light', hair: 'bob', color: 'black', top: 'shirt', cloth: ['#3f9c94', '#2d766f'], glasses: true };
 
 /** One of them from the head to the table, which they sit behind: nothing below it is drawn. Their hands go on it after it (`handsOf`). */
-export function bust(id: FaceId, mood: Mood): string {
-  const look: Look = FACES[id], [skin, shade, cheek] = SKINS[look.skin], [color, light] = HAIRS[look.color], hair: Hair = HAIR[look.hair], [cloth, dark] = look.cloth;
+export function bust(who: FaceId | Look, mood: Mood): string {
+  const look: Look = typeof who === 'string' ? FACES[who] : who, [skin, shade, cheek] = SKINS[look.skin], [color, light] = HAIRS[look.color], hair: Hair = HAIR[look.hair], [cloth, dark] = look.cloth;
   const under = look.top === 'stripes' ? cloth : dark;
   const collar = look.top === 'jacket' ? P('M-14,-48 L-22,-39 L-12,-27 L-7,-44Z M14,-48 L22,-39 L12,-27 L7,-44Z', cloth, 2.2) : '';
   const body = P(BODY, cloth) + (look.top === 'stripes' ? '' : F(SIDE, under)) + TOPS[look.top](dark, skin) + collar + P(SLEEVES, cloth, 2.2) + (look.top === 'stripes' ? L('M-41,-10 L-30,-9 M41,-10 L30,-9', dark, 3) : '');
