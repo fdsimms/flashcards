@@ -5,8 +5,10 @@ import { wholeChat } from '../../reader/carryOn';
 import { pastConversation } from '../../reader/pastConversations';
 import { withGone } from '../../reader/conversationCopies';
 import { changeCopies } from '../../reader/conversationCopiesStorage';
-import { removePastConversation, savePastConversation, savePastFeedback, savePastWanted } from '../../reader/pastConversationsStorage';
+import { removePastConversation, savePastConversation, savePastFeedback, savePastPicture, savePastWanted } from '../../reader/pastConversationsStorage';
 import { knownAfter } from '../../reader/picture/regulars';
+import type { ChatPicture } from '../../reader/picture/games';
+import { savePlayRight } from '../../reader/playRecordStorage';
 import { saveRegular } from '../../reader/regularsStorage';
 import { isScene, pastOf } from '../../reader/sceneHistory';
 import { saveSceneDone, saveSceneRight } from '../../reader/sceneHistoryStorage';
@@ -56,10 +58,20 @@ export const dropConversation = (id: string): Promise<void> => inTurn(async () =
 
 /** A line of the feedback that came at `at` was said to be no mistake, or that was undone: it's kept with its conversation and its scene. */
 export const keepFeedback = (at: number, feedback: SituationFeedback): Promise<void> => inTurn(async () => {
-  const saves = await Promise.allSettled([savePastFeedback(at, feedback), saveSceneRight(at, feedback)]);
+  const saves = await Promise.allSettled([savePastFeedback(at, feedback), saveSceneRight(at, feedback), savePlayRight(at, feedback)]);
   const failed = saves.find((s) => s.status === 'rejected');
   if (failed) Alert.alert("Couldn't save this change to the conversation", failureText(failed.reason, { next: 'Try again.' }));
   sendCopiesNow();
+});
+
+/** What got done in the role-play from `at` was put right. */
+export const keepPicture = (at: number, picture: ChatPicture): Promise<void> => inTurn(async () => {
+  try {
+    await savePastPicture(at, picture);
+    sendCopiesNow();
+  } catch (e) {
+    Alert.alert("Couldn't save this change to the conversation", failureText(e, { next: 'Try again.' }));
+  }
 });
 
 /** A word the learner says they were missing in the conversation from `at` (Ask about this line), to try to say in the next one. It's in the deck's queue either way, so a failed save says nothing. */

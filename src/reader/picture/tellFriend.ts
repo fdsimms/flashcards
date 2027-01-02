@@ -8,6 +8,7 @@ import { COUNTS } from './counted';
 import { TUTOR, wordsWent, type Tutoring } from './lesson';
 import { eveningOf, upper, whatIs, whoSaid, type Evening } from './meeting';
 import { countOf, listed } from './foods';
+import { goalsDone, type RolePlay } from './play';
 import { wasSaid } from './remembered';
 import { called, FACTS, factOf, isChanged, they, type Fact, type Meeting } from './strangers';
 
@@ -23,6 +24,8 @@ export interface LastNight {
   shared?: string;
   /** It was a lesson with their tutor (lesson.ts), and the facts are what it was about. */
   lesson?: boolean;
+  /** The lesson was a role-play (play.ts), and they're what happened in it. */
+  acted?: boolean;
 }
 
 /** One of the facts as a sentence, with how it was the last time where that's different. */
@@ -53,10 +56,22 @@ export function lessonTold(chat: Pick<Chat, 'lines'>, t: Tutoring): LastNight {
   };
 }
 
+/** A role-play that has just been, for the friend to hear where they went and what came of it. */
+export function playTold(chat: Pick<Chat, 'lines'>, p: RolePlay): LastNight {
+  const done = goalsDone(chat, p), goals = (did: boolean) => p.goals.filter((_, i) => done.includes(i + 1) === did).join('; ');
+  return {
+    again: false,
+    facts: [`The place was: ${p.title}. Their tutor, ${TUTOR.name}, played ${p.who.replace(/^The /, 'the ')}.`, ...(goals(true) ? [`They got this done: ${goals(true)}.`] : []), ...(goals(false) ? [`They didn't get this done: ${goals(false)}.`] : [])],
+    missing: [],
+    lesson: true,
+    acted: true,
+  };
+}
+
 /** What How it went says about telling the friend about a lesson, and the button for it. */
-export function tellLesson(language: Chat['language']): { said: string; label: string } {
+export function tellLesson(language: Chat['language'], what = 'what you learned'): { said: string; label: string } {
   const friend = FRIENDS[language];
-  return { said: `Call ${friend.name} and tell ${they(friend).them} what you learned.`, label: `Tell ${friend.name} about it` };
+  return { said: `Call ${friend.name} and tell ${they(friend).them} ${what}.`, label: `Tell ${friend.name} about it` };
 }
 
 /** The friend was there, which was how it went in the conversations from before 2 January 2027. */
@@ -73,5 +88,5 @@ const texts = (v: unknown): string[] => (Array.isArray(v) ? v : []).filter((s): 
 /** One kept with its call (pastConversations.ts), or undefined when it isn't one. */
 export function readLastNight(v: unknown): LastNight | undefined {
   const r = v as Partial<Record<keyof LastNight, unknown>> | null | undefined, facts = texts(r?.facts);
-  return facts.length ? { again: r?.again === true, facts, missing: texts(r?.missing), ...(typeof r?.shared === 'string' && r.shared ? { shared: r.shared } : {}), ...(r?.lesson === true ? { lesson: true } : {}) } : undefined;
+  return facts.length ? { again: r?.again === true, facts, missing: texts(r?.missing), ...(typeof r?.shared === 'string' && r.shared ? { shared: r.shared } : {}), ...(r?.lesson === true ? { lesson: true } : {}), ...(r?.acted === true ? { acted: true } : {}) } : undefined;
 }

@@ -3,6 +3,7 @@
 import { BAR_HEIGHT, BAR_WIDTH } from './bar';
 import { HEIGHT, WIDTH } from './layout';
 import { PAD_HEIGHT, PAD_TOP, PAD_WIDTH } from './pad';
+import { STAGE_HEIGHT, STAGE_WIDTH } from './stage';
 
 /** A picture's width over its height. */
 export const SHAPE = WIDTH / HEIGHT;
@@ -83,6 +84,11 @@ export function fitPad({ width, height, textScale, keyboard }: { width: number; 
   const only = keyboard > 0 || textScale > LARGE_TEXT || height - (wide * PAD_HEIGHT) / PAD_WIDTH < UNDER_PAD;
   return { only, wide: only ? Math.min(width, Math.round((height - keyboard) * PAD_TALLEST * (PAD_WIDTH / (PAD_HEIGHT - PAD_TOP)))) : wide };
 }
+
+/** The most of the height the place of a role-play takes: it's only to look at, so it gives way to the lines. */
+const STAGE_TALLEST = 0.3;
+/** How wide the place of a role-play (StageView.tsx) is over its lines. */
+export const fitStage = ({ width, height, keyboard }: { width: number; height: number; keyboard: number }): number => Math.min(width, Math.round((height - keyboard) * STAGE_TALLEST * (STAGE_WIDTH / STAGE_HEIGHT)));
 
 /** A start screen in a window shorter than this has a smaller picture and its last two buttons side by side, which leaves room for what it says. */
 export const SHORT_WINDOW = 700;

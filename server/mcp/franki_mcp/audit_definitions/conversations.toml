@@ -12,7 +12,9 @@ learner speaks as a man or a woman (`particle`: khrap or kha), and mistakes from
 (`earlier`). `lines` are numbered by `index`, which the feedback goes by; the learner's are what their phone \
 heard, so a wrong word may be the phone's. In a lesson (`told.picture.lesson`) the tutor puts lines right as \
 they're said: `settled` there has the indexes of those, which get no feedback on purpose, and the tutor's `did` \
-says what the learner's line before it was taken for. Lines before `told.check_from` were judged another time. A line the \
+says what the learner's line before it was taken for. In a role-play (`told.picture.play`) \
+the tutor acts somebody at a place, and the lines from `said_back_at` on are her going over it at her table, where a mistake \
+is being fixed and gets no feedback. Lines before `told.check_from` were judged another time. A line the \
 learner marked "Not a mistake" has `dismissed`. Quote the line in a finding. One that turns up in several \
 conversations is a problem in how they're written (server/reader's prompts), not in one of them: say so when \
 you report it."""
