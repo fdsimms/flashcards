@@ -11,7 +11,7 @@ import { hasSlow } from '../../reader/prefs';
 import { withTimes } from '../../reader/spoken';
 import { prefs, savePrefs } from '../../reader/storage';
 import { beginListening, NO_CONTROLS, setListeningLoop, type ListeningControls } from '../listeningActivity';
-import { idleMode, LISTENING_MODE } from '../listeningAudio';
+import { idleMode, LISTENING_MODE, listen } from '../listeningAudio';
 import { LOOP_BREAK_SOURCE } from '../loopBreak';
 import { useSelfRecording } from '../useSelfRecording';
 import { useOutputWake } from '../useOutputWake';
@@ -94,7 +94,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
   // on the tab bar's mini-player, which keeps the mode (see `leaving` in Reader.tsx). Declared after Record
   // yourself, so this cleanup runs after the one that puts the reader's mode back when it closes mid-take.
   useEffect(() => {
-    setAudioModeAsync(READER_AUDIO_MODE).catch(() => undefined);
+    void listen(() => READER_AUDIO_MODE);
     return () => {
       const l = carryOn.current;
       // A line still loading (closed in the gap between lines, or while a slow recording is made) is

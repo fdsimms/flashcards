@@ -1,4 +1,5 @@
-import { setAudioModeAsync, useAudioPlayerStatus } from 'expo-audio';
+import { useAudioPlayerStatus } from 'expo-audio';
+import { listen } from '../listeningAudio';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Word } from '../../reader/api';
@@ -122,7 +123,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     player.setPlaybackRate(1, 'high');
     // Background playback is on once a lesson plays, so it goes on with the screen locked, and recording
     // too while a microphone setting needs it. The player host turns both off when the lesson stops.
-    await setAudioModeAsync(lessonAudioMode(turns.wantsRecording())).catch(() => undefined);
+    await listen(() => lessonAudioMode(turns.wantsRecording()));
     player.setActiveForLockScreen(true, { title: lesson.title, artist: 'Franki', albumTitle: 'Audio lessons' });
     // A text's Live Activity goes: a lesson has only iOS's own Now Playing card.
     endListening();

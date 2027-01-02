@@ -1,4 +1,4 @@
-import { idleMode, LISTENING_MODE } from './listeningAudio';
+import { idleMode, listen, stopListening } from './listeningAudio';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Api, AudioLesson } from '../reader/api';
@@ -157,8 +157,6 @@ const LESSON_LOCK_SCREEN = { showSeekBackward: true, showSeekForward: true, seek
 
 const EPISODE_LOCK_SCREEN = { showSeekBackward: true, showSeekForward: true, seekBackwardIntervalSeconds: EPISODE_BACK_SECONDS, seekForwardIntervalSeconds: EPISODE_FORWARD_SECONDS };
 
-const BACKGROUND_MODE = LISTENING_MODE;
-
 /** The player's length for what it holds, in seconds, or null before it has read it. */
 const knownDuration = (p: AudioPlayer): number | null => (Number.isFinite(p.duration) && p.duration > 0 ? p.duration : null);
 
@@ -248,6 +246,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     preloader.current!.clear();
     watchLesson(null);
     setMini(null);
+    stopListening();
     setAudioModeAsync(idleMode()).catch(() => undefined);
   }, [watchLesson, position]);
 
@@ -364,7 +363,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     paused.current = false;
     listener.current = player.current!.addListener('playbackStatusUpdate', onLessonStatus);
     // Recording stays allowed while a microphone setting needs it: iOS won't start a recording in the background otherwise.
-    setAudioModeAsync(lessonAudioMode(wantsRecording.current())).catch(() => undefined);
+    void listen(() => lessonAudioMode(wantsRecording.current()));
     // Playing, or stopped at a pause waiting for the learner, where Play goes on.
     show(player.current!.playing);
     setTrackCommands(true);
@@ -388,7 +387,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     paused.current = false;
     listener.current = player.current!.addListener('playbackStatusUpdate', onStatus);
     // The reader's own switch to background playing is undone as it closes; carrying on needs it kept.
-    setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
+    void listen();
     show(true);
     beginListening({ title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
     setTrackCommands(true);
@@ -405,7 +404,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     preloader.current!.clear();
     carrying.current = { api, handoff };
     listener.current = player.current!.addListener('playbackStatusUpdate', onStatus);
-    setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
+    void listen();
     beginListening({ title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
     return playLine(handoff.current, true);
   }, [onStatus, playLine, watchLesson]);
@@ -425,7 +424,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     p.replace(api.lessonAudio(lesson.id));
     p.setPlaybackRate(1, 'high');
     listener.current = p.addListener('playbackStatusUpdate', onLessonStatus);
-    await setAudioModeAsync(lessonAudioMode(wantsRecording.current())).catch(() => undefined);
+    await listen(() => lessonAudioMode(wantsRecording.current()));
     if (carryingLesson.current !== lesson) return;
     p.setActiveForLockScreen(true, { title: lesson.title, artist: 'Franki', albumTitle: 'Audio lessons' }, LESSON_LOCK_SCREEN);
     setTrackCommands(true);
@@ -456,7 +455,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     p.replace({ uri: source ?? episode.audio });
     p.setPlaybackRate(rate, 'high');
     listener.current = p.addListener('playbackStatusUpdate', onEpisodeStatus);
-    await setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
+    await listen();
     if (carryingEpisode.current !== episode) return;
     p.setActiveForLockScreen(true, { title: episode.title, artist: episode.show, albumTitle: 'Podcasts', artworkUrl: episode.artwork || undefined }, EPISODE_LOCK_SCREEN);
     setTrackCommands(true);
@@ -501,6 +500,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     player.current!.clearLockScreenControls();
     setTrackCommands(false);
     endListening();
+    stopListening();
   }, []);
 
   const toggle = useCallback(() => {
