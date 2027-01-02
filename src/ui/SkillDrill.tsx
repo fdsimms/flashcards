@@ -312,7 +312,7 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
     return fresh(questions);
   }, [showing, step?.id, waiting, !!drill?.talks?.set?.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A grammar point's, a frame's or a Which word fits card's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
+  // A grammar point's, a frame's or a Which word fits card's lesson: `intro` before a new card's first question, `again` when it's opened from the card's pill (a frame's, from the menu too).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
   // The verb group's lesson this showing waited for, still on the page once it's practiced.
   const [group, setGroup] = useState<{ key: string; lesson: GroupLesson } | null>(null);
@@ -714,7 +714,7 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <RomanizationProvider always={romanShown} face={drill.step.id}>
         {skill.lesson === 'own' ? <OwnVerbLesson language={drill.language} verbs={skill.own} /> : skill.groupLesson ? <VerbGroupLesson language={drill.language} lesson={skill.groupLesson} glossing={glossing} /> : drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} romanShown={romanShown} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} romanShown={romanShown} onAsk={onAsk} />
-          : drill.step.group === 'contrast' ? <ContrastLesson set={(drill.step as ContrastStep).set} language={drill.language} asked={skill.round} say={say} onBack={skill.lesson === 'again' ? skill.closeLesson : undefined} /> : null}
+          : drill.step.group === 'contrast' ? <ContrastLesson set={(drill.step as ContrastStep).set} language={drill.language} asked={skill.round} say={say} /> : null}
       </RomanizationProvider>
     </ScrollView>
     </PaperPage>
@@ -961,7 +961,6 @@ function GrammarLesson({ skill, say, romanShown, onAsk }: { skill: SkillDrillSta
       <TableSection skill={skill} />
       <LessonExamples skill={skill} say={say} romanShown={romanShown} />
       {onAsk ? <TextButton label="Ask Claude about this" icon="sparkles" onPress={onAsk} style={{ alignSelf: 'flex-start' }} /> : null}
-      {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
     </View>
   );
 }
@@ -1298,8 +1297,10 @@ function LanguageFooter({ skill, hearing, talk, picture, onFinished, onBury, aut
     );
     if (skill.lesson === 'own') return <Button label={`Practice ${skill.total} ${question?.kind === 'frame' ? 'sentence' : 'form'}${skill.total === 1 ? '' : 's'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
     if (skill.groupLesson) return <Button label="Continue" onPress={() => { haptic.select(); skill.startPractice(); }} />;
-    // A frame's lesson ends with Got it before the card, or Back to the card when it was opened from the menu.
-    if (drill.step.group === 'frames') return <Button label={skill.lesson === 'again' ? 'Back to the card' : 'Got it'} onPress={() => { haptic.select(); if (skill.lesson === 'again') skill.closeLesson(); else skill.startPractice(); }} />;
+    // A lesson opened again from the card goes back to it: the new card's button would read as starting something else.
+    if (skill.lesson === 'again') return <Button label="Back to the card" onPress={() => { haptic.select(); skill.closeLesson(); }} />;
+    // A frame's lesson ends with Got it before the card.
+    if (drill.step.group === 'frames') return <Button label="Got it" onPress={() => { haptic.select(); skill.startPractice(); }} />;
     if (drill.step.group === 'contrast') return <Button label={`Sort ${SORT_SIZE} meanings`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
     return <Button label={practiceLabel(skill.total)} onPress={() => { haptic.select(); skill.startPractice(); }} />;
   }
