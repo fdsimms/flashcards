@@ -45,6 +45,8 @@ class SituationLine(BaseModel):
     # The thing in a picture the learner showed them or pointed at with it. One this server doesn't know
     # is left out.
     about: str = Field(default="", max_length=40)
+    # At the bar, whose glass it was that they pointed at; `about` is the drink in it.
+    glass: Literal["", "learner", "stranger", "friend"] = ""
     # One of theirs that the learner's friend said, at the bar, or the waiter.
     friend: bool = False
     waiter: bool = False
@@ -421,10 +423,15 @@ class SituationIn(BaseModel):
                 " ".join(ln.text.split()),
                 ln.repeat and ln.speaker == "them",
                 ln.about
-                if ln.speaker == "you" and picture and picture_games.can_pick(ln.about, picture)
+                if (
+                    picked := ln.speaker == "you"
+                    and picture is not None
+                    and picture_games.can_pick(ln.about, picture)
+                )
                 else "",
                 ln.friend and ln.speaker == "them",
                 ln.waiter and ln.speaker == "them" and picture is not None,
+                ln.glass if picked else "",
             )
             for ln in self.lines
         )

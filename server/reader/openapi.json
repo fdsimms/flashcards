@@ -17314,6 +17314,17 @@
             "title": "About",
             "default": ""
           },
+          "glass": {
+            "type": "string",
+            "enum": [
+              "",
+              "learner",
+              "stranger",
+              "friend"
+            ],
+            "title": "Glass",
+            "default": ""
+          },
           "friend": {
             "type": "boolean",
             "title": "Friend",

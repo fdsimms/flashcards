@@ -2,8 +2,9 @@ import React from 'react';
 import { View } from 'react-native';
 import type { Language, SituationFeedback } from '../../reader/api';
 import { lineRight } from '../../reader/notMistake';
+import { rightNote } from '../../reader/rightLine';
 import type { Retry } from '../../reader/situations';
-import { Text } from '../kit';
+import { Icon, Text } from '../kit';
 import { NotAMistake } from '../NotAMistake';
 import { space, type, useTheme } from '../theme';
 import { TapSentence } from '../TapSentence';
@@ -53,7 +54,12 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
           {line.heard && line.meant ? ` (“${line.meant}”)` : line.meant ? `“${line.meant}”` : ''}
         </Text>
       ) : null}
-      <Text style={{ ...type.footnote, color: ok ? c.countDue : c.textSecondary }}>{level ? 'The words are right.' : line.note}</Text>
+      {ok ? (
+        <View style={{ flexDirection: 'row', gap: space.s }}>
+          <Icon name="checkmark" size={16} color={c.goodInk} weight="semibold" />
+          <Text style={{ ...type.footnote, color: c.goodInk, flex: 1 }}>{level ? 'The words are right.' : rightNote(line)}</Text>
+        </View>
+      ) : <Text style={{ ...type.footnote, color: c.textSecondary }}>{line.note}</Text>}
     </>
   );
   // None was kept for an English word asked for, or a line Claude couldn't make out, and an older server says nothing of it.

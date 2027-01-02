@@ -76,14 +76,57 @@ export function bestHeard(guesses: readonly string[], expected?: string | readon
  * `lastFinal`: iOS had finished with `last` (its pause marks the end of one), so only a result that
  * still holds all of it continues it. Without that, going on with the same word ("ผม..." then "ผม...")
  * read as a correction and wiped what came before the pause.
+ * iOS can also change its mind about the start as it finishes ("เคยแต่..." then "ไม่เคยแต่..."). That's the same words
+ * heard again (`heardAgain`): taken for new ones, the sentence came out twice and was marked as a mistake.
+ * While someone is still talking it can change all of it, even the alphabet ("มายบอย" then "My boy ครับ"): a result
+ * that comes too soon for a pause (`sinceLastMs`) after one iOS hadn't finished with, and is about as long (`rewritten`).
  */
-export function joinSegments(done: string, last: string, next: string, lastFinal: boolean): { done: string; last: string; text: string } {
+export function joinSegments(done: string, last: string, next: string, lastFinal: boolean, sinceLastMs: number): { done: string; last: string; text: string } {
   const heard = next.trim();
   if (!heard) return { done, last, text: joinWords(done, last) };
   const probe = last.slice(0, Math.min(2, last.length));
-  const continues = !last || (lastFinal ? heard.startsWith(last) : heard.startsWith(probe) || last.startsWith(heard.slice(0, Math.min(2, heard.length))));
+  const continues = !last || (!lastFinal && sinceLastMs < PAUSE_MS && rewritten(last, heard)) || heardAgain(last, heard) || (lastFinal ? heard.startsWith(last) : heard.startsWith(probe) || last.startsWith(heard.slice(0, Math.min(2, heard.length))));
   const before = continues ? done : joinWords(done, last);
   return { done: before, last: heard, text: joinWords(before, heard) };
+}
+
+/**
+ * Results this close together have no pause between them. iOS doesn't say how long a quiet starts a new transcript, so
+ * this is kept short: taking new words for a rewrite would lose what was said, which is worse than writing it twice.
+ */
+const PAUSE_MS = 600;
+/** At least this many letters, and at most this much of them different, for a result to be the last one corrected. */
+const AGAIN_LETTERS = 6;
+const AGAIN_OFF = 1 / 3;
+
+/**
+ * Whether a result is the same words as the last one, written a little differently. New speech comes a word or two at a
+ * time, so a first result that is already about as long as the last one, and nearly the same, isn't new.
+ */
+function heardAgain(last: string, heard: string): boolean {
+  const a = lettersIn(last), b = lettersIn(heard);
+  const long = Math.max(a.length, b.length);
+  return Math.min(a.length, b.length) >= AGAIN_LETTERS && lettersOff(a, b) <= long * AGAIN_OFF;
+}
+
+/** Whether a result could be all of the last one written another way: new speech starts with a word, so it's much shorter than a sentence. */
+const rewritten = (last: string, heard: string): boolean => lettersIn(heard).length * 2 >= lettersIn(last).length;
+
+const lettersIn = (s: string): string[] => [...s.toLowerCase().replace(/[\s.,!?¿¡。、]/gu, '')];
+
+/** How many letters have to be put in, taken out or changed to get from one to the other. */
+function lettersOff(a: readonly string[], b: readonly string[]): number {
+  let row = b.map((_, i) => i + 1);
+  a.forEach((x, i) => {
+    let above = i, left = i + 1;
+    row = b.map((y, j) => {
+      const here = Math.min(left + 1, row[j]! + 1, above + (x === y ? 0 : 1));
+      above = row[j]!;
+      left = here;
+      return here;
+    });
+  });
+  return row[b.length - 1] ?? a.length;
 }
 
 /** Two pieces of speech side by side: a space between them, except where the script has no spaces (Thai, Japanese, Chinese). */

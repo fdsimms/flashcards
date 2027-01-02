@@ -445,6 +445,12 @@ def name_of(about: str, picture: Picture) -> str:
     return menu.name(about) if menu else ""
 
 
+def glass_shown(drink: str, glass: str, m: Meeting) -> str:
+    """What goes after the learner's name on a line said with the drink in somebody's glass picked."""
+    whose = {"stranger": f"{m.name}'s", "friend": f"{m.friend}'s"}.get(glass, "their own")
+    return f" (pointing at {whose} {drink})"
+
+
 # ==== the feedback ====
 
 JUDGE = (

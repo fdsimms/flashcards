@@ -4,14 +4,20 @@
 // grades a card.
 import type { Chat } from '../situations';
 import type { Spot } from './bar';
-import { countOf, FOODS, isDrink, isFood, type FoodId } from './foods';
+import { countOf, FOODS, isDrink, isFood, usualPrice, type FoodId } from './foods';
 import type { MenuItem } from './menu';
 import { amount, MONEY, type Money } from './stalls';
-import { LIKES, type Meeting } from './strangers';
+import { firstGlasses, LIKES, type Glasses, type Meeting } from './strangers';
 
 /** Who something is for. */
 export type Guest = 'learner' | 'stranger' | 'friend';
 const GUESTS: readonly Guest[] = ['learner', 'stranger', 'friend'];
+/** Somebody's glass, as it's picked with a tap: what's in it can change, and two can have the same. */
+export type Glass = `glass:${Guest}`;
+export const glassOf = (guest: Guest): Glass => `glass:${guest}`;
+/** Whose glass has been picked, if it's a glass. */
+export const guestAt = (point: unknown): Guest | undefined => GUESTS.find((g) => glassOf(g) === point);
+export const isGlass = (point: unknown): point is Glass => !!guestAt(point);
 
 /** Something a line settled about what's being ordered. */
 export interface Ordered {
@@ -42,8 +48,8 @@ export interface Tab {
   items: { id: FoodId; count: number }[];
   /** On the table, the newest last. */
   dishes: Dish[];
-  /** What was ordered to drink, in front of each, or what they had last time (`Meeting.glasses`). */
-  glasses: Partial<Record<Guest, FoodId>>;
+  /** What's in front of each to drink. */
+  glasses: Glasses;
   /** What the waiter brought instead of what was asked for. */
   slip: { asked: FoodId; brought: FoodId; fixed: boolean } | null;
   /** What was ordered for the stranger once the friend was there, which is from memory. */
@@ -56,7 +62,13 @@ export interface Tab {
 /** How many dishes there's room for. */
 export const ROOM = 2;
 
-export const newTab = (m: Meeting): Tab => ({ open: !!m.menu, items: [], dishes: [], glasses: m.glasses ?? {}, slip: null, treats: [], forgot: [], billed: false });
+export const newTab = (m: Meeting): Tab => ({ open: !!m.menu, items: [], dishes: [], glasses: firstGlasses(m), slip: null, treats: [], forgot: [], billed: false });
+
+/** What the waiter serves: what's on the menu, and what was in front of them when the learner sat down, so that another one can be ordered. */
+export function onOffer(m: Meeting): MenuItem[] {
+  const { learner, stranger } = firstGlasses(m), menu = m.menu ?? [];
+  return [...menu, ...[...new Set([learner, stranger])].filter((id) => !menu.some((i) => i.id === id)).map((id) => ({ id, price: usualPrice(id, MONEY[m.language]) }))];
+}
 
 /** How the table stands after a line. `here`: the friend is there. `told`: the learner knows what the stranger can't stand. */
 export function afterServed(was: Tab, did: Served, m: Meeting, { here, told }: { here: boolean; told: boolean }): Tab {
@@ -64,13 +76,15 @@ export function afterServed(was: Tab, did: Served, m: Meeting, { here, told }: {
   if (!did.order) return { ...was, open: false };
   let { items, dishes, glasses, slip, treats, forgot } = was;
   for (const { thing, count: asked, for: who, gone } of did.order) {
-    // Only what's on the menu, and no more dishes than there's room for.
+    // Only what's served, and no more dishes than there's room for.
     const count = isDrink(thing) ? asked : Math.min(asked, ROOM - dishes.length);
-    if (!m.menu?.some((i) => i.id === thing)) continue;
+    if (!onOffer(m).some((i) => i.id === thing)) continue;
     if (gone) {
       items = items.filter((i) => i.id !== thing);
       dishes = dishes.filter((d) => d.asked !== thing);
-      glasses = Object.fromEntries(Object.entries(glasses).filter(([, id]) => id !== thing));
+      // What they had before it is in front of them again.
+      const first = firstGlasses(m);
+      glasses = { learner: glasses.learner === thing ? first.learner : glasses.learner, stranger: glasses.stranger === thing ? first.stranger : glasses.stranger, ...(glasses.friend && glasses.friend !== thing ? { friend: glasses.friend } : {}) };
       if (slip && !slip.fixed && slip.asked === thing) slip = null;
       continue;
     }
@@ -116,8 +130,7 @@ export function putDown(was: Tab, now: Tab): Spot[] {
   return (Object.entries(tableOn(now)) as [Spot, FoodId | 'menu'][]).filter(([spot, id]) => id !== 'menu' && before[spot] !== id && (isDrink(id) || now.dishes.length > was.dishes.length || !all.includes(id))).map(([spot]) => spot);
 }
 
-const priceIn = (menu: readonly MenuItem[] | undefined, id: FoodId): number => menu?.find((i) => i.id === id)?.price ?? 0;
-export const totalOf = (tab: Tab, m: Meeting): number => tab.items.reduce((sum, { id, count }) => sum + count * priceIn(m.menu, id), 0);
+export const totalOf = (tab: Tab, m: Meeting): number => { const offered = onOffer(m); return tab.items.reduce((sum, { id, count }) => sum + count * (offered.find((i) => i.id === id)?.price ?? 0), 0); };
 
 /** A price as the menu has it. */
 const TAGS: Record<Money, (n: string) => string> = { baht: (n) => `฿${n}`, euros: (n) => `€${n}`, dollars: (n) => `$${n}`, yen: (n) => `¥${n}`, rubles: (n) => `${n} ₽`, zlotys: (n) => `${n} zł`, kroner: (n) => `${n} kr` };
@@ -198,7 +211,7 @@ export function menuSent(tab: Tab, m: Meeting) {
   return {
     menu: {
       money: MONEY[m.language], room: ROOM - tab.dishes.length, billed: tab.billed, treated: tab.treats.length > 0,
-      items: m.menu.map(({ id, price }) => ({ id, name: FOODS[id].english, price, drink: isDrink(id), hated: FOODS[id].is === m.hates, loved: FOODS[id].is === m.loves })),
+      items: onOffer(m).map(({ id, price }) => ({ id, name: FOODS[id].english, price, drink: isDrink(id), hated: FOODS[id].is === m.hates, loved: FOODS[id].is === m.loves })),
       ordered: tab.items.map(({ id, count }) => ({ thing: id, count })),
       dishes: tab.dishes.map((d) => d.id),
       ...(wrong ? { slip: { asked: wrong.asked, brought: wrong.id } } : {}),

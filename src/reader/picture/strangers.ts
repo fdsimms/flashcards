@@ -219,13 +219,18 @@ export const likeNames = (id: LikeId): string[] => withBare([asMeaning(LIKES[id]
 
 // ==== what's on the table ====
 
-const DRINK_NAMES: Record<Exclude<DrinkId, 'lime'>, string> = { orange: 'an orange soda', cola: 'a cola', beer: 'a beer', wine: 'a glass of red wine' };
+/** What they can be having when the learner sits down, who has a lime soda. */
+const POURED = { orange: 'soda', cola: 'cola', beer: 'beer', wine: 'wine' } as const satisfies Record<Exclude<DrinkId, 'lime'>, FoodId>;
 /** The bowls on the table in the conversations from before there was a menu. */
 const SNACK_NAMES: Record<SnackId, string> = {
   peanuts: 'peanuts', fries: 'fries', wings: 'chicken wings', chips: 'chips with guacamole', edamame: 'edamame', olives: 'olives', skewers: 'grilled pork skewers', rolls: 'spring rolls', popcorn: 'popcorn', pizza: 'pizza',
 };
-type TheirDrink = keyof typeof DRINK_NAMES;
-const DRINK_IDS = Object.keys(DRINK_NAMES) as TheirDrink[];
+type TheirDrink = keyof typeof POURED;
+const DRINK_IDS = Object.keys(POURED) as TheirDrink[];
+/** What's in front of each: of the friend, only once something has been ordered for them. */
+export type Glasses = { learner: FoodId; stranger: FoodId; friend?: FoodId };
+/** That when the learner sits down: what they were having last time, or what they've been poured. */
+export const firstGlasses = ({ drink, glasses }: Pick<Meeting, 'drink' | 'glasses'>): Glasses => ({ learner: 'limeSoda', stranger: POURED[drink], ...glasses });
 
 // ==== someone new ====
 
@@ -359,7 +364,7 @@ function readGlasses(v: unknown): Pick<Meeting, 'glasses'> {
 /** A saved one, or undefined when it isn't one this app knows. */
 export function readStranger(v: unknown): Meeting | undefined {
   const r = v as Partial<Record<keyof Meeting, unknown>> | null | undefined;
-  if (!r || !isText(r.name) || !isText(r.spelled) || !isText(r.home) || !isOne(r.language, HOMES) || !isOne(r.face, PEOPLE) || !isOne(r.manner, MANNERS) || !isOne(r.work, JOBS) || !isOne(r.loves, LIKES) || !isOne(r.hates, LIKES) || !isOne(r.drink, DRINK_NAMES)) return undefined;
+  if (!r || !isText(r.name) || !isText(r.spelled) || !isText(r.home) || !isOne(r.language, HOMES) || !isOne(r.face, PEOPLE) || !isOne(r.manner, MANNERS) || !isOne(r.work, JOBS) || !isOne(r.loves, LIKES) || !isOne(r.hates, LIKES) || !isOne(r.drink, POURED)) return undefined;
   const { language, name, spelled, face, manner, home, work, loves, hates, drink } = r as Meeting, { gender } = PEOPLE[face];
   if (!JOBS[work].drawing[gender] || (r.shared !== 'loves' && r.shared !== 'hates')) return undefined;
   const back = r.back === undefined ? undefined : readBack(r.back, { work, loves, hates }, gender);
@@ -370,8 +375,8 @@ export function readStranger(v: unknown): Meeting | undefined {
 
 // ==== as it's drawn and as it's told ====
 
-/** The bar with them at it (bar.ts). `table`: what's been ordered (`tableOn`). */
-export const barOf = (m: Meeting, table: Bar['table']): Bar => ({ face: m.face, drink: m.drink, snacks: m.snacks, friend: m.language, table });
+/** The bar with them at it (bar.ts). `table`: what's on it (`tableOn`). */
+export const barOf = (m: Meeting, table: Bar['table']): Bar => ({ face: m.face, snacks: m.snacks, friend: m.language, table });
 
 /** One of the facts as it's said of them: "a nurse", "spicy food". */
 export const factOf = (m: Meeting, fact: Fact): string => (fact === 'name' ? m.name : fact === 'from' ? m.home : fact === 'work' ? JOBS[m.work].english : LIKES[m[fact]].english);
@@ -379,14 +384,13 @@ export const factOf = (m: Meeting, fact: Fact): string => (fact === 'name' ? m.n
 export const factDrawing = (m: Meeting, fact: Fact): string | undefined => (fact === 'work' ? drawingOf(JOBS[m.work].drawing[m.gender]!) : fact === 'loves' || fact === 'hates' ? drawingOf(LIKES[m[fact]].drawing) : undefined);
 
 /** What each has to drink, as Claude is told it, and the bowls from before there was a menu. What's been ordered to eat is sent by itself (`menuSent`). */
-export function tableOf(m: Meeting, glasses: Partial<Record<Guest, FoodId>> = {}): string {
-  const { learner, stranger, friend } = glasses, one = (id: FoodId) => FOODS[id].one;
-  const there = [`${stranger ? one(stranger) : DRINK_NAMES[m.drink]} in front of ${m.name}`, `${learner ? one(learner) : 'a lime soda'} in front of the learner`, ...(friend ? [`${one(friend)} in front of ${FRIENDS[m.language].name}`] : [])];
+export function tableOf(m: Meeting, { learner, stranger, friend }: Glasses): string {
+  const there = [`${FOODS[stranger].one} in front of ${m.name}`, `${FOODS[learner].one} in front of the learner`, ...(friend ? [`${FOODS[friend].one} in front of ${FRIENDS[m.language].name}`] : [])];
   return `${there.join(', ')}${m.snacks.length ? `, and ${m.snacks.map((s) => SNACK_NAMES[s]).join(' and ')} to share` : ''}`;
 }
 
 /** What the server is told of them, which is all there is. */
-export function personSent(m: Meeting, glasses?: Partial<Record<Guest, FoodId>>) {
+export function personSent(m: Meeting, glasses: Glasses) {
   const { age } = PEOPLE[m.face], friend = FRIENDS[m.language];
   return {
     name: m.name, spelled: m.spelled, gender: m.gender, age, manner: MANNERS[m.manner], looks: PEOPLE[m.face].looks,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { eveningOf, freshIn, meetingAnswer, meetingSent, nameAbove, pickedAmount, readMet, slipNow, walkedIn, wentAtBar, whoAnswers, type Met } from '../../../src/reader/picture/meeting';
-import { amountsNear, checkWaiting, menuOut, owes, priceTag, tableOn, tableSaid, totalOf, wentAtTable, withCaught, type Ordered } from '../../../src/reader/picture/orders';
+import { amountsNear, checkWaiting, menuOut, onOffer, owes, priceTag, tableOn, tableSaid, totalOf, wentAtTable, withCaught, type Glass, type Ordered } from '../../../src/reader/picture/orders';
 import { FACTS, type Meeting } from '../../../src/reader/picture/strangers';
 import type { Chat } from '../../../src/reader/situations';
 
@@ -11,7 +11,7 @@ type Line = Chat['lines'][number];
 const met = (did: Partial<Met>): Line => ({ speaker: 'them', turn: { line: 'ค่ะ', english: 'Yes.', words: [], unknown: [], done: false, audio: null, met: { who: 'stranger', told: [], heard: [], introduced: [], mood: 'talking', order: [], ...did } } satisfies SituationTurn });
 const one = (thing: Ordered['thing'], over: Partial<Ordered> = {}): Ordered => ({ thing, count: 1, for: [], ...over });
 const waiter = (order: Ordered[], did: Partial<Met> = {}) => met({ who: 'waiter', order, ...did });
-const mine = (about?: 'fish'): Line => ({ speaker: 'you', text: 'ครับ', ...(about ? { about } : {}) });
+const mine = (about?: 'fish' | Glass): Line => ({ speaker: 'you', text: 'ครับ', ...(about ? { about } : {}) });
 const chat = (...lines: Line[]) => ({ lines, done: false }) as unknown as Chat;
 const tabOf = (m: Meeting, ...lines: Line[]) => eveningOf(chat(...lines), m).tab;
 const FRIEND = [met({}), mine(), met({ told: [...FACTS] }), met({ who: 'friend' })];
@@ -20,12 +20,12 @@ describe('ordering at the bar', () => {
   it('puts a dish on the table, then takes the menu away when there’s no room for another', () => {
     const first = [met({}), mine(), waiter([one('fish')])];
     const tab = tabOf(PLOY, ...first);
-    expect(tableOn(tab)).toEqual({ left: 'fish', right: 'menu' });
+    expect(tableOn(tab)).toEqual({ left: 'fish', right: 'menu', learner: 'limeSoda', stranger: 'wine' });
     expect(tableSaid(tab)).toBe('On the table: the menu and a grilled fish.');
     expect([menuOut(tab), owes(tab), totalOf(tab, PLOY)]).toEqual([true, true, 180]);
     expect(freshIn(chat(...first), PLOY).spots).toEqual(['left']);
     const two = [...first, mine(), waiter([one('rice')])], full = tabOf(PLOY, ...two);
-    expect(tableOn(full)).toEqual({ left: 'fish', right: 'rice' });
+    expect(tableOn(full)).toMatchObject({ left: 'fish', right: 'rice' });
     expect([menuOut(full), totalOf(full, PLOY), freshIn(chat(...two), PLOY).spots]).toEqual([false, 200, ['right']]);
     // There's no room for more, whatever a line says.
     expect(tabOf(PLOY, ...two, mine(), waiter([one('cake')]))).toMatchObject({ items: full.items, dishes: full.dishes });
@@ -35,8 +35,8 @@ describe('ordering at the bar', () => {
     const tab = tabOf(PLOY, met({}), mine(), waiter([one('salad', { count: 2 }), one('beer', { count: 2 })]));
     expect(tableOn(tab)).toEqual({ left: 'salad', right: 'salad', learner: 'beer', stranger: 'beer' });
     expect(totalOf(tab, PLOY)).toBe(340);
-    expect(tabOf(PLOY, met({}), mine(), waiter([one('beer')])).glasses).toEqual({ learner: 'beer' });
-    expect(tabOf(PLOY, met({}), mine(), waiter([one('beer', { for: ['stranger'] })])).glasses).toEqual({ stranger: 'beer' });
+    expect(tabOf(PLOY, met({}), mine(), waiter([one('beer')])).glasses).toEqual({ learner: 'beer', stranger: 'wine' });
+    expect(tabOf(PLOY, met({}), mine(), waiter([one('beer', { for: ['stranger'] })])).glasses).toEqual({ learner: 'limeSoda', stranger: 'beer' });
     // The friend has one once they're there.
     expect(tabOf(PLOY, met({}), mine(), waiter([one('beer', { count: 3 })])).glasses).toEqual({ learner: 'beer', stranger: 'beer' });
     expect(tabOf(PLOY, ...FRIEND, mine(), waiter([one('beer', { count: 3 })])).glasses).toEqual({ learner: 'beer', stranger: 'beer', friend: 'beer' });
@@ -44,14 +44,24 @@ describe('ordering at the bar', () => {
 
   it('can be taken back, and isn’t paid for then', () => {
     const tab = tabOf(PLOY, met({}), mine(), waiter([one('fish'), one('tea')]), mine(), waiter([one('fish', { gone: true }), one('tea', { gone: true }), one('cake')]));
-    expect(tab).toMatchObject({ items: [{ id: 'cake', count: 1 }], dishes: [{ id: 'cake', asked: 'cake' }], glasses: {} });
+    expect(tab).toMatchObject({ items: [{ id: 'cake', count: 1 }], dishes: [{ id: 'cake', asked: 'cake' }], glasses: { learner: 'limeSoda', stranger: 'wine' } });
+  });
+
+  it('can be another of what’s in a glass already, though that isn’t on the menu', () => {
+    expect(onOffer(PLOY).slice(8)).toEqual([{ id: 'limeSoda', price: 45 }, { id: 'wine', price: 120 }]);
+    expect(onOffer({ ...PLOY, drink: 'beer' }).map((i) => i.id).slice(8)).toEqual(['limeSoda']);
+    // What they had last time is poured from the start.
+    expect(onOffer({ ...PLOY, glasses: { learner: 'tea', stranger: 'milk' } }).map((i) => i.id).slice(8)).toEqual(['milk']);
+    const tab = tabOf(PLOY, met({}), mine('glass:learner'), waiter([one('limeSoda')]), mine('glass:stranger'), waiter([one('wine')]));
+    expect(tab.glasses).toEqual({ learner: 'wine', stranger: 'wine' });
+    expect(totalOf(tab, PLOY)).toBe(165);
   });
 
   it('makes room for one more when the friend comes over', () => {
     const before = [met({}), mine(), waiter([one('fish'), one('rice')]), mine(), met({ told: [...FACTS] })];
     expect(menuOut(tabOf(PLOY, ...before))).toBe(false);
     const tab = tabOf(PLOY, ...before, met({ who: 'friend' }));
-    expect(tableOn(tab)).toEqual({ left: 'rice', right: 'menu' });
+    expect(tableOn(tab)).toMatchObject({ left: 'rice', right: 'menu' });
     expect(totalOf(tab, PLOY)).toBe(200);
     expect(freshIn(chat(...before, met({ who: 'friend' })), PLOY).spots).toEqual([]);
   });
