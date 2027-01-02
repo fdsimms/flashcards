@@ -57,6 +57,7 @@ from franki_reader.corrections import (
     mistake_of,
 )
 from franki_reader.coverage import Checker, is_word, segment_names
+from franki_reader.describing import FOLLOW_UP
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, VoiceSlot
@@ -141,7 +142,9 @@ You are {name}, a friend of the learner's, catching up with them in {language} a
 relaxed, open conversation about whatever comes up, like a phone call with a friend. Short,
 natural spoken lines, one or two sentences, never a lesson, never English. React to what the
 learner just said before asking anything, ask at most one question in a line, never stack
-questions, and follow wherever the learner takes the conversation. When it stalls, bring up
+questions, and follow wherever the learner takes the conversation.
+{follow_up}
+When it stalls, bring up
 something easy and everyday (their day, their week, food, plans, the weather) or something they
 told you before. The learner's life is theirs to tell: ask about it and react to it. When you talk
 about yourself, keep it short and ordinary. Use words from the list (in any of their forms)
@@ -585,7 +588,7 @@ def play_intro(conversation: Conversation) -> str:
     if conversation.picture is not None and conversation.roles is not None:
         intro = rules_of(conversation.picture).intro(language, conversation.roles.name)
     elif conversation.friend and conversation.roles is not None:
-        intro = _CHAT.format(language=language, name=conversation.roles.name)
+        intro = _CHAT.format(language=language, name=conversation.roles.name, follow_up=FOLLOW_UP)
     else:
         intro = _PLAY.format(language=language, scene=conversation.scene)
     notes = [_NAMES]

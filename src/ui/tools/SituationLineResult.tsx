@@ -10,6 +10,7 @@ import { space, type, useTheme } from '../theme';
 import { TapSentence } from '../TapSentence';
 import { AskLine } from './AskLine';
 import { CorrectedLine } from './CorrectedLine';
+import { English } from './English';
 import { LevelLineNote } from './LevelLineNote';
 import type { CorrectedVoice } from './useCorrectedVoice';
 import type { LevelLine } from './useLevelLines';
@@ -32,8 +33,7 @@ export interface LineLook {
 }
 
 /**
- * One of the owner's lines in How it went: the line, or the line against its correction, then what Claude heard
- * and why, Ask about this line and Not a mistake. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
+ * One of the owner's lines in How it went: the line, or the line against its correction, each with its English, then why, Ask about this line and Not a mistake. One said to be no mistake is shown as it was said, as a right line is. The line a conversation
  * was picked up again from (`retry`) shows both tries.
  */
 export function SituationLineResult({ line, own, retry, language, look, lang, voice, takeOf, levelOf, onMark }: LineLook & {
@@ -48,21 +48,24 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
   const level = ok ? levelOf(line.index) : undefined;
   const again = retry?.from === line.index ? retry : undefined;
   const label = { ...type.overline, color: c.textSecondary };
+  // Only a line written in Latin letters has one: what it was taken to say, in the language's script.
+  const heard = line.heard ? (
+    <Text style={{ ...type.footnote, color: c.textSecondary }}>
+      {'Heard as: '}
+      <Text accessibilityLanguage={lang} style={{ ...type.footnote, color: c.text }}>{line.heard}</Text>
+    </Text>
+  ) : null;
+  const note = <Text style={{ ...type.subhead, color: c.text }}>{line.note}</Text>;
   const about = (
     <>
-      {line.heard || line.meant ? (
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>
-          {'Heard as: '}
-          {line.heard ? <Text accessibilityLanguage={lang} style={{ ...type.footnote, color: c.text }}>{line.heard}</Text> : null}
-          {line.heard && line.meant ? ` (“${line.meant}”)` : line.meant ? `“${line.meant}”` : ''}
-        </Text>
-      ) : null}
+      {heard}
+      <English text={line.meant} />
       {ok ? (
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <Icon name="checkmark" size={16} color={c.goodInk} weight="semibold" />
           <Text style={{ ...type.footnote, color: c.goodInk, flex: 1 }}>{level ? 'The words are right.' : rightNote(line)}</Text>
         </View>
-      ) : <Text style={{ ...type.footnote, color: c.textSecondary }}>{line.note}</Text>}
+      ) : note}
     </>
   );
   // None was kept for an English word asked for, or a line Claude couldn't make out, and an older server says nothing of it.
@@ -82,7 +85,7 @@ export function SituationLineResult({ line, own, retry, language, look, lang, vo
           {level ? <LevelLineNote index={line.index} text={own} level={level} take={takeOf(line.index)} voice={voice} line={said} note={about} /> : <>{said}{line.dismissed ? mark : about}</>}
         </>
       ) : (
-        <CorrectedLine line={line} own={own} ownLabel={again ? 'This time' : undefined} language={language} take={takeOf(line.index)} voice={voice}>{about}</CorrectedLine>
+        <CorrectedLine line={line} own={own} ownLabel={again ? 'This time' : undefined} language={language} take={takeOf(line.index)} voice={voice} meant={line.meant} heard={heard}>{line.note ? note : null}</CorrectedLine>
       )}
       {asSaid ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>

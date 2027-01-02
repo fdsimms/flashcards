@@ -2795,8 +2795,9 @@ export interface paths {
         put?: never;
         /**
          * Start Transcribe
-         * @description Has Azure transcribe an episode with no transcript, in the background; ask
-         *     /api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` ("transcribe").
+         * @description Has Azure transcribe an episode with no transcript, in the background, and with `add`
+         *     then adds it to Listen; ask /api/podcasts/transcript until it's ready. Its cost is kept in
+         *     `call_costs` ("transcribe").
          */
         post: operations["start_transcribe_api_podcasts_transcribe_post"];
         delete?: never;
@@ -4136,6 +4137,8 @@ export interface components {
             transcribed: boolean;
             /** Transcribe Usd */
             transcribe_usd?: number | null;
+            /** Translate Usd */
+            translate_usd?: number | null;
             /** Text Id */
             text_id?: number | null;
             /**
@@ -6787,6 +6790,23 @@ export interface components {
             phrases?: components["schemas"]["GivenIn"][] | null;
             /** Shown */
             shown?: string[];
+        };
+        /** TranscribeIn */
+        TranscribeIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Feed */
+            feed: string;
+            /** Guid */
+            guid: string;
+            /**
+             * Add
+             * @default false
+             */
+            add: boolean;
         };
         /** TranscriptStateOut */
         TranscriptStateOut: {
@@ -12736,7 +12756,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EpisodeIn"];
+                "application/json": components["schemas"]["TranscribeIn"];
             };
         };
         responses: {
