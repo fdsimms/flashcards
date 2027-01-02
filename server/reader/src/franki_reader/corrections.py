@@ -16,7 +16,7 @@ wrong, mostly. That one counts nowhere."""
 
 import json
 import sqlite3
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any, Literal
@@ -97,6 +97,8 @@ class Correction:
     first: int = 0
     # Whether it's over: fixed, or made again since.
     done: bool = False
+    # What the corrected line says, shown while they try to say it; empty until it's known (worth.py).
+    english: str = ""
     # How many of its kind were made lately, itself included (`to_bring_back`).
     times: int = 1
 
@@ -114,6 +116,8 @@ class Correction:
 class NewCorrection:
     written: str
     corrected: str
+    # What `corrected` says; empty where the check didn't say, and then Claude is asked (worth.py).
+    english: str
     note: str
     # `mistake_of`'s answer.
     mistake: dict[str, Any]
@@ -124,12 +128,13 @@ class NewCorrection:
 
 
 _COLUMNS = (
-    "id, source, grp, kind, written, corrected, note, at, times_right, due_at, put_first, done_at"
+    "id, source, grp, kind, written, corrected, note, at, times_right, due_at, put_first, done_at,"
+    " english"
 )
 
 
 def _row(row: tuple[Any, ...]) -> Correction:
-    i, source, group, kind, written, corrected, note, at, right, due, first, done = row
+    i, source, group, kind, written, corrected, note, at, right, due, first, done, english = row
     return Correction(
         i,
         source,
@@ -143,6 +148,7 @@ def _row(row: tuple[Any, ...]) -> Correction:
         datetime.fromisoformat(due) if due else None,
         first,
         done is not None,
+        english,
     )
 
 
@@ -193,8 +199,9 @@ def keep(
                 out.append(Kept(same[0], same[1], same[2] is not None))
                 continue
             made = conn.execute(
-                "INSERT INTO corrections (language, source, grp, kind, written, corrected, note, at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO corrections"
+                " (language, source, grp, kind, written, corrected, english, note, at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     language,
                     source,
@@ -202,6 +209,7 @@ def keep(
                     c.mistake["kind"],
                     written,
                     corrected,
+                    journal.flat(c.english),
                     c.note,
                     now.isoformat(),
                 ),
@@ -254,26 +262,39 @@ def by_ids(conn: sqlite3.Connection, language: Code, ids: Sequence[int]) -> tupl
 MAX_SORTED = 60
 
 
+@dataclass(frozen=True)
+class Sorted:
+    """What Claude said of one (worth.py): whether it's worth practicing, and what the corrected line says."""
+
+    worth: bool
+    english: str
+
+
 def unsorted(conn: sqlite3.Connection, language: Code) -> list[Correction]:
-    """The newest ones that could come back and that nobody has asked about yet (worth.py). What was only
-    a word said twice is settled here."""
+    """The newest ones that could come back and that nobody has asked about yet, or that nobody knows the
+    English of (worth.py). What was only a word said twice is settled here."""
     rows = [
         _row(row)
         for row in conn.execute(
-            f"SELECT {_COLUMNS} FROM corrections WHERE language = ? AND worth IS NULL"
+            f"SELECT {_COLUMNS} FROM corrections WHERE language = ?"
+            " AND (worth IS NULL OR (worth = 1 AND english = ''))"
             " AND done_at IS NULL AND dismissed_at IS NULL ORDER BY id DESC",
             (language,),
         )
     ]
     stumbled = [c.id for c in rows if only_stumbled(language, c.written, c.corrected)]
-    save_worth(conn, dict.fromkeys(stumbled, False))
+    save_sorted(conn, dict.fromkeys(stumbled, Sorted(False, "")))
     return [c for c in rows if c.id not in stumbled][:MAX_SORTED]
 
 
-def save_worth(conn: sqlite3.Connection, worth: Mapping[int, bool]) -> None:
+def save_sorted(conn: sqlite3.Connection, found: Mapping[int, Sorted]) -> None:
+    """Keeps what was said of each, but for what's already known of it: one made twice is worth practicing
+    whatever its line alone would say (`_settle`)."""
     with conn:
         conn.executemany(
-            "UPDATE corrections SET worth = ? WHERE id = ?", [(int(w), i) for i, w in worth.items()]
+            "UPDATE corrections SET worth = COALESCE(worth, ?),"
+            " english = CASE WHEN english = '' THEN ? ELSE english END WHERE id = ?",
+            [(int(s.worth), journal.flat(s.english), i) for i, s in found.items()],
         )
 
 
@@ -293,8 +314,9 @@ def to_bring_back(
     where there are two.
 
     One not worth practicing never comes back (worth.py), and with `sorted_only` neither does one that
-    hasn't been asked about yet."""
-    worth = "worth = 1" if sorted_only else "worth IS NOT 0"
+    hasn't been asked about yet, or whose English isn't known, which is what's shown of it during the
+    conversation."""
+    worth = "worth = 1 AND english != ''" if sorted_only else "worth IS NOT 0"
     rows = [
         _row(row)
         for row in conn.execute(
@@ -387,6 +409,8 @@ class Went:
     days: int | None
     # The correction of the line that shows it missed again.
     by: int | None = None
+    # Said right after looking at how it's said, which isn't counted as a day.
+    looked_up: bool = False
 
 
 @dataclass(frozen=True)
@@ -408,19 +432,28 @@ def settle(
     kept: Mapping[int, Kept],
     now: datetime,
     day_start: DayStart,
+    *,
+    looked_up: Collection[int],
+    checked_off: Collection[int],
 ) -> list[Went]:
     """After a conversation: what each one brought back is now. `kept` is what was corrected in it, by the
-    line's place.
+    line's place. `looked_up` are the ones the learner opened during it to see how they're said, and
+    `checked_off` the ones the screen said they had said right, a turn at a time.
 
     One said right rests, and is fixed once that's happened on `TIMES_RIGHT` days. One missed again gives
     its place to the line that shows it, which starts over. Without such a line it isn't counted as missed,
     since there'd be nothing for the learner to look at, or to say was no mistake. Asking for the same
-    feedback twice changes nothing: one that rests isn't counted right again."""
+    feedback twice changes nothing: one that rests isn't counted right again. One said right after looking
+    it up isn't counted either, and comes back next time. One checked off did come up, whatever the
+    feedback says."""
     with conn:
-        return [
-            _settle(conn, c, judged.get(c.id, Judged("unused")), kept, now, day_start)
-            for c in earlier
-        ]
+        out: list[Went] = []
+        for c in earlier:
+            said = judged.get(c.id, Judged("unused"))
+            if said.outcome == "unused" and c.id in checked_off:
+                said = Judged("right")
+            out.append(_settle(conn, c, said, kept, now, day_start, c.id in looked_up))
+        return out
 
 
 def _settle(
@@ -430,6 +463,7 @@ def _settle(
     kept: Mapping[int, Kept],
     now: datetime,
     day_start: DayStart,
+    looked_up: bool,
 ) -> Went:
     line = kept.get(said.line) if said.line is not None else None
     same = next((k for k in kept.values() if k.group == c.group and not k.dismissed), None)
@@ -447,6 +481,10 @@ def _settle(
         # One made twice is worth practicing, whatever its line alone would say (worth.py).
         conn.execute("UPDATE corrections SET put_first = 1, worth = 1 WHERE id = ?", (again.id,))
         return Went(c.id, "missed", 0, 0, again.id)
+    if said.outcome == "right" and looked_up:
+        if not c.right:
+            conn.execute("UPDATE corrections SET put_first = 1 WHERE id = ?", (c.id,))
+        return Went(c.id, "right", c.right, 0, looked_up=True)
     if said.outcome == "right":
         return _said_right(conn, c, now, day_start)
     if c.right:

@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback } from '../../reader/api';
 import { pastConversation } from '../../reader/pastConversations';
-import { savePastConversation, savePastFeedback } from '../../reader/pastConversationsStorage';
+import { savePastConversation, savePastFeedback, savePastWanted } from '../../reader/pastConversationsStorage';
 import { knownAfter } from '../../reader/picture/regulars';
 import { saveRegular } from '../../reader/regularsStorage';
 import { isScene, pastOf } from '../../reader/sceneHistory';
@@ -40,3 +40,6 @@ export const keepFeedback = (at: number, feedback: SituationFeedback): Promise<v
   const failed = saves.find((s) => s.status === 'rejected');
   if (failed) Alert.alert("Couldn't save this change to the conversation", failureText(failed.reason, { next: 'Try again.' }));
 });
+
+/** A word the learner says they were missing in the conversation from `at` (Ask about this line), to try to say in the next one. It's in the deck's queue either way, so a failed save says nothing. */
+export const keepWanted = (at: number, word: { word: string; english: string }): Promise<void> => inTurn(() => savePastWanted(at, word).catch(() => undefined));

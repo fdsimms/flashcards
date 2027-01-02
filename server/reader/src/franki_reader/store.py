@@ -674,7 +674,8 @@ CREATE TABLE IF NOT EXISTS journal_mistakes (
 -- `replaced_by` is the newer one). `times_right` is on how many days it's been said right since, `due_at`
 -- until when it rests, and `put_first` how many conversations in a row it has been owed the first place
 -- in. `dismissed_at` is when the learner said it was no mistake, with what that changed in `undo` (JSON).
--- `worth` is whether it's worth practicing (worth.py), NULL until Claude has been asked.
+-- `worth` is whether it's worth practicing (worth.py), NULL until Claude has been asked. `english` is what
+-- `corrected` says, which is all that's shown while it's being tried again; empty until it's known.
 CREATE TABLE IF NOT EXISTS corrections (
     id INTEGER PRIMARY KEY,
     language TEXT NOT NULL,
@@ -692,7 +693,8 @@ CREATE TABLE IF NOT EXISTS corrections (
     replaced_by INTEGER,
     dismissed_at TEXT,
     undo TEXT,
-    worth INTEGER
+    worth INTEGER,
+    english TEXT NOT NULL DEFAULT ''
 );
 
 -- Grammar points Claude wrote once a language's catalog was nearly all practiced or known
@@ -1075,6 +1077,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if "worth" not in {r[1] for r in conn.execute("PRAGMA table_info(corrections)")}:
         # Before 2 January 2027 every one came back. Those are asked about the first time they're wanted.
         conn.execute("ALTER TABLE corrections ADD COLUMN worth INTEGER")
+    if "english" not in {r[1] for r in conn.execute("PRAGMA table_info(corrections)")}:
+        # Until 2 January 2027 a corrected line was shown with its note and no translation. Claude gives the older ones theirs.
+        conn.execute("ALTER TABLE corrections ADD COLUMN english TEXT NOT NULL DEFAULT ''")
     if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_follows)")}:
         # Shows followed before they had a language were all Thai, as everything from before Spanish was.
         conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")

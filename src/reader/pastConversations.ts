@@ -21,6 +21,8 @@ export interface PastConversation {
   handsFree: boolean;
   chat: Chat;
   feedback: SituationFeedback;
+  /** Words they said afterwards that they'd been missing, added to the deck from Ask about this line (missingWord.ts). */
+  wanted?: { word: string; english: string }[];
 }
 
 /** The most conversations kept for each language; the oldest go. */
@@ -99,14 +101,16 @@ export function parsePastConversations(value: unknown): PastConversation[] {
     const lines = chat.lines.map((l) => lineOf(l, picture));
     if (chat.picture && !picture) return [];
     const friend = chat.friend && friendOf(chat.friend);
+    const { missing, ...rest } = chat;
     if (!roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return [];
     if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return [];
     return [{
       id: p.id,
       at: p.at,
       handsFree: p.handsFree === true,
-      chat: { ...chat, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}), ...(friend ? { friend } : {}) },
+      chat: { ...rest, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}), ...(friend ? { friend } : {}), ...(isText(missing?.word) && isText(missing.english) ? { missing } : {}) },
       feedback: { ...feedback, words: Array.isArray(feedback.words) ? feedback.words : [] },
+      ...(Array.isArray(p.wanted) ? { wanted: p.wanted.filter((w) => isText(w?.word) && isText(w.english)) } : {}),
     }];
   });
 }

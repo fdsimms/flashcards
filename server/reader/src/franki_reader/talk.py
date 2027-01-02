@@ -131,7 +131,7 @@ def clean_fixes(answer: dict[str, Any], talk: Talk) -> list[dict[str, Any]]:
 def corrections_of(fixes: list[dict[str, Any]]) -> dict[int, NewCorrection]:
     """The fixes to keep for the Mistakes page, by their place: those with a mistake Claude named."""
     return {
-        i: NewCorrection(f["said"], f["corrected"], f["note"], f["mistake"])
+        i: NewCorrection(f["said"], f["corrected"], f["corrected_english"], f["note"], f["mistake"])
         for i, f in enumerate(fixes)
         if f["mistake"] is not None
     }

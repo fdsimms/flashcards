@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Correction, EarlierOutcome, SituationFeedback } from '../../src/reader/api';
-import { broughtBack, chanceLine, correctionLines, getRightTitle, KEPT_DAYS, KEPT_LINE_CHARS, KEPT_LINES_MAX, keptLine, outcomeLine, outcomesOf, parseKept, themeCorrections, timesLine, toBring, type KeptCorrection } from '../../src/reader/corrections';
+import { broughtBack, chanceLine, correctionLines, getRightTitle, KEPT_DAYS, KEPT_LINE_CHARS, KEPT_LINES_MAX, keptLine, outcomeLine, outcomesOf, outcomeText, parseKept, themeCorrections, timesLine, toBring, type KeptCorrection } from '../../src/reader/corrections';
 
 const NOW = new Date(2026, 11, 22, 12).getTime();
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,17 +9,23 @@ const correction = (id: number, written = 'a', over: Partial<Correction> = {}): 
 
 describe('what a conversation brings back', () => {
   const list = [correction(1), correction(2, 'b', { right: 0 }), correction(3, 'c', { right: 1 }), correction(4), correction(5, 'e', { right: 2 }), correction(6, 'f', { right: 1 })];
-  it('shows two not said right yet, and keeps two said right before for the end', () => {
-    const back = broughtBack(list);
-    expect([back.shown, back.hidden].map((l) => l.map((c) => c.id))).toEqual([[1, 2], [3, 5]]);
+  const ids = (back: ReturnType<typeof broughtBack>) => [back.shown, back.hidden].map((l) => l.map((c) => c.id));
+  it('takes three, those not said right yet and those that have been in turn, or two beside a word', () => {
+    expect(ids(broughtBack(list, false))).toEqual([[1, 2], [3]]);
+    expect(ids(broughtBack(list, true))).toEqual([[1], [3]]);
+  });
+  it('fills up from one kind when the other runs out, but shows two at most beforehand', () => {
+    expect(ids(broughtBack(list.filter((c) => c.right), false))).toEqual([[], [3, 5, 6]]);
+    expect(ids(broughtBack(list.filter((c) => !c.right), false))).toEqual([[1, 2], []]);
+    expect(ids(broughtBack([], true))).toEqual([[], []]);
   });
   it('is sent both, but for one said to be no mistake', () => {
-    expect(toBring(broughtBack(list), new Set([2])).map((c) => c.id)).toEqual([1, 3, 5]);
+    expect(toBring(broughtBack(list, false), new Set([2])).map((c) => c.id)).toEqual([1, 3]);
   });
   it('says how they get said, and how often the mistake was made', () => {
     expect([0, 1, 2].map(getRightTitle)).toEqual(['Nothing to get right this time', 'Get this right this time', 'Get these right this time']);
-    expect(chanceLine(1)).toBe("The other person will try to ask you something that you can answer with this. They won't tell you when.");
-    expect(chanceLine(2, true)).toBe("Someone will try to ask you something tonight that you can answer with each of these. They won't tell you when.");
+    expect(chanceLine(1)).toBe("You'll see this in English while you talk, and the other person will try to give you a reason to say it.");
+    expect(chanceLine(2, true)).toBe("You'll see these in English while you talk, and the person you meet will try to give you a reason to say each one.");
     expect([undefined, 1, 2, 3].map((times) => timesLine({ times }))).toEqual([undefined, undefined, "You've made this kind of mistake twice.", "You've made this kind of mistake 3 times."]);
   });
 });
@@ -34,9 +40,10 @@ describe('how each went', () => {
     // An older server says nothing about them.
     expect(outcomesOf([correction(4)], answer(undefined))).toEqual([]);
   });
-  it("doesn't give away one to say from memory that never came up", () => {
-    const earlier = [correction(1, 'a', { right: 0 }), correction(2, 'b', { right: 1 })];
-    expect(outcomesOf(earlier, answer([{ id: 1, outcome: 'unused' }, { id: 2, outcome: 'unused' }])).map((o) => o.correction.id)).toEqual([1]);
+  it("says only the English of one to say from memory that never came up, and nothing when that isn't known", () => {
+    const earlier = [correction(1, 'a', { right: 0, english: 'A' }), correction(2, 'b', { right: 1, english: 'B' }), correction(3, 'c', { right: 1 }), correction(4, 'd', { right: 1, english: 'D' })];
+    const went = outcomesOf(earlier, answer([{ id: 1, outcome: 'unused' }, { id: 2, outcome: 'unused' }, { id: 3, outcome: 'unused' }, { id: 4, outcome: 'right' }]));
+    expect(went.map(outcomeText)).toEqual([{ text: 'a!', english: false }, { text: 'B', english: true }, { text: 'd!', english: false }]);
   });
   it('leaves out one missed again only in a line that was no mistake', () => {
     const went: EarlierOutcome[] = [{ id: 1, outcome: 'missed', by: 8 }];
@@ -46,7 +53,8 @@ describe('how each went', () => {
     expect(outcomesOf([correction(1)], answer([{ id: 1, outcome: 'missed' }], [{ index: 1, dismissed: true }]))).toHaveLength(1);
   });
   it('says when it comes back, and that the third day right is the last', () => {
-    expect(line(0, { outcome: 'right', right: 1, days: 3 })).toBe("Right this time. It comes back in a few days, and you won't see it first.");
+    expect(line(0, { outcome: 'right', right: 1, days: 3 })).toBe('Right this time. It comes back in a few days, to say from memory.');
+    expect(line(0, { outcome: 'right', right: 0, days: 0, looked_up: true })).toBe('You said it, after looking it up. It comes back next time.');
     expect(line(1, { outcome: 'right', right: 2, days: 10 })).toBe('Right again. It comes back once more, in about 10 days.');
     expect(line(2, { outcome: 'right', right: 3, days: undefined })).toBe("Right 3 times. You've fixed this one.");
     expect(line(0, { outcome: 'missed', right: 0, days: 0 })).toBe('You missed it again. It comes back next time.');

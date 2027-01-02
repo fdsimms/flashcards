@@ -792,7 +792,8 @@ def corrections_of(read: dict[str, Any]) -> list[NewCorrection]:
     """The correction to keep for the Mistakes page: one Claude named the mistake of."""
     if read["mistake"] is None:
         return []
-    return [NewCorrection(read["said"], read["corrected"], read["note"], read["mistake"])]
+    said, corrected, english = read["said"], read["corrected"], read["corrected_english"]
+    return [NewCorrection(said, corrected, english, read["note"], read["mistake"])]
 
 
 def claude_replies(client: anthropic.AsyncAnthropic) -> CheckReply:

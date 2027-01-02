@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Correction, SituationTurn } from '../../src/reader/api';
 import { drawingOf } from '../../src/reader/picture/picture';
 import {
-  answered, bracketed, canFinish, canSend, conversationOf, finishedOf, lineParts, linesToCheck, needsSetup, openingText, readTurn, startAgain, startedBy, titleOf, tryAgain, withSetup, yourOpening, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, startPictureChat, withEarlier, withMine, withoutMine, withTheirs,
+  answered, bracketed, canFinish, canSend, conversationOf, finishedOf, lineParts, linesToCheck, needsSetup, openingText, readTurn, startAgain, startedBy, titleOf, tryAgain, withSetup, yourOpening, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, startPictureChat, withMine, withoutMine, withTheirs,
 } from '../../src/reader/situations';
+import { withLooked, withTries, withTriesHidden } from '../../src/reader/trying';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
 const turn = (line: string, over: Partial<SituationTurn> = {}): SituationTurn =>
@@ -28,9 +29,22 @@ describe('a conversation', () => {
 
   it('sends the corrections it brings back by id, and nothing about them with none', () => {
     const one: Correction = { id: 7, source: 'situations', name: 'Word order', written: 'a', corrected: 'b', note: '', at: '2026-12-20T10:00:00' };
-    expect(conversationOf(withEarlier(startChat('th', 'x'), [one])).earlier).toEqual([7]);
-    expect(conversationOf(withEarlier(startFriendChat('th', [], false), [one])).earlier).toEqual([7]);
-    expect(conversationOf(withEarlier(startChat('th', 'x'), []))).not.toHaveProperty('earlier');
+    expect(conversationOf(withTries(startChat('th', 'x'), { sent: [one] })).earlier).toEqual([7]);
+    expect(conversationOf(withTries(startFriendChat('th', [], false), { sent: [one] })).earlier).toEqual([7]);
+    const none = conversationOf(withTries(startChat('th', 'x'), { sent: [] }));
+    expect(none).not.toHaveProperty('earlier');
+    expect(none).not.toHaveProperty('missing');
+  });
+
+  it('sends a word that was missing, and with the feedback what was looked up and checked off', () => {
+    const one: Correction = { id: 7, source: 'situations', name: 'Word order', written: 'a', corrected: 'b', english: 'B.', note: '', at: '2026-12-20T10:00:00' };
+    let chat = withTries(startChat('th', 'x'), { sent: [one, { ...one, id: 8 }], missing: { word: 'ปลาเผา', english: 'grilled fish', last: true } });
+    chat = withLooked(withLooked(withTheirs(chat, turn('a', { roles, used: [] })), 8), 'word');
+    chat = withTheirs(withMine(chat, 'ขอ'), turn('b', { used: [7, 8], used_word: false }));
+    expect(conversationOf(chat)).toMatchObject({ missing: { word: 'ปลาเผา', english: 'grilled fish' } });
+    expect(conversationOf(chat)).not.toHaveProperty('looked_up');
+    expect(conversationOf(chat).missing).not.toHaveProperty('last');
+    expect(finishedOf(chat)).toMatchObject({ earlier: [7, 8], looked_up: [8], checked_off: [7, 8] });
   });
 
   it('sends which of their lines asked the owner to say it again, so the server can cap them', () => {
@@ -118,7 +132,7 @@ describe('the learner starts', () => {
 describe('trying again from a line', () => {
   const judged = (index: number, verdict: string, over = {}) => ({ index, verdict: verdict as never, corrected: 'ขอกุ้งครับ', note: '', corrected_english: "I'd like shrimp.", ...over });
   const one: Correction = { id: 7, source: 'situations', name: 'Word order', written: 'a', corrected: 'b', note: '', at: '2026-12-20T10:00:00' };
-  let chat = withTheirs(withEarlier(startChat('th', 'x'), [one]), turn('t0', { roles }));
+  let chat = withTheirs(withTriesHidden(withLooked(withTries(startChat('th', 'x'), { sent: [one], missing: { word: 'w', english: 'e' } }), 7)), turn('t0', { roles }));
   chat = withTheirs(withMine(chat, 'm1'), turn('t2'));
   chat = withTheirs(withMine(chat, 'm3'), turn('t4', { done: true }));
 
@@ -132,8 +146,8 @@ describe('trying again from a line', () => {
     const said = withMine(again!, 'new');
     expect([...linesToCheck(said)]).toEqual([[3, 'new']]);
     expect(conversationOf(said)).toMatchObject({ check_from: 3 });
-    // Corrections brought back in it have had their turn.
-    expect(conversationOf(said)).not.toHaveProperty('earlier');
+    // What there was to try to say in it has had its turn.
+    for (const key of ['earlier', 'missing', 'looked', 'triesHidden']) expect(said).not.toHaveProperty(key);
   });
 
   it('says only what was said for a line that was right or not looked at', () => {
@@ -146,6 +160,7 @@ describe('trying again from a line', () => {
     expect(again).not.toHaveProperty('checkFrom');
     expect([...linesToCheck(withMine(again, 'new')).keys()]).toEqual([1, 3]);
     expect(conversationOf(again).earlier).toEqual([7]);
+    expect(again).toMatchObject({ missing: { word: 'w' }, looked: [7], triesHidden: true });
     // In the middle of a second try, the lines before the first point stay checked.
     const second = tryAgain(chat, 1, { lines: [] })!;
     expect(tryAgain(withTheirs(withMine(second, 'a'), turn('b')), 1, null)?.checkFrom).toBe(1);

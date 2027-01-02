@@ -4965,7 +4965,7 @@
     "/api/corrections": {
       "get": {
         "summary": "Corrections To Say",
-        "description": "What the next conversation brings back, in the order to take it: lines corrected in Situations,\nSentences, One-minute talk and Replying cards and not said right since, then those said right\nthat are to be said again (corrections.to_bring_back). One that Claude hasn't yet been asked\nabout (worth.py) waits for the next time, and is asked about after this answer.",
+        "description": "What the next conversation brings back, in the order to take it: lines corrected in Situations,\nSentences, One-minute talk and Replying cards and not said right since, then those said right\nthat are to be said again (corrections.to_bring_back). One that Claude hasn't yet been asked\nabout, or whose English isn't known (worth.py), waits for the next time, and is asked about after this answer.",
         "operationId": "corrections_to_say_api_corrections_get",
         "parameters": [
           {
@@ -11764,6 +11764,11 @@
               }
             ],
             "title": "Case"
+          },
+          "english": {
+            "type": "string",
+            "title": "English",
+            "default": ""
           }
         },
         "type": "object",
@@ -17226,6 +17231,32 @@
             "maxItems": 4,
             "title": "Earlier"
           },
+          "missing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationMissing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "looked_up": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Looked Up"
+          },
+          "checked_off": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Checked Off"
+          },
           "particle": {
             "anyOf": [
               {
@@ -17775,6 +17806,28 @@
           "brought"
         ],
         "title": "SituationMenuSlip"
+      },
+      "SituationMissing": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Word"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "english"
+        ],
+        "title": "SituationMissing"
       },
       "SituationPhraseIn": {
         "properties": {
@@ -19862,6 +19915,11 @@
               }
             ],
             "title": "By"
+          },
+          "looked_up": {
+            "type": "boolean",
+            "title": "Looked Up",
+            "default": false
           }
         },
         "type": "object",

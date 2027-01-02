@@ -34,7 +34,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import describing, last_night, meeting, selling, speaker
+from franki_reader import describing, last_night, meeting, selling, speaker, trying
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -431,6 +431,8 @@ class Conversation:
     # What was corrected in earlier practice and not said right since, shown to the learner before
     # this conversation: the other person gives them a chance to say each again.
     earlier: tuple[Correction, ...] = ()
+    # A word they didn't know how to say last time, to use in this one.
+    missing: trying.Missing | None = None
     # Set when the learner is doing this scene again with the same person, whose roles the app sends
     # from the first turn.
     again: Again | None = None
@@ -454,36 +456,6 @@ SetUp = Callable[[Conversation], Awaitable[tuple[dict[str, Any], Usage]]]
 
 def _focus_text(focus: Focus) -> str:
     return f"{focus.title} ({focus.lead})" if focus.lead else focus.title
-
-
-def _earlier_list(earlier: tuple[Correction, ...]) -> str:
-    return "\n".join(
-        f"{i}. {c.written} -> {c.corrected}{f' ({c.note})' if c.note else ''}"
-        for i, c in enumerate(earlier, 1)
-    )
-
-
-def _chances(earlier: tuple[Correction, ...]) -> str:
-    """What to do with the learner's earlier mistakes while talking. One that never came up last time, or
-    was made again, is owed a place near the start."""
-    owed = [str(i) for i, c in enumerate(earlier, 1) if c.first]
-    which = " and ".join(owed)
-    early = (
-        f" Start with {which}: in one of your first few lines, ask something that can't be answered "
-        "well without it, something small about their day, the place or what's in front of you if "
-        "nothing else leads there."
-        if owed
-        else ""
-    )
-    return (
-        "The learner got these wrong in earlier conversations (what they said, then how it is "
-        f"said):\n{_earlier_list(earlier)}\n"
-        "Give them a natural chance to say each one right this time: at a moment that fits, say "
-        "or ask something whose natural answer calls for the same structure or word, one at a "
-        f"time and not all at the start.{early} Say it in your own words, never in theirs: when your "
-        "line has the structure in it, they only have to repeat it. Never quote these lines, never "
-        "mention or correct the mistakes, and leave one out when nothing in the conversation leads to it."
-    )
 
 
 # For every kind of conversation: a name is never a word the learner doesn't know.
@@ -531,8 +503,8 @@ def play_intro(conversation: Conversation) -> str:
             "naturally in your own lines where the scene allows, and phrase your questions so the "
             "learner has a natural chance to use it too. Never name it or explain it during the scene."
         )
-    if conversation.earlier:
-        notes.append(_chances(conversation.earlier))
+    if tries := trying.note(conversation.earlier, conversation.missing):
+        notes.append(tries)
     if conversation.words:
         listed = "; ".join(conversation.words)
         notes.append(
@@ -637,7 +609,7 @@ def feedback_system(conversation: Conversation) -> str:
         text += (
             " The learner got these wrong in earlier practice, and their partner tried to give them"
             " a chance to say each one right (what they said then, and how it is said):\n"
-            f"{_earlier_list(conversation.earlier)}\n"
+            f"{trying.listed(conversation.earlier)}\n"
             "Give `earlier`: for each, its `number` and its `outcome` in this conversation:"
             ' "right" when a line of the learner\'s used the same structure or word correctly,'
             ' "missed" when one got the same thing wrong again (even if another line had it right),'
@@ -712,6 +684,11 @@ def _parts_line(conversation: Conversation, roles: Roles) -> str:
         f"{'a woman' if roles.gender == 'female' else 'a man'}."
         + (_THAI_FIT[roles.gender] if language == "th" and roles.gender in _THAI_FIT else "")
     )
+
+
+def is_trying(conversation: Conversation) -> bool:
+    """Whether there's anything the learner is trying to say, which each turn says if they just did."""
+    return bool(conversation.earlier) or conversation.missing is not None
 
 
 def chooses_change(conversation: Conversation) -> bool:
@@ -897,7 +874,7 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
     changed = answer.get("changed")
     if isinstance(changed, str) and changed.strip():
         out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
-    for did in ("draw", "did"):
+    for did in ("draw", "did", "used"):
         if did in answer:
             out[did] = answer[did]  # as Claude gave it: `next_line` cleans the one it keeps
     return out
@@ -918,6 +895,10 @@ async def next_line(
         did = rules.clean(None if line["repeat"] else line.get(rules.did), conversation.picture)
         line = {**line, rules.did: did}
         line["done"] = line["done"] or rules.over(did, conversation.picture)
+    # Nobody has said anything right that wasn't understood.
+    line["used"] = trying.read_used(
+        None if line["repeat"] else line.get("used"), conversation.earlier, conversation.missing
+    )
     return line, unknown, used
 
 
@@ -1297,6 +1278,7 @@ def corrections_of(
         ln["index"]: NewCorrection(
             ln["heard"] or conversation.lines[ln["index"]].text,
             ln["corrected"],
+            ln["corrected_english"],
             ln["note"],
             ln["mistake"],
         )
@@ -1389,6 +1371,7 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
             schema = turn_schema(TURN_SCHEMA, conversation.picture)
         else:
             schema = TURN_SCHEMA
+        schema = trying.with_used(schema, is_trying(conversation))
         return await ask_claude(client, system, messages, schema, MAX_TOKENS)
 
     return play

@@ -16,6 +16,7 @@ import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture
 import { linesShow } from '../../reader/picture/fit';
 import { inSentence } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
+import { withTriedSince, wordWent } from '../../reader/trying';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
@@ -46,6 +47,7 @@ import { PictureEnd, PictureEndButtons } from './PictureEnd';
 import { PictureTop } from './PictureTop';
 import { AskHow, PointedRow } from './PointedRow';
 import { FootButton } from './PracticeCard';
+import { TryToSay } from './TryToSay';
 import { SquareButton } from './SquareButton';
 import { HandsFreeBar } from './HandsFreeBar';
 import { LineBox } from './LineBox';
@@ -69,7 +71,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onMarkLine, onTryAgain, onSamePicture, onTell, onAgain, onNothing, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onMarkLine, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -87,6 +89,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   onSamePicture: () => void;
   /** After an evening at the bar: calls the friend to tell them about it. Not for one from Past conversations. */
   onTell?: () => void;
+  /** A word they were missing was added from a question about their line. */
+  onWanted: (word: { word: string; english: string }) => void;
   onAgain: () => void;
   /** Finish with nothing new said. */
   onNothing: () => void;
@@ -222,14 +226,14 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       const said = conversationOf(from, await loadParticle());
       const got = readTurn(from, await keepTrying(() => api.situationTurn(said, prefs().situationsAzure), trying(mine)));
       if (asking.current !== mine) return;
-      onChat(withTheirs(from, got));
+      onChat(withTheirs(withTriedSince(from, chatRef.current), got));
       byItself.wait(say(got));
       hands.replied();
       toEnd();
     } catch (e) {
       if (asking.current !== mine) return;
       // A line of the owner's whose reply failed goes back in the box, so nothing typed is lost.
-      const back = withoutMine(from);
+      const back = withoutMine(withTriedSince(from, chatRef.current));
       if (back) {
         onChat(back.chat);
         setDraft(back.text);
@@ -254,7 +258,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       const said = conversationOf(from, await loadParticle());
       const got = await keepTrying(() => api.situationSetup(said), trying(mine));
       if (asking.current !== mine) return;
-      onChat(withSetup(from, got));
+      onChat(withSetup(withTriedSince(from, chatRef.current), got));
       hands.begin();
     } catch (e) {
       if (asking.current !== mine) return;
@@ -451,11 +455,11 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <PaperPage>
-            <SituationAsk api={api} chat={chat} feedback={feedback}>
+            <SituationAsk api={api} chat={chat} feedback={feedback} onWanted={onWanted}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
                   {chat.picture ? <PictureEnd chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} onTell={onTell} {...adding} /> : null}
-                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback)} />
+                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback)} word={wordWent(chat)} />
                   <SituationResult
                     chat={chat}
                     feedback={feedback}
@@ -496,6 +500,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         ) : check ? <CheckAmounts {...check} /> : (
           <View style={{ gap: space.s }}>
             <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} onHear={say} />
+            <TryToSay chat={chat} onChange={(to) => onChat(to(chatRef.current))} away={finishing || !!pointing.thing || !!pointing.fact || pointing.menu || pointing.how} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (

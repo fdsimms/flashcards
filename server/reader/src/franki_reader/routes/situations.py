@@ -19,6 +19,7 @@ from franki_reader import (
     stall,
     store,
     strangers,
+    trying,
 )
 from franki_reader import clips as clips_module
 from franki_reader.generator import Usage
@@ -382,6 +383,14 @@ class SituationLastNight(BaseModel):
         )
 
 
+class SituationMissing(BaseModel):
+    word: str = Field(min_length=1, max_length=situations.MAX_REHEARSAL_WORD)
+    english: str = Field(min_length=1, max_length=situations.MAX_REHEARSAL_WORD)
+
+    def model(self) -> trying.Missing:
+        return trying.Missing(" ".join(self.word.split()), " ".join(self.english.split()))
+
+
 class SituationIn(BaseModel):
     language: Code
     scene: str = Field(min_length=1, max_length=200)
@@ -416,6 +425,13 @@ class SituationIn(BaseModel):
     # What was corrected before and is brought back in this conversation: ids from /api/corrections,
     # as the app showed them before it. One that isn't there any more is left out.
     earlier: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
+    # A word the learner didn't know how to say last time, to use in this one. Each turn says which of these
+    # the learner's line has just said right (`used`, `used_word`).
+    missing: SituationMissing | None = None
+    # With the feedback: which of `earlier` the learner looked up during the conversation, and which the
+    # app has checked off as said.
+    looked_up: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
+    checked_off: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The learner's own lines are judged and corrected as that speaker's.
     particle: Literal["khrap", "kha"] | None = None
@@ -495,6 +511,7 @@ class SituationIn(BaseModel):
             tuple(m for m in memory if m),
             friend and self.remember,
             self.last_night.model() if friend and self.last_night else None,
+            missing=self.missing.model() if self.missing else None,
             again=self.again.model()
             if self.again and self.partner is None and not self.picture
             else None,
@@ -536,6 +553,8 @@ class CorrectionOut(BaseModel):
     right: int = 0
     # The case its ending should have had, for the miss it was in Which case; None for any other kind.
     case: str | None = None
+    # What `corrected` says, shown by itself while the learner tries to say it.
+    english: str = ""
 
 
 class CorrectionsOut(BaseModel):
@@ -555,6 +574,8 @@ class WentOut(BaseModel):
     days: int | None
     # For one missed again, the correction of the line that shows it.
     by: int | None = None
+    # Said right after looking up how it's said, which doesn't count as a day.
+    looked_up: bool = False
 
 
 class NotMistakeIn(BaseModel):
@@ -588,7 +609,14 @@ class SlowClipIn(BaseModel):
 
 
 def went_out(went: corrections.Went) -> WentOut:
-    return WentOut(id=went.id, outcome=went.outcome, right=went.right, days=went.days, by=went.by)
+    return WentOut(
+        id=went.id,
+        outcome=went.outcome,
+        right=went.right,
+        days=went.days,
+        by=went.by,
+        looked_up=went.looked_up,
+    )
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -638,7 +666,7 @@ def router(ctx: AppContext) -> APIRouter:
         """What the next conversation brings back, in the order to take it: lines corrected in Situations,
         Sentences, One-minute talk and Replying cards and not said right since, then those said right
         that are to be said again (corrections.to_bring_back). One that Claude hasn't yet been asked
-        about (worth.py) waits for the next time, and is asked about after this answer."""
+        about, or whose English isn't known (worth.py), waits for the next time, and is asked about after this answer."""
         background.add_task(sort_mistakes, language)
         return CorrectionsOut(
             corrections=[
@@ -653,6 +681,7 @@ def router(ctx: AppContext) -> APIRouter:
                     times=c.times,
                     right=c.right,
                     case=c.case,
+                    english=c.english,
                 )
                 for c in corrections.to_bring_back(
                     engine.conn, language, engine.clock(), sorted_only=ctx.sorter.on
@@ -780,6 +809,8 @@ def router(ctx: AppContext) -> APIRouter:
             out |= {did: line[did], "game": conversation.picture.game}
         if voice:
             out["voice"] = voice  # for hearing it slowly
+        if situations.is_trying(conversation):
+            out["used"], out["used_word"] = line["used"]
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)
@@ -813,7 +844,14 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.earlier:
             judged = situations.judged_of(answer.get("earlier"), conversation.earlier)
             went = corrections.settle(
-                engine.conn, conversation.earlier, judged, kept, now, day_start
+                engine.conn,
+                conversation.earlier,
+                judged,
+                kept,
+                now,
+                day_start,
+                looked_up=body.looked_up,
+                checked_off=body.checked_off,
             )
             out["earlier"] = [went_out(w).model_dump() for w in went]
         background.add_task(sort_mistakes, body.language)
