@@ -1,3 +1,4 @@
+import type { ParadigmKind } from './paradigm';
 import type { Picture } from './noteIcon';
 import type { AppFont } from './fonts';
 import type { Segment } from './highlight';
@@ -242,6 +243,8 @@ export interface RenderedSide {
     pattern?: string;
     /** A `grammar` block's forms, each under the name of what it is ("genitive", "past", "takes"). */
     cells?: GrammarCell[];
+    /** On a `grammar` block: the row that opens the word's whole table. */
+    table?: { kind: ParadigmKind; noteId: string };
     /** A `meaning` or `gloss` block's senses, each without its number, when the Meaning numbers two or more and this side is an answer (senseMarks.ts). */
     senses?: string[];
     /** With `senses`: the reading each sense takes (index 0 is sense 1), for a word read differently by meaning; the screen heads each run of senses with its reading (readings.ts). */

@@ -19,6 +19,7 @@ import { newSchedState } from './scheduler';
 import { fieldIsEmpty, templateOrdinals } from './template';
 import type { Card, CardKind, Note, NoteType, RenderedCard, RenderedSide } from './types';
 import { grammarText, parseKeyForms, wordGrammar } from './wordGrammar';
+import { PARADIGM_TITLES, paradigmForms } from './paradigm';
 
 /**
  * Language names, in English and as the language writes itself, with the BCP-47 tag a note in it
@@ -403,7 +404,9 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
       }) });
     // What kind of word it is and its forms, each under its name (wordGrammar.ts): the verb class is its top line, not a chip.
     const grammar = wordGrammar(note, counting.length > 0, shownForms);
-    if (grammar) pushIf(b, grammarText(grammar), 'Grammar', undefined, undefined, { role: 'grammar', ...(grammar.pattern ? { pattern: grammar.pattern } : {}), cells: grammar.cells });
+    // A verb's or a noun's whole table opens from the box's last row (paradigm.ts), which makes a box on its own.
+    const table = paradigmForms(note)?.kind;
+    if (grammar || table) pushIf(b, [grammar && grammarText(grammar), table && PARADIGM_TITLES[table]].filter(Boolean).join('\n'), 'Grammar', undefined, undefined, { role: 'grammar', ...(grammar?.pattern ? { pattern: grammar.pattern } : {}), cells: grammar?.cells ?? [], ...(table ? { table: { kind: table, noteId: note.id } } : {}) });
     // What helps remember the word itself comes before the example sentence that uses it.
     pushIf(b, t(note, 'Mnemonic'), 'Mnemonic', undefined, undefined, { field: 'Mnemonic', ...marked(note, 'Mnemonic') });
     pushIf(b, t(note, 'Notes'), 'Notes', undefined, undefined, { role: 'note', field: 'Notes', ...marked(note, 'Notes') });
