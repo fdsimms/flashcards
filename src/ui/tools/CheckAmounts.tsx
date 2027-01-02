@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { eveningOf, pickedAmount } from '../../reader/picture/meeting';
-import { amountsNear, checkWaiting, priceTag, totalOf } from '../../reader/picture/orders';
+import { eveningOf } from '../../reader/picture/meeting';
+import { amountsNear, checkWaiting, priceTag, totalOf, withCaught } from '../../reader/picture/orders';
 import type { Meeting } from '../../reader/picture/strangers';
 import type { Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
@@ -18,7 +18,7 @@ export function useCheck({ chat, meeting, onChat, onShown }: { chat: Chat; meeti
     amounts: amountsNear(total).map((n) => ({ n, tag: priceTag(n, meeting) })),
     pick: (n: number) => {
       if (n === total) haptic.success(); else haptic.warning();
-      onChat(pickedAmount(chat, meeting, waiting.index, n));
+      onChat(withCaught(chat, waiting.index, n));
       onShown();
     },
   };

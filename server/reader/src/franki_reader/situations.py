@@ -16,8 +16,8 @@ remember next.
 The games with a picture (`picture`, picture_games.py) are others, with the same friend: the learner
 tells them what's in a picture only they can see, says where the things they carry go, or finds what is
 different in the friend's own. In one more they buy something from a stall's seller, and in another they
-get to know someone at a bar and introduce them to the friend. Each of the other person's lines says what
-it changes, or tells, of the picture.
+get to know someone at a bar, and may call the friend afterwards to tell them about it (last_night.py).
+Each of the other person's lines says what it changes, or tells, of the picture.
 
 Generate, then verify: each line of the other person's is re-segmented with the texts' writing
 lexicon (words due today and not yet reviewed count as unknown, so a line before their review
@@ -34,7 +34,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import describing, meeting, selling, speaker
+from franki_reader import describing, last_night, meeting, selling, speaker
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -49,6 +49,7 @@ from franki_reader.coverage import Checker, is_word, segment_names
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, VoiceSlot
+from franki_reader.last_night import LastNight
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
 from franki_reader.mishearing import BY_SOUND, only_misheard, only_stumbled
@@ -425,6 +426,8 @@ class Conversation:
     memory: tuple[str, ...] = ()
     # Whether the feedback also says what to remember from this conversation.
     remember: bool = False
+    # Just talk: the evening at the bar the learner is calling to tell them about.
+    last_night: LastNight | None = None
     # What was corrected in earlier practice and not said right since, shown to the learner before
     # this conversation: the other person gives them a chance to say each again.
     earlier: tuple[Correction, ...] = ()
@@ -511,6 +514,8 @@ def play_intro(conversation: Conversation) -> str:
             "one at a time and not in every line. Never list them, and never say you were told "
             "to remember them."
         )
+    if conversation.friend and conversation.last_night:
+        notes.append(last_night.note(conversation.last_night))
     if conversation.again is not None:
         # The same words on every turn, so they stay in the cached start: what is different is in the message.
         notes.append(
@@ -690,7 +695,8 @@ def _said_by(line: Line, conversation: Conversation) -> str:
         return "Waiter"
     there = conversation.picture.meeting if conversation.picture else None
     if line.friend and there is not None:
-        return there.friend
+        # A conversation from when the friend walked in, tried again with an app that sends no friend.
+        return there.friend or "The learner's friend"
     return conversation.roles.name if conversation.roles else "Partner"
 
 
@@ -788,10 +794,13 @@ def conversation_message(conversation: Conversation) -> str:
             f"You are {roles.name}, {'a woman' if roles.gender == 'female' else 'a man'}."
             + (_THAI_FIT[roles.gender] if language == "th" and roles.gender in _THAI_FIT else "")
         )
-        parts.append(
-            f"Start the conversation: say {roles.name}'s first line, a friendly greeting and one "
-            "question, asking how the learner is or about something you remember."
+        opening = (
+            last_night.first(conversation.last_night)
+            if conversation.last_night
+            else "a friendly greeting and one question, asking how the learner is or about something you "
+            "remember"
         )
+        parts.append(f"Start the conversation: say {roles.name}'s first line, {opening}.")
     elif conversation.picture is not None and not conversation.lines:
         rules = rules_of(conversation.picture)
         parts.append(_parts_line(conversation, roles))
@@ -1120,6 +1129,8 @@ def feedback_message(conversation: Conversation) -> str:
     if conversation.friend and conversation.remember and conversation.memory:
         parts.append("What the friend already remembered about the learner:")
         parts.extend(f"- {m}" for m in conversation.memory)
+    if conversation.friend and conversation.last_night:
+        parts.extend(last_night.feedback_parts(conversation.last_night))
     parts.append("The conversation:")
     for i, line in enumerate(conversation.lines):
         if line.speaker == "you":

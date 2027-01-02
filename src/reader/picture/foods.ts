@@ -110,3 +110,6 @@ export function priceOf(id: FoodId, money: Money, random: () => number): number 
   const p = usualPrice(id, money);
   return p + (Math.floor(random() * 5) - 2) * step(p);
 }
+
+/** "a fish, two beers and a cake", out of any words. */
+export const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);

@@ -17208,6 +17208,16 @@
             "title": "Remember",
             "default": false
           },
+          "last_night": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationLastNight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "earlier": {
             "items": {
               "type": "integer"
@@ -17286,6 +17296,55 @@
           "scene"
         ],
         "title": "SituationIn"
+      },
+      "SituationLastNight": {
+        "properties": {
+          "again": {
+            "type": "boolean",
+            "title": "Again"
+          },
+          "facts": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Facts"
+          },
+          "missing": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Missing"
+          },
+          "shared": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "again",
+          "facts"
+        ],
+        "title": "SituationLastNight",
+        "description": "The evening at the bar a Just talk call is about (last_night.py), in English."
       },
       "SituationLine": {
         "properties": {
@@ -17407,12 +17466,6 @@
             "minLength": 1,
             "title": "Hates"
           },
-          "friend": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Friend"
-          },
           "friend_gender": {
             "type": "string",
             "enum": [
@@ -17421,25 +17474,11 @@
             ],
             "title": "Friend Gender"
           },
-          "friend_looks": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Friend Looks"
-          },
           "table": {
             "type": "string",
             "maxLength": 160,
             "minLength": 1,
             "title": "Table"
-          },
-          "shared": {
-            "type": "string",
-            "enum": [
-              "loves",
-              "hates"
-            ],
-            "title": "Shared"
           },
           "known": {
             "items": {
@@ -17464,29 +17503,6 @@
             "maxItems": 40,
             "title": "Heard"
           },
-          "here": {
-            "type": "string",
-            "enum": [
-              "no",
-              "now",
-              "yes"
-            ],
-            "title": "Here",
-            "default": "no"
-          },
-          "told": {
-            "items": {
-              "$ref": "#/components/schemas/SituationTold"
-            },
-            "type": "array",
-            "maxItems": 5,
-            "title": "Told"
-          },
-          "soon": {
-            "type": "boolean",
-            "title": "Soon",
-            "default": false
-          },
           "menu": {
             "anyOf": [
               {
@@ -17506,6 +17522,82 @@
                 "type": "null"
               }
             ]
+          },
+          "friend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friend"
+          },
+          "friend_looks": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friend Looks"
+          },
+          "shared": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "loves",
+                  "hates"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared"
+          },
+          "here": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no",
+                  "now",
+                  "yes"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Here"
+          },
+          "told": {
+            "items": {
+              "$ref": "#/components/schemas/SituationTold"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Told"
+          },
+          "soon": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soon"
           }
         },
         "type": "object",
@@ -17520,11 +17612,8 @@
           "work",
           "loves",
           "hates",
-          "friend",
           "friend_gender",
-          "friend_looks",
-          "table",
-          "shared"
+          "table"
         ],
         "title": "SituationMeeting",
         "description": "Someone at the bar (strangers.py), all of it from the app, and where things stand before the next\nline."
@@ -17574,9 +17663,15 @@
             "default": false
           },
           "treated": {
-            "type": "boolean",
-            "title": "Treated",
-            "default": false
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treated"
           },
           "slip": {
             "anyOf": [

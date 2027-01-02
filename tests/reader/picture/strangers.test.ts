@@ -6,7 +6,7 @@ import type { Language } from '../../../src/reader/api';
 import { FRIENDS } from '../../../src/reader/justTalk';
 import { FACES } from '../../../src/reader/picture/faces';
 import { FOOD_IDS, FOODS } from '../../../src/reader/picture/foods';
-import { barOf, DRAWING_IDS, FACTS, factDrawing, factOf, firstGlasses, FRIEND_LOOKS, gendersIn, goTogether, homesIn, homeSpelled, JOB_IDS, jobNames, JOBS, LIKE_IDS, likeNames, LIKES, makeStranger, MANNERS, namesIn, PEOPLE, personSent, readStranger, tableOf, type Meeting } from '../../../src/reader/picture/strangers';
+import { barOf, DRAWING_IDS, FACTS, factDrawing, factOf, firstGlasses, gendersIn, goTogether, homesIn, homeSpelled, JOB_IDS, jobNames, JOBS, LIKE_IDS, likeNames, LIKES, makeStranger, MANNERS, namesIn, PEOPLE, personSent, readStranger, tableOf, type Meeting } from '../../../src/reader/picture/strangers';
 
 const FILE = join(__dirname, '../../../src/reader/picture/barDrawings.json');
 const BOXES = join(__dirname, '../../../src/reader/picture/foodBoxes.json');
@@ -60,12 +60,12 @@ describe('someone to meet', () => {
     expect(homeSpelled({ ...m!, home: 'Somewhere' })).toBe('Somewhere');
   });
 
-  it('looks like their drawing says, and so does the friend', () => {
-    expect([...Object.keys(PEOPLE), ...Object.keys(FRIEND_LOOKS)].sort()).toEqual(Object.keys(FACES).sort());
+  it('looks like their drawing says', () => {
+    expect(Object.keys(PEOPLE).sort()).toEqual(Object.keys(FACES).sort());
     for (const m of many('th')) {
       expect(m.gender).toBe(PEOPLE[m.face].gender);
       expect(factDrawing(m, 'work')).toBeTruthy();
-      expect(barOf(m, {})).toMatchObject({ face: m.face, friend: 'th' });
+      expect(barOf(m, {})).toMatchObject({ face: m.face });
     }
   });
 
@@ -127,14 +127,14 @@ describe('what Claude is told of them', () => {
 
   it('is who they are, how they look and what’s on the table', () => {
     expect(tableOf(PLOY, firstGlasses(PLOY))).toBe('a beer in front of Ploy, a lime soda in front of the learner, and grilled pork skewers and peanuts to share');
-    expect(tableOf({ ...PLOY, snacks: [] }, { learner: 'beer', stranger: 'beer', friend: 'tea' })).toBe('a beer in front of Ploy, a beer in front of the learner, a tea in front of Mali');
-    expect(personSent(PLOY, firstGlasses(PLOY))).toMatchObject({ name: 'Ploy', spelled: 'พลอย', age: 'in her twenties', home: 'Chiang Mai', work: 'a nurse', loves: 'singing', hates: 'spicy food', friend: 'Mali', friend_gender: 'female', shared: 'hates' });
+    expect(tableOf({ ...PLOY, snacks: [] }, { learner: 'beer', stranger: 'beer' })).toBe('a beer in front of Ploy, a beer in front of the learner');
+    expect(personSent(PLOY, firstGlasses(PLOY))).toMatchObject({ name: 'Ploy', spelled: 'พลอย', age: 'in her twenties', home: 'Chiang Mai', work: 'a nurse', loves: 'singing', hates: 'spicy food', friend_gender: 'female' });
     expect(FACTS.map((f) => factOf(PLOY, f))).toEqual(['Ploy', 'Chiang Mai', 'a nurse', 'singing', 'spicy food']);
     expect(factDrawing(PLOY, 'from')).toBeUndefined();
   });
 
   it('fits what the server takes', () => {
-    const fact = [...Object.values(MANNERS), ...Object.values(PEOPLE).map((p) => p.looks), ...Object.values(FRIEND_LOOKS), ...many('th').map((m) => tableOf(m, { learner: 'wine', stranger: 'water', friend: 'soda' }))];
+    const fact = [...Object.values(MANNERS), ...Object.values(PEOPLE).map((p) => p.looks), ...many('th').map((m) => tableOf(m, { learner: 'wine', stranger: 'water' }))];
     for (const text of fact) expect(text.length, text).toBeLessThanOrEqual(160);
     for (const m of LANGUAGES.flatMap((l) => many(l, new Set(), [], 40))) for (const f of FACTS) expect(factOf(m, f).length).toBeLessThanOrEqual(40);
   });

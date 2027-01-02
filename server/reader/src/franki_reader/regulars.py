@@ -1,11 +1,11 @@
 """Someone at the bar the learner has met before (docs/read-and-listen/architecture.md, Situations,
-"Meeting someone"): the learner says what they remember of them and finds out what has changed, then
-tells the friend, who knows them too, only that.
+"Meeting someone"): the learner says what they remember of them and finds out what has changed.
 
 It's the same bar as with somebody new (meeting.py), with the same five facts: one or two of them are
 different now, which the app settles before the first line. The learner is never told that by a line
 nobody asked for. Each line also says what the learner had right from memory (`recalled`), which is what
-decides when this person is there again (src/reader/picture/regulars.ts).
+decides when this person is there again (src/reader/picture/regulars.ts). With an app from before 2 January
+2027 the friend walks in here too, and is told only what's new (`FRIEND`; meeting.py says when it can go).
 """
 
 from dataclasses import replace
@@ -18,11 +18,10 @@ from franki_reader.strangers import FACTS, Back, Fact, Meeting
 
 AGAIN = {
     "meets": """\
-First you are {name},
+You are {name},
 at the bar where the two of you met not long ago. You talked then, and you're glad to see them again. They
-are there to see what they remember of {name}, and to find out what's new. Later the friend of theirs
-whom {name} met that time comes over, and the learner tells that friend what's new with {name}. Then you
-play both of them. Each message says who is there and where things stand.""",
+are there to see what they remember of {name}, and to find out what's new. Each message says where things
+stand.""",
     "finding": """\
 It also gives five
 facts about {name} as they are now, and how one or two of them were last time, which is what the learner
@@ -41,16 +40,9 @@ stalls (a short answer, nothing asked), ask whether they remember something abou
 time, without saying what it is ("Do you remember what I do?"). Don't say how long it has been.
 Be as curious about the learner. What you understood about them last time is given: ask how one of those
 things is ("And how's your dog?"), one at a time and not in every line, and ask what's new with them too.""",
-    "with_friend": """\
-When the friend is there, they know the learner well, and they know {name} from last time: all five facts
-as they were then. What's different now they haven't heard, and they want to hear it from the learner. The
-friend reacts to it by what they knew ("She isn't a nurse anymore?"), and asks the learner for what is
-still missing without saying that it's different, or what it is now. The bar is loud, so the friend doesn't
-catch what {name} says to the learner. The friend speaks, unless the learner got something about {name}
-wrong or asked {name} something: then {name} does, and puts it right kindly ("Not a doctor. A teacher!")
-or says it again.""",
+    "with_friend": "",
     "telling": """\
-- `recalled`, until the friend is there: what the learner's last line says about {name} from memory, as
+- `recalled`: what the learner's last line says about {name} from memory, as
 something they know or as a guess ("You're {name}, right?", "Are you still a nurse?"). `fact` is which of the
 five, `what` is what they said it is, in English, and `right` is whether that's how it was last time, even
 where it's different now. Another word for the same thing, or a less exact one, is right. Only asking for
@@ -58,8 +50,31 @@ it ("What do you do again?") recalls nothing, and neither does repeating what yo
 - `told`: which of the five facts your line tells the learner as they are now, when {name} is the one
 speaking: one they asked for, one they had wrong, or one that's different now. One they remembered that is
 still so isn't told.""",
-    "now": """ now.
-Only saying that something isn't so anymore leaves it out, until they say what it is now""",
+    "introduced": "",
+}
+
+# The same with the friend walking in, for an app from before 2 January 2027.
+FRIEND = {
+    **AGAIN,
+    "meets": """\
+First you are {name},
+at the bar where the two of you met not long ago. You talked then, and you're glad to see them again. They
+are there to see what they remember of {name}, and to find out what's new. Later the friend of theirs
+whom {name} met that time comes over, and the learner tells that friend what's new with {name}. Then you
+play both of them. Each message says who is there and where things stand.""",
+    "with_friend": """
+
+When the friend is there, they know the learner well, and they know {name} from last time: all five facts
+as they were then. What's different now they haven't heard, and they want to hear it from the learner. The
+friend reacts to it by what they knew ("She isn't a nurse anymore?"), and asks the learner for what is
+still missing without saying that it's different, or what it is now. The bar is loud, so the friend doesn't
+catch what {name} says to the learner. The friend speaks, unless the learner got something about {name}
+wrong or asked {name} something: then {name} does, and puts it right kindly ("Not a doctor. A teacher!")
+or says it again.""",
+    "telling": AGAIN["telling"].replace("`recalled`:", "`recalled`, until the friend is there:", 1),
+    "introduced": meeting.introduced(
+        " now.\nOnly saying that something isn't so anymore leaves it out, until they say what it is now"
+    ),
 }
 
 
@@ -198,7 +213,7 @@ def over(did: Any, picture: Picture) -> bool:
 
 FEEDBACK = (
     " The learner was talking with someone they had met at a bar before, going by what they remembered of"
-    " them, and then told a friend who knows that person too what's new with them." + meeting.JUDGE
+    " them." + meeting.JUDGE
 )
 
 RULES = replace(
@@ -212,9 +227,19 @@ RULES = replace(
     problem=problem,
     clean=clean,
     over=over,
-    situation="the learner was talking with someone they had met at a bar before, then told a friend what's "
-    "new with them",
+    situation="the learner was talking with someone they had met at a bar before",
     feedback=FEEDBACK,
     did_schema=did_schema,
     exact=lambda did, picture: "bill" in clean(did, picture),
+)
+
+# For an app from before 2 January 2027, whose friend walks in.
+FRIEND_RULES = replace(
+    RULES,
+    intro=lambda language, name: meeting.intro(language, name, FRIEND),
+    situation="the learner was talking with someone they had met at a bar before, then told a friend what's "
+    "new with them",
+    feedback=" The learner was talking with someone they had met at a bar before, going by what they "
+    "remembered of them, and then told a friend who knows that person too what's new with them."
+    + meeting.JUDGE,
 )

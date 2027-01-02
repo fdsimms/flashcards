@@ -2,9 +2,11 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import type { SituationFeedback } from '../../reader/api';
 import { askedWords } from '../../reader/picture/asked';
-import { barSaid, eveningOf, friendOf, moodsIn, wentAtBar, type Evening, type MixUp, type ToldLine, type Went } from '../../reader/picture/meeting';
+import { barSaid, eveningOf, moodIn, wentAtBar, type Evening, type MixUp, type Went } from '../../reader/picture/meeting';
 import { wentAtTable } from '../../reader/picture/orders';
+import type { Mood } from '../../reader/picture/people';
 import type { Meeting } from '../../reader/picture/strangers';
+import { tellAsk } from '../../reader/picture/tellFriend';
 import type { Chat } from '../../reader/situations';
 import { Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
@@ -13,29 +15,30 @@ import type { AddingWords } from './AddWord';
 import { AskedWords } from './AskedWords';
 import { BarOrders } from './BarOrders';
 import { BarView } from './BarView';
-import { FactTile } from './FactTile';
 import { Note, Said } from './PictureResultParts';
+import { FootButton } from './PracticeCard';
 import { RegularResult, SeeAgain } from './RegularResult';
 import type { LineLook } from './SituationLineResult';
 
 type Lines = Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'>;
 
 /**
- * How it went at the bar, over how the lines went: the two of them, what the friend was told of the stranger, each in the
- * learner's own line, what was ordered, what the stranger understood of the learner, with the two words to hear where one was
- * taken for the other, and the words asked for. With somebody met before, what was remembered of them takes the place of the first two.
+ * How it went at the bar, over how the lines went: the stranger with what was found out of them, telling the language's friend
+ * about it, what was ordered, what the stranger understood of the learner, with the two words to hear where one was taken for the
+ * other, and the words asked for. With somebody met before, what was remembered of them is under the title.
  */
-export function BarResult({ chat, meeting, feedback, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; meeting: Meeting; feedback: SituationFeedback }) {
+export function BarResult({ chat, meeting, feedback, onTell, look, lang, voice, ...adding }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; meeting: Meeting; feedback: SituationFeedback; /** Calls the friend to tell them; none on a conversation from before. */ onTell?: () => void }) {
   const c = useTheme();
-  const { now, moods, went, orders, asked } = useMemo(() => {
+  const { now, mood, went, orders, asked, ask } = useMemo(() => {
     const lines = { lines: chat.lines, done: true }, evening = eveningOf(lines, meeting);
-    return { now: evening, moods: moodsIn(lines), went: wentAtBar(lines, meeting, feedback), orders: wentAtTable(lines, evening.tab, meeting), asked: askedWords({ ...lines, picture: meeting }, feedback) };
+    return { now: evening, mood: moodIn(lines), went: wentAtBar(lines, meeting, feedback), orders: wentAtTable(lines, evening.tab, meeting, evening.known), asked: askedWords({ ...lines, picture: meeting }, feedback), ask: tellAsk(lines, meeting, evening) };
   }, [chat.lines, meeting, feedback]);
   const label = { ...type.subhead, fontWeight: '600', color: c.textSecondary } as const;
   const line: Lines = { language: chat.language, look, lang, voice };
+  const tell = ask && onTell ? <TellFriend {...ask} onPress={onTell} /> : null;
   return (
     <View style={{ gap: space.l, borderBottomWidth: hairline, borderBottomColor: c.border, paddingBottom: space.xl, marginBottom: space.m }}>
-      {meeting.back ? <RegularResult meeting={meeting} now={now} feedback={feedback} {...line} /> : <FirstResult meeting={meeting} now={now} moods={moods} went={went} {...line} />}
+      {meeting.back ? <RegularResult meeting={meeting} now={now} tell={tell} /> : <FirstResult meeting={meeting} now={now} mood={mood} went={went} tell={tell} />}
       <SeeAgain meeting={meeting} />
       <BarOrders notes={orders} instead={went.wrongDish} {...line} />
       {went.heard.length ? (
@@ -50,37 +53,31 @@ export function BarResult({ chat, meeting, feedback, look, lang, voice, ...addin
   );
 }
 
-/** The first time: the two of them, and what the friend was told. */
-function FirstResult({ meeting, now, moods, went, ...line }: Lines & { meeting: Meeting; now: Evening; moods: ReturnType<typeof moodsIn>; went: Went }) {
+/** The first time: who it was, with what was found out in the bubbles as it is at the bar. What never came up stays empty there, and isn't said. */
+function FirstResult({ meeting, now, mood, went, tell }: { meeting: Meeting; now: Evening; mood: Mood; went: Went; tell: React.ReactNode }) {
   const c = useTheme();
   return (
-    <>
-      <View style={{ gap: space.m, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-        <BarView meeting={meeting} now={now} moods={moods} bubbles={!now.here} label={barSaid(now, meeting)} style={{ borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.l, ...smooth }} />
-        <View style={{ gap: space.xs }}>
-          <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{went.title}</Text>
-          {went.said.map((text) => <Text key={text} style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{text}</Text>)}
-        </View>
+    <View style={{ gap: space.l, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+      <BarView meeting={meeting} now={now} mood={mood} label={barSaid(now, meeting)} style={{ borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.l, ...smooth }} />
+      <View style={{ gap: space.xs }}>
+        <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{went.title}</Text>
+        {went.said ? <Text style={{ ...type.body, color: c.text, textAlign: 'center' }}>{went.said}</Text> : null}
       </View>
-      {went.told.length ? (
-        <View style={{ gap: space.m }}>
-          <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>{`What you told ${friendOf(meeting)}`}</Text>
-          {went.told.map((t, i) => <Told key={t.fact} first={!i} meeting={meeting} told={t} {...line} />)}
-        </View>
-      ) : null}
-    </>
+      {tell}
+    </View>
   );
 }
 
-function Told({ meeting, told: { fact, line: said, english, notes }, first, ...line }: Lines & { meeting: Meeting; told: ToldLine; first: boolean }) {
+/**
+ * Calling the friend to tell them who was there. Only when it's tapped (the owner's choice, 2 January 2027, over the friend
+ * walking in partway, and over them coming over only when they're asked to).
+ */
+function TellFriend({ said, label, onPress }: { said: string; label: string; onPress: () => void }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m, borderTopWidth: first ? 0 : hairline, borderTopColor: c.border, paddingTop: first ? 0 : space.m }}>
-      <FactTile meeting={meeting} fact={fact} />
-      <View style={{ flex: 1, gap: space.s }}>
-        {said ? <Said line={said} english={english} {...line} /> : <Text style={{ ...type.body, color: c.text }}>{english}</Text>}
-        {notes.map((n) => <Note key={n} text={n} />)}
-      </View>
+    <View style={{ gap: space.m, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+      <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{said}</Text>
+      <FootButton variant="secondary" icon="phone.fill" label={label} onPress={onPress} />
     </View>
   );
 }

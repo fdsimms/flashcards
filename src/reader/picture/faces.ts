@@ -1,4 +1,4 @@
-// The people you meet at the bar and the friend you introduce them to (meeting.ts), drawn from the head to the table. Everyone
+// The people you meet at the bar (meeting.ts), drawn from the head to the table. Everyone
 // is made of the same parts (hair, skin, what they have on), so a new person is only a line in `FACES`. See parts.ts for who may
 // draw; the owner sees each new person before they go in.
 import { E, F, G, INK, L, P } from './ink';
@@ -29,14 +29,6 @@ const HAIR = {
     back: 'M-25,-6 C-29,-33 -13,-37 0,-37 C13,-37 29,-33 25,-6 C28,6 30,14 28,21 C23,26 15,25 11,19 H-11 C-15,25 -23,26 -28,21 C-30,14 -28,6 -25,-6Z',
     front: 'M-24,5 C-29,-24 -14,-33 0,-33 C14,-33 29,-24 24,5 C22,1 21,-5 20.5,-11 C12,-7.5 -12,-7.5 -20.5,-11 C-21,-5 -22,1 -24,5Z', shine: 'M-15,-22 C-10,-27 -4,-28.5 2,-28.5',
   },
-  parted: {
-    back: 'M-25,-6 C-29,-33 -13,-37 0,-37 C13,-37 29,-33 25,-6 C29,6 32,16 29,25 C23,29 16,27 12,20 H-12 C-16,27 -23,29 -29,25 C-32,16 -29,6 -25,-6Z',
-    front: 'M-24,5 C-29,-24 -14,-33 0,-33 C14,-33 29,-24 24,5 C22,-6 15,-16 -4,-22 C-10,-16 -20,-8 -24,5Z', shine: 'M2,-28.5 C9,-27.5 14,-25 18,-20',
-  },
-  bun: {
-    back: 'M-9,-29 C-20,-50 20,-50 9,-29Z M-25,-4 C-29,-30 -12,-35 0,-35 C12,-35 29,-30 25,-4 C25,8 20,14 14,16 H-14 C-20,14 -25,8 -25,-4Z',
-    front: 'M-23,-2 C-26,-24 -12,-31 1,-30 C15,-31 26,-23 23,-2 C20,-6 18,-11 16,-16 C6,-12 -6,-13 -12,-18 C-14,-11 -19,-6 -23,-2Z', shine: 'M-14,-23 C-9,-27 -3,-28 3,-27.5',
-  },
   tail: {
     back: 'M14,-28 C34,-34 44,-16 40,4 C38,16 40,24 46,30 C36,34 27,28 26,16 C25,4 26,-8 14,-12Z M-24,-4 C-28,-30 -12,-35 0,-35 C12,-35 28,-30 24,-4 C24,6 20,12 14,14 H-14 C-20,12 -24,6 -24,-4Z',
     front: 'M-23,-1 C-26,-24 -12,-31 1,-31 C15,-31 26,-23 23,-1 C21,-9 16,-17 6,-21 C-4,-18 -17,-14 -23,-1Z', shine: 'M-14,-22 C-9,-27 -3,-28.5 3,-28',
@@ -44,10 +36,6 @@ const HAIR = {
   curls: {
     back: curls([[-25, 14], [-33, 6], [-35, -6], [-32, -18], [-24, -28], [-13, -35], [0, -37], [13, -35], [24, -28], [32, -18], [35, -6], [33, 6], [25, 14]], ' C18,20 -18,20 -25,14Z'),
     front: curls([[-22, 0], [-26, -11], [-22, -22], [-12, -29], [0, -31], [12, -29], [22, -22], [26, -11], [22, 0]], ' C21,-6 20,-10 17,-13 C13,-10 9,-11 7,-15 C4,-11 -2,-11 -5,-15 C-8,-10 -13,-10 -16,-13 C-19,-10 -21,-6 -22,0Z'), shine: 'M-17,-21 C-14,-25 -10,-27 -6,-27.5',
-  },
-  curlsLong: {
-    back: curls([[-22, 40], [-33, 36], [-37, 25], [-35, 13], [-34, 1], [-33, -11], [-29, -23], [-19, -32], [-7, -37], [7, -37], [19, -32], [29, -23], [33, -11], [34, 1], [35, 13], [37, 25], [33, 36], [22, 40]], ' C14,36 12,30 12,24 H-12 C-12,30 -14,36 -22,40Z'),
-    front: curls([[-22, 2], [-26, -9], [-23, -20], [-13, -28], [-1, -31], [11, -29], [21, -22], [26, -11], [22, 2]], ' C21,-7 16,-15 6,-20 C0,-13 -12,-9 -17,-11 C-20,-7 -21,-3 -22,2Z'), shine: 'M-17,-20 C-14,-24 -10,-26.5 -6,-27',
   },
   short: {
     front: 'M-23,-3 C-26,-20 -20,-30 -8,-30 C-4,-35 8,-34 12,-30 C22,-30 26,-18 23,-3 C20,-6 19,-9 18,-13 C12,-11 8,-14 6,-17 C0,-12 -10,-12 -16,-15 C-18,-10 -20,-6 -23,-3Z', shine: 'M-15,-22 C-11,-26 -6,-27 -2,-26.5',
@@ -91,7 +79,6 @@ interface Look {
   earrings?: string;
 }
 
-/** The strangers, and under `friend` the friend in each language. */
 export const FACES = {
   denim: { skin: 'tan', hair: 'long', color: 'dark', top: 'jacket', cloth: ['#4f86a8', '#3b6a88'] },
   green: { skin: 'tan', hair: 'swept', color: 'black', top: 'hoodie', cloth: ['#5f9c76', '#47795a'] },
@@ -101,16 +88,6 @@ export const FACES = {
   flannel: { skin: 'light', hair: 'short', color: 'red', top: 'shirt', cloth: ['#c0473c', '#98352c'], beard: true },
   mint: { skin: 'light', hair: 'tail', color: 'blond', top: 'stripes', cloth: ['#fbf3e2', '#46a08f'] },
   navy: { skin: 'brown', hair: 'buzz', color: 'black', top: 'sweater', cloth: ['#3f5687', '#2e4169'], glasses: true },
-  th: { skin: 'tan', hair: 'bob', color: 'black', top: 'sweater', cloth: ['#eeb13f', '#cb8c26'], earrings: '#e4574a' },
-  es: { skin: 'tan', hair: 'short', color: 'black', top: 'shirt', cloth: ['#3f9d8f', '#2f7d72'], beard: true },
-  fr: { skin: 'light', hair: 'parted', color: 'brown', top: 'stripes', cloth: ['#fbf3e2', '#35508f'] },
-  de: { skin: 'light', hair: 'swept', color: 'blond', top: 'hoodie', cloth: ['#8f96a3', '#727986'], glasses: true },
-  el: { skin: 'tan', hair: 'curlsLong', color: 'dark', top: 'vNeck', cloth: ['#d0587e', '#ab4264'], earrings: '#f3c24f' },
-  en: { skin: 'dark', hair: 'buzz', color: 'black', top: 'jacket', cloth: ['#c98a3a', '#a66d28'] },
-  ja: { skin: 'light', hair: 'long', color: 'black', top: 'rollNeck', cloth: ['#e9a0a8', '#cc7f89'] },
-  nb: { skin: 'light', hair: 'short', color: 'blond', top: 'rollNeck', cloth: ['#4c6f9c', '#395680'], beard: true },
-  pl: { skin: 'light', hair: 'bun', color: 'blond', top: 'sweater', cloth: ['#6aa86a', '#4e8a50'], earrings: '#e4574a' },
-  ru: { skin: 'light', hair: 'swept', color: 'brown', top: 'rollNeck', cloth: ['#566070', '#414a58'] },
 } as const satisfies Record<string, Look>;
 export type FaceId = keyof typeof FACES;
 

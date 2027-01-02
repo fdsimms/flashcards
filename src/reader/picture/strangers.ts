@@ -16,7 +16,7 @@ import { MONEY } from './stalls';
 
 type Gender = 'male' | 'female';
 
-/** What there is to find out about someone, in the order it's shown, and then to tell the friend. */
+/** What there is to find out about someone, in the order it's shown. */
 export const FACTS = ['name', 'from', 'work', 'loves', 'hates'] as const;
 export type Fact = (typeof FACTS)[number];
 export const isFact = (v: unknown): v is Fact => FACTS.some((f) => f === v);
@@ -37,20 +37,6 @@ export const PEOPLE = {
 } as const satisfies Partial<Record<FaceId, Person>>;
 export type StrangerFace = keyof typeof PEOPLE;
 const FACE_IDS = Object.keys(PEOPLE) as StrangerFace[];
-
-/** The language's friend, as they're drawn. */
-export const FRIEND_LOOKS: Record<Language, string> = {
-  th: 'chin-length black hair, a mustard yellow sweater, red earrings',
-  es: 'short black hair, a beard, a teal button-up shirt',
-  fr: 'brown hair parted in the middle, a white top with navy stripes',
-  de: 'blond hair swept to one side, glasses, a gray hoodie',
-  el: 'long dark curly hair, a pink V-neck top, gold earrings',
-  en: 'black hair cut very short, a light brown jacket',
-  ja: 'long straight black hair, a pink turtleneck sweater',
-  nb: 'short blond hair, a beard, a blue turtleneck sweater',
-  pl: 'blond hair in a bun, a green sweater, red earrings',
-  ru: 'brown hair swept to one side, a dark gray turtleneck sweater',
-};
 
 // ==== what they're like ====
 
@@ -230,8 +216,8 @@ const SNACK_NAMES: Record<SnackId, string> = {
 };
 type TheirDrink = keyof typeof POURED;
 const DRINK_IDS = Object.keys(POURED) as TheirDrink[];
-/** What's in front of each: of the friend, only once something has been ordered for them. */
-export type Glasses = { learner: FoodId; stranger: FoodId; friend?: FoodId };
+/** What's in front of each to drink. */
+export type Glasses = Record<Guest, FoodId>;
 /** That when the learner sits down: what they were having last time, or what they've been poured. */
 export const firstGlasses = ({ drink, glasses }: Pick<Meeting, 'drink' | 'glasses'>): Glasses => ({ learner: 'limeSoda', stranger: POURED[drink], ...glasses });
 
@@ -240,7 +226,6 @@ export const firstGlasses = ({ drink, glasses }: Pick<Meeting, 'drink' | 'glasse
 /** What a chat keeps of who was met; what's been said is worked out from the lines (meeting.ts). */
 export interface Meeting {
   game: 'meet';
-  /** What they speak, which says who the friend is too. */
   language: Language;
   name: string;
   spelled: string;
@@ -251,7 +236,7 @@ export interface Meeting {
   work: JobId;
   loves: LikeId;
   hates: LikeId;
-  /** Which of the two is true of the friend as well. */
+  /** Which of the two is true of the language's friend as well, who says so when the learner tells them about it (tellFriend.ts). */
   shared: 'loves' | 'hates';
   drink: TheirDrink;
   snacks: SnackId[];
@@ -379,8 +364,11 @@ export function readStranger(v: unknown): Meeting | undefined {
 // ==== as it's drawn and as it's told ====
 
 /** The bar with them at it (bar.ts). `table`: what's on it (`tableOn`). */
-export const barOf = (m: Meeting, table: Bar['table']): Bar => ({ face: m.face, snacks: m.snacks, friend: m.language, table });
+export const barOf = (m: Meeting, table: Bar['table']): Bar => ({ face: m.face, snacks: m.snacks, table });
 
+export const they = (m: Pick<Meeting, 'gender'>) => (m.gender === 'female' ? { they: 'she', them: 'her', their: 'her' } : { they: 'he', them: 'him', their: 'his' });
+/** What they're called inside a sentence: their name once it's known, and "she" or "her" until then. */
+export const called = (m: Meeting, known: ReadonlySet<Fact>): { they: string; them: string } => (known.has('name') ? { they: m.name, them: m.name } : they(m));
 /** One of the facts as it's said of them: "a nurse", "spicy food". */
 export const factOf = (m: Meeting, fact: Fact): string => (fact === 'name' ? m.name : fact === 'from' ? m.home : fact === 'work' ? JOBS[m.work].english : LIKES[m[fact]].english);
 /** Where they're from as it's spelled in the language, or as it's kept for a place this version doesn't know. */
@@ -389,17 +377,17 @@ export const homeSpelled = (m: Meeting): string => homesIn(m.language).find((h) 
 export const factDrawing = (m: Meeting, fact: Fact): string | undefined => (fact === 'work' ? drawingOf(JOBS[m.work].drawing[m.gender]!) : fact === 'loves' || fact === 'hates' ? drawingOf(LIKES[m[fact]].drawing) : undefined);
 
 /** What each has to drink, as Claude is told it, and the bowls from before there was a menu. What's been ordered to eat is sent by itself (`menuSent`). */
-export function tableOf(m: Meeting, { learner, stranger, friend }: Glasses): string {
-  const there = [`${FOODS[stranger].one} in front of ${m.name}`, `${FOODS[learner].one} in front of the learner`, ...(friend ? [`${FOODS[friend].one} in front of ${FRIENDS[m.language].name}`] : [])];
+export function tableOf(m: Meeting, { learner, stranger }: Glasses): string {
+  const there = [`${FOODS[stranger].one} in front of ${m.name}`, `${FOODS[learner].one} in front of the learner`];
   return `${there.join(', ')}${m.snacks.length ? `, and ${m.snacks.map((s) => SNACK_NAMES[s]).join(' and ')} to share` : ''}`;
 }
 
-/** What the server is told of them, which is all there is. */
+/** What the server is told of them, which is all there is. The friend's gender says whose voice is taken: theirs is for the call afterwards. */
 export function personSent(m: Meeting, glasses: Glasses) {
-  const { age } = PEOPLE[m.face], friend = FRIENDS[m.language];
+  const { age } = PEOPLE[m.face];
   return {
     name: m.name, spelled: m.spelled, gender: m.gender, age, manner: MANNERS[m.manner], looks: PEOPLE[m.face].looks,
     home: m.home, work: factOf(m, 'work'), loves: factOf(m, 'loves'), hates: factOf(m, 'hates'),
-    friend: friend.name, friend_gender: friend.gender, friend_looks: FRIEND_LOOKS[m.language], table: tableOf(m, glasses), shared: m.shared,
+    friend_gender: FRIENDS[m.language].gender, table: tableOf(m, glasses),
   };
 }

@@ -26,7 +26,7 @@ describe('what to say about the food', () => {
     expect(glassLines('th', 'stranger', TAB, 'kha').map((l) => l.line)).toEqual(['อร่อยไหมคะ', 'ขอแบบนี้ด้วยค่ะ', 'อันนี้เรียกว่าอะไรคะ']);
     const owing = { ...TAB, items: WRONG.items };
     expect(glassLines('en', 'learner', owing, 'khrap').map((l) => l.line)).toEqual(['The same again, please.', "What's this called?", 'Could we get the check, please?']);
-    expect(glassLines('en', 'friend', { ...owing, billed: true }, 'khrap').map((l) => l.line)).toEqual(['Is that good?', "What's this called?"]);
+    expect(glassLines('en', 'stranger', { ...owing, billed: true }, 'khrap').map((l) => l.line)).toEqual(['Is that good?', "What's this called?"]);
   });
 
   it('is there in every language, with nothing that says a man or a woman says it', () => {

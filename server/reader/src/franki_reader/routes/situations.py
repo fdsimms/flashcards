@@ -12,6 +12,7 @@ from franki_reader import (
     bar_menu,
     corrections,
     describing,
+    last_night,
     meeting,
     picture_games,
     situations,
@@ -227,7 +228,8 @@ class SituationMenu(BaseModel):
         default_factory=list, max_length=describing.MAX_DRAWN
     )
     billed: bool = False
-    treated: bool = False
+    # Only from an app from before 2 January 2027 (meeting.FRIEND).
+    treated: bool | None = None
     slip: SituationMenuSlip | None = None
 
     @model_validator(mode="after")
@@ -247,7 +249,7 @@ class SituationMenu(BaseModel):
             tuple(bar_menu.Count(**o.model_dump()) for o in self.ordered),
             tuple(self.dishes),
             self.billed,
-            self.treated,
+            bool(self.treated),
             bar_menu.Slip(**self.slip.model_dump()) if self.slip else None,
         )
 
@@ -266,20 +268,28 @@ class SituationMeeting(BaseModel):
     work: Word
     loves: Word
     hates: Word
-    friend: Word
+    # The language's friend's, whose voice is then taken.
     friend_gender: Literal["male", "female"]
-    friend_looks: Fact
     table: Fact
-    shared: Literal["loves", "hates"]
     known: list[strangers.Fact] = Field(default_factory=list, max_length=len(strangers.FACTS))
     heard: list[SituationHeard] = Field(default_factory=list, max_length=describing.MAX_FACTS)
-    here: strangers.Here = "no"
-    told: list[SituationTold] = Field(default_factory=list, max_length=len(strangers.FACTS))
-    soon: bool = False
     # Left out by an app older than the menu, and then nobody orders.
     menu: SituationMenu | None = None
     # Left out for somebody new.
     back: SituationBack | None = None
+    # The friend, who walks in with an app from before 2 January 2027 (meeting.FRIEND). Left out, nobody comes.
+    friend: Word | None = None
+    friend_looks: Fact | None = None
+    shared: Literal["loves", "hates"] | None = None
+    here: strangers.Here | None = None
+    told: list[SituationTold] = Field(default_factory=list, max_length=len(strangers.FACTS))
+    soon: bool | None = None
+
+    @model_validator(mode="after")
+    def has_who_is_there(self) -> "SituationMeeting":
+        if self.here not in (None, "no") and not self.friend:
+            raise ValueError("a friend who is there needs a name")
+        return self
 
     def model(self) -> strangers.Meeting:
         return strangers.Meeting(
@@ -290,16 +300,16 @@ class SituationMeeting(BaseModel):
             self.manner,
             self.looks,
             {"from": self.home, "work": self.work, "loves": self.loves, "hates": self.hates},
-            self.friend,
+            self.friend or "",
             self.friend_gender,
-            self.friend_looks,
+            self.friend_looks or "",
             self.table,
-            self.shared,
+            self.shared or "loves",
             tuple(self.known),
             tuple(strangers.Heard(**h.model_dump()) for h in self.heard),
-            self.here,
+            self.here or "no",
             tuple(strangers.Told(**t.model_dump()) for t in self.told),
-            self.soon,
+            bool(self.soon),
             self.menu.model() if self.menu else None,
             self.back.model() if self.back else None,
         )
@@ -357,6 +367,21 @@ class SituationPicture(BaseModel):
         )
 
 
+class SituationLastNight(BaseModel):
+    """The evening at the bar a Just talk call is about (last_night.py), in English."""
+
+    # They had met the person before that night.
+    again: bool
+    facts: list[Fact] = Field(min_length=1, max_length=len(strangers.FACTS) + 1)
+    missing: list[Fact] = Field(default_factory=list, max_length=len(strangers.FACTS))
+    shared: Fact | None = None
+
+    def model(self) -> last_night.LastNight:
+        return last_night.LastNight(
+            self.again, tuple(self.facts), tuple(self.missing), self.shared or ""
+        )
+
+
 class SituationIn(BaseModel):
     language: Code
     scene: str = Field(min_length=1, max_length=200)
@@ -386,6 +411,8 @@ class SituationIn(BaseModel):
     ] = Field(default_factory=list, max_length=situations.MAX_MEMORY)
     # Just talk: whether the feedback also says what to remember from this conversation.
     remember: bool = False
+    # Just talk: the evening the learner is calling to tell their friend about. Ignored for any other partner.
+    last_night: SituationLastNight | None = None
     # What was corrected before and is brought back in this conversation: ids from /api/corrections,
     # as the app showed them before it. One that isn't there any more is left out.
     earlier: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
@@ -467,6 +494,7 @@ class SituationIn(BaseModel):
             friend,
             tuple(m for m in memory if m),
             friend and self.remember,
+            self.last_night.model() if friend and self.last_night else None,
             again=self.again.model()
             if self.again and self.partner is None and not self.picture
             else None,

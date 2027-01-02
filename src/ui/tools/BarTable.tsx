@@ -17,19 +17,18 @@ export interface TableTaps {
   onPick: (id: FoodId | Glass) => void;
 }
 
-/** The glasses last, since a tap between the friend's and the dish beside it is more likely for the smaller one. */
-const SPOTS: readonly Spot[] = ['left', 'right', 'stranger', 'friend', 'learner'];
+const SPOTS: readonly Spot[] = ['left', 'right', 'stranger', 'learner'];
 /** What a tap there picks: a dish by what it is, and a glass by whose it is. */
 const pointOf = (spot: Spot, id: FoodId): FoodId | Glass => (spot === 'left' || spot === 'right' ? id : glassOf(spot));
 
 /** What's on the table at the bar, under the bubbles: what was there already, and what the waiter has just put down falling into place. */
-export function TableThings({ bar, friend, fresh, picked }: { bar: Bar; friend: boolean; fresh: readonly Spot[]; picked?: FoodId | Glass }) {
-  const still = useMemo(() => barSvg(barTable(bar, friend, (spot) => !fresh.includes(spot))), [bar, friend, fresh]);
-  const falling = useMemo(() => (fresh.length ? barSvg(barTable(bar, friend, (spot) => fresh.includes(spot))) : null), [bar, friend, fresh]);
+export function TableThings({ bar, fresh, picked }: { bar: Bar; fresh: readonly Spot[]; picked?: FoodId | Glass }) {
+  const still = useMemo(() => barSvg(barTable(bar, (spot) => !fresh.includes(spot))), [bar, fresh]);
+  const falling = useMemo(() => (fresh.length ? barSvg(barTable(bar, (spot) => fresh.includes(spot))) : null), [bar, fresh]);
   const ring = SPOTS.find((spot) => { const id = bar.table[spot]; return picked && id && id !== 'menu' && pointOf(spot, id) === picked; });
   return (
     <>
-      {ring ? <Layer xml={barSvg(spotRing(ring, friend))} /> : null}
+      {ring ? <Layer xml={barSvg(spotRing(ring))} /> : null}
       <Layer xml={still} />
       {falling ? <Falling key={fresh.map((spot) => `${spot} ${bar.table[spot]}`).join()} xml={falling} /> : null}
     </>
@@ -39,9 +38,9 @@ export function TableThings({ bar, friend, fresh, picked }: { bar: Bar; friend: 
 const part = (n: number, of: number) => `${(n / of) * 100}%` as const;
 
 /** Over the picture, where the menu, the dishes and the glasses take a tap. `whose`: what a glass is called after. */
-export function TableSpots({ bar: { table }, friend, whose, taps: { open, picked, onMenu, onPick } }: { bar: Bar; friend: boolean; whose: (guest: Guest) => string; taps: TableTaps }) {
+export function TableSpots({ bar: { table }, whose, taps: { open, picked, onMenu, onPick } }: { bar: Bar; whose: (guest: Guest) => string; taps: TableTaps }) {
   return SPOTS.map((spot) => {
-    const id = table[spot], box = spotBox(spot, friend);
+    const id = table[spot], box = spotBox(spot);
     if (!id || !box) return null;
     const { x, y, width, height } = box, menu = id === 'menu';
     const name = menu ? 'Menu' : spot === 'left' || spot === 'right' ? FOODS[id].english : upper(`${whose(spot)} ${FOODS[id].english}`);

@@ -5,10 +5,9 @@
 import { studyDayNumber } from '../../core/day';
 import type { Language } from '../api';
 import { daysAgo } from '../grammar';
-import { FRIENDS } from '../justTalk';
 import type { PastConversation } from '../pastConversations';
 import type { Chat } from '../situations';
-import { eveningOf, friendOf, they, whatIs, type Evening, type Heard } from './meeting';
+import { eveningOf, whatIs, type Evening, type Heard } from './meeting';
 import { makeMenu, NO_WORDS, wrongDish, type DeckWords } from './menu';
 import { newTab } from './orders';
 import { rememberedOf } from './remembered';
@@ -44,12 +43,12 @@ export function nextWait(now: Pick<Evening, 'recalled'>, m: Meeting): number {
 }
 
 /**
- * Who a finished conversation leaves the learner knowing, or undefined: somebody new once all there is to know was found out
- * and the friend met them. What they never found out had changed is kept as it was, since that's what there is to remember.
+ * Who a finished conversation leaves the learner knowing, or undefined: somebody new once all there is to know was found
+ * out. What they never found out had changed is kept as it was, since that's what there is to remember.
  */
 export function knownAfter(chat: Pick<Chat, 'lines'>, m: Meeting, at: number): Regular | undefined {
   const now = eveningOf(chat, m);
-  if (!m.back && !(now.here && now.known.size === FACTS.length)) return undefined;
+  if (!m.back && now.known.size < FACTS.length) return undefined;
   const { back: _, menu: _menu, wrong: _wrong, glasses: _glasses, ...who } = m, then = asBefore(m);
   const learned = Object.fromEntries(CHANGING.filter((f) => isChanged(m, f) && !now.known.has(f)).map((f) => [f, then[f]]));
   const { learner, stranger } = now.tab.glasses;
@@ -96,15 +95,14 @@ export function nextTime(all: readonly Regular[], m: Meeting, now: Date, dayStar
 }
 
 /** The bar as it is when they're there again, before a word: nothing known, what they both had last time, and the menu. */
-export const beforeHello = (r: Regular): Evening => ({ known: new Set(), recalled: {}, heard: r.heard, here: false, told: {}, tab: { ...newTab(r.who), open: true } });
+export const beforeHello = (r: Regular): Evening => ({ known: new Set(), recalled: {}, heard: r.heard, tab: { ...newTab(r.who), open: true } });
 
 /** What the start screen says under "You two have met". */
 export function startSaid(r: Regular, now: Date, dayStartsAtHour: number): string[] {
-  const all = FACTS.map((f) => whatIs(f, r.who)), friend = friendOf(r.who);
+  const all = FACTS.map((f) => whatIs(f, r.who));
   return [
     `You talked ${daysAgo(new Date(r.at), now, dayStartsAtHour)}. See what you remember: ${all.slice(0, -1).join(', ')} and ${all.at(-1)!}.`,
     'One or two of those have changed since then. Find out which.',
-    `Then ${friend} comes over, and you tell ${they(FRIENDS[r.who.language]).them} what's new.`,
   ];
 }
 /** What VoiceOver says of the picture there, which has to be enough to know them by. */

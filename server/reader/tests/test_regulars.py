@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from test_app import AUTH
-from test_meeting import ALL, BODY, HERS, PLOY, body, did, said, talking, told
+from test_meeting import ALL, ALONE, BODY, HERS, PLOY, body, did, said, talking, told
 from test_ordering import MENU
 from test_situations import client, playing
 
@@ -39,15 +39,20 @@ def recalled(fact: str, what: str, right: bool = True) -> dict[str, Any]:
 
 
 def test_only_someone_met_before_is_played_as_that() -> None:
-    assert rules_of(at()) is regulars.RULES
-    assert rules_of(Picture(5, game="meet", meeting=PLOY)) is meeting.RULES
+    assert rules_of(at(friend="")) is regulars.RULES
+    assert rules_of(Picture(5, game="meet", meeting=ALONE)) is meeting.RULES
+    # An app from before 2 January 2027 sends the friend, who walks in.
+    assert rules_of(at()) is regulars.FRIEND_RULES
+    assert rules_of(Picture(5, game="meet", meeting=PLOY)) is meeting.FRIEND_RULES
 
 
 def test_the_intro_asks_what_they_remember_and_never_says_they_are_new() -> None:
-    intro = play_intro(talking(at()))
-    assert "where the two of you met not long ago" in intro and "`recalled`" in intro
-    assert "never met" not in intro and "Ploy, remember?" in intro and "{" not in intro
-    new = play_intro(talking(Picture(5, game="meet", meeting=PLOY)))
+    for friend in ("", "Mali"):
+        intro = play_intro(talking(at(friend=friend)))
+        assert "where the two of you met not long ago" in intro and "`recalled`" in intro
+        assert "never met" not in intro and "Ploy, remember?" in intro and "{" not in intro
+        assert ("When the friend is there" in intro) is bool(friend)
+    new = play_intro(talking(Picture(5, game="meet", meeting=ALONE)))
     assert "have never met" in new and "recalled" not in new
 
 
@@ -66,6 +71,14 @@ def test_what_is_remembered_and_what_is_still_to_ask() -> None:
     half = parts(known=("name",), back=Back({"work": "a nurse"}, ("name", "work")))
     assert "haven't heard that it's different now: what Ploy does." in half
     assert "someone is about to come over" in parts(known=ALL[:4])
+
+
+def test_nobody_comes_over_however_much_is_remembered() -> None:
+    text = parts(known=ALL, friend="", menu=None)
+    assert "that ends nothing" in text and "come over" not in text and "Mali" not in text
+    talk = talking(at(friend=""), Line("you", "ครับ"))
+    assert "someone they had met at a bar before" in feedback_message(talk)
+    assert "friend" not in feedback_message(talk) and "told a friend" not in feedback_system(talk)
 
 
 def test_the_friend_knows_them_and_is_told_only_what_is_new() -> None:

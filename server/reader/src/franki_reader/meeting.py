@@ -1,16 +1,20 @@
 """At the bar (docs/read-and-listen/architecture.md, Situations, "Meeting someone"): the learner gets
-to know someone they've never met, then introduces them to their friend from memory.
+to know someone they've never met, over a drink, for as long as they like.
 
 The conversation is open, so the phone fixes the five facts there are to find out before it starts and
 sends them with every turn: that keeps the person the same from line to line, and lets the phone show
-what has come up. Each line says what it told the learner, what it took them to have said of themselves,
-and, once the friend is there, what the learner has told of the person and whether it's so. What the
-person understood is shown to the learner, so a word taken for another is theirs to notice and put right.
-Someone the learner has met here before is regulars.py's, which shares most of this.
+what has come up. Each line says what it told the learner and what it took them to have said of themselves.
+What the person understood is shown to the learner, so a word taken for another is theirs to notice and put
+right. Someone the learner has met here before is regulars.py's, which shares most of this.
+
+An app from before 2 January 2027 also sends the language's friend, who walks in partway and is told about
+the person from memory (`Meeting.friend`, `FRIEND` and everything that goes by them). That can go once no
+phone has such a build: now the learner calls the friend afterwards (last_night.py).
 """
 
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, cast
 
 from franki_speech.icons import drawing_names, drawing_of
@@ -43,9 +47,7 @@ let that show in every line {name} says, in what they say and how, without makin
 harder to follow. It says how everyone looks, what they wear, and what there is on the table to drink and
 to eat, all of which the learner sees in a picture. Answer a question or a kind word about it as it is
 there, and never have anyone wear, drink or eat anything that isn't. The food is for everyone: {name} may
-offer some or say how it is, and the learner may ask for some or what it's called. {finding}
-
-{with_friend}
+offer some or say how it is, and the learner may ask for some or what it's called. {finding}{with_friend}
 
 `did` is what the learner's last line and your answer to it did. Leave every list in it empty when there
 was nothing of its kind.
@@ -58,11 +60,7 @@ in one to four words, as a picture would show it ("a horse", "Boston", "two sist
 as one short English sentence to the learner ("You have a horse.", "You're from Boston."). `picture` is the
 drawing from the list below that shows just that, and "" when none does. `fixed` is true when they are
 putting right something you had understood wrong.
-- `introduced`, once the friend is there: what the learner has just told the friend about {name}. `fact` is
-which of the five, `what` is what they said it is, in English, and `right` is whether that's so{now}. Another
-word for the same thing, or a less exact one, is right. `picture` is as above.
-- `who`, once the friend is there: who says your line, "stranger" for {name} or "friend".
-- `mood`: how the one speaking looks.
+{introduced}- `mood`: how the one speaking looks.
 Never end the conversation yourself. Only when the learner says goodbye, say goodbye and set `done`.
 
 {ordering}
@@ -80,10 +78,9 @@ The drawings there are: {drawings}.
 # What's said of somebody new, in the places of INTRO. regulars.py has its own for someone met before.
 NEW = {
     "meets": """\
-First you are {name},
-sitting near them at a bar. The two of you have never met, and you get talking. Later a friend of the
-learner's walks in, and the learner introduces {name} to that friend from memory. Then you play both of
-them. Each message says who is there and where things stand.""",
+You are {name},
+sitting near them at a bar. The two of you have never met, and you get talking. Each message says where
+things stand.""",
     "finding": """\
 It also gives five
 facts about {name}: they never change, and nothing you say may go against them. Anything else about
@@ -95,7 +92,32 @@ one. When the talk stalls (a short answer, nothing asked), say something about y
 that makes one of them easy to ask about, such as "What a long shift" for what you do.
 Be as curious about the learner. Ask about them in turn (their name, where they're from, what they do,
 pets, family, food, plans), and never ask for something you already know.""",
-    "with_friend": """\
+    "with_friend": "",
+    "telling": "- `told`: which of the five facts your line tells the learner, when {name} is the one speaking.",
+    "introduced": "",
+}
+
+
+def introduced(now: str = "") -> str:
+    """The bullets for what the friend is told, and who says a line, once the friend is there."""
+    return f"""\
+- `introduced`, once the friend is there: what the learner has just told the friend about {{name}}. `fact` is
+which of the five, `what` is what they said it is, in English, and `right` is whether that's so{now}. Another
+word for the same thing, or a less exact one, is right. `picture` is as above.
+- `who`, once the friend is there: who says your line, "stranger" for {{name}} or "friend".
+"""
+
+
+# The same with the friend walking in, for an app from before 2 January 2027.
+FRIEND = {
+    **NEW,
+    "meets": """\
+First you are {name},
+sitting near them at a bar. The two of you have never met, and you get talking. Later a friend of the
+learner's walks in, and the learner introduces {name} to that friend from memory. Then you play both of
+them. Each message says who is there and where things stand.""",
+    "with_friend": """
+
 When the friend is there, they know the learner well and have never met {name}. They want to hear about
 {name} from the learner: the friend reacts to each thing, and asks the learner for one that is missing
 ("And what does she do?") without saying what it is. The bar is loud, so the friend doesn't catch what
@@ -103,8 +125,7 @@ When the friend is there, they know the learner well and have never met {name}. 
 {name} something: then {name} does, and puts it right kindly ("Not a doctor. A nurse!") or says it again.
 One of the five is true of the friend too. Nobody knows that yet, so when the learner tells the friend
 that one, the friend is delighted: "Me too!\"""",
-    "telling": "- `told`: which of the five facts your line tells the learner, when {name} is the one speaking.",
-    "now": "",
+    "introduced": introduced(),
 }
 
 
@@ -112,7 +133,7 @@ def intro(language: str, name: str, parts: dict[str, str] = NEW) -> str:
     return INTRO.format(
         language=language,
         name=name,
-        ordering=ordering.INTRO.format(name=name),
+        ordering=ordering.intro(name, friend=bool(parts["with_friend"])),
         drawings=", ".join(sorted(drawing_names())),
         spoken=SPOKEN.format(language=language),
         **{place: text.format(name=name) for place, text in parts.items()},
@@ -164,7 +185,7 @@ def did_schema(picture: Picture) -> dict[str, Any]:
     if len(who) > 1:
         properties["who"] = {"type": "string", "enum": who}
     if m.menu:
-        properties.update(ordering.schema(m.menu))
+        properties.update(ordering.schema(m.menu, friend=bool(m.friend)))
     return {
         "type": "object",
         "properties": properties,
@@ -234,8 +255,27 @@ def the_facts(m: Meeting) -> list[str]:
     ]
 
 
+def alone(m: Meeting, left: int) -> list[str]:
+    """It goes on for as long as the learner likes, and nobody else comes."""
+    parts: list[str] = []
+    if not left:
+        parts.append(
+            "The learner knows all five, and that ends nothing. Talk on about the two of you and whatever "
+            "comes up, for as long as they like."
+        )
+    if ordering.still_to_pay(m.menu):
+        parts.append(
+            f"What they ordered isn't paid for. When the learner says goodbye, {m.name} says kindly, once, "
+            "that they should ask for the check first, and `done` stays false. If they say goodbye again, "
+            "let them go."
+        )
+    return parts
+
+
 def coming_over(m: Meeting, left: int) -> list[str]:
-    """What's said before the friend comes over, with so many facts still to be found out."""
+    """What's to come, with so many facts still to be found out. With a friend, that they come over soon."""
+    if not m.friend:
+        return alone(m, left)
     if not m.soon and left > 1:
         return []
     when = "S" if m.soon or not left else "If your line tells them that, s"
@@ -427,7 +467,7 @@ def clean(raw: Any, picture: Picture) -> dict[str, Any]:
 
 def over(did: Any, picture: Picture, to_tell: tuple[Fact, ...] = FACTS) -> bool:
     """Once the friend has been told all there is to tell and what was ordered is paid for. The line that
-    says what it comes to doesn't end it: the learner still has to catch that (the app's `pickedAmount`)."""
+    says what it comes to doesn't end it: the learner still has to catch that."""
     m = meeting_of(picture)
     if m.here != "yes" or ordering.still_to_pay(m.menu, did):
         return False
@@ -480,7 +520,7 @@ JUDGE = (
     ' A question too blunt to ask a stranger is "almost". Pointing at something on the menu and saying'
     ' "this" is what people do, so such a line is right when it\'s said the way a speaker would say it.'
     " Then give `said`: for each numbered thing the learner never said, its `number` and `line`, the way to"
-    " say it in the language to whoever it's for, the friend or the waiter, in one or two short, everyday"
+    " say it in the language to whoever it's for, in one or two short, everyday"
     " sentences. An empty list when there are none. And give `mixed`: for"
     " each numbered thing the person understood about the learner that isn't what the learner meant, as"
     " far as the conversation shows it (the learner put it right, or their other lines say so), its"
@@ -488,7 +528,8 @@ JUDGE = (
     " the learner meant, and `meant_english`. Both words in the dictionary form. Never guess: an empty"
     " list when nothing shows a mix-up."
 )
-FEEDBACK = (
+FEEDBACK = " The learner was getting to know someone they had never met at a bar." + JUDGE
+FRIEND_FEEDBACK = (
     " The learner was getting to know someone they had never met at a bar, and then told a friend about"
     " them from memory." + JUDGE
 )
@@ -512,13 +553,15 @@ MIXED_SCHEMA: dict[str, Any] = {
 
 def feedback_parts(picture: Picture) -> list[str]:
     m = meeting_of(picture)
-    parts = [f"The person the learner met was {m.name}, and the friend is {m.friend}."]
+    friend = f", and the friend is {m.friend}" if m.friend else ""
+    parts = [f"The person the learner met was {m.name}{friend}."]
     if picture.shows:
         parts.append(f"What {m.name} understood about the learner, as it was understood:")
         parts.extend(f"{i}. {s}" for i, s in enumerate(picture.shows, 1))
     if picture.off:
         waiter = ", or the waiter when it's about an order" if m.menu else ""
-        parts.append(f"What the learner never told {m.friend}{waiter}:")
+        whom = f"{m.friend}{waiter}" if m.friend else "the waiter"
+        parts.append(f"What the learner never told {whom}:")
         parts.extend(f"{i}. {s}" for i, s in enumerate(picture.off, 1))
     return parts
 
@@ -557,7 +600,7 @@ RULES = Rules(
     problem=problem,
     clean=clean,
     over=over,
-    situation="the learner was getting to know someone at a bar, then introduced them to a friend",
+    situation="the learner was getting to know someone at a bar",
     feedback=FEEDBACK,
     feedback_parts=feedback_parts,
     did="did",
@@ -568,4 +611,12 @@ RULES = Rules(
     voice=voice,
     next_line=next_line,
     exact=lambda did, picture: "bill" in clean(did, picture),
+)
+
+# For an app from before 2 January 2027, whose friend walks in.
+FRIEND_RULES = replace(
+    RULES,
+    intro=lambda language, name: intro(language, name, FRIEND),
+    situation="the learner was getting to know someone at a bar, then introduced them to a friend",
+    feedback=FRIEND_FEEDBACK,
 )

@@ -13,13 +13,15 @@ RULES: dict[Game, Rules] = {
     "move": moving.RULES,
     "differ": differing.RULES,
     "shop": selling.RULES,
-    "meet": meeting.RULES,
+    "meet": meeting.RULES,  # with nobody in it, which a request can't be
 }
 
 
 def rules_of(picture: Picture) -> Rules:
-    if picture.meeting is not None and picture.meeting.back is not None:
-        return regulars.RULES
+    if (m := picture.meeting) is not None:
+        if m.back is not None:
+            return regulars.FRIEND_RULES if m.friend else regulars.RULES
+        return meeting.FRIEND_RULES if m.friend else meeting.RULES
     return RULES[picture.game]
 
 

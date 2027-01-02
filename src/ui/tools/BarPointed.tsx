@@ -24,18 +24,17 @@ import type { Pointing } from './usePointing';
 
 /** Over the microphone at the bar, whatever has been tapped there: an empty bubble (BarTray.tsx), a full one, the menu, a dish on the table or somebody's glass. */
 export function BarPointed({ chat, meeting, pointing, onHear, ...asking }: Asking & { chat: Chat; meeting: Meeting; pointing: Pointing; onHear: HearLine }) {
-  const { fact, tray, clear } = pointing;
+  const { fact, menu, clear } = pointing;
   const thing = isFood(pointing.thing) ? pointing.thing : undefined;
   const at = { chat, meeting, onClose: clear, ...asking };
   const told = fact && lineTelling(chat, meeting, fact);
   if (told) return <ToldTray key={fact} turn={told} fact={fact} onHear={onHear} {...at} />;
-  if (fact) return <BarTray key={fact} fact={fact} {...at} />;
-  if (tray === 'check') return <CheckTray {...at} />;
-  const { tab } = eveningOf(chat, meeting), guest = tray ? undefined : guestAt(pointing.thing);
+  if (fact) return <BarTray key={fact} fact={fact} meeting={meeting} onClose={clear} {...asking} />;
+  const { tab } = eveningOf(chat, meeting), guest = menu ? undefined : guestAt(pointing.thing);
   if (guest) return <GlassTray key={guest} guest={guest} {...at} />;
   // A line that couldn't be sent comes back with what it pointed at, which can be on the menu.
-  if (thing && !tray && tab.dishes.some((d) => d.id === thing)) return <DishTray key={thing} thing={thing} {...at} />;
-  return tray || thing ? <MenuTray thing={thing} onPick={pointing.pick} {...at} /> : null;
+  if (thing && !menu && tab.dishes.some((d) => d.id === thing)) return <DishTray key={thing} thing={thing} {...at} />;
+  return menu || thing ? <MenuTray thing={thing} onPick={pointing.pick} {...at} /> : null;
 }
 
 /** Plays one of their lines again, in the voice it was said in. */
@@ -118,11 +117,6 @@ function ToldTray({ chat, meeting, fact, turn, onHear, onClose, ...asking }: At 
       <Lines lines={[turn]} said={{ turn, language: chat.language }} {...asking} onPlay={() => onHear(turn)} playLabel={`Play ${strangerName(eveningOf(chat, meeting), meeting)}'s line`} />
     </Tray>
   );
-}
-
-/** How to ask for the check, from the line under the picture. */
-function CheckTray({ chat, meeting: _meeting, onClose, ...asking }: At) {
-  return <Tray title="Ask for the check" onClose={onClose}><Lines lines={[checkLine(chat.language, useParticle())]} {...asking} /></Tray>;
 }
 
 /** What they all are: a box over the microphone, with what it's about and What can I say? along its top. */

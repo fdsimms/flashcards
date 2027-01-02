@@ -4,14 +4,14 @@
 // grades a card.
 import type { Chat } from '../situations';
 import type { Spot } from './bar';
-import { countOf, FOODS, isDrink, isFood, usualPrice, type FoodId } from './foods';
+import { countOf, FOODS, isDrink, isFood, listed, usualPrice, type FoodId } from './foods';
 import type { MenuItem } from './menu';
 import { amount, MONEY, type Money } from './stalls';
-import { firstGlasses, LIKES, type Glasses, type Meeting } from './strangers';
+import { called, firstGlasses, LIKES, type Fact, type Glasses, type Meeting } from './strangers';
 
 /** Who something is for. */
-export type Guest = 'learner' | 'stranger' | 'friend';
-const GUESTS: readonly Guest[] = ['learner', 'stranger', 'friend'];
+export type Guest = 'learner' | 'stranger';
+const GUESTS: readonly Guest[] = ['learner', 'stranger'];
 /** Somebody's glass, as it's picked with a tap: what's in it can change, and two can have the same. */
 export type Glass = `glass:${Guest}`;
 export const glassOf = (guest: Guest): Glass => `glass:${guest}`;
@@ -52,9 +52,9 @@ export interface Tab {
   glasses: Glasses;
   /** What the waiter brought instead of what was asked for. */
   slip: { asked: FoodId; brought: FoodId; fixed: boolean } | null;
-  /** What was ordered for the stranger once the friend was there, which is from memory. */
+  /** What was ordered for the stranger. */
   treats: FoodId[];
-  /** What they couldn't stand of that, though the learner had been told. */
+  /** What the learner tried to order for them, though they'd been told that the stranger can't stand it. */
   forgot: FoodId[];
   billed: boolean;
 }
@@ -70,8 +70,8 @@ export function onOffer(m: Meeting): MenuItem[] {
   return [...menu, ...[...new Set([learner, stranger])].filter((id) => !menu.some((i) => i.id === id)).map((id) => ({ id, price: usualPrice(id, MONEY[m.language]) }))];
 }
 
-/** How the table stands after a line. `here`: the friend is there. `told`: the learner knows what the stranger can't stand. */
-export function afterServed(was: Tab, did: Served, m: Meeting, { here, told }: { here: boolean; told: boolean }): Tab {
+/** How the table stands after a line. `told`: the learner knows what the stranger can't stand. */
+export function afterServed(was: Tab, did: Served, m: Meeting, { told }: { told: boolean }): Tab {
   if (!was.open) return was;
   if (!did.order) return { ...was, open: false };
   let { items, dishes, glasses, slip, treats, forgot } = was;
@@ -84,15 +84,15 @@ export function afterServed(was: Tab, did: Served, m: Meeting, { here, told }: {
       dishes = dishes.filter((d) => d.asked !== thing);
       // What they had before it is in front of them again.
       const first = firstGlasses(m);
-      glasses = { learner: glasses.learner === thing ? first.learner : glasses.learner, stranger: glasses.stranger === thing ? first.stranger : glasses.stranger, ...(glasses.friend && glasses.friend !== thing ? { friend: glasses.friend } : {}) };
+      glasses = { learner: glasses.learner === thing ? first.learner : glasses.learner, stranger: glasses.stranger === thing ? first.stranger : glasses.stranger };
       if (slip && !slip.fixed && slip.asked === thing) slip = null;
       continue;
     }
     if (count < 1) continue;
     items = items.some((i) => i.id === thing) ? items.map((i) => (i.id === thing ? { ...i, count: i.count + count } : i)) : [...items, { id: thing, count }];
-    if (here && who.includes('stranger')) treats = [...treats, thing];
+    if (who.includes('stranger')) treats = [...treats, thing];
     if (isDrink(thing)) {
-      for (const guest of glassesFor(who, count, here)) glasses = { ...glasses, [guest]: thing };
+      for (const guest of glassesFor(who, count)) glasses = { ...glasses, [guest]: thing };
       continue;
     }
     const wrong = !slip && count === 1 && m.wrong && m.wrong !== thing && !dishes.some((d) => d.id === m.wrong) ? m.wrong : undefined;
@@ -103,15 +103,12 @@ export function afterServed(was: Tab, did: Served, m: Meeting, { here, told }: {
     slip = { ...slip, fixed: true };
     dishes = dishes.map((d) => ({ id: d.asked, asked: d.asked }));
   }
-  if (did.refused && here && told) forgot = [...forgot, did.refused];
+  if (did.refused && told) forgot = [...forgot, did.refused];
   return { ...was, items, dishes, glasses, slip, treats, forgot, billed: was.billed || !!did.bill };
 }
 
 /** Who gets a glass: whoever it was said to be for, or the learner, and the stranger as well when there are more. */
-const glassesFor = (who: readonly Guest[], count: number, here: boolean): Guest[] => (who.length ? who : GUESTS.slice(0, count)).filter((g) => here || g !== 'friend');
-
-/** The friend comes over. On a full table the first dish has been eaten, so there's something to order for the stranger. */
-export const clearedFor = (tab: Tab): Tab => (tab.dishes.length < ROOM ? tab : { ...tab, dishes: tab.dishes.slice(1) });
+const glassesFor = (who: readonly Guest[], count: number): readonly Guest[] => (who.length ? who : GUESTS.slice(0, count));
 
 /** Whether the menu is on the table: there's room for something on it, and they haven't asked for the check. */
 export const menuOut = (tab: Tab): boolean => tab.open && !tab.billed && tab.dishes.length < ROOM;
@@ -160,8 +157,6 @@ export const withCaught = <C extends Pick<Chat, 'lines'>>(chat: C, index: number
 
 // ==== as the screen says it ====
 
-const listed = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-
 /** What was ordered, for a dish that isn't it: a picture can't say so. */
 export const slipNote = (dish: Dish): string => `You ordered ${countOf(dish.asked, 1)}.`;
 
@@ -186,31 +181,31 @@ const wrongly = (asked: FoodId): string => `This isn't what I ordered. I ordered
 /** What the feedback is asked to put in the language besides: that it wasn't what they ordered, when they never said so. */
 export const unsaid = ({ slip }: Tab): string[] => (slip && !slip.fixed ? [wrongly(slip.asked)] : []);
 
-/** How ordering went: what it was, what the waiter brought wrong, what the learner remembered of the stranger, and the check. */
-export function wentAtTable(chat: Pick<Chat, 'lines'>, tab: Tab, m: Meeting): TableNote[] {
+/** How ordering went: what it was, what the waiter brought wrong, what was ordered for the stranger, and the check. `known`: what the learner found out. */
+export function wentAtTable(chat: Pick<Chat, 'lines'>, tab: Tab, m: Meeting, known: ReadonlySet<Fact>): TableNote[] {
   if (!tab.items.length) return [];
   const { slip } = tab, total = totalOf(tab, m);
   const caught = chat.lines.flatMap((l) => (l.speaker === 'them' && l.turn.met?.bill ? [l.caught ?? []] : []))[0], first = caught?.[0];
-  const loved = tab.treats.find((id) => FOODS[id].is === m.loves), forgotten = tab.forgot[0];
+  const loved = known.has('loves') ? tab.treats.find((id) => FOODS[id].is === m.loves) : undefined, forgotten = tab.forgot[0], { they: one, them: who } = called(m, known);
   const note = (foods: FoodId[], title: string, said?: string, couldSay?: string): TableNote => ({ foods, title, ...(said ? { said } : {}), ...(couldSay ? { couldSay } : {}) });
   return [
     note(tab.items.map((i) => i.id), `You ordered ${listed(tab.items.map((i) => countOf(i.id, i.count)))}.`,
       !tab.billed ? undefined : first === undefined ? `It came to ${amount(total, MONEY[m.language])}.` : first === total ? `It came to ${amount(total, MONEY[m.language])}, and you heard it right.` : `It came to ${amount(total, MONEY[m.language])}. You picked ${first.toLocaleString('en-US')} first.`),
     ...(slip ? [slip.fixed ? note([slip.brought], `The waiter brought ${countOf(slip.brought, 1)} by mistake.`, 'You had it changed.') : note([slip.brought], `The waiter brought ${countOf(slip.brought, 1)} by mistake.`, undefined, wrongly(slip.asked))] : []),
-    ...(loved ? [note([loved], `You ordered ${countOf(loved, 1)} for ${m.name}.`, `You remembered that ${m.name} loves ${LIKES[m.loves].english}.`)] : []),
-    ...(forgotten ? [note([forgotten], `You tried to order ${countOf(forgotten, 1)} for ${m.name}.`, `You'd found out that ${m.name} can't stand ${LIKES[m.hates].english}.`)] : []),
+    ...(loved ? [note([loved], `You ordered ${countOf(loved, 1)} for ${who}.`, `You knew that ${one} loves ${LIKES[m.loves].english}.`)] : []),
+    ...(forgotten ? [note([forgotten], `You tried to order ${countOf(forgotten, 1)} for ${who}.`, `You'd found out that ${one} can't stand ${LIKES[m.hates].english}.`)] : []),
   ];
 }
 
 // ==== what the server is sent ====
 
-/** All of the table, for the next line: the waiter, the stranger and the friend see it as the learner does. */
+/** All of the table, for the next line: the waiter and the stranger see it as the learner does. */
 export function menuSent(tab: Tab, m: Meeting) {
   if (!tab.open || !m.menu) return {};
   const wrong = wrongOn(tab);
   return {
     menu: {
-      money: MONEY[m.language], room: ROOM - tab.dishes.length, billed: tab.billed, treated: tab.treats.length > 0,
+      money: MONEY[m.language], room: ROOM - tab.dishes.length, billed: tab.billed,
       items: onOffer(m).map(({ id, price }) => ({ id, name: FOODS[id].english, price, drink: isDrink(id), hated: FOODS[id].is === m.hates, loved: FOODS[id].is === m.loves })),
       ordered: tab.items.map(({ id, count }) => ({ thing: id, count })),
       dishes: tab.dishes.map((d) => d.id),

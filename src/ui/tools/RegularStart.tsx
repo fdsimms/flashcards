@@ -9,8 +9,6 @@ import { Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { BarView } from './BarView';
 
-const MOODS = { stranger: 'listening', friend: 'listening' } as const;
-
 /**
  * Who is at the bar again (src/reader/picture/regulars.ts): undefined until they've been read, and null for nobody, or once
  * `meetNew` was asked for, until the start screen is left (`open`).
@@ -39,7 +37,7 @@ export function RegularStart({ regular, now, dayStartsAtHour }: { regular?: Regu
   return (
     <View style={{ gap: space.m, alignItems: 'center' }}>
       <View style={{ width: '100%', maxWidth: short ? 190 : 340, paddingBottom: short ? 0 : space.s }}>
-        <BarView meeting={regular.who} now={beforeHello(regular)} moods={MOODS} label={seenAgain(regular)} style={{ borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth }} />
+        <BarView meeting={regular.who} now={beforeHello(regular)} mood="listening" label={seenAgain(regular)} style={{ borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth }} />
       </View>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>You two have met</Text>
       {startSaid(regular, now, dayStartsAtHour).map((line) => <Text key={line} style={{ ...type.body, color: c.textSecondary, textAlign: 'center', maxWidth: 340 }}>{line}</Text>)}

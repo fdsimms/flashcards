@@ -886,6 +886,8 @@ Decided 23 December 2026, the owner choosing from a mock (option A of each).
   the line, then an alert, since what came after is taken out) nothing has been judged, so it all still is. What was said
   last time waits for a tap: coming up with the better line is what makes it stick. A try again isn't the scene done
   again (`isScene`), so its list entry keeps the first time's score. Finish with nothing new said goes back to How it went.
+  During the conversation a round arrow beside each of their lines does it (2 January 2027, the owner: "I never would have thought to tap the chat bubble";
+  their choice from a mock, over a "Say it again" button under the newest line), and tapping the line still works.
 - **Past conversations are kept on the phone, not the server** (`pastConversations.ts`, `pastConversationsStorage.ts`,
   `/past-conversations`): the last `CONVERSATIONS_KEPT` (30) in each language with their feedback, as text. No recordings:
   the learner's go when the screen is left, and theirs are said by the phone's voice.
@@ -1062,39 +1064,52 @@ to describe has no `game`, as in conversations kept from before there were other
 ### Meeting someone
 
 1 January 2027, the owner, who wanted a general conversation with somebody rather than another shopkeeper, from a mock: a stranger at a
-bar, whom the learner gets to know and then introduces to their friend. Also a Situations conversation with a `picture`, whose `game` is
-`meet` (`src/reader/picture/meeting.ts`, `strangers.ts`, `bar.ts`, `faces.ts`; `meeting.py`, `strangers.py`).
+bar, whom the learner gets to know. Also a Situations conversation with a `picture`, whose `game` is `meet`
+(`src/reader/picture/meeting.ts`, `strangers.ts`, `bar.ts`, `faces.ts`; `meeting.py`, `strangers.py`).
 
 - **The conversation is open.** There are five things to find out (name, hometown, job, something they love, something they can't stand),
   asked in any words and any order, and everything else is made up by Claude as it comes up. They never volunteer one of the five, but
   they do say things that make one easy to ask about.
-- **It has to be told again, from memory.** When all five are known, or after 16 lines of the learner's (`SOON`), the friend walks in and
-  the bubbles empty. Saying a thing to somebody new a few minutes after hearing it is the practice here, and asking again is allowed.
+- **Nobody walks in, and the learner calls their friend afterwards to tell them** (the owner's choice, 2 January 2027, from a mock, over the friend coming
+  over when asked, and over them walking in partway, which is how it was). Walking in cut a conversation short, and telling the five facts one by one
+  with the stranger sitting there felt like a quiz about things never asked. So the evening goes on until the learner says goodbye or taps Finish, nothing
+  counts lines, and not one of the five has to be found out. Saying it again from memory is still the practice, and it's the call below.
 - **Who it is is random, and fixed before the first line** (the owner asked, 1 January 2027): a face with its clothes, a name, a hometown,
   a job, a love, a hate and a way of being (`MANNERS`), sent with every turn so they stay the same person. Jobs and likes are ones with a
   drawing already made for cards, mostly (`MOSTLY`) words the learner knows. Somebody new never looks like anyone who comes back (below) or was met in
-  the last four conversations, or has their name. What they love or what they can't stand is true of the friend too, which neither knows until the learner says it.
+  the last four conversations, or has their name. What they love or what they can't stand is true of the friend too (`shared`), for the call to find out.
 - **What they've told is there to read and hear again.** A town is in its bubble as it's spelled there (หาดใหญ่, with Hat Yai under it where
   there's room), and so is each name on its plate, since "Hat Yai" says nothing of the tones (the owner asked, 2 January 2027). A tap on a
   full bubble or a name opens the line that filled it (`lineTelling`), in their voice, as a job or a like in a bubble is only a picture.
-- **Claude is told what the picture shows**, so the learner can talk about it: how each of the three looks, what they drink and what's on
+- **Claude is told what the picture shows**, so the learner can talk about it: how they look, what they drink and what's on
   the table.
 - **What they understood of the learner is shown**, going by the words that were said and not by what was probably meant: a dog said with
   the wrong tone is a horse in the strip. Nothing points it out. It's for the learner to notice and put right, and How it went has both
-  words side by side to hear (the feedback's `mixed`).
+  words side by side to hear (the feedback's `mixed`). The strip has a label before each ("Pet: a dog"), and afterwards it's a sentence, "You have a dog."
+  (the owner's choice, 2 January 2027, over labels in both places; `aboutYou.ts`, the server's `said`).
 - **The phone works out where things stand from what each line did** (`eveningOf`), and Claude only says it. A name counts as told when it's
   in their line, marked or not.
-- **Two people speak**, so a line has the voice of its own speaker (`turn.voice`) and its own name over it. Greek, Norwegian and Russian
-  have no second voice of the friend's gender, so the stranger is the other one there (`gendersIn`).
-- **An empty bubble gives two ways to ask for what goes in it**, and with the friend there, a start to say it with and a way to ask again
-  (`barLines.ts`, written out for every language). Somebody older is asked formally where the language does that.
+- **They never sound like the friend**, who is the next one to talk to: a line has the voice of its own speaker (`turn.voice`). Greek, Norwegian and
+  Russian have no second voice of the friend's gender, so the stranger is the other one there (`gendersIn`).
+- **An empty bubble gives two ways to ask for what goes in it** (`barLines.ts`, written out for every language). Somebody older is asked formally where the language does that.
 - **Mistakes from other conversations come back here** ("Mistakes that come back"), since anything can be asked about. The ones to get right are shown on a page before going in.
 - **Up to 80 lines**, more than the other conversations (`MEETING_LINES` and the server's `MAX_LINES`).
 - **The drawings are a copy of the cards' own** (`barDrawings.json`, `npm run catalog:bar`), so a card's drawing that changes needs that run
   again. A new face goes in `faces.ts` and `PEOPLE`, a new thing to order in `foods.ts`, and the owner sees it first.
+- **An app from before 2 January 2027 still has the friend walk in**, and sends who they are (`friend`) for it. The server keeps that for it (`FRIEND` in `meeting.py` and
+  `regulars.py`), and it can go once no phone has such a build. A conversation kept from then opens with the friend's lines under their own name.
+
+**Telling the friend** (2 January 2027; `tellFriend.ts`, `last_night.py`). How it went says what was found out, and only that, then has a button: "Tell Mali
+about Fern". It starts an ordinary Just talk call, on the normal call screen, that is also sent the evening (`last_night`): what the learner found out, what they
+didn't, and what the friend has in common with that person if the learner knows it.
+
+- **The friend asks openly** how last night was, and goes on from what the learner says. They're told what happened only to make out a word that came out
+  wrong or a name the phone wrote down wrong. They never say any of it first, never hint at it, and don't ask about what the learner never found out.
+- **The feedback has it too**, so a name the phone wrote down wrong isn't taken for a mistake.
+- **It's kept with the call** in Past conversations, so that a line of it can be tried again.
 
 **Someone you met comes back** (1 January 2027, the owner, from a mock; `regulars.ts`, `remembered.ts`, `regularLines.ts`; `regulars.py`).
-A few days after somebody was met and introduced, they're at the bar again, and the learner talks from what they remember of them.
+A few days after all five things were found out about somebody, they're at the bar again, and the learner talks from what they remember of them.
 
 - **The start screen says they've met, and when** (the owner's choice, over saying nothing and leaving them to be recognized). It shows who
   it is and gives nothing else away. Meet someone new is always there instead.
@@ -1102,7 +1117,7 @@ A few days after somebody was met and introduced, they're at the bar again, and 
   again. An empty one gives a start to guess with ("Are you still a …?") and a way to ask again, never the answer.
 - **One or two things have changed** (job, love, hate), settled before the first line, never their name or hometown. That's what "still",
   "now" and "not anymore" are for. Claude is told both, and the server sends back a line that lets a guess about the old one pass.
-- **The friend knows the rest already**, so only what's new is empty once they're there.
+- **The friend can be told about them too**, and then what's different is what's told ("She's a teacher now. She was a nurse.").
 - **They remember the learner too**, with what was misheard last time still misheard until it's put right.
 - **How much was remembered decides when they're there next**: after 3 days at first, then 7, 14 and 21 (`WAITS`), by study days. Four or
   five of the five moves it on, one or none moves it back. It's kept beside them and moves no card's date.
@@ -1123,7 +1138,7 @@ One lies on the table, and the learner can order from it. Ordering is optional: 
 - **A waiter takes the order, heard and not drawn** ("Waiter" over the line, with a voice nobody else there has where the language has
   one). The phone works out what's on the table, who has which glass and what it all comes to (`Tab`), and every turn tells Claude. The
   server sends a line back that gets one of them wrong, like an amount that isn't the total.
-- **Two dishes fit on the table**, and then the menu is gone. When the friend comes over there's room for one again. A drink takes the
+- **Two dishes fit on the table**, and then the menu is gone. A drink takes the
   place of the glass in front of whoever it's for, so "two beers" is one each.
 - **Every glass can be tapped too** (2 January 2027, the owner). It's picked as a dish is, and a picked glass says whose it is: the line
   is sent with the drink in it (`about`) and who it's in front of (`glass`), so Claude reads "pointing at Ploy's beer", and a server
@@ -1131,10 +1146,11 @@ One lies on the table, and the learner can order from it. Ordering is optional: 
   it isn't on the menu (`onOffer`), and What can I say? has "The same again, please." for one's own and "I'll have the same" for theirs.
 - **The first dish is the wrong one about half the time** (`wrongDish`, decided before the first line). A line under the picture says what was
   ordered, since a picture can't, and the learner has to say so or keep it. It's never the thing that person can't stand.
-- **Food for the stranger is from memory.** Once the friend is there, they suggest ordering something for everyone to share. Ordered what
-  they can't stand, the stranger says so and it isn't brought, and How it went says whether the learner had been told.
+- **Food for the stranger goes by what's known of them.** Ordered what they can't stand, the stranger says so and it isn't brought, and How it went says so
+  only if the learner had been told. Ordered what they love, How it went says the learner knew.
 - **The check is a number to catch.** The waiter's line has no text until the learner picks what it came to out of three amounts that
-  sound alike (`amountsNear`, `CheckAmounts.tsx`). The evening ends once everything has been told and, if anything was ordered, paid for.
+  sound alike (`amountsNear`, `CheckAmounts.tsx`). Paying doesn't end the evening. Saying goodbye with something not paid for, the stranger mentions the
+  check once, and the learner can leave all the same.
 - **Either side can be older.** An app from before the menu sends none, and the server has no waiter then. A server from before it answers
   with no `order`, and the app takes the menu off the table.
 

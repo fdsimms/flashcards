@@ -25,6 +25,13 @@ describe('a conversation kept', () => {
     expect(pastConversation(again, feedback(), false, 1).chat.again).toEqual({ last: [], before: ['It rained.'] });
   });
 
+  it('keeps the evening a call was about, for a line of it to be tried again', () => {
+    const night = { again: false, facts: ['Her name is Ploy (พลอย).', 'She loves dogs.'], missing: ['what she does'], shared: 'love dogs' };
+    const one = pastConversation(withMine(withTheirs(startFriendChat('th', [], true, night), turn('a')), 'b'), feedback('right'), true, 1);
+    expect(parsePastConversations(JSON.parse(JSON.stringify([one])))).toEqual([one]);
+    expect(parsePastConversations([{ ...one, chat: { ...one.chat, friend: { ...one.chat.friend, lastNight: { facts: 3 } } } }])[0]!.chat.friend).toEqual({ memory: [], remember: true });
+  });
+
   it('keeps a picture described with what was drawn, and leaves out one with something this app has no drawing for', () => {
     const described = withMine(withTheirs(startPictureChat('th', { things: [{ thing: 'cat', state: 'sleeping' }] }), turn('a', { draw: [{ thing: 'cat', gone: true }] })), 'b');
     described.lines.push(described.lines[0]!, { speaker: 'you', text: 'c', about: 'cat' });
@@ -35,7 +42,7 @@ describe('a conversation kept', () => {
 
   it('keeps what was pointed at on the bar’s menu, and the amounts a bill was taken for', () => {
     const bar = { ...makeStranger('th'), menu: [{ id: 'fish' as const, price: 180 }] };
-    const met = { who: 'waiter' as const, told: [], heard: [], introduced: [], mood: 'talking' as const, order: [], bill: true as const };
+    const met = { who: 'waiter' as const, told: [], heard: [], mood: 'talking' as const, order: [], bill: true as const };
     const chat = { ...startPictureChat('th', bar), lines: [{ speaker: 'you' as const, text: 'b', about: 'fish' as const }, { speaker: 'them' as const, turn: { ...turn('a'), met }, caught: [160, 180] }], done: true };
     const one = pastConversation(chat, feedback('right'), true, 1);
     expect(parsePastConversations(JSON.parse(JSON.stringify([one])))[0]?.chat.lines).toMatchObject(chat.lines.map((l) => ('turn' in l ? { ...l, turn: { met } } : l)));

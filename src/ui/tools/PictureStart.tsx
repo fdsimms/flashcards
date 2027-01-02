@@ -15,7 +15,7 @@ import { haptic } from '../haptics';
 import { Icon, Tappable, Text, TextButton } from '../kit';
 import { footerGap, hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
-import { BarExample, barHow } from './BarStart';
+import { BAR_HOW, BarExample } from './BarStart';
 import type { ToolScreenProps } from './index';
 import { newPicture } from './newPicture';
 import { PictureView } from './PictureView';
@@ -115,7 +115,7 @@ export function PictureStart({ game, language }: { game: Game; language: Languag
         {isStall(game) ? <View style={{ flex: 1, maxWidth: 260 }}><StallExample stall={game} style={framed} /></View> : game === 'meet' ? <View style={{ flex: 1, maxWidth: 340 }}><BarExample language={language} style={framed} /></View> : <Example {...SHOWN[game]} framed={framed} />}
       </View>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{gameTitle(game, language)}</Text>
-      {(isStall(game) ? stallHow(game) : game === 'meet' ? barHow(language) : SHOWN[game].how(friendIn(language))).map((line) => (
+      {(isStall(game) ? stallHow(game) : game === 'meet' ? BAR_HOW : SHOWN[game].how(friendIn(language))).map((line) => (
         <Text key={line} style={{ ...type.body, color: c.textSecondary, textAlign: 'center', maxWidth: 340 }}>{line}</Text>
       ))}
     </View>

@@ -1,7 +1,7 @@
 // What somebody at the bar has understood of the learner, in words: a label beside each on the strip during the talk, and a
 // sentence each in How it went. A word or a drawing alone didn't say what they'd taken it for. Pure, so it's tested.
-import { they, upper, type Evening, type Heard } from './meeting';
-import type { Meeting } from './strangers';
+import { upper, type Evening, type Heard } from './meeting';
+import { they, type Meeting } from './strangers';
 
 /** Over what they've understood so far, where there's room for it, and for VoiceOver. */
 export function heardTitle(now: Evening, m: Meeting): string {
