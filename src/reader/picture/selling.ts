@@ -3,6 +3,7 @@
 // isn't what they asked for and what it comes to are worked out here from what each of the seller's lines did (`Did`), never by
 // Claude. Pure, so it's tested; nothing here grades a card.
 import type { Chat } from '../situations';
+import { listed } from './foods';
 import type { SellerMood } from './people';
 import { amount, factsOf, isServed, isStall, isWare, lowest, MONEY, MOST, pricesFor, STALLS, WARES, type Money, type Option, type PriceList, type ServedId, type StallId, type StallPoint, type WareId } from './stalls';
 import type { Language, SituationFeedback } from '../api';
@@ -129,7 +130,6 @@ export function asBought(ware: WareId, count: number): string {
 }
 
 const howHad = (ware: WareId, option: boolean | undefined) => (option === undefined ? '' : ` ${option ? 'with' : 'without'} ${WARES[ware].option}`);
-const listed = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const an = (ware: WareId, count: number) => (WARES[ware].per ? '' : 'the ') + asBought(ware, count);
 
 /**

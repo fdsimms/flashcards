@@ -7,6 +7,7 @@ import { writtenWhen } from './journal';
 import { linesRight } from './notMistake';
 import { isPoint, readPicture, type ChatPicture } from './picture/games';
 import { readMet } from './picture/meeting';
+import { readLastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
 import { readDid } from './picture/selling';
 import { rightShort } from './sceneHistory';
@@ -38,7 +39,7 @@ export function pastConversation(chat: Chat, feedback: SituationFeedback, handsF
     chat: {
       ...chat,
       lines: chat.lines.map((l): ChatLine => (l.speaker === 'them' ? { ...l, turn: { ...l.turn, audio: null } } : l)),
-      ...(chat.friend ? { friend: { memory: [], remember: chat.friend.remember } } : {}),
+      ...(chat.friend ? { friend: { ...chat.friend, memory: [] } } : {}),
       ...(chat.again ? { again: { ...chat.again, last: [] } } : {}),
     },
     feedback,
@@ -79,6 +80,12 @@ function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
   return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
 }
 
+/** A Just talk call's friend, with the evening at the bar it was about where that's readable. */
+function friendOf({ lastNight, ...friend }: NonNullable<Chat['friend']>): NonNullable<Chat['friend']> {
+  const night = readLastNight(lastNight);
+  return { ...friend, ...(night ? { lastNight: night } : {}) };
+}
+
 /** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */
 export function parsePastConversations(value: unknown): PastConversation[] {
   if (!Array.isArray(value)) return [];
@@ -91,13 +98,14 @@ export function parsePastConversations(value: unknown): PastConversation[] {
     const picture = chat.picture && readPicture(chat.picture);
     const lines = chat.lines.map((l) => lineOf(l, picture));
     if (chat.picture && !picture) return [];
+    const friend = chat.friend && friendOf(chat.friend);
     if (!roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return [];
     if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return [];
     return [{
       id: p.id,
       at: p.at,
       handsFree: p.handsFree === true,
-      chat: { ...chat, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}) },
+      chat: { ...chat, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}), ...(friend ? { friend } : {}) },
       feedback: { ...feedback, words: Array.isArray(feedback.words) ? feedback.words : [] },
     }];
   });

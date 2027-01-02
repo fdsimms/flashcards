@@ -1,5 +1,5 @@
-"""Someone met at the bar, as the app sends them (meeting.py): who they are, the friend who comes over
-later, and where things stand between them and the learner. The app makes all of it up and works out
+"""Someone met at the bar, as the app sends them (meeting.py): who they are, and where things stand between
+them and the learner. The app makes all of it up and works out
 what has been said from the lines (src/reader/picture/meeting.ts)."""
 
 from dataclasses import dataclass
@@ -7,11 +7,11 @@ from typing import Literal
 
 from franki_reader.bar_menu import Menu
 
-# What there is to find out about them, and then to tell the friend.
+# What there is to find out about them.
 Fact = Literal["name", "from", "work", "loves", "hates"]
 FACTS: tuple[Fact, ...] = ("name", "from", "work", "loves", "hates")
 
-# Whether the learner's friend is there: not yet, just walked over, or talking with them.
+# Whether the learner's friend is there: not yet (or never), just walked over, or talking with them.
 Here = Literal["no", "now", "yes"]
 
 
@@ -49,8 +49,8 @@ class Meeting:
     manner: str  # how they come across: "shy at first, and warmer once the talk gets going"
     looks: str  # as they're drawn: "long dark hair and a denim jacket"
     facts: dict[Fact, str]  # every one but the name, in English ("a nurse")
-    friend: str
-    friend_gender: str
+    friend: str  # the language's friend, who walks in; "" when nobody comes (meeting.py)
+    friend_gender: str  # whose voice is then taken, whether they come or not
     friend_looks: str
     table: str  # what's to drink and to eat: "a beer in front of Ploy, and peanuts to share"
     shared: Fact  # the one that's true of the friend too

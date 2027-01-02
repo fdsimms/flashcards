@@ -1,6 +1,7 @@
 """Ordering at the bar: what the waiter may take, bring and charge for (ordering.py)."""
 
 import json
+import re
 from dataclasses import replace
 from typing import Any, get_args
 
@@ -8,16 +9,31 @@ import pytest
 from scripted import ENTRIES
 from test_app import AUTH
 from test_generator import FakeClient, finish, response
-from test_meeting import ALL, BODY, HERS, PLOY, START, body, run_line, said, talking, told
+from test_meeting import ALL, ALONE, BODY, HERS, PLOY, START, body, run_line, said, talking, told
 from test_situations import client, playing
 
 from franki_reader import meeting, ordering
 from franki_reader.bar_menu import Count, Item, Menu, Slip
 from franki_reader.describing import Picture
 from franki_reader.languages import LANGUAGES, Code
-from franki_reader.meeting import clean, next_line, over, people, problem, turn_parts, voice
+from franki_reader.meeting import (
+    clean,
+    did_schema,
+    next_line,
+    over,
+    people,
+    problem,
+    turn_parts,
+    voice,
+)
 from franki_reader.picture_games import can_pick
-from franki_reader.situations import Line, claude_play, conversation_message, feedback_message
+from franki_reader.situations import (
+    Line,
+    claude_play,
+    conversation_message,
+    feedback_message,
+    play_intro,
+)
 
 MENU = Menu(
     money="baht",
@@ -314,5 +330,41 @@ def test_the_turn_endpoint_takes_a_menu() -> None:
 
 
 def test_the_rules_for_the_menu_are_in_the_intro() -> None:
-    intro = meeting.intro("Thai", "Ploy")
-    assert ordering.INTRO.format(name="Ploy") in intro and "{" not in intro
+    alone, both = meeting.intro("Thai", "Ploy"), meeting.intro("Thai", "Ploy", meeting.FRIEND)
+    assert ordering.intro("Ploy", friend=False) in alone and "{" not in alone
+    assert ordering.intro("Ploy", friend=True) in both and "{" not in both
+    assert "friend" not in ordering.intro("Ploy", friend=False)
+
+
+def test_a_dish_is_for_the_friend_only_where_one_walks_in() -> None:
+    def who(friend: bool) -> Any:
+        return ordering.schema(MENU, friend=friend)["order"]["items"]["properties"]["for"]["items"][
+            "enum"
+        ]
+
+    assert who(True) == ["learner", "stranger", "friend"] and who(False) == ["learner", "stranger"]
+
+
+def test_an_evening_with_nobody_else_coming_is_never_said_to_have_one() -> None:
+    picture = Picture(5, game="meet", meeting=replace(ALONE, menu=MENU))
+    intro = play_intro(talking(picture))
+    assert "have never met" in intro and "Never end the conversation yourself" in intro
+    assert not re.search(r"friend\b", intro.replace("a friend of yours", ""))
+    assert "friend" not in people(picture, "th")
+    schema = did_schema(picture)["properties"]
+    assert schema["who"]["enum"] == ["stranger", "waiter"] and "introduced" not in schema
+    everything = replace(ALONE, menu=MENU, known=ALL)
+    text = "\n".join(turn_parts(replace(picture, meeting=everything)))
+    assert "knows all five, and that ends nothing" in text and "come over" not in text
+    # Nothing is left to say about all five while there are some to find out.
+    assert "ends nothing" not in "\n".join(turn_parts(picture))
+
+
+def test_leaving_without_the_check_is_mentioned_once_and_never_refused() -> None:
+    owing = replace(MENU, ordered=(Count(MENU.items[0].id, 1),), billed=False)
+
+    def text(menu: Any) -> str:
+        return "\n".join(turn_parts(Picture(5, game="meet", meeting=replace(ALONE, menu=menu))))
+
+    assert "should ask for the check first" in text(owing) and "let them go" in text(owing)
+    assert "should ask" not in text(replace(owing, billed=True)) and "should ask" not in text(MENU)

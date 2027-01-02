@@ -5427,6 +5427,7 @@ export interface components {
              * @default false
              */
             remember: boolean;
+            last_night?: components["schemas"]["SituationLastNight"] | null;
             /** Earlier */
             earlier?: number[];
             /** Particle */
@@ -5445,6 +5446,20 @@ export interface components {
              */
             check_from: number;
             picture?: components["schemas"]["SituationPicture"] | null;
+        };
+        /**
+         * SituationLastNight
+         * @description The evening at the bar a Just talk call is about (last_night.py), in English.
+         */
+        SituationLastNight: {
+            /** Again */
+            again: boolean;
+            /** Facts */
+            facts: string[];
+            /** Missing */
+            missing?: string[];
+            /** Shared */
+            shared?: string | null;
         };
         /** SituationLine */
         SituationLine: {
@@ -5511,41 +5526,31 @@ export interface components {
             loves: string;
             /** Hates */
             hates: string;
-            /** Friend */
-            friend: string;
             /**
              * Friend Gender
              * @enum {string}
              */
             friend_gender: "male" | "female";
-            /** Friend Looks */
-            friend_looks: string;
             /** Table */
             table: string;
-            /**
-             * Shared
-             * @enum {string}
-             */
-            shared: "loves" | "hates";
             /** Known */
             known?: ("name" | "from" | "work" | "loves" | "hates")[];
             /** Heard */
             heard?: components["schemas"]["SituationHeard"][];
-            /**
-             * Here
-             * @default no
-             * @enum {string}
-             */
-            here: "no" | "now" | "yes";
-            /** Told */
-            told?: components["schemas"]["SituationTold"][];
-            /**
-             * Soon
-             * @default false
-             */
-            soon: boolean;
             menu?: components["schemas"]["SituationMenu"] | null;
             back?: components["schemas"]["SituationBack"] | null;
+            /** Friend */
+            friend?: string | null;
+            /** Friend Looks */
+            friend_looks?: string | null;
+            /** Shared */
+            shared?: ("loves" | "hates") | null;
+            /** Here */
+            here?: ("no" | "now" | "yes") | null;
+            /** Told */
+            told?: components["schemas"]["SituationTold"][];
+            /** Soon */
+            soon?: boolean | null;
         };
         /**
          * SituationMenu
@@ -5567,11 +5572,8 @@ export interface components {
              * @default false
              */
             billed: boolean;
-            /**
-             * Treated
-             * @default false
-             */
-            treated: boolean;
+            /** Treated */
+            treated?: boolean | null;
             slip?: components["schemas"]["SituationMenuSlip"] | null;
         };
         /** SituationMenuCount */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { parsePastConversations, pastConversation } from '../../../src/reader/pastConversations';
 import type { Differences } from '../../../src/reader/picture/differing';
-import { answersGame, FRIEND_GAMES, gameAbout, gameOf, gameTitle, GAMES, inPicture, isPoint, nameOver, nameWaitedFor, othersIn, readPicture, seenSaid, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
+import { answersGame, FRIEND_GAMES, gameAbout, gameOf, gameTitle, GAMES, inPicture, isPoint, nameOver, nameWaitedFor, readPicture, seenSaid, sentOf, type ChatPicture } from '../../../src/reader/picture/games';
 import type { MovingDay } from '../../../src/reader/picture/moving';
 import type { Change } from '../../../src/reader/picture/picture';
 import type { Met } from '../../../src/reader/picture/meeting';
@@ -92,12 +92,12 @@ describe('a game with a picture', () => {
   describe('at the bar', () => {
     const PLOY: Meeting = { ...BAR_SAMPLE, language: 'th' };
     /** A line of theirs as the server sends it: what it did is `did`. */
-    const sent = (did: Partial<Met>, line = 'ค่ะ') => ({ ...turn(undefined, 'meet'), line, did: { who: 'stranger', told: [], heard: [], introduced: [], mood: 'talking', ...did } }) as unknown as SituationTurn;
+    const sent = (did: Partial<Met>, line = 'ค่ะ') => ({ ...turn(undefined, 'meet'), line, did: { who: 'stranger', told: [], heard: [], mood: 'talking', ...did } }) as unknown as SituationTurn;
     const start = startPictureChat('th', PLOY);
     const said = (chat: typeof start, did: Partial<Met>) => withTheirs(chat, readTurn(chat, sent(did)));
 
     it('is a conversation between two people who have never met', () => {
-      expect([gameOf(PLOY), gameTitle('meet', 'th'), start.scene, gameAbout('meet', 'pl')]).toEqual(['meet', 'Meet someone at the bar', 'At the bar', 'Get to know someone, then introduce them to Kasia.']);
+      expect([gameOf(PLOY), gameTitle('meet', 'th'), start.scene, gameAbout('meet', 'pl')]).toEqual(['meet', 'Meet someone at the bar', 'At the bar', 'Get to know someone over a drink.']);
       expect(start.roles).toMatchObject({ name: 'Ploy', gender: 'female' });
       expect(titleOf(start)).toBe('At the bar with Ploy');
     });
@@ -118,12 +118,13 @@ describe('a game with a picture', () => {
       expect(readTurn(back, sent({ told: ['from'], recalled: [{ fact: 'from', what: 'Chiang Mai', right: true }] })).met?.recalled).toEqual([{ fact: 'from', what: 'Chiang Mai', right: true }]);
     });
 
-    it('names whoever said each line', () => {
+    it('names whoever said each line, and the friend in a conversation from when they walked in', () => {
       let chat = said(start, {});
-      expect([nameOver(chat, 0), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Stranger', 'The stranger', 'Ploy']);
+      expect([nameOver(chat, 0), nameWaitedFor(chat)]).toEqual(['Stranger', 'The stranger']);
       chat = said(withMine(chat, 'ชื่ออะไรครับ'), { told: ['name'] });
+      expect([nameOver(chat, 0), nameWaitedFor(chat)]).toEqual(['Ploy', 'Ploy']);
       chat = said(chat, { who: 'friend' });
-      expect([nameOver(chat, 0), nameOver(chat, 3), nameWaitedFor(chat), othersIn(chat)]).toEqual(['Ploy', 'Mali', 'Ploy or Mali', 'Ploy and Mali']);
+      expect(nameOver(chat, 3)).toBe('Mali');
       expect(nameOver(startPictureChat('th', MOVE), 0)).toBe('Mali');
       expect(conversationOf(chat).lines.map((l) => !!l.friend)).toEqual([false, false, false, true]);
     });

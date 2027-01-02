@@ -44,19 +44,8 @@ export type BubbleId = (typeof BUBBLES)[number];
 /** One with nothing in it yet is dashed; one with no drawing holds words, which the screen lays over it. `isNew`: it was something else last time. */
 export type Bubble = { picture?: string; isNew?: true } | undefined;
 
-interface Layout {
-  /** The middle of each bubble, and how big it is. */
-  bubbles: Record<BubbleId, readonly [number, number]>;
-  scale: number;
-  /** The middle of each name plate: the stranger's, then the friend's. */
-  plates: readonly (readonly [number, number])[];
-}
-/** Across from one person, whose thoughts they are; or with two of them there, over the friend, who is being told. */
-export const LAYOUTS = {
-  one: { bubbles: { from: [56, 58], work: [50, 119], loves: [284, 58], hates: [290, 119] }, scale: 1.14, plates: [[170, 186]] },
-  two: { bubbles: { from: [48, 50], work: [130, 46], loves: [212, 46], hates: [293, 50] }, scale: 0.9, plates: [[102, 186], [238, 186]] },
-} as const satisfies Record<string, Layout>;
-export const layoutOf = (friend: boolean): Layout => (friend ? LAYOUTS.two : LAYOUTS.one);
+/** Across from them, whose thoughts they are: the middle of each bubble, how big they are, and the middle of the name plate. */
+export const LAYOUT = { bubbles: { from: [56, 58], work: [50, 119], loves: [284, 58], hates: [290, 119] }, scale: 1.14, plate: [170, 186] } as const satisfies { bubbles: Record<BubbleId, readonly [number, number]>; scale: number; plate: readonly [number, number] };
 /** Where the tag on one that's new goes, from the bubble's middle at size 1, and how tall it is. The screen draws it, so its word is no bigger than the others. */
 export const NEW_TAG = { x: -27, y: -19, height: 16 } as const;
 /** A bubble's box at size 1, from its middle, for a tap on it, and the room inside it for words; and the room on a name plate. */
@@ -85,15 +74,17 @@ const dashed = (empty: boolean) => `fill="${empty ? EMPTY : FULL}" stroke="${emp
 const puffs = (points: readonly (readonly [number, number, number])[], empty: boolean) => points.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${dashed(empty)} stroke-width="1.8"/>`).join('');
 /** From their head up to each. */
 const TRAILS: Record<BubbleId, readonly (readonly [number, number, number])[]> = { from: [[108, 74, 5], [124, 82, 3.4]], work: [[104, 112, 4.6], [120, 104, 3.2]], loves: [[232, 74, 5], [216, 82, 3.4]], hates: [[236, 112, 4.6], [220, 104, 3.2]] };
-const TOLD_TRAIL = [[222, 76, 3], [212, 69, 4.2]] as const;
 const BADGES: Record<BubbleId, string> = {
   from: P('M0,9 C-3,4 -7,1 -7,-3 A7,7 0 0 1 7,-3 C7,1 3,4 0,9Z', '#4279b6', 1.8) + E(0, -3, 2.4, 2.4, '#fff', 0),
   work: L('M-3,-5 V-7.5 H3 V-5') + P('M-8,-5 H8 V6 H-8Z', '#b0703a', 1.8) + L('M-8,0 H8', INK, 1.4),
   loves: P('M0,7 C-9,1 -8,-7 -3.5,-6.5 C-1.5,-6.5 0,-5 0,-3.5 C0,-5 1.5,-6.5 3.5,-6.5 C8,-7 9,1 0,7Z', '#e4574a', 1.8),
   hates: E(0, 0, 7.5, 7.5, '#fff', 1.8) + L('M-3.2,-3.2 L3.2,3.2 M3.2,-3.2 L-3.2,3.2', '#d0392b', 2.8),
 };
-/** What a bubble is about, as a small mark by itself: beside a word where there's no drawing. */
-export const badgeAlone = (id: BubbleId): string => `<svg viewBox="-13 -13 26 26" xmlns="http://www.w3.org/2000/svg">${R(-13, -13, 26, 26, FULL)}${BADGES[id]}</svg>`;
+/** A name tag, for the learner's own name, which has no bubble (the owner saw it on the mock, 2 January 2027). */
+const NAME_TAG = `<rect x="-9" y="-5.5" width="18" height="13" rx="2.5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`
+  + P('M-9,-1.5 V-3 a2.5,2.5 0 0 1 2.5,-2.5 h13 A2.5,2.5 0 0 1 9,-3 v1.5 Z', '#d9534a', 1.4) + L('M-5.5,3.2 H5.5', INK, 1.6) + L('M0,-9.5 V-5.5', INK, 1.4);
+/** What something is about, as a small mark by itself: beside a word where there's no drawing. */
+export const badgeAlone = (id: BubbleId | 'name'): string => `<svg viewBox="-13 -13 26 26" xmlns="http://www.w3.org/2000/svg">${R(-13, -13, 26, 26, FULL)}${id === 'name' ? NAME_TAG : BADGES[id]}</svg>`;
 
 /** A drawing (core/noteIcon.ts), `size` across with its middle at 0,0. */
 function drawn(value: string, size: number): string {
@@ -104,8 +95,8 @@ function drawn(value: string, size: number): string {
 /** One by itself on paper, as light in dark mode: under the bar, and beside a line about it. */
 export const drawingAlone = (value: string): string => `<svg viewBox="-30 -30 60 60" xmlns="http://www.w3.org/2000/svg">${R(-30, -30, 60, 60, FULL)}${drawn(value, 50)}</svg>`;
 
-function bubble(id: BubbleId, full: Bubble, { bubbles, scale }: Layout, picked: boolean): string {
-  const [x, y] = bubbles[id];
+function bubble(id: BubbleId, full: Bubble, picked: boolean): string {
+  const { bubbles, scale } = LAYOUT, [x, y] = bubbles[id];
   return at(x, y, scale, `<path d="${CLOUD}" ${dashed(!full)} stroke-width="2.2" stroke-linejoin="round"${full ? '' : ' stroke-dasharray="5 5"'}/>`
     + (picked ? `<path d="${CLOUD}" fill="none" stroke="${PICKED}" stroke-width="5" stroke-linejoin="round"/>` : '')
     + (full?.picture ? drawn(full.picture, 40) : '') + (full ? G(id === 'from' ? 'translate(33,-22)' : 'translate(31,-17)', BADGES[id]) : ''));
@@ -114,48 +105,35 @@ function bubble(id: BubbleId, full: Bubble, { bubbles, scale }: Layout, picked: 
 // ==== all of it ====
 
 /** Somewhere on the table: a dish on either side, or the glass in front of somebody. */
-export type Spot = 'left' | 'right' | 'stranger' | 'learner' | 'friend';
-type Spots = Partial<Record<Spot, readonly [x: number, y: number, scale: number]>>;
-const ALONE: Spots = { right: [294, 210, 0.98], left: [44, 206, 0.98], stranger: [232, 197, 0.96], learner: [110, 210, 1] };
-const TOGETHER: Spots = { right: [300, 209, 0.9], left: [37, 211, 0.9], stranger: [152, 200, 0.84], learner: [190, 210, 0.88], friend: [264, 196, 0.78] };
-const spotsOf = (friend: boolean): Spots => (friend ? TOGETHER : ALONE);
+export type Spot = 'left' | 'right' | 'stranger' | 'learner';
+const SPOTS: Record<Spot, readonly [x: number, y: number, scale: number]> = { right: [294, 210, 0.98], left: [44, 206, 0.98], stranger: [232, 197, 0.96], learner: [110, 210, 1] };
 
 /** Who is there, and what's on the table (orders.ts), or the bowls there before there was a menu. */
-export interface Bar { face: FaceId; snacks: readonly SnackId[]; friend: FaceId; table: Partial<Record<Spot, FoodId | 'menu'>> }
+export interface Bar { face: FaceId; snacks: readonly SnackId[]; table: Partial<Record<Spot, FoodId | 'menu'>> }
 
 /** What's at a spot, if anything. */
-function laid({ snacks, table }: Bar, spot: Spot, [x, y, scale]: readonly [number, number, number]): string {
-  const id = table[spot], bowl = spot === 'right' ? snacks[0] : spot === 'left' ? snacks[1] : undefined;
+function laid({ snacks, table }: Bar, spot: Spot): string {
+  const [x, y, scale] = SPOTS[spot], id = table[spot], bowl = spot === 'right' ? snacks[0] : spot === 'left' ? snacks[1] : undefined;
   return id ? at(x, y, 1, id === 'menu' ? G(`scale(${scale})`, MENU_CARD) : served(id, scale)) : bowl ? at(x, y, scale, SNACKS[bowl]) : '';
 }
 /** What's on the table, from the back. `only`: just there, for what has just been put down. */
-export const barTable = (bar: Bar, friend: boolean, only: (spot: Spot) => boolean = () => true): string =>
-  (['stranger', 'friend', 'learner', 'right', 'left'] as const).map((spot) => { const where = spotsOf(friend)[spot]; return where && only(spot) ? laid(bar, spot, where) : ''; }).join('');
+export const barTable = (bar: Bar, only: (spot: Spot) => boolean = () => true): string => (['stranger', 'learner', 'right', 'left'] as const).filter(only).map((spot) => laid(bar, spot)).join('');
 
 const isDish = (spot: Spot): boolean => spot === 'left' || spot === 'right';
-/** Where something on the table is, for a tap on it: its middle and its size. Nothing's there for a friend who hasn't come. */
-export function spotBox(spot: Spot, friend: boolean): { x: number; y: number; width: number; height: number } | undefined {
-  const where = spotsOf(friend)[spot];
-  if (!where) return undefined;
-  const [x, y, scale] = where, [up, width, height] = isDish(spot) ? [20, 70, 56] : [25, 40, 62];
+/** Where something on the table is, for a tap on it: its middle and its size. */
+export function spotBox(spot: Spot): { x: number; y: number; width: number; height: number } {
+  const [x, y, scale] = SPOTS[spot], [up, width, height] = isDish(spot) ? [20, 70, 56] : [25, 40, 62];
   return { x, y: y - up * scale, width: width * scale, height: height * scale };
 }
 /** What shows around one that's been picked, drawn under it. */
-export function spotRing(spot: Spot, friend: boolean): string {
-  const where = spotsOf(friend)[spot];
-  if (!where) return '';
-  const [x, y, scale] = where, [cy, rx, ry] = isDish(spot) ? [-5, 41, 13] : [0, 28, 10];
+export function spotRing(spot: Spot): string {
+  const [x, y, scale] = SPOTS[spot], [cy, rx, ry] = isDish(spot) ? [-5, 41, 13] : [0, 28, 10];
   return at(x, y, isDish(spot) ? scale : 1, `<ellipse cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="${PICKED}"/>`);
 }
 
-/** Everything behind the bubbles but what's on the table. `friend`: how the friend looks, once they're there. */
-export function barBehind({ face, friend: other }: Bar, mood: Mood, friend?: Mood): string {
-  if (!friend) return ROOM + at(170, TOP, 1.06, bust(face, mood)) + TABLE + handsOf(face, 170, TOP + 0.5, 1.06);
-  return ROOM + at(102, TOP + 2, 0.86, bust(face, mood)) + at(238, TOP + 2, 0.86, bust(other, friend)) + TABLE + handsOf(face, 102, TOP + 0.5, 0.86) + handsOf(other, 238, TOP + 0.5, 0.86);
-}
+/** Everything behind the bubbles but what's on the table. */
+export const barBehind = ({ face }: Bar, mood: Mood): string => ROOM + at(170, TOP, 1.06, bust(face, mood)) + TABLE + handsOf(face, 170, TOP + 0.5, 1.06);
 
 /** The bubbles, and the trail up to each. `only`: just these, for the ones that have just filled. */
-export function barBubbles(friend: boolean, full: Readonly<Partial<Record<BubbleId, Bubble>>>, picked: BubbleId | undefined, only: readonly BubbleId[] = BUBBLES): string {
-  const layout = layoutOf(friend);
-  return (friend ? puffs(TOLD_TRAIL, false) : only.map((id) => puffs(TRAILS[id], !full[id])).join('')) + only.map((id) => bubble(id, full[id], layout, picked === id)).join('');
-}
+export const barBubbles = (full: Readonly<Partial<Record<BubbleId, Bubble>>>, picked: BubbleId | undefined, only: readonly BubbleId[] = BUBBLES): string =>
+  only.map((id) => puffs(TRAILS[id], !full[id])).join('') + only.map((id) => bubble(id, full[id], picked === id)).join('');

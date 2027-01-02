@@ -48,6 +48,8 @@ PLOY = Meeting(
     table="a beer in front of Ploy, and peanuts to share",
     shared="hates",
 )
+# With the app as it is now nobody comes over: the learner calls the friend afterwards (last_night.py).
+ALONE = replace(PLOY, friend="", friend_looks="", shared="loves")
 START = Picture(5, game="meet", meeting=PLOY)
 ALL: tuple[Any, ...] = ("name", "from", "work", "loves", "hates")
 
@@ -144,6 +146,24 @@ def test_what_was_understood_comes_with_its_drawing() -> None:
     ]
     fixed = clean(did(heard=[heard("pet", "a dog", "no such drawing", True)]), START)
     assert fixed["heard"] == [{"about": "pet", "what": "a dog", "fixed": True}]
+
+
+def test_what_was_understood_is_said_to_the_learner() -> None:
+    def said(text: Any) -> Any:
+        got = clean(did(heard=[{**heard("pet", "a horse"), "said": text}]), START)["heard"]
+        return got[0].get("said")
+
+    assert said("You have a  horse.") == "You have a horse."
+    assert said("You’re from Boston.") == "You're from Boston."
+    # Anything else, and the phone says it from the word.
+    for odd in (
+        "They have a horse.",
+        "Youth is a horse.",
+        "You have a horse",
+        "You " + "x" * 90 + ".",
+        3,
+    ):
+        assert said(odd) is None
 
 
 def test_only_what_makes_sense_is_kept() -> None:
@@ -337,6 +357,24 @@ def test_the_turn_endpoint_takes_someone_met() -> None:
     for wrong in ({"game": "meet", "things": 5}, {**BODY["picture"], "game": "tell"}):
         bad = http.post("/api/situations/turn", json={**BODY, "picture": wrong}, headers=AUTH)
         assert bad.status_code == 422
+
+
+def test_the_turn_endpoint_takes_an_evening_with_nobody_coming() -> None:
+    play, seen = playing({**HERS, "did": did(told=["name"])})
+    http = client(play)
+    her = {
+        k: v
+        for k, v in BODY["picture"]["meeting"].items()
+        if k not in ("friend", "friend_looks", "shared")
+    }
+    alone = {**BODY, "picture": {**BODY["picture"], "meeting": her}}
+    got = http.post("/api/situations/turn", json=alone, headers=AUTH)
+    assert got.status_code == 200, got.text
+    # The friend is still who the call afterwards is with, so the voice stays theirs.
+    assert got.json()["voice"] == "female2"
+    assert seen[0].picture is not None and seen[0].picture.meeting == ALONE
+    nobody = {**alone, "picture": {**BODY["picture"], "meeting": {**her, "here": "yes"}}}
+    assert http.post("/api/situations/turn", json=nobody, headers=AUTH).status_code == 422
 
 
 def test_a_name_in_their_line_is_marked_as_one() -> None:

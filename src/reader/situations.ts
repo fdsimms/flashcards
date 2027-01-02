@@ -11,6 +11,7 @@ import { friendRoles, friendScene, FRIENDS } from './justTalk';
 import { lineRight } from './notMistake';
 import { answerOf, answersGame, linesIn, pastTitle, pictureAt, pointSent, rolesIn, sceneOf, sentOf, type ChatPicture } from './picture/games';
 import { readMet } from './picture/meeting';
+import type { LastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
 import { readDid } from './picture/selling';
 import type { Point } from './picture/stalls';
@@ -44,8 +45,8 @@ export interface Chat {
   prepared?: string[];
   /** Corrections from earlier practice shown before this conversation (corrections.ts): Claude gives a chance to say each right, and the feedback says how it went. */
   earlier?: Correction[];
-  /** Just talk (justTalk.ts): the other person is the language's friend, with no scene, and these are the things they remember. */
-  friend?: { memory: string[]; remember: boolean };
+  /** Just talk (justTalk.ts): the other person is the language's friend, with no scene, and these are the things they remember. `lastNight`: the call is to tell them about an evening at the bar (picture/tellFriend.ts). */
+  friend?: { memory: string[]; remember: boolean; lastNight?: LastNight };
   /** A scene done before (sceneHistory.ts), with the same person: how it went last time, what was different the times before, and what is this time, which the first turn says. Never shown: it's for the owner to find out. */
   again?: { last: SituationLine[]; before: string[]; changed?: string };
   /** A game with a picture and the language's friend (picture/games.ts). */
@@ -85,9 +86,9 @@ export function startChat(language: Chat['language'], scene: string, focus?: Sit
   return { language, scene: scene.trim(), roles: null, lines: [], done: false, ...(focus ? { focus } : {}), ...(words ? { words } : {}), ...registerChoice(register), ...(partner === 'tutor' ? { partner } : {}), ...(prepared?.length ? { prepared } : {}) };
 }
 
-/** A Just talk call with the language's friend: the roles are the friend's from the start, so the server never picks a name of its own. `remember`: whether the feedback says what to remember next. */
-export function startFriendChat(language: Chat['language'], memory: string[], remember: boolean): Chat {
-  return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
+/** A Just talk call with the language's friend: the roles are the friend's from the start, so the server never picks a name of its own. `remember`: whether the feedback says what to remember next. `lastNight`: what there is to tell them. */
+export function startFriendChat(language: Chat['language'], memory: string[], remember: boolean, lastNight?: LastNight): Chat {
+  return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember, ...(lastNight ? { lastNight } : {}) } };
 }
 
 /** A game with a picture: the language's friend, someone at the bar or a stall's seller says the first line. */
@@ -136,7 +137,7 @@ export function conversationOf(chat: Chat, particle?: Particle): SituationConver
   // How it went last time goes until their first line, which is when Claude chooses what's different.
   const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
   const lines: SituationLine[] = chat.lines.map((l, i) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}), ...(l.turn.met?.who === 'friend' ? { friend: true } : l.turn.met?.who === 'waiter' ? { waiter: true } : {}) } : { speaker: 'you', text: l.text, ...pointSent(chat, i) }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.lastNight ? { last_night: chat.friend.lastNight } : {}), ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 
 /** What goes to the server for the feedback: the same, and for a picture what it shows with what the learner could have said. */

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
-import type { SituationFeedback } from '../../reader/api';
 import type { Evening } from '../../reader/picture/meeting';
 import { nextTime, type Regular } from '../../reader/picture/regulars';
 import { wentAgain, type RememberedRow } from '../../reader/picture/remembered';
@@ -10,42 +9,37 @@ import { loadRegulars } from '../../reader/regularsStorage';
 import { useApp } from '../AppContext';
 import { Tag, Text } from '../kit';
 import { hairline, space, type, useTheme } from '../theme';
-import { FactTile } from './HeardTile';
-import { Note, Said } from './PictureResultParts';
-import type { LineLook } from './SituationLineResult';
+import { FactTile } from './FactTile';
 
-type Lines = Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'>;
-
-/** How it went with somebody met before: how much of them was remembered, and each of the five things as it is now, with what had changed. */
-export function RegularResult({ meeting, now, feedback, ...line }: Lines & { meeting: Meeting; now: Evening; feedback: SituationFeedback }) {
+/** How it went with somebody met before: how much of them was remembered, telling the friend (`tell`), and each of the five things as it is now, with what had changed. */
+export function RegularResult({ meeting, now, tell }: { meeting: Meeting; now: Evening; tell: React.ReactNode }) {
   const c = useTheme();
-  const { title, rows } = wentAgain(now, meeting, feedback);
+  const { title, rows } = wentAgain(now, meeting);
   return (
     <>
-      <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center', borderBottomWidth: hairline, borderBottomColor: c.border, paddingBottom: space.l }}>{title}</Text>
+      <View style={{ gap: space.l, borderBottomWidth: hairline, borderBottomColor: c.border, paddingBottom: space.l }}>
+        <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{title}</Text>
+        {tell}
+      </View>
       <View style={{ gap: space.m }}>
         <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>{`About ${meeting.name}`}</Text>
-        {rows.map((row) => <Row key={row.fact} meeting={meeting} {...row} {...line} />)}
+        {rows.map((row) => <Row key={row.fact} meeting={meeting} {...row} />)}
       </View>
     </>
   );
 }
 
-function Row({ meeting, fact, title, isNew, said, untold, ...line }: Lines & RememberedRow & { meeting: Meeting }) {
+function Row({ meeting, fact, title, isNew, said }: RememberedRow & { meeting: Meeting }) {
   const c = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: space.m }}>
       <FactTile meeting={meeting} fact={fact} />
-      <View style={{ flex: 1, gap: space.s }}>
-        <View accessible accessibilityLabel={`${title}${isNew ? ', new' : ''}. ${said}`} style={{ gap: space.xs }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, rowGap: space.xs }}>
-            <Text style={{ ...type.body, fontWeight: '600', color: c.text, flexShrink: 1 }}>{title}</Text>
-            {isNew ? <Tag text="New" color={c.accentInk} fill={c.accentFill} /> : null}
-          </View>
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>{said}</Text>
+      <View accessible accessibilityLabel={`${title}${isNew ? ', new' : ''}. ${said}`} style={{ flex: 1, gap: space.xs }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, rowGap: space.xs }}>
+          <Text style={{ ...type.body, fontWeight: '600', color: c.text, flexShrink: 1 }}>{title}</Text>
+          {isNew ? <Tag text="New" color={c.accentInk} fill={c.accentFill} /> : null}
         </View>
-        {untold ? <Note text={untold.note} /> : null}
-        {untold?.line ? <Said line={untold.line} english={untold.english} {...line} /> : null}
+        <Text style={{ ...type.subhead, color: c.textSecondary }}>{said}</Text>
       </View>
     </View>
   );

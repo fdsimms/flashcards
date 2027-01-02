@@ -12,15 +12,15 @@ from typing import Any
 from franki_reader.bar_menu import Item, Menu
 from franki_reader.strangers import Meeting
 
-GUESTS = ("learner", "stranger", "friend")
+GUESTS = ("learner", "stranger", "friend")  # the friend only with an app from before 2 January 2027
 MAX_COUNT = 9  # of one thing in one order
 
-INTRO = """\
+_INTRO = """\
 Some evenings there's a menu on the table, with pictures and prices and no words, and a waiter comes by.
 Then the message says what's on it, and you play the waiter as well: short, polite lines, the way a waiter
 talks there. Ordering is the learner's to do, and only if they want to, so nobody else orders and nobody
 presses them to. The waiter speaks only when the learner orders something, asks the waiter something,
-says that a dish isn't what they ordered, or asks for the check. {name}, or the friend, says every other line.
+says that a dish isn't what they ordered, or asks for the check. {name}{or_friend} says every other line.
 The learner may point at one thing on the menu or on the table, or at somebody's drink, which their line then
 says ("pointing at the grilled fish", "pointing at {name}'s beer"), so "this" means that thing and "I'll have
 this" is a good, clear order. "The same again" is one more of what they point at, or of their own drink. What
@@ -38,22 +38,32 @@ In `did`, on those evenings:
 - `who` is "waiter" when the waiter says your line.
 - `order`: what the learner has just ordered, once the waiter takes it. `thing` is what it is, and `count`
 how many, 1 when they haven't said. `for` is who it's for, when they say so or it's clear: "learner", "stranger" for
-{name}, "friend". Leave it empty otherwise, as for two beers with nobody named. `gone` is true when
+{name}{friend}. Leave it empty otherwise, as for two beers with nobody named. `gone` is true when
 they take back something they had ordered.
 - `refused`: what they were about to order that {name} can't stand, when {name} says so, and "" otherwise.
 - `fixed`: true when they say that a dish isn't what they ordered, they're right, and the waiter changes it.
 - `total`: what everything comes to, in the line that says it, and 0 in every other line."""
 
 
-def schema(menu: Menu) -> dict[str, Any]:
+def intro(name: str, *, friend: bool) -> str:
+    """`friend`: the learner's friend walks in (meeting.FRIEND)."""
+    return _INTRO.format(
+        name=name,
+        or_friend=", or the friend," if friend else "",
+        friend=', "friend"' if friend else "",
+    )
+
+
+def schema(menu: Menu, *, friend: bool) -> dict[str, Any]:
     """What a line did with the menu, beside what it did at the bar (meeting.did_schema)."""
+    guests = [g for g in GUESTS if friend or g != "friend"]
     things = [i.id for i in menu.items]
     order = {
         "type": "object",
         "properties": {
             "thing": {"type": "string", "enum": things},
             "count": {"type": "integer"},
-            "for": {"type": "array", "items": {"type": "string", "enum": list(GUESTS)}},
+            "for": {"type": "array", "items": {"type": "string", "enum": guests}},
             "gone": {"type": "boolean"},
         },
         "required": ["thing", "count", "for", "gone"],

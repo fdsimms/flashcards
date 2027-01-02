@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, layoutOf, placeSizes, spotBox, spotRing, wordSize } from '../../../src/reader/picture/bar';
+import { BAR_HEIGHT, BAR_WIDTH, barBehind, barBubbles, barSvg, barTable, BUBBLE_BOX, BUBBLE_ROOM, BUBBLES, drawingAlone, LAYOUT, placeSizes, spotBox, spotRing, wordSize } from '../../../src/reader/picture/bar';
 import { fitBar } from '../../../src/reader/picture/fit';
 import { BAR_SAMPLE } from '../../../src/reader/picture/samples';
 import { barOf, factDrawing } from '../../../src/reader/picture/strangers';
@@ -7,48 +7,40 @@ import { barOf, factDrawing } from '../../../src/reader/picture/strangers';
 const SAMPLE = { ...BAR_SAMPLE, language: 'th' as const };
 
 describe('the bar', () => {
-  it('keeps every bubble and plate in the picture, and no two bubbles on top of each other', () => {
-    for (const friend of [false, true]) {
-      const { bubbles, scale, plates } = layoutOf(friend), w = BUBBLE_BOX.width * scale, h = BUBBLE_BOX.height * scale;
-      const at = BUBBLES.map((id) => bubbles[id]);
-      for (const [x, y] of at) expect(x - w / 2 >= 0 && x + w / 2 <= BAR_WIDTH && y - h / 2 >= 0 && y + h / 2 <= BAR_HEIGHT).toBe(true);
-      at.forEach(([x, y], i) => at.slice(i + 1).forEach(([a, b]) => expect(Math.abs(x - a) >= w || Math.abs(y - b) >= h).toBe(true)));
-      expect(plates).toHaveLength(friend ? 2 : 1);
-    }
+  it('keeps every bubble in the picture, and no two on top of each other', () => {
+    const { bubbles, scale } = LAYOUT, w = BUBBLE_BOX.width * scale, h = BUBBLE_BOX.height * scale, at = BUBBLES.map((id) => bubbles[id]);
+    for (const [x, y] of at) expect(x - w / 2 >= 0 && x + w / 2 <= BAR_WIDTH && y - h / 2 >= 0 && y + h / 2 <= BAR_HEIGHT).toBe(true);
+    at.forEach(([x, y], i) => at.slice(i + 1).forEach(([a, b]) => expect(Math.abs(x - a) >= w || Math.abs(y - b) >= h).toBe(true)));
   });
 
-  it('draws somebody else once the friend has come over, and only the bubbles asked for', () => {
-    const alone = barBehind(barOf(SAMPLE, {}), 'talking'), both = barBehind(barOf(SAMPLE, {}), 'talking', 'listening');
-    expect(both.length).toBeGreaterThan(alone.length);
-    expect(barSvg(alone)).toContain(`viewBox="0 0 ${BAR_WIDTH} ${BAR_HEIGHT}"`);
+  it('draws them as they look just then, and only the bubbles asked for', () => {
+    const talking = barBehind(barOf(SAMPLE, {}), 'talking');
+    expect(barBehind(barOf(SAMPLE, {}), 'laughing')).not.toBe(talking);
+    expect(barSvg(talking)).toContain(`viewBox="0 0 ${BAR_WIDTH} ${BAR_HEIGHT}"`);
     const full = { loves: { picture: factDrawing(SAMPLE, 'loves')! } };
-    expect(barBubbles(false, full, undefined, ['from']).length).toBeLessThan(barBubbles(false, full, undefined).length);
-    expect(barBubbles(false, full, 'work')).not.toBe(barBubbles(false, full, undefined));
+    expect(barBubbles(full, undefined, ['from']).length).toBeLessThan(barBubbles(full, undefined).length);
+    expect(barBubbles(full, 'work')).not.toBe(barBubbles(full, undefined));
   });
 
   it('draws what’s on the table over it, and by itself what has just been put down', () => {
     const before = barOf({ ...SAMPLE, snacks: ['peanuts'] }, {}), now = barOf({ ...SAMPLE, snacks: [] }, { left: 'fish', right: 'menu', learner: 'tea' });
-    for (const friend of [false, true]) {
-      const all = barTable(now, friend), fish = barTable(now, friend, (spot) => spot === 'left');
-      expect(fish.length).toBeGreaterThan(100);
-      expect(all).toContain(fish);
-      expect(barTable(now, friend, (spot) => spot !== 'left') + fish).toHaveLength(all.length);
-      // A bowl from before there was a menu, on the side the menu is now.
-      expect(barTable(before, friend, (spot) => spot === 'right')).not.toBe('');
-      expect(barTable(before, friend, (spot) => spot === 'left' || spot === 'friend')).toBe('');
-      for (const spot of ['left', 'right', 'stranger', 'learner', ...(friend ? ['friend' as const] : [])] as const) {
-        const { x, y, width, height } = spotBox(spot, friend)!;
-        expect(spotRing(spot, friend)).toContain('<ellipse');
-        expect(x - width / 2 >= 0 && x + width / 2 <= BAR_WIDTH && y + height / 2 <= BAR_HEIGHT, `${spot} ${friend}`).toBe(true);
-      }
+    const all = barTable(now), fish = barTable(now, (spot) => spot === 'left');
+    expect(fish.length).toBeGreaterThan(100);
+    expect(all).toContain(fish);
+    expect(barTable(now, (spot) => spot !== 'left') + fish).toHaveLength(all.length);
+    // A bowl from before there was a menu, on the side the menu is now.
+    expect(barTable(before, (spot) => spot === 'right')).not.toBe('');
+    expect(barTable(before, (spot) => spot === 'left')).toBe('');
+    for (const spot of ['left', 'right', 'stranger', 'learner'] as const) {
+      const { x, y, width, height } = spotBox(spot);
+      expect(spotRing(spot)).toContain('<ellipse');
+      expect(x - width / 2 >= 0 && x + width / 2 <= BAR_WIDTH && y + height / 2 <= BAR_HEIGHT, spot).toBe(true);
     }
   });
 
-  it('has nowhere to tap for a friend who hasn’t come, and no two glasses that share a tap', () => {
-    expect([spotBox('friend', false), spotRing('friend', false)]).toEqual([undefined, '']);
-    const [stranger, learner, friend] = (['stranger', 'learner', 'friend'] as const).map((spot) => spotBox(spot, true)!);
+  it('has no two glasses that share a tap', () => {
+    const [stranger, learner] = [spotBox('stranger'), spotBox('learner')].sort((a, z) => a.x - z.x);
     expect(stranger!.x + stranger!.width / 2).toBeLessThanOrEqual(learner!.x - learner!.width / 2);
-    expect(learner!.x + learner!.width / 2).toBeLessThanOrEqual(friend!.x - friend!.width / 2);
   });
 
   it('has every drawing as shapes, for a tile too', () => {

@@ -11,6 +11,7 @@ import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
 import { gameOf, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
 import { pictureAgain } from '../../reader/picture/picture';
+import { lastNight, type LastNight } from '../../reader/picture/tellFriend';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Loading, Screen } from '../kit';
@@ -71,8 +72,9 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   // The start screen to come back to, with the list of scenes behind it.
   const [reopened, setReopened] = useState<Game>();
   // What's about to start, the mistakes to get right showing first (MistakesFirst.tsx): a Just talk call, an evening at
-  // the bar (its `picture`), or a scene played again (`scene`), which has no start screen to show them on.
-  const [soon, setSoon] = useState<{ language: Language; spoken: boolean; picture?: ChatPicture; scene?: Chat } | null>(null);
+  // the bar (its `picture`), or a scene played again (`scene`), which has no start screen to show them on. `night`: the
+  // evening the call is to tell the friend about.
+  const [soon, setSoon] = useState<{ language: Language; spoken: boolean; picture?: ChatPicture; scene?: Chat; night?: LastNight } | null>(null);
   const begin = (next: Chat) => { setStarts((n) => n + 1); setReopened(undefined); setSoon(null); setChatState(next); };
   // Who says the first line, picked on a start screen and kept for the next one.
   const [starter, setStarterState] = useState<Starter>(prefs().conversationStart);
@@ -100,17 +102,22 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   const { earlier, reload } = useEarlier(readerApi, chat?.language ?? (rehearsal && !other ? rehearsal.language : language));
   const markLine = useLineMarks({ api: readerApi, language: chat?.language ?? language, feedback, at: keptAt, onChange: setFeedback, onSaved: reload });
   // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
-  const callFriend = async (l: Language, hands: boolean) => {
+  const callFriend = async (l: Language, hands: boolean, night?: LastNight) => {
     if (going.current) return;
     going.current = true;
     const memory = await loadMemory();
     going.current = false;
     setHandsFree(hands);
-    start(startFriendChat(l, memorySent(memory, l), memory.on));
+    const call = startFriendChat(l, memorySent(memory, l), memory.on, night);
+    if (!night) { start(call); return; }
+    // They always say the first line of this one, which asks about the evening. Finish with nothing said comes back to how that went.
+    setFeedback(null);
+    begin(withEarlier(call, earlier.sent));
+    if (chat && feedback) setBefore({ chat, feedback, at: keptAt });
   };
-  const toCall = (l: Language, spoken: boolean) => {
-    if (earlier.shown.length) setSoon({ language: l, spoken });
-    else void callFriend(l, spoken);
+  const toCall = (l: Language, spoken: boolean, night?: LastNight) => {
+    if (earlier.shown.length) setSoon({ language: l, spoken, ...(night ? { night } : {}) });
+    else void callFriend(l, spoken, night);
   };
   // A game with a picture: the other person says the first line. Only the bar brings mistakes back: the others are about what's in the picture.
   const play = (l: Language, picture: ChatPicture, spoken: boolean) => {
@@ -145,7 +152,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     going.current = false;
     setBefore({ chat, feedback, at: keptAt });
     setFeedback(null);
-    begin(memory ? { ...next, friend: { memory: memorySent(memory, next.language), remember: memory.on } } : next);
+    begin(memory ? { ...next, friend: { ...next.friend, memory: memorySent(memory, next.language), remember: memory.on } } : next);
   };
 
   if (!readerApi) {
@@ -158,7 +165,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     );
   }
   if (soon) {
-    const { picture, scene, spoken } = soon;
+    const { picture, scene, spoken, night } = soon;
     const { name } = FRIENDS[soon.language];
     return (
       <MistakesFirst
@@ -170,7 +177,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         earlier={earlier}
         tonight={!!picture}
         go={picture ? 'Go in' : scene ? 'Start' : spoken ? `Call ${name}` : `Talk with ${name}`}
-        onGo={() => { if (picture) play(soon.language, picture, spoken); else if (scene) start(scene); else void callFriend(soon.language, spoken); }}
+        onGo={() => { if (picture) play(soon.language, picture, spoken); else if (scene) start(scene); else void callFriend(soon.language, spoken, night); }}
         onBack={() => { setSoon(null); if (picture && !chat) setReopened('meet'); }}
       />
     );
@@ -215,6 +222,8 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       />
     );
   }
+  // An evening at the bar that has just been, to call the friend about: not one opened from Past conversations.
+  const evening = chat.picture?.game === 'meet' && chat !== opened?.chat ? chat.picture : undefined;
   return (
     <Talk
       key={starts}
@@ -231,6 +240,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       onMarkLine={markLine}
       onTryAgain={(index) => void tryFrom(index)}
       onSamePicture={describeAgain}
+      onTell={evening ? () => toCall(chat.language, handsFree, lastNight(chat, evening)) : undefined}
       onAgain={() => {
         if (chat.picture) { void playNew(chat.language, gameOf(chat.picture)); return; }
         if (chat.friend) { toCall(chat.language, handsFree); return; }

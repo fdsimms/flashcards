@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Language, SituationTurn } from '../../../src/reader/api';
 import { FRIENDS } from '../../../src/reader/justTalk';
-import { eveningOf, type Introduced, type Met } from '../../../src/reader/picture/meeting';
+import { eveningOf, type Met, type Recalled } from '../../../src/reader/picture/meeting';
 import { beforeHello, comeBack, fromPast, knownAfter, nextTime, nextWait, parseRegulars, seenAgain, startSaid, thereAgain, WAITS, withRegular, type Regular } from '../../../src/reader/picture/regulars';
 import { CHANGING, FACTS, facesIn, goTogether, isChanged, jobsFor, makeStranger, readStranger, type Fact, type Meeting } from '../../../src/reader/picture/strangers';
 import type { Chat } from '../../../src/reader/situations';
@@ -13,9 +13,9 @@ const AGAIN: Meeting = { ...PLOY, work: 'teacher', back: { at: 0, times: 1, wait
 const OM: Meeting = { ...PLOY, name: 'Om', spelled: 'โอม', gender: 'male', face: 'green', home: 'Phuket' };
 
 type Line = Chat['lines'][number];
-const met = (did: Partial<Met>): Line => ({ speaker: 'them', turn: { line: 'ค่ะ', english: 'Yes.', words: [], unknown: [], done: false, audio: null, met: { who: 'stranger', told: [], heard: [], introduced: [], mood: 'talking', ...did } } satisfies SituationTurn });
+const met = (did: Partial<Met>): Line => ({ speaker: 'them', turn: { line: 'ค่ะ', english: 'Yes.', words: [], unknown: [], done: false, audio: null, met: { who: 'stranger', told: [], heard: [], mood: 'talking', ...did } } satisfies SituationTurn });
 const mine: Line = { speaker: 'you', text: 'ครับ' };
-const said = (facts: readonly Fact[], right = true): Introduced[] => facts.map((fact) => ({ fact, what: 'x', right }));
+const said = (facts: readonly Fact[], right = true): Recalled[] => facts.map((fact) => ({ fact, what: 'x', right }));
 const day = (n: number, hour = 12) => new Date(2026, 10, n, hour);
 const regular = (who: Meeting, over: Partial<Regular> = {}): Regular => ({ who, heard: [], at: day(1).getTime(), wait: 0, times: 1, ...over });
 
@@ -26,16 +26,15 @@ function numbers(seed: number): () => number {
 }
 
 describe('who comes back', () => {
-  const whole = { lines: [met({ order: [] }), mine, met({ order: [], told: [...FACTS], heard: [{ about: 'pet', what: 'a dog', fixed: true }] }), mine, met({ who: 'waiter', order: [{ thing: 'beer', count: 2, for: ['learner', 'stranger'] }] }), mine, met({ who: 'friend' })] };
+  const whole = { lines: [met({ order: [] }), mine, met({ order: [], told: [...FACTS], heard: [{ about: 'pet', what: 'a dog', fixed: true }] }), mine, met({ who: 'waiter', order: [{ thing: 'beer', count: 2, for: ['learner', 'stranger'] }] })] };
 
-  it('is someone all was found out about, and whom the friend met', () => {
+  it('is someone all was found out about', () => {
     const one = knownAfter(whole, PLOY, 5)!;
     expect(one).toMatchObject({ at: 5, wait: 0, times: 1, heard: [{ about: 'pet', what: 'a dog' }] });
     expect(one.who).toMatchObject({ name: 'Ploy', work: 'nurse', snacks: [] });
     expect(one.who.glasses).toEqual({ learner: 'beer', stranger: 'beer' });
     expect(one.who.menu).toBeUndefined();
-    expect(knownAfter({ lines: whole.lines.slice(0, 3) }, PLOY, 5)).toBeUndefined();
-    expect(knownAfter({ lines: [met({}), mine, met({ who: 'friend' })] }, PLOY, 5)).toBeUndefined();
+    expect(knownAfter({ lines: [met({}), mine, met({ told: FACTS.slice(1) })] }, PLOY, 5)).toBeUndefined();
   });
 
   it('is kept as they are now, and where the learner never found out, as they were', () => {
@@ -99,9 +98,9 @@ describe('the ones known', () => {
   });
 
   it('is who the last conversations were with, from before anybody came back', () => {
-    const lines = [met({}), mine, met({ told: [...FACTS] }), mine, met({ who: 'friend' })];
+    const lines = [met({}), mine, met({ told: [...FACTS] })];
     const talk = (picture: Chat['picture'], at: number, all = lines) => ({ at, chat: { lines: all, picture } as unknown as Chat });
-    const past = [talk(PLOY, 9), talk(undefined, 8), talk(OM, 7, lines.slice(0, 3)), talk({ ...OM, name: 'Ton' }, 6), talk({ ...PLOY, work: 'teacher' }, 5)];
+    const past = [talk(PLOY, 9), talk(undefined, 8), talk(OM, 7, [met({}), mine, met({ told: FACTS.slice(1) })]), talk({ ...OM, name: 'Ton' }, 6), talk({ ...PLOY, work: 'teacher' }, 5)];
     expect(fromPast(past).map((r) => [r.who.name, r.who.work, r.at])).toEqual([['Ploy', 'nurse', 9], ['Ton', 'nurse', 6]]);
   });
 
@@ -109,7 +108,6 @@ describe('the ones known', () => {
     expect(startSaid(regular(PLOY), day(7), 4)).toEqual([
       "You talked 6 days ago. See what you remember: her name, where she's from, what she does, what she loves and what she can't stand.",
       'One or two of those have changed since then. Find out which.',
-      "Then Mali comes over, and you tell her what's new.",
     ]);
     expect(startSaid(regular({ ...OM, language: 'de' }), day(7), 4)[0]).toContain("his name, where he's from");
     expect(seenAgain(regular(PLOY))).toBe("Someone you've met, at the bar: long dark brown hair, a blue denim jacket over a cream T-shirt.");
