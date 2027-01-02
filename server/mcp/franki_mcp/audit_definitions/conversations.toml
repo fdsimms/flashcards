@@ -1,0 +1,53 @@
+# The learner's conversations in Situations and Just talk, from the copies the app sends Read & Listen's
+# server (server/reader conversation_copies.py), unless that's turned off in the app. Every one is due once,
+# newest first: there are few, and each is about what the learner was told of their own lines. Like a text's,
+# a finding can't be flagged: it waits in audit_findings. The format is card-content.toml's, which explains each part.
+
+title = "Conversations in Situations"
+source = "conversations"
+batch_max = 5
+about = """Whether the other person's lines and the feedback were right. Claude wrote both, while the learner \
+waited. `told` is what it knew: who was there and what they're like, the picture, the register, whether the \
+learner speaks as a man or a woman (`particle`: khrap or kha), and mistakes from before to bring back \
+(`earlier`). `lines` are numbered by `index`, which the feedback goes by; the learner's are what their phone \
+heard, so a wrong word may be the phone's. Lines before `told.check_from` were judged another time. A line the \
+learner marked "Not a mistake" has `dismissed`. Quote the line in a finding. One that turns up in several \
+conversations is a problem in how they're written (server/reader's prompts), not in one of them: say so when \
+you report it."""
+
+[[checks]]
+id = "corrections"
+version = 1
+ask = """Every correction is right: the line was wrong, `corrected` fixes it, keeps what the learner meant \
+and changes nothing that was fine, and the note's reason is true. A stumble, a repeated word or a word the \
+phone probably misheard isn't a mistake. One the learner dismissed is worth a second look, not a finding by itself."""
+
+[[checks]]
+id = "missed"
+version = 1
+ask = """No line of the learner's judged right has a real mistake in it, or says something other than \
+what they meant to say."""
+
+[[checks]]
+id = "replies"
+version = 1
+ask = """Each of the other person's lines is grammatical, sounds like something a native speaker would \
+say out loud there, in the register and the gender of whoever says it, and answers what the learner said."""
+
+[[checks]]
+id = "english"
+version = 1
+ask = """The English of each line, and of the words in `glosses`, says what it means there, in natural \
+American English."""
+
+[[checks]]
+id = "character"
+version = 1
+ask = """Everyone stays who `told` says they are: their name, work, tastes, looks, and what they've \
+already said, and they know nothing they couldn't."""
+
+[[checks]]
+id = "repeats"
+version = 1
+ask = """It doesn't begin, or go on, the way the learner's other conversations of its kind do (the same \
+opening remark, the same questions in the same order). list_practice_conversations has how each one began."""

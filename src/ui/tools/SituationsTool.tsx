@@ -22,6 +22,7 @@ import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { keepMissed, newPicture } from './newPicture';
+import { askToDelete } from './deleteConversation';
 import { keepConversation, keepWanted } from './keepConversation';
 import { MistakesFirst } from './MistakesFirst';
 import { useEarlier } from './SituationEarlier';
@@ -39,7 +40,7 @@ import { useUnfinished, type Going } from './useUnfinished';
  * who plays the other person from the deck's words, each of their lines spoken by the phone's voice (or
  * by an Azure voice, a setting in Read & Listen's). Finish
  * asks for feedback on each of the owner's lines and words worth adding. The conversation lives here and
- * goes to the server with each turn, and is kept on the phone as it goes, to leave and go on with later (useUnfinished.ts), or after
+ * goes to the server with each turn, and is kept on the phone as it goes (with a copy on the server at the end, ConversationCopies.tsx), to leave and go on with later (useUnfinished.ts), or after
  * feedback partway (src/reader/carryOn.ts); what needed a fix is kept for the Mistakes page and brought back before
  * the next one (SituationEarlier.tsx). Nothing grades a card or writes a note (Add only puts a word in the
  * note queue, for the note editor). `params.past` opens How it went for a conversation kept on the phone, and
@@ -299,6 +300,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         setBefore(null);
         begin(before.chat, before.going);
       }}
+      onDelete={opened && chat === opened.chat && feedback ? () => void askToDelete({ ...opened, feedback }, onClose) : undefined}
       onDone={onClose}
     />
   );

@@ -67,7 +67,7 @@ def definitions(tmp_path: Path, meaning_version: int = 1) -> dict:
 
 def test_the_audits_in_the_repo_load_and_flag_with_a_reason_franki_knows():
     found = load_definitions()
-    assert set(found) >= {"card-content", "leech-review", "overlaps", "grammar-pages", "texts"}
+    assert set(found) >= {"card-content", "leech-review", "overlaps", "grammar-pages", "texts", "conversations"}
     assert found["texts"].sample and found["texts"].batch_max == 5 and found["grammar-pages"].source == "grammar_pages"
     assert {c.id for c in found["card-content"].checks} >= {"meaning", "sense", "context"}
     # The reasons Franki's flag sheet offers, as src/core/agentFlag.ts spells them.
@@ -177,13 +177,14 @@ async def test_a_changed_check_is_due_alone_and_a_flag_cleared_elsewhere_closes_
 
 
 class FakeReader:
-    """Read & Listen's audit routes, as the tests need them: two grammar pages (one still being written)
-    and seven texts."""
+    """Read & Listen's audit routes, as the tests need them: two grammar pages (one still being written),
+    seven texts and six conversations."""
 
     def __init__(self):
         self.topic = {"kind": "topic", "id": "4", "language": "th", "title": "Two verbs", "status": "ready", "digest": "d1"}
         self.writing = {"kind": "point", "id": "th.ever", "language": "th", "title": "เคย", "status": "writing", "digest": "d2"}
         self.texts = [{"id": i, "language": "th", "title": f"Text {i}"} for i in range(1, 8)]
+        self.talks = [{"id": str(i), "language": "th", "title": "At the bar"} for i in range(6, 0, -1)]
         self.seen: list[httpx.Request] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -197,6 +198,10 @@ class FakeReader:
             return httpx.Response(200, json=self.texts)
         if path.startswith("/api/audit/texts/"):
             return httpx.Response(200, json={"id": int(path.rsplit("/", 1)[1]), "lines": []})
+        if path == "/api/audit/conversations":
+            return httpx.Response(200, json=self.talks)
+        if path.startswith("/api/audit/conversations/"):
+            return httpx.Response(200, json={"id": path.rsplit("/", 1)[1], "told": {}, "lines": []})
         return httpx.Response(404, json={"detail": "Not Found"})
 
 
@@ -234,6 +239,28 @@ async def test_grammar_pages_and_texts_are_audited_from_read_and_listen(cm, tmp_
         await call(c, "record_audit", audit="texts", checked_by="claude", checked=[
             {"item_id": i["item_id"], "content_hash": i["content_hash"]} for i in batch["items"]])
         assert (await call(c, "next_audit_batch", audit="texts"))["due"] == 2
+
+
+async def test_every_conversation_is_due_once_newest_first(cm, tmp_path):
+    fake = FakeReader()
+    reader = ReaderClient(ReaderSettings("http://reader:8080", "pass"), httpx.AsyncClient(transport=httpx.MockTransport(fake)))
+    async with Client(build_server(cm, reader=reader, audits=AuditStore(tmp_path / "audits.sqlite"))) as c:
+        batch = await call(c, "next_audit_batch", audit="conversations", language="th", limit=25)
+        assert batch["due"] == 6 and [i["item_id"] for i in batch["items"]] == ["6", "5", "4", "3", "2"]
+        assert batch["items"][0]["content"] == {"id": "6", "told": {}, "lines": []}
+        asked = next(r for r in fake.seen if r.url.path == "/api/audit/conversations")
+        assert dict(asked.url.params) == {"limit": "500", "language": "th"}
+        first = batch["items"][0]
+        out = await call(c, "record_audit", audit="conversations", checked_by="claude", checked=[
+            {"item_id": first["item_id"], "content_hash": first["content_hash"],
+             "findings": [{"check": "replies", "problem": "Nobody says that out loud."}]},
+            *({"item_id": i["item_id"], "content_hash": i["content_hash"]} for i in batch["items"][1:])])
+        assert out["recorded"] == 5
+        [left] = (await call(c, "next_audit_batch", audit="conversations"))["items"]
+        assert left["item_id"] == "1"
+        [finding] = (await call(c, "audit_findings", audit="conversations"))["findings"]
+        closed = await call(c, "close_audit_findings", finding_ids=[finding["finding_id"]], how="fixed")
+        assert closed["closed"] == 1
 
 
 def test_an_items_state_says_why_it_is_due():

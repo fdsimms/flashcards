@@ -128,11 +128,11 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   in `audit_definitions/`): what's kept is which version of each check passed which content (a hash
   of what the checks read), not when a run happened, so an item added or changed since, or a check
   whose version went up, is due again and a run can stop after any batch. An audit reads notes (an
-  Anki search) or Read & Listen's grammar pages or texts, through the same audit routes as
-  `reader.py` (a page's `digest` there says when it was written again). The records live in
+  Anki search) or Read & Listen's grammar pages, texts or copies of Situations' conversations, through the same
+  audit routes as `reader.py` (a page's `digest` there says when it was written again). The records live in
   `audits.sqlite` beside the collection, not in it. A note's finding is flagged the way Franki flags a
   card (`flag::` reasons from `agentFlag.ts`, which `test_audits.py` keeps in step), so its fix goes
-  through `flagged_cards` and `resolve_flag` like any other; a page's or text's waits in
+  through `flagged_cards` and `resolve_flag` like any other; anything else's waits in
   `audit_findings`. A rule that needs no judgment belongs in `omnilanguage.py`, not in an audit.
 - **FSRS parameters are saved as Anki's deck options save them** (`fsrs.py`, `save_params`: `update_deck_configs`,
   which works every card's memory state out again and reschedules when asked), never with the legacy
