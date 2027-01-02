@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../src/reader/api';
-import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, parsePastConversations, pastConversation, withConversation, withFeedback, type PastConversation } from '../../src/reader/pastConversations';
+import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, parsePastConversations, pastConversation, withConversation, withFeedback, withoutConversation, type PastConversation } from '../../src/reader/pastConversations';
 import { makeStranger } from '../../src/reader/picture/strangers';
 import { startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
@@ -55,6 +55,12 @@ describe('a conversation kept', () => {
     expect(all.map((p) => p.chat.retry)).toEqual([{ from: 1, said: 'ขอมะม่วงครับ', corrected: 'c' }, undefined]);
     expect(parsePastConversations(JSON.parse(JSON.stringify(all)))).toEqual(all);
   });
+});
+
+it('can be deleted, with the others left as they were', () => {
+  const all = [past(at(21)), past(at(20), 'pl')];
+  expect(withoutConversation(all, all[0]!.id)).toEqual([all[1]]);
+  expect(withoutConversation(all, 'x')).toEqual(all);
 });
 
 describe('one carried on after feedback partway', () => {

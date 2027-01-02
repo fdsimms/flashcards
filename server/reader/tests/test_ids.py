@@ -91,7 +91,12 @@ def test_every_table_with_rows_that_can_be_deleted_takes_its_ids_from_ids() -> N
         for (name,) in conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         ).fetchall()
-        if any(c[1] == "id" and c[5] for c in conn.execute(f"PRAGMA table_info({name})"))
+        # Only an INTEGER key is numbered by SQLite. A text one comes with the row: a conversation's
+        # is the phone's.
+        if any(
+            c[1] == "id" and c[2] == "INTEGER" and c[5]
+            for c in conn.execute(f"PRAGMA table_info({name})")
+        )
     }
     source = "\n".join(p.read_text() for p in SOURCE.rglob("*.py"))
     deleted = set(re.findall(r"DELETE FROM (\w+)", source)) & keyed

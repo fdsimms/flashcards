@@ -7,6 +7,7 @@ import { isRepeatPush } from '../core/repeatPush';
 import { AppFontScope } from '../ui/AppFont';
 import { AppProvider, useApp } from '../ui/AppContext';
 import { HeldWork } from '../ui/HeldWork';
+import { ConversationCopies } from '../ui/tools/ConversationCopies';
 import '../ui/launchSplash';
 import { ShelfDownloads } from '../ui/reader/ShelfDownloads';
 import { EpisodeAutoDownloads } from '../ui/reader/EpisodeAutoDownloads';
@@ -103,6 +104,7 @@ export default function RootLayout() {
         <RootStack />
         <VocabReadyBanner />
         <HeldWork />
+        <ConversationCopies />
         <ShelfDownloads />
         <EpisodeAutoDownloads />
         <WebViewWarmup />

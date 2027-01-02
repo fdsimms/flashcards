@@ -1,5 +1,5 @@
 """Content audits: checks Claude makes by reading what was written (a note, a grammar page, a Read & Listen
-text), which need judgment no rule in omnilanguage.py can make ("does Sense say what the word doesn't
+text, a conversation in Situations), which need judgment no rule in omnilanguage.py can make ("does Sense say what the word doesn't
 cover?"), run a batch at a time and remembered per item.
 
 An audit is a file in `audit_definitions/`: where its items come from (`source`), and its checks, each
@@ -10,8 +10,8 @@ without losing what it covered. Each run is kept too, for when it ran and how of
 
 Where a finding goes depends on the source. On a note it's flagged the way the user flags a card in
 Franki (the purple flag and a flag:: reason tag), so it reaches the one place a note's fixes are made:
-flagged_cards shows the finding, and resolve_flag closes it once the user has decided. A grammar page or
-a text has no flag, so its findings wait in audit_findings until close_audit_findings. The records live
+flagged_cards shows the finding, and resolve_flag closes it once the user has decided. A grammar page,
+a text or a conversation has no flag, so its findings wait in audit_findings until close_audit_findings. The records live
 beside the collection (`audits.sqlite` in the MCP's data folder), not in it: a row per note and check
 would sync to every device for nothing. Losing the file loses only the record of what was checked."""
 
@@ -41,11 +41,13 @@ from .tools import AGENT_FLAG, FLAG_REASONS, FLAG_TAG_PREFIX, READ, WRITE, _deck
 DEFINITIONS = Path(__file__).parent / "audit_definitions"
 # Where an audit's items come from: the collection's notes (an Anki search), or what Read & Listen's
 # server wrote, read through its audit routes (reader.py's tools read the same ones).
-SOURCES = ("notes", "grammar_pages", "texts")
+SOURCES = ("notes", "grammar_pages", "texts", "conversations")
 # The most items one batch can hold: a text is long, so a text audit sets a lower `batch_max`.
 BATCH_MAX = 25
 # The most texts one listing returns (the server's own cap): a text audit's window holds at most this many.
 TEXTS_LISTED = 200
+# The same for conversations: more than anyone has in the 30 days the server keeps one.
+CONVERSATIONS_LISTED = 500
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ class Audit:
     checks: tuple[Check, ...]
     scope: str = ""  # notes: the Anki search
     fields: tuple[str, ...] = ()  # notes: the fields the checks read
-    window_days: int | None = None  # texts: only those written in the last this many days
+    window_days: int | None = None  # texts and conversations: only those written in the last this many days
     sample: bool = False  # take a batch at random rather than newest (or most forgotten) first
     batch_max: int = BATCH_MAX
 
@@ -281,27 +283,28 @@ def note_items(col: Collection, audit: Audit, deck: str | None) -> list[dict[str
 
 
 async def reader_items(client: ReaderClient, audit: Audit, language: str | None) -> list[dict[str, Any]]:
-    """The grammar pages or texts in the audit's scope, newest first, from Read & Listen's server."""
+    """The grammar pages, texts or conversations in the audit's scope, newest first, from Read & Listen's server."""
     if audit.source == "grammar_pages":
         pages = await client.get("/api/audit/grammar", {"language": language} if language else None)
         # A page being written, or whose write failed, has nothing to check yet.
         return [{"item_id": f"{p['kind']}:{p['id']}", "content_hash": p.get("digest") or digest(p), "language": p["language"],
                  "title": p["title"]} for p in pages if p["status"] == "ready"]
-    params: dict[str, Any] = {"status": "shown", "limit": TEXTS_LISTED}
+    talks = audit.source == "conversations"
+    params: dict[str, Any] = {"limit": CONVERSATIONS_LISTED} if talks else {"status": "shown", "limit": TEXTS_LISTED}
     if audit.window_days:
         params["days"] = audit.window_days
     if language:
         params["language"] = language
-    # A text doesn't change once it's on the shelf, so its id is its content.
+    # A text doesn't change once it's on the shelf, nor a conversation once it's over, so its id is its content.
     return [{"item_id": str(t["id"]), "content_hash": digest(t["id"]), "language": t["language"], "title": t["title"]}
-            for t in await client.get("/api/audit/texts", params)]
+            for t in await client.get("/api/audit/conversations" if talks else "/api/audit/texts", params)]
 
 
 async def reader_content(client: ReaderClient, audit: Audit, item_id: str) -> dict[str, Any]:
     if audit.source == "grammar_pages":
         kind, _, page_id = item_id.partition(":")
         return await client.get(f"/api/audit/grammar/{kind}/{page_id}")
-    return await client.get(f"/api/audit/texts/{item_id}")
+    return await client.get(f"/api/audit/{audit.source}/{item_id}")
 
 
 STATE_ORDER = ("unchecked", "changed", "check_changed")
@@ -348,7 +351,7 @@ def register(server: MCPServer, cm: CollectionManager, store: AuditStore, client
     async def list_audits(deck: str | None = None, language: str | None = None) -> dict[str, Any]:
         """The content audits there are: checks you make by reading what was written, for what needs
         judgment (lint_notes covers the rest). Each reads `source`: the collection's notes, or Read &
-        Listen's grammar pages or texts. For each: its checks; how many items in its scope are checked
+        Listen's grammar pages, its texts, or the user's conversations in Situations. For each: its checks; how many items in its scope are checked
         against the current checks and how many are due (never checked, changed since, or a check
         changed since); its open findings; its last run (when, by whom, how many items and findings);
         and `by_month`, the share of items with findings in each recent month. `deck` narrows the
@@ -380,12 +383,12 @@ def register(server: MCPServer, cm: CollectionManager, store: AuditStore, client
     @server.tool(annotations=READ)
     async def next_audit_batch(audit: str, deck: str | None = None, language: str | None = None, limit: int = 10) -> dict[str, Any]:
         """The next items due for `audit` (list_audits names them), with the checks to make. Notes
-        come most often forgotten first, a grammar page newest first, and a text audit picks its batch
+        come most often forgotten first, grammar pages and conversations newest first, and a text audit picks its batch
         at random from the texts in its window (it's a sample, not a sweep). `deck` narrows a note
         audit to one deck and its subdecks, `language` ("th", "pl"...) a Read & Listen one; `limit` is
-        at most 25 (fewer for texts, which are long). Each item comes with its content (a note's fields
-        as HTML, only the ones the audit reads and the note fills; a page or text as
-        get_grammar_page or get_read_and_listen_text gives it), why it's due, the checks due on it, and
+        at most 25 (fewer for texts and conversations, which are long). Each item comes with its content (a note's fields
+        as HTML, only the ones the audit reads and the note fills; a page, text or conversation as
+        get_grammar_page, get_read_and_listen_text or get_practice_conversation gives it), why it's due, the checks due on it, and
         its `item_id` and `content_hash`, which record_audit needs back.
 
         For notes, read note_guide for their language first. Judge each item against each check due on
@@ -427,8 +430,8 @@ def register(server: MCPServer, cm: CollectionManager, store: AuditStore, client
         it already has one), so the user sees it in Franki and flagged_cards lists it with its
         `audit_findings`. Fix those as any flag: show the change, update_notes once the user approves,
         then resolve_flag, which closes the findings and counts the fixed note as checked. A grammar
-        page's or text's findings are listed by audit_findings, for the user to act on in Read & Listen
-        (or in its code, for something every text gets wrong), and closed with close_audit_findings."""
+        page's, text's or conversation's findings are listed by audit_findings, for the user to act on in Read & Listen
+        (or in its code, for something every one gets wrong), and closed with close_audit_findings."""
 
         a = store.audit(audit)
         by = checked_by.strip()
@@ -498,14 +501,14 @@ def register(server: MCPServer, cm: CollectionManager, store: AuditStore, client
         """What the audits found that nobody has acted on yet, oldest first (`audit` narrows it to
         one): each finding's id, audit, check, item, problem and suggested fix, when and by whom.
         A note's findings are also on its flagged card (flagged_cards) and close with resolve_flag;
-        a grammar page's or text's close with close_audit_findings once the user has decided."""
+        a grammar page's, text's or conversation's close with close_audit_findings once the user has decided."""
         a = store.audit(audit) if audit else None
         await cm.read(store.close_unflagged)
         return {"findings": store.open_findings(audit=a, limit=max(1, min(limit, 200)))}
 
     @server.tool(annotations=WRITE)
     async def close_audit_findings(finding_ids: list[int], how: Literal["fixed", "dismissed"]) -> dict[str, Any]:
-        """Closes findings on grammar pages or texts once the user has decided: "fixed" (the page was
+        """Closes findings on grammar pages, texts or conversations once the user has decided: "fixed" (the page was
         written again, or the cause fixed) or "dismissed" (not a problem after all). A note's finding
         closes with resolve_flag instead, which also takes its flag off."""
         known = store.finding_audits(finding_ids)

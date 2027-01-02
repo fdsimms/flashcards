@@ -126,6 +126,9 @@ marked words, ideas) is in the current language, the `language` setting.
     GET   /api/audit/practice         ?kind (drill, sentence, vocab, meaning, sentence_meaning),
                                       language, point, word, days, limit: the practice items Claude
                                       wrote, newest first, with what their batches asked and kept.
+    GET   /api/audit/conversations    ?language&days&limit the app's copies of its Situations
+                                      conversations (conversation_copies.py), newest first;
+                                      /api/audit/conversations/{id} one in full
                                       Every /api/audit route only reads: it never starts a write
     GET   /api/exposure-effect?days=90  whether stretch words were remembered better at their
                                       next review than similar words (exposure_effect.py)
@@ -413,8 +416,13 @@ marked words, ideas) is in the current language, the `language` setting.
                                       in its correction, explained as a text's is. Nothing is kept
     POST  /api/situations/ask         the same with `turns`, ending with a question: {answer}
     POST  /api/situations/slow        {language, gender, line} one of their lines spoken slowly: {audio} is the
-                                      clip's key, recorded the first time
+                                      clip's key, recorded the first time. `gender` is the turn's
+                                      `voice` (character_voices.py), or the speaker's gender
     GET   /api/situations/audio/{key} a clip of one of the other person's lines (MP3)
+    PUT   /api/conversations/{id}     {language, at, title, hands_free, told, lines, feedback} the app's
+                                      copy of a conversation that has its feedback
+                                      (conversation_copies.py), kept for 30 days; DELETE takes
+                                      one away, and DELETE /api/conversations all of them
     POST  /api/talk                   {language, topic, text, fix?} a One-minute talk as the phone heard it
                                       (talk.py): {words: [str], fixes: [{said, corrected,
                                       corrected_english, note}]}, at most two, none with `fix` false
@@ -531,6 +539,7 @@ from franki_reader import (
     aspect,
     comprehension,
     config,
+    conversation_copies,
     cram_phrases,
     cram_say,
     cram_themes,
@@ -704,13 +713,19 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Pasted texts' parts a restart left without English are translated once it's started.
         engine.start_own_retry()
-        # Followed shows set to prepare new episodes are read once an hour (auto_prepare.py).
-        every = (
-            asyncio.create_task(auto.run_every(auto_prepare_every)) if auto_prepare_every else None
-        )
+        every = []
+        if auto_prepare_every:
+            # Followed shows set to prepare new episodes are read once an hour (auto_prepare.py), and
+            # copies of conversations past their time are deleted.
+            every = [
+                asyncio.create_task(auto.run_every(auto_prepare_every)),
+                asyncio.create_task(
+                    conversation_copies.sweep_every(engine.conn, engine.clock, auto_prepare_every)
+                ),
+            ]
         yield
-        if every is not None:
-            every.cancel()
+        for task in every:
+            task.cancel()
 
     app = FastAPI(
         title="franki-reader", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
