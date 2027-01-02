@@ -18,7 +18,7 @@ import { addDraftChanged, asEdited, checksDuplicate, deleteNoteWarning, duplicat
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
 import { CARD_SWITCHES, hasCardSwitches, SWITCH_FIELDS, switchOn, withSwitch } from '../core/noteSwitches';
-import { notePicture } from '../core/noteIcon';
+import { notePictures } from '../core/noteIcon';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult } from './AppContext';
 import type { RecordDeps, Recording } from '../anki/recordService';
@@ -343,16 +343,16 @@ export function NoteEditor(props: {
     />
   ) : null;
   // A picture the note came with is at the top. One typed into its field since shows there instead, so the form doesn't jump.
-  const pictureOf = (f: Record<string, string> | undefined) => notePicture(f?.Icon ?? '', f?.PartOfSpeech ?? '');
-  const cameWith = pictureOf(editing ? original?.fields : 'fields' in props.target ? props.target.fields : undefined);
-  const pictureNow = loaded ? pictureOf(fields) : cameWith;
-  const pictureOnTop = !!cameWith && !pictureTaken && (!loaded || fieldNames.includes('Icon'));
+  const picturesOf = (f: Record<string, string> | undefined) => notePictures(f?.Icon ?? '', f?.PartOfSpeech ?? '');
+  const cameWith = picturesOf(editing ? original?.fields : 'fields' in props.target ? props.target.fields : undefined);
+  const picturesNow = loaded ? picturesOf(fields) : cameWith;
+  const pictureOnTop = cameWith.length > 0 && !pictureTaken && (!loaded || fieldNames.includes('Icon'));
   const removePicture = () => { setPictureTaken(true); setFields((f) => ({ ...f, Icon: '' })); setError(undefined); };
   const shown = loaded ? fields : ('fields' in props.target && props.target.fields) || {};
   const top = (
     <>
       {wordChoice}
-      {pictureOnTop && pictureNow ? <NotePicture picture={pictureNow} word={shown.Entry ?? ''} meaning={shown.Meaning ?? ''} check={'fieldNotes' in props.target ? props.target.fieldNotes?.Icon : undefined} onRemove={removePicture} /> : null}
+      {pictureOnTop && picturesNow.length ? <NotePicture pictures={picturesNow} word={shown.Entry ?? ''} meaning={shown.Meaning ?? ''} check={'fieldNotes' in props.target ? props.target.fieldNotes?.Icon : undefined} onRemove={removePicture} /> : null}
     </>
   );
   return (
@@ -388,17 +388,17 @@ export function NoteEditor(props: {
             )}
             {fieldNames.map((name) => {
               if (showSwitches && SWITCH_FIELDS.includes(name)) return null;
-              const picture = name === 'Icon' ? pictureOf(fields) : null;
+              const pictures = name === 'Icon' ? picturesOf(fields) : [];
               // A picture the card can draw is shown as that picture, with a way to clear it. A value that isn't one stays a text field, so it can be fixed or removed.
-              if (picture && pictureOnTop) return null;
-              if (picture) {
+              if (pictures.length && pictureOnTop) return null;
+              if (pictures.length) {
                 return (
                   <View key={name} style={{ gap: space.s, paddingVertical: space.s }}>
                     <Divider inset={0} end={0} />
                     <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Picture</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
-                      <NoteIcon picture={picture} size="field" label="The note's picture" box={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill }} />
-                      <TextButton label="Remove picture" onPress={removePicture} />
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.l }}>
+                      {pictures.map((picture, k) => <NoteIcon key={k} picture={picture} size="field" label="The note's picture" box={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill }} />)}
+                      <TextButton label={pictures.length > 1 ? 'Remove pictures' : 'Remove picture'} onPress={removePicture} />
                     </View>
                     {'fieldNotes' in props.target && props.target.fieldNotes?.[name] ? (
                       <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>

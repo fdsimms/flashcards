@@ -118,7 +118,7 @@ describe('cards', () => {
   it("puts a note's picture first on the reverse card's front with the meaning behind a tap, and with the meaning on answer sides", () => {
     const note = omniNote({ Entry: 'ร่ม', Meaning: 'umbrella', GenerateReverse: 'y', GenerateAudioCard: 'y', Icon: '#fff M0,0H9Z' });
     const front = renderCard(note, 'reverse').front.blocks;
-    expect(front[0]).toMatchObject({ role: 'picture', picture: { shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] } });
+    expect(front[0]).toMatchObject({ role: 'picture', pictures: [{ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] }] });
     expect([front[1].text, front[1].emphasis ?? false, front[1].tapLabel]).toEqual(['umbrella', false, 'Show meaning']);
     // The word-to-meaning and listening cards show it with the answer, where it's learned, and never on the front that asks for the meaning.
     for (const kind of ['forward', 'audio'] as const) {
@@ -129,12 +129,26 @@ describe('cards', () => {
     }
     // A verb's drawing says it's a verb's on every card, so the picture isn't taken for the thing in it.
     const verb = { ...note, fields: { ...note.fields, PartOfSpeech: 'verb' } };
-    for (const side of [renderCard(verb, 'reverse').front, renderCard(verb, 'forward').back]) expect(side.blocks.find((b) => b.role === 'picture')?.picture).toEqual({ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }], sign: 'verb' });
+    for (const side of [renderCard(verb, 'reverse').front, renderCard(verb, 'forward').back]) expect(side.blocks.find((b) => b.role === 'picture')?.pictures).toEqual([{ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }], sign: 'verb' }]);
     // With no picture, or a value that isn't one, the meaning is the headline, as before.
     for (const icon of ['', '☂️', 'umbrella', '<svg onload="x">']) {
       const plain = renderCard({ ...note, fields: { ...note.fields, Icon: icon } }, 'reverse').front.blocks[0];
       expect([plain.text, plain.emphasis, plain.tapLabel]).toEqual(['umbrella', true, undefined]);
     }
+  });
+
+  it('draws a picture for each numbered meaning over them on an answer, and side by side on the front that asks for the word', () => {
+    const note = omniNote({ Entry: 'αγώνας', Meaning: '1. match<br>2. struggle', GenerateReverse: 'y', GenerateAudioCard: 'y', Icon: '#fff M0,0H9Z;#000 M0,0H9Z' });
+    for (const [kind, role] of [['forward', 'meaning'], ['audio', 'gloss']] as const) {
+      const back = renderCard(note, kind).back.blocks;
+      expect(back.some((b) => b.role === 'picture')).toBe(false);
+      expect(back.find((b) => b.role === role)).toMatchObject({ senses: ['match', 'struggle'], pictures: [{}, {}] });
+    }
+    expect(renderCard(note, 'reverse').front.blocks[0]).toMatchObject({ role: 'picture', pictures: [{}, {}] });
+    // One picture, or a count that doesn't match the meanings, stays apart from them.
+    const uneven = renderCard({ ...note, fields: { ...note.fields, Meaning: 'match' } }, 'forward').back.blocks;
+    expect(uneven.find((b) => b.role === 'picture')?.pictures).toHaveLength(2);
+    expect(uneven.find((b) => b.role === 'meaning')?.pictures).toBeUndefined();
   });
 
   it("keeps the Pronunciation behind a tap when the card already hides a transliteration or a reading, after it", () => {

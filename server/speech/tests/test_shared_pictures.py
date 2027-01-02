@@ -48,6 +48,17 @@ class Notes:
         return self.notes[nid]
 
 
+def test_a_note_with_a_picture_for_each_meaning_gives_each_to_its_own() -> None:
+    assert HORSE and CAT
+    col = Notes(
+        {1: Note(Entry="x", Meaning="1. horse<br>2. cat", Language="greek", Icon=f"{HORSE};{CAT}")}
+    )
+    assert pictures_in(col) == {
+        "horse": [CardPicture(1, "x", "greek", HORSE, 1)],
+        "cat": [CardPicture(1, "x", "greek", CAT, 2)],
+    }
+
+
 def test_a_things_pictures_are_listed_the_first_added_first() -> None:
     assert HORSE and CAT
     col = Notes(

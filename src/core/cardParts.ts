@@ -83,7 +83,7 @@ export const clampScroll = (offset: number, view: number, content: number): numb
 /** The question as it's drawn above the answer once it's been answered: small, since the word is what's being looked at. */
 export interface AskedLine {
   icon?: Block['icon'];
-  picture?: Block['picture'];
+  pictures?: Block['pictures'];
   /** The meaning, one entry a sense. */
   lines: string[];
   /** What went with it, each on its own line: the sense, which word was wanted, the hint. */
@@ -101,7 +101,7 @@ export function askedLine(note: Note, kind: CardKind, front: RenderedSide): Aske
   for (const b of front.blocks) {
     if (b.askOnly || b.role === 'asks' || b.role === 'aspect') continue;
     const lines = b.text.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (b.role === 'picture') asked.picture = b.picture;
+    if (b.role === 'picture') asked.pictures = b.pictures;
     else if (b.emphasis || b.tapLabel === SHOW_MEANING) {
       if (b.icon) asked.icon = b.icon;
       asked.lines.push(...lines);

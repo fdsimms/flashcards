@@ -115,10 +115,14 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   language: before anything is drawn, the cards are looked at for one (`sharedPictures.ts` on the phone, `franki_speech/shared_pictures.py` on the servers).
   What makes two words the same thing is in both, so change them together, with a case in `server/speech/tests/same_thing.json`. A word that means something nearer or wider gets its own: a street in town isn't a road, and a bedroom isn't a bed.
   It shows what the word means in general, not what its example sentence is about (the owner's rule).
+- **A word whose numbered meanings are different things has a drawing for each**, `;` between them in one Icon, in the
+  meanings' order (αγώνας: a match, a struggle). An answer shows them side by side, each over its meaning, which is where a
+  missed one is marked (`PicturedSenses`; the owner's choice, 2 January 2027, over a row for each). One for every numbered
+  meaning or one picture: the MCP refuses some. Shades of one idea keep one picture.
 - **A verb's drawing is on a blue arrow and an adjective's on a purple tag** (`notePicture`, `SIGNS`, `src/core/noteIcon.ts`; the
   owner's choice, 31 December 2026, over the word "verb" or "adjective" under the picture, and over a small symbol in its corner),
   from the note's PartOfSpeech, wherever a note's picture shows. A noun's is on nothing. A screen that shows a note's picture gets it
-  from `notePicture`, never `parsePicture` alone, or the sign is missing there.
+  from `notePictures`, never `parsePictures` alone, or the sign is missing there.
 - **A verb is the same person in a red shirt every time** (`side`, `front` and `lookAt`, `drawings/person.ts`), with someone else in
   teal, what moves in blue (`mv`, `go`), and what isn't the point in gray (`pale`). **An adjective is the thing that has it beside one
   that doesn't**, the other one without its colors (`faded`, `drawings/props.ts`), or a face. A hand big enough to see its fingers

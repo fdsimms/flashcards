@@ -26,6 +26,14 @@ describe('one picture for a thing in every language', () => {
     expect(picture(queued(), card('Español', 'chaqueta', '1. jacket<br>2. hoodie'))).toBeUndefined();
   });
 
+  it("is the one of its own meaning on a card with a picture for each", () => {
+    const both = card('Ελληνικά', 'αγώνας', '1. match<br>2. struggle', `${HOODIE};${MINE}`);
+    expect(picture(queued({}, MINE, 'struggle'), both)).toBe(MINE);
+    expect(picture(queued({}, MINE, 'match'), both)).toBe(HOODIE);
+    // A queued word with a picture for each keeps them.
+    expect(picture(queued({}, `${MINE};${MINE}`, 'match'), both)).toBeUndefined();
+  });
+
   it('goes by the word itself in English', () => {
     expect(picture(queued(), card('English', 'hoodie', 'a sweater with a hood'))).toBe(HOODIE);
     expect(picture(queued({ language: 'en', deck: 'Languages::English', entry: 'hoodie' }, MINE, 'a sweater with a hood'), card('Español', 'sudadera', 'hoodie'))).toBe(HOODIE);

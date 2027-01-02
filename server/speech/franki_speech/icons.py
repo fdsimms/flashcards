@@ -27,6 +27,9 @@ DRAWING_PREFIX = "drawing:"
 # by `|`, each its fill, its line or both, then its path.
 MAX_SHAPES = 80
 MAX_SHAPES_LENGTH = 4000
+# A word with a picture for each numbered meaning has them in one Icon, in that order.
+PICTURE_BREAK = ";"
+MAX_PICTURES = 4
 _SHAPE = re.compile(
     r"(#[0-9a-f]{6}|#[0-9a-f]{3})?(?:~([0-9]{1,2}(?:\.[0-9])?)(#[0-9a-f]{6}|#[0-9a-f]{3})?)?"
     r" (M[MmLlHhVvCcSsQqTtAaZz0-9\s,.+\-eE]*)"
@@ -71,17 +74,30 @@ def drawing_of(name: str) -> str | None:
     return _drawings().get(normalize_name(name))
 
 
+def split_icon(value: str) -> list[str]:
+    """The pictures an Icon holds, one or one for each meaning, as they're written."""
+    return [part.strip() for part in value.split(PICTURE_BREAK)]
+
+
 def named(value: str) -> str:
-    """An Icon as it's shown to someone reading the note: one of Franki's drawings by its name, which can be
+    """An Icon as it's shown to someone reading the note: each of Franki's drawings by its name, which can be
     written back as it is, rather than as a few thousand characters of path data. Anything else as it is."""
-    name = _drawing_names().get(value)
-    return f"{DRAWING_PREFIX}{name}" if name else value
+    parts = split_icon(value)
+    names = [_drawing_names().get(part) for part in parts]
+    if not any(names):
+        return value
+    return f"{PICTURE_BREAK} ".join(
+        f"{DRAWING_PREFIX}{n}" if n else p for p, n in zip(parts, names, strict=True)
+    )
 
 
 def unnamed(value: str) -> str:
     """The other way round, for what's written: `drawing:horse` as the drawing itself, anything else as it is."""
-    ours = value.strip().lower().startswith(DRAWING_PREFIX)
-    return (drawing_of(value) if ours else None) or value
+    parts = split_icon(value)
+    ours = [drawing_of(p) if p.lower().startswith(DRAWING_PREFIX) else None for p in parts]
+    if not any(ours):
+        return value
+    return PICTURE_BREAK.join(d or p for p, d in zip(parts, ours, strict=True))
 
 
 def is_drawing(value: str) -> bool:
@@ -92,6 +108,12 @@ def is_drawing(value: str) -> bool:
         and len(shapes) <= MAX_SHAPES
         and all(_SHAPE.fullmatch(s.strip()) for s in shapes)
     )
+
+
+def is_icon(value: str) -> bool:
+    """Whether `value` is what an Icon may hold: a drawing, or a few of them."""
+    parts = split_icon(value)
+    return len(parts) <= MAX_PICTURES and all(is_drawing(p) for p in parts)
 
 
 # In the names of too many drawings to say what one is of: to-run, to-cross-the-street.

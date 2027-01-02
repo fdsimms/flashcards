@@ -11,6 +11,10 @@
  * and SVG path data: `#dd4b3e~2.4 M...` is filled, with an ink outline 2.4 wide; `#dd4b3e M...` has no outline;
  * `~3 M...` is an ink line, and `~3#fff M...` a white one.
  *
+ * A word with meanings that are different things (αγώνας: a match, a struggle) has a drawing for each, `;` between them,
+ * in the order Meaning numbers them, and an answer shows them side by side, each over its meaning (the owner's choice,
+ * 2 January 2027, over a row for each meaning, and over one picture for the first).
+ *
  * Only paint and path data are kept, never markup, so there is nothing to sanitize and nothing a card
  * could run: a value that is anything else, an emoji included, is no picture at all. This is what the
  * card draws, whatever wrote it. The MCP and the note queue check a drawing by the same rule (`is_drawing`,
@@ -54,20 +58,28 @@ export function drawingShapes(value: string): Shape[] | null {
   return shapes;
 }
 
-/** The picture an Icon field holds (as plain text), or null with none it can draw. */
-export function parsePicture(raw: string): Picture | null {
-  const shapes = drawingShapes(raw.trim());
-  return shapes ? { shapes } : null;
+/** What's between the drawings of a word with a picture for each of its meanings. No paint or path has one. */
+export const PICTURE_BREAK = ';';
+export const MAX_PICTURES = 4;
+
+/** The pictures an Icon field holds (as plain text): one, or one for each numbered meaning, in their order. None when any
+ * of it can't be drawn: a picture left out would move the rest under another meaning. */
+export function parsePictures(raw: string): Picture[] {
+  const parts = raw.split(PICTURE_BREAK);
+  if (parts.length > MAX_PICTURES) return [];
+  const drawn = parts.map((part) => drawingShapes(part.trim()));
+  return drawn.every((shapes): shapes is Shape[] => !!shapes) ? drawn.map((shapes) => ({ shapes })) : [];
 }
 
 /**
- * The picture a note's cards show, from its Icon and PartOfSpeech. A verb's drawing is on a blue arrow and an adjective's
+ * The pictures a note's cards show, from its Icon and PartOfSpeech. A verb's drawing is on a blue arrow and an adjective's
  * on a purple tag, so `to sleep` isn't taken for the bed, or `tall` for the man (the owner's choice, 31 December 2026,
  * over the word "verb" or "adjective" under the picture, and over a small symbol in its corner). A noun's is on nothing.
  */
-export function notePicture(icon: string, partOfSpeech: string): Picture | null {
-  const picture = parsePicture(icon), kind = partOfSpeech.trim().toLowerCase();
-  return picture && (kind === 'verb' || kind === 'adjective') ? { ...picture, sign: kind } : picture;
+export function notePictures(icon: string, partOfSpeech: string): Picture[] {
+  const kind = partOfSpeech.trim().toLowerCase();
+  const pictures = parsePictures(icon);
+  return kind === 'verb' || kind === 'adjective' ? pictures.map((p) => ({ ...p, sign: kind })) : pictures;
 }
 
 /** The part of a drawing's plane that its sign takes up: left, top, width, height. The drawing's own box is 0 to `SHAPES_BOX`. */

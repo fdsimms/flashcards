@@ -39,7 +39,7 @@ import { fieldToEditText } from '../core/noteEditing';
 import type { EditableField as FieldName } from '../core/editField';
 import type { SentenceGloss } from './useCardGlosses';
 import { SenseContrastBox, type ContrastActions } from './SenseContrastBox';
-import { MarkableSenses, type SenseMarking } from './SenseMarks';
+import { MarkableSenses, type SenseMarking, PicturedSenses } from './SenseMarks';
 
 type Block = RenderedSide['blocks'][number];
 
@@ -460,6 +460,9 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
             </View>
           );
         }
+        if (b.senses && b.pictures) {
+          return <PicturedSenses key={i} senses={b.senses} pictures={b.pictures} marking={which === 'back' ? senseMarking : undefined} readings={b.senseReadings} readingStyle={ja} />;
+        }
         if (b.senses && senseMarking && which === 'back') {
           return <MarkableSenses key={i} senses={b.senses} marking={senseMarking} readings={b.senseReadings} readingStyle={ja} size={b.role === 'gloss' ? { fontSize: type.title.fontSize, lineHeight: 28 } : type.reading} />;
         }
@@ -545,7 +548,14 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
             </Text>
           );
         }
-        if (b.role === 'picture' && b.picture) return <NoteIcon key={i} picture={b.picture} size={which === 'back' ? 'answer' : 'front'} label={b.text} />;
+        if (b.role === 'picture' && b.pictures) {
+          const size = b.pictures.length > 1 ? 'several' : which === 'back' ? 'answer' : 'front';
+          return (
+            <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.m }}>
+              {b.pictures.map((picture, k) => <NoteIcon key={k} picture={picture} size={size} label={b.text} />)}
+            </View>
+          );
+        }
         if (b.role === 'soundAlikes') {
           return (
             <View key={i} style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.s, alignItems: 'center' }}>
