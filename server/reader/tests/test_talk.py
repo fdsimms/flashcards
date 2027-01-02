@@ -9,9 +9,11 @@ from test_generator import FakeClient, finish, response
 
 from franki_reader import corrections, talk
 from franki_reader.generator import Usage
+from franki_reader.lexicon import lexicon_from
 from franki_reader.situations import SituationFailed
 from franki_reader.talk import Talk, claude_talk, clean_fixes, message, system
 
+CHECKER = lexicon_from([], "pl")
 SAID = "w weekend byłem w dom yyy oglądałem film potem ja jeść obiad z rodzina"
 
 
@@ -104,12 +106,15 @@ def test_only_fixes_of_what_was_said_are_shown() -> None:
         fix("oglądałem film", "obejrzałem film", corrected_english=" "),
         "nonsense",
     ]
-    assert clean_fixes({"fixes": unusable}, said) == []
+    assert clean_fixes({"fixes": unusable}, said, CHECKER) == []
     # One sentence is corrected once, and only the first two are kept.
     many = [HOME, fix("w dom", "do domu"), FAMILY, fix("oglądałem film", "obejrzałem film")]
-    assert [f["said"] for f in clean_fixes({"fixes": many}, said)] == [HOME["said"], FAMILY["said"]]
+    assert [f["said"] for f in clean_fixes({"fixes": many}, said, CHECKER)] == [
+        HOME["said"],
+        FAMILY["said"],
+    ]
     # A fix Claude named no kind for is shown, but isn't counted as a mistake.
-    plain = clean_fixes({"fixes": [fix("oglądałem film", "obejrzałem film")]}, said)
+    plain = clean_fixes({"fixes": [fix("oglądałem film", "obejrzałem film")]}, said, CHECKER)
     assert plain[0]["mistake"] is None and talk.corrections_of(plain) == {}
 
 
@@ -127,3 +132,12 @@ def test_claude_is_asked_for_the_fixes_alone() -> None:
     assert answer == {"fixes": [HOME]}
     sent = fake.calls[0]
     assert SAID in sent["messages"][0]["content"] and "Your weekend" not in sent["system"]
+
+
+def test_a_fix_brings_the_words_it_needed() -> None:
+    # One they already had in the sentence isn't suggested.
+    words = [{"word": "obiad", "english": "dinner"}, {"word": "kolacja", "english": "supper"}]
+    one = fix("potem ja jeść obiad z rodzina", "potem jadłem kolację", new_words=words)
+    said = Talk("pl", "Your weekend", SAID)
+    [got] = clean_fixes({"fixes": [one]}, said, CHECKER)
+    assert got["new_words"] == words[1:]

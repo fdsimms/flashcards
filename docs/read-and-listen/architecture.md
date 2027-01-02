@@ -856,6 +856,10 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   adding, each kept only if the deck doesn't know it and, for a word heard, if it was in their lines.
   **Add** puts a word in the note queue (Quick add's), where it's filled in and saved, or not, in
   the note editor: nothing reaches the deck without that.
+- **A corrected line suggests the words it needed** (2 January 2027, the owner, from a mock, over adding them to the
+  list at the bottom): up to two under the line (`new_words`), each with Add, for a word the learner left out, said in
+  English or got wrong as a word, not only in its form. A known word isn't suggested, one under a line isn't listed at
+  the bottom too, and a line said to be no mistake shows none. A One-minute talk's fixes do the same.
 - **Cost:** `situations` in `/api/costs`, Claude's calls (failed ones included) and Azure's estimate
   for the lines spoken. No daily cap (the owner's choice); the costs page shows it.
 - **A corrected line can be heard, beside your own voice** (23 December 2026, the owner, from a mock, option A of each).

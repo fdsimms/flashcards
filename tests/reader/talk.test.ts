@@ -119,6 +119,13 @@ describe('checking', () => {
     fixes: [{ said: 'byłem w dom', corrected: 'byłem w domu', corrected_english: 'I was at home', note: 'Why.', mistake: null }],
   };
 
+  it('keeps the words a fix needed', () => {
+    const day = raw('2026-12-01');
+    const newWords = [{ word: 'dom', english: 'house' }];
+    const checked = withCheck(after(day), 'pl', day.at, { ...check, fixes: [{ ...check.fixes[0], new_words: newWords }] });
+    expect(parseTalks(JSON.parse(JSON.stringify(checked))).runs.pl![0].days[0].fixes[0].newWords).toEqual(newWords);
+  });
+
   it('counts the words without the thinking sounds, and finds each fix in the recording', () => {
     const day = raw('2026-12-01');
     const state = after(day);

@@ -4,6 +4,7 @@ import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { inPicture, nameOver } from '../../reader/picture/games';
 import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
+import type { AddingWords } from './AddWord';
 import { PlayDot } from '../PlayCircle';
 import { space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
@@ -17,7 +18,7 @@ import { TheirWords } from './TheirWords';
  * behind a tap, and the owner's with its correction. Each of the owner's lines can be tried again: the
  * conversation goes back to just before it and carries on with new answers (`tryAgain`, src/reader/situations.ts).
  */
-export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: LineLook & {
+export function SituationWhole({ chat, feedback, onPlay, onTryAgain, added, inDeck, onAdd, ...line }: LineLook & AddingWords & {
   chat: Chat;
   feedback: SituationFeedback;
   /** Plays one of their lines. */
@@ -37,7 +38,7 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
         return (
           <View key={i} style={{ ...myBubble(c), width: '88%' }}>
             {l.about ? <ThingPicture thing={inPicture({ ...chat, lines: chat.lines.slice(0, i) }, l.about)} /> : null}
-            {result ? <SituationLineResult line={result} own={l.text} retry={chat.retry} {...line} /> : <SaidLine index={i} text={l.text} {...line} />}
+            {result ? <SituationLineResult line={result} own={l.text} retry={chat.retry} added={added} inDeck={inDeck} onAdd={onAdd} {...line} /> : <SaidLine index={i} text={l.text} {...line} />}
             <TextButton label="Try again from here" disabled={waits} onPress={() => onTryAgain(i)} style={{ alignSelf: 'flex-start' }} />
           </View>
         );

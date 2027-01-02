@@ -6603,6 +6603,8 @@ export interface components {
             corrected_english: string;
             /** Note */
             note: string;
+            /** New Words */
+            new_words?: components["schemas"]["TalkWordOut"][];
             mistake: components["schemas"]["TalkMistakeOut"] | null;
             /** Correction */
             correction?: number | null;
@@ -6648,6 +6650,13 @@ export interface components {
             words: string[];
             /** Fixes */
             fixes: components["schemas"]["TalkFixOut"][];
+        };
+        /** TalkWordOut */
+        TalkWordOut: {
+            /** Word */
+            word: string;
+            /** English */
+            english: string;
         };
         /** ThemeOut */
         ThemeOut: {

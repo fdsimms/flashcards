@@ -382,6 +382,28 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
     assert [w["word"] for w in cleaned["words"]] == ["มะม่วง", "ทุเรียน"]
 
 
+def test_feedback_gives_the_words_a_correction_needed_under_its_line() -> None:
+    conversation = talk(("them", "รับอะไรดีครับ"), ("you", "ขอ [mango] ครับ"), ("you", "ครับ"))
+    mango = {"word": "มะม่วง", "english": "mango"}
+    line = {
+        "index": 1,
+        "verdict": "wrong",
+        "corrected": "ขอ มะม่วง ครับ",
+        "note": "Mango is มะม่วง.",
+        # The one already known isn't suggested.
+        "new_words": [{"word": "ฉัน", "english": "I"}, mango],
+    }
+    right = {"index": 2, "verdict": "right", "corrected": "ครับ", "note": ""}
+    answer = {
+        "lines": [line, {**right, "new_words": [{"word": "เงาะ", "english": "rambutan"}]}],
+        "words": [{**mango, "why": "asked"}],
+    }
+    cleaned = clean_feedback(answer, conversation, CHECKER)
+    assert [ln.get("new_words") for ln in cleaned["lines"]] == [[mango], None]
+    # Still listed for an app that doesn't know `new_words`; the app leaves it out of its list.
+    assert [w["word"] for w in cleaned["words"]] == ["มะม่วง"]
+
+
 # ==== Claude's calls ====
 
 
