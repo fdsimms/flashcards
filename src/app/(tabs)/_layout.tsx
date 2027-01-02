@@ -1,9 +1,8 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import React from 'react';
 import { useApp } from '../../ui/AppContext';
-import { ReaderMiniPlayer } from '../../ui/reader/ReaderMiniPlayer';
+import { TabPlayingContext, type TabPlaying } from '../../ui/reader/tabPlayerStore';
 import { useVideoPill } from '../../ui/reader/useVideoPlace';
-import { VideoMiniPlayer } from '../../ui/reader/VideoMiniPlayer';
 import { useInboxDriver, useInboxItems } from '../../ui/inboxStore';
 import { useAudioQueue } from '../../ui/useAudioQueue';
 import { useHomeShortcuts } from '../../ui/useHomeShortcuts';
@@ -29,12 +28,13 @@ export default function TabsLayout() {
   const audio = useAudioQueue();
   // The last video watched, when Up Next isn't what was last played: a way back to Watch (VideoMiniPlayer).
   const video = useVideoPill(audio);
-  const playing = video !== null || (audio.queue.now !== null && !audio.hidden);
+  // Drawn by each tab's own stack (TabStack), over its bottom edge.
+  const playing: TabPlaying = video ?? (audio.queue.now !== null && !audio.hidden ? 'audio' : null);
   return (
     // On iOS 26 the bar shrinks as a list scrolls down and comes back on scrolling up; on iPad it can become a sidebar.
-    <NativeTabs minimizeBehavior="onScrollDown" sidebarAdaptable>
-      {/* While Up Next has something playing, or paused where it stopped: a pill above the tab bar, on every tab (iOS 26). */}
-      {playing ? <NativeTabs.BottomAccessory>{video ? <VideoMiniPlayer place={video} /> : <ReaderMiniPlayer />}</NativeTabs.BottomAccessory> : null}
+    // The bar stays full while the player is up, which sits on top of it.
+    <TabPlayingContext.Provider value={playing}>
+    <NativeTabs minimizeBehavior={playing ? 'never' : 'onScrollDown'} sidebarAdaptable>
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="today" />
@@ -58,5 +58,6 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'dice', selected: 'dice.fill' }} md="casino" />
       </NativeTabs.Trigger>
     </NativeTabs>
+    </TabPlayingContext.Provider>
   );
 }

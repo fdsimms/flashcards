@@ -9,7 +9,7 @@ import {
  * The listening Live Activity (lock screen and Dynamic Island) for the shared reader player: a Read &
  * Listen text playing. What it shows and when it's told something is
  * src/reader/listeningActivity.ts; this is the one place that owns the activity, so the reader and the
- * tab bar's mini-player all go through it. A text `begin`s it with what's
+ * tabs' mini-player all go through it. A text `begin`s it with what's
  * playing and who answers the buttons (the latest owner's win: a screen handing over to the
  * mini-player calls `begin` again with the same listening, which keeps the activity and swaps the
  * buttons), and `end` it when they stop, or when a lesson or an episode takes the player.

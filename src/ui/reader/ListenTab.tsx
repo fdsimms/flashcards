@@ -11,6 +11,7 @@ import { SheetBody, TableSheet } from '../TableSheet';
 import { readable, space } from '../theme';
 import { ListenWatch, useListenMedia } from './ListenMedia';
 import { ReadLessons } from './ReadLessons';
+import { PlayerRoom } from './tabPlayerStore';
 import { usePullToSearch } from '../spotlight/usePullToSearch';
 
 /**
@@ -55,6 +56,7 @@ export function ListenTab({ api, language, toolbar, onOpen }: {
         <ScrollView refreshControl={pullToSearch} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingTop: space.s }}>
           {segments}
           {watch ?? <TableSheet><SheetBody>{noLessons}</SheetBody></TableSheet>}
+          <PlayerRoom />
         </ScrollView>
       </Screen>
     );

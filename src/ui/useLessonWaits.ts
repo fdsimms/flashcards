@@ -22,7 +22,7 @@ export interface LessonWaits {
 
 /**
  * Waits at an audio lesson's pauses (src/reader/lessonWaits.ts has the rules) on Read & Listen's
- * shared player, whichever screen has it: the lesson's own, or the tab bar's mini-player once the
+ * shared player, whichever screen has it: the lesson's own, or the tabs' mini-player once the
  * lesson was left playing. A listener of its own on the player, so a status update re-renders only
  * when the lesson stops or goes on.
  */

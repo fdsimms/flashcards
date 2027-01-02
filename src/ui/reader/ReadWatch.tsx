@@ -79,7 +79,7 @@ import { setVideoWatched } from './useWatchedVideos';
  * Watch (docs/read-and-listen/architecture.md, "Videos" and "Podcasts"): a text made from a YouTube
  * video's subtitles or a podcast episode's transcript, read under it as it plays (server/reader
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
- * from its show's site on the tab bar's player (EpisodePane), with Up Next's controls; a video stops whatever Up Next was playing. The line being said is
+ * from its show's site on the tabs' player (EpisodePane), with Up Next's controls; a video stops whatever Up Next was playing. The line being said is
  * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed, highlighted: src/reader/transcriptSearch.ts), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its player under the lines, EpisodePane), Loop line plays it again and again,
  * the speed button's menu slows or speeds it (SpeedMenu), and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
@@ -160,7 +160,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const readingSeconds = useReadingTime(playing);
   useHeardTime(api, text?.video ? { language: text.language, kind: 'video' } : null, playing);
   const readingFont = useReadingFont(text?.language ?? 'th');
-  // A prepared episode plays on the tab bar's player (EpisodePane). One from a server too old to say
+  // A prepared episode plays on the tabs' player (EpisodePane). One from a server too old to say
   // which episode it is goes by its audio's address.
   const episode = useMemo(() => {
     const p = text?.podcast;

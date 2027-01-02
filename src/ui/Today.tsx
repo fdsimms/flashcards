@@ -34,6 +34,7 @@ import { TodayColumns } from './TodayColumns';
 import { TWO_COLUMNS_WIDTH } from '../core/wide';
 import { todayCard, type PickedItem } from '../tools/todayCard';
 import type { useTodayPlan } from './useTodayPlan';
+import { PlayerRoom } from './reader/tabPlayerStore';
 
 /**
  * The Today tab, the first screen: only what's for today. On the table, the one thing to do next (the
@@ -226,6 +227,7 @@ export function Today(props: {
             </TableSheet>
           )}
         />
+        <PlayerRoom />
       </ScrollView>
       )}
       {syncTap.shown ? <SyncingPill top={header.top} /> : null}

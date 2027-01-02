@@ -29,6 +29,7 @@ import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { radius, smooth, space, type, useTheme, readable } from './theme';
 import { DeckChip, DeckRowLink, DeckRowView } from './DeckRowView';
 import { useInboxItems } from './inboxStore';
+import { PlayerRoom, usePlayerRoom } from './reader/tabPlayerStore';
 
 export type ShownRow = DeckRow & { hasSubdecks: boolean; collapsed: boolean };
 
@@ -137,6 +138,7 @@ export function DeckList(props: {
    */
   extra?: { node: React.ReactNode; due: number; fresh: number; refresh: () => Promise<unknown> };
 }) {
+  const playerRoom = usePlayerRoom();
   const c = useTheme();
   const router = useRouter();
   const waiting = useInboxItems().length;
@@ -249,7 +251,7 @@ export function DeckList(props: {
     <Screen
       title="Decks"
       leadingTitle
-      floating={props.undo?.offer && !editing ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
+      floating={props.undo?.offer && !editing ? <View style={{ paddingBottom: playerRoom }}><HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /></View> : undefined}
       toolbar={toolbar}
     >
       <View ref={header.ref} onLayout={(e) => { setWidth(e.nativeEvent.layout.width); header.onLayout(); }} style={{ flex: 1 }}>
@@ -306,6 +308,7 @@ export function DeckList(props: {
           ) : <DeckListLines {...lines} />}
           {drag.overlay}
         </View>
+        <PlayerRoom />
       </ScrollView>
       {wide ? <OnPaper><DeckPanel row={pickedRow} onOptions={props.onOptions} /></OnPaper> : null}
       {syncTap.shown ? <SyncingPill top={header.top} /> : null}

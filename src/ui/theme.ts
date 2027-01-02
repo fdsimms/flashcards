@@ -688,6 +688,9 @@ export function usePaper(): Colors {
 }
 
 /** Spacing, doubling-ish from 4. Use these for padding, margin and gap. */
+/** The widest the tabs' player is drawn, on an iPad or a Mac. */
+export const READABLE_PLAYER = 520;
+
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
 
 export const radius = { s: 8, m: 12, l: 16, xl: 22, /** A playing card on the table, and the sheet under it. */ card: 28, pill: 999 } as const;

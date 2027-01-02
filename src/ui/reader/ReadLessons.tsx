@@ -21,6 +21,7 @@ import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { space, readable, type, useTheme } from '../theme';
 import { usePullToSearch } from '../spotlight/usePullToSearch';
+import { PlayerRoom } from './tabPlayerStore';
 
 /**
  * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
@@ -192,6 +193,7 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
         </View>
         </>
         )}
+        <PlayerRoom />
       </ScrollView>
     </Screen>
   );

@@ -30,6 +30,7 @@ import { pastItem, shelfItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useNoteQueueBanner } from '../NoteQueueBanner';
 import { usePullToSearch } from '../spotlight/usePullToSearch';
+import { PlayerRoom } from './tabPlayerStore';
 
 /**
  * The Read tab, Read & Listen's home: one language's texts as books (docs/read-and-listen/architecture.md,
@@ -346,6 +347,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
             </TableSheet>
           </>
         ) : null}
+        <PlayerRoom />
       </ScrollView>
     </Screen>
   );

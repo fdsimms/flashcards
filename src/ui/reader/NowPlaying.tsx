@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import type { GlossLanguage } from '../../reader/api';
 import { itemDetail, keyOf, languageOf, titleOf } from '../../reader/audioQueue';
 import { glossInfo } from '../../reader/languages';
-import { clock, SKIP_SECONDS } from '../../reader/lessons';
+import { clock } from '../../reader/lessons';
 import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
 import { haptic } from '../haptics';
@@ -15,7 +15,6 @@ import { OnPaper } from '../look';
 import { footerGap, hairline, LEDGE, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
-import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../../reader/podcasts';
 import { LessonScrubber } from './LessonScrubber';
 import { useEpisodeReadAlong } from './useEpisodeReadAlong';
 import { LineScrubber } from './LineScrubber';
@@ -24,12 +23,13 @@ import { PlayCircle } from '../PlayCircle';
 import { placeOf } from '../../reader/episodePlaces';
 import { useEpisodePlaces } from './useEpisodePlaces';
 import { NowPlayingCover } from './NowPlayingCover';
+import { playerSkips } from './playerSkips';
 import { PlayerExtras, PlayerToggle } from './PlayerExtras';
 import { RoundButton } from './RoundButton';
 import { SpeedMenu } from './SpeedMenu';
 
 /**
- * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), as a book on the table
+ * Now Playing, opened from the tabs' player: what Up Next is playing (useAudioQueue.ts), as a book on the table
  * (NowPlayingCover) with the line playing on a card under it, then the controls, with
  * the previous and next item on the outside, the previous and next line (or 15 seconds back and
  * forward in a lesson) on the inside, and Play in the middle. Under them: the speed (Normal or Slow,
@@ -69,6 +69,7 @@ export function NowPlaying() {
   if (!now) return <Screen title="Now Playing" largeTitle={false}><View /></Screen>;
 
   const language = languageOf(now);
+  const skips = playerSkips(now.kind);
   const lesson = now.kind === 'lesson' ? now.lesson : null;
   const episode = now.kind === 'episode' ? now : null;
   // A lesson or an episode is one recording, moved through by seconds; a text by its lines.
@@ -158,17 +159,9 @@ export function NowPlaying() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: LEDGE }}>
           {control('backward.end.fill', 'Previous item', queue.previous)}
-          {episode
-            ? control('gobackward.15', `Back ${EPISODE_BACK_SECONDS} seconds`, () => host.skip(-1), !queue.live)
-            : lesson
-            ? control('gobackward.15', `Back ${SKIP_SECONDS} seconds`, () => host.skip(-1), !queue.live)
-            : control('chevron.left', 'Previous line', () => host.skip(-1), !queue.live)}
+          {control(skips.back.icon, skips.back.label, () => host.skip(-1), !queue.live)}
           <PlayCircle playing={queue.playing && !yourTurn} loading={queue.loading && !yourTurn} onPress={tap(queue.toggle)} accessibilityLabel={yourTurn ? 'Continue' : queue.playing || queue.loading ? 'Pause' : 'Play'} />
-          {episode
-            ? control('goforward.30', `Forward ${EPISODE_FORWARD_SECONDS} seconds`, () => host.skip(1), !queue.live)
-            : lesson
-            ? control('goforward.15', `Forward ${SKIP_SECONDS} seconds`, () => host.skip(1), !queue.live)
-            : control('chevron.right', 'Next line', () => host.skip(1), !queue.live)}
+          {control(skips.forward.icon, skips.forward.label, () => host.skip(1), !queue.live)}
           {control('forward.end.fill', 'Next item', queue.next, queue.queue.next.length === 0 && queue.queue.repeat !== 'all')}
         </View>
 
