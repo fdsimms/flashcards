@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
-import { COUNTED, type CountWord } from '../../../src/reader/picture/counted';
-import { ALMOST, CHOICE, GAP, helpOffered, LESSON_LINES, makeLesson, pageNow, readJudged, readMarks, readTutoring, settledIn, standingOf, TOLD, tutorMood, withLesson, wordsWent, type Judged, type LessonMarks, type Tap, type Tutoring } from '../../../src/reader/picture/lesson';
-import { linesToCheck, readTurn, startPictureChat, withMine, withTheirs, type Chat } from '../../../src/reader/situations';
+import { COUNTED, countedBy, type CountWord } from '../../../src/reader/picture/counted';
+import { ALMOST, CHOICE, GAP, helpOffered, lastLesson, LESSON_LINES, makeLesson, nextTime, pageNow, readJudged, readMarks, readTutoring, settledIn, standsFor, standingOf, TOLD, tutorMood, withLesson, wordsWent, type Judged, type LessonMarks, type Tap, type Tutoring } from '../../../src/reader/picture/lesson';
+import { canFinish, linesToCheck, readTurn, startPictureChat, withMine, withTheirs, type Chat } from '../../../src/reader/situations';
 import { sentOf } from '../../../src/reader/picture/games';
 
 /** Always the same draws, a different one each time it's asked. */
@@ -211,6 +211,12 @@ describe('the feedback', () => {
   });
 });
 
+describe('the pad', () => {
+  it('has the three words and what they count as she says goodbye', () => {
+    expect(page(on(tried(), kindIs('bye')))).toMatchObject({ page: 'notes' });
+  });
+});
+
 describe('what is kept for the next lesson', () => {
   it('is how each word went from memory, the ones that needed help first next time', () => {
     let chat = on(tried(), kindIs('memory'));
@@ -224,6 +230,30 @@ describe('what is kept for the next lesson', () => {
     expect(withLesson(marks, { ...chat, checkFrom: 3 }, t, 9)).toBe(marks);
     const next = makeLesson({ ใบ: { at: 7, how: 'help' } }, new Set());
     expect(next).toMatchObject({ words: ['ใบ', 'ลูก', 'แก้ว'], known: ['ใบ'], helped: ['ใบ'], met: true });
+  });
+
+  it('is said on the start screen and at the end, only for what needed help', () => {
+    expect(lastLesson({})).toBeUndefined();
+    expect(lastLesson({ ลูก: { at: 1, how: 'own' }, ใบ: { at: 1, how: 'help' } })).toBe('Last time you needed help with ใบ.');
+    expect(lastLesson({ ลูก: { at: 1, how: 'help' }, ใบ: { at: 1, how: 'help' }, แก้ว: { at: 1, how: 'help' } })).toBe('Last time you needed help with ลูก, ใบ and แก้ว.');
+    const helped = say(tried(), { heard: 'lost' });
+    expect(nextTime(helped, helped.picture as Tutoring)).toMatch(/^Two .+, three .+/);
+    const own = on(tried(), kindIs('bye'));
+    expect(nextTime(own, own.picture as Tutoring)).toBeUndefined();
+  });
+
+  it('starts with things whose Thai is known', () => {
+    for (let i = 0; i < 10; i++) expect(makeLesson({}, new Set(['hat'])).things.ใบ[0]!.id).toBe('hat');
+  });
+
+  it('never shows the thing asked about beside one of two words', () => {
+    for (const id of countedBy('แก้ว')) expect(standsFor('แก้ว', id)).not.toBe(id);
+  });
+
+  it('can be finished though everything was put right as it was said', () => {
+    const chat = say(tried(), { heard: 'lost' }, 'lost');
+    expect(canFinish(chat)).toBe(true);
+    expect(canFinish(begin(lesson()))).toBe(false);
   });
 
   it('is read back, leaving out what is not it', () => {

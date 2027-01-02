@@ -5,11 +5,13 @@ import { linesToCheck, type Chat } from '../../reader/situations';
 import { COUNTS } from '../../reader/picture/counted';
 import { gameAbout, gameTitle } from '../../reader/picture/games';
 import { LESSON_TITLE, nextTime, TUTOR, wordsWent, type Tutoring } from '../../reader/picture/lesson';
+import { tellLesson } from '../../reader/picture/tellFriend';
 import { Group, Help, NavRow, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { TellFriend } from './BarResult';
 
 /** How a lesson went, over how its other lines did: each word, whether it came by itself, and once it's `over` what to do with it next. */
-export function TutorResult({ chat, tutoring, over }: { chat: Chat; tutoring: Tutoring; over?: boolean }) {
+export function TutorResult({ chat, tutoring, over, onTell }: { chat: Chat; tutoring: Tutoring; over?: boolean; /** Calls the friend to tell them about it. */ onTell?: () => void }) {
   const c = useTheme();
   const { words, next } = useMemo(() => ({ words: wordsWent(chat, tutoring).filter((w) => w.how), next: nextTime(chat, tutoring) }), [chat, tutoring]);
   const label = { ...type.subhead, fontWeight: '600', color: c.textSecondary } as const;
@@ -18,10 +20,12 @@ export function TutorResult({ chat, tutoring, over }: { chat: Chat; tutoring: Tu
       <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: c.surface, borderRadius: radius.l, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, padding: space.l, gap: space.s }}>
         <Text accessibilityRole="header" style={{ ...type.title, color: c.text }}>{LESSON_TITLE}</Text>
         {words.length ? words.map(({ word, how }, i) => (
-          <View key={word} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.s : 0 }}>
+          <View key={word} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.s : 0 }}>
             <Text accessibilityLanguage="th-TH" style={{ ...type.title, fontWeight: '600', color: c.text, minWidth: 48 }}>{word}</Text>
-            <Text style={{ ...type.body, color: c.text, flexGrow: 1, flexShrink: 1 }}>{COUNTS[word].on}</Text>
-            <Text style={{ ...type.footnote, fontWeight: '600', color: how === 'own' ? c.goodInk : c.warningInk }}>{how === 'own' ? 'On your own' : 'With help'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ ...type.body, color: c.text }}>{COUNTS[word].on}</Text>
+              <Text style={{ ...type.footnote, fontWeight: '600', color: how === 'own' ? c.goodInk : c.warningInk }}>{how === 'own' ? 'On your own' : 'With help'}</Text>
+            </View>
           </View>
         )) : <Help>{`You finished before ${TUTOR.name} asked about any of the words.`}</Help>}
       </View>
@@ -38,6 +42,7 @@ export function TutorResult({ chat, tutoring, over }: { chat: Chat; tutoring: Tu
           <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${TUTOR.name} will ask again without help.`}</Text>
         </View>
       ) : null}
+      {onTell && words.length ? <TellFriend {...tellLesson(chat.language)} onPress={onTell} /> : null}
       {linesToCheck(chat).size ? null : <Help>{`${TUTOR.name} helped with every line you said, so there's nothing more to fix.`}</Help>}
     </View>
   );

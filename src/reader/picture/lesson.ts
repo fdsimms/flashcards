@@ -341,6 +341,9 @@ export function lastLesson(marks: LessonMarks): string | undefined {
   return words.length ? `Last time you needed help with ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ` : ''}${words[words.length - 1]}.` : undefined;
 }
 
+/** What Why? says, over its list. */
+export const WHY_TEXT = 'To count things in Thai, you need an extra word after the number, called a classifier. English does this in “two glasses of milk”. Thai does it for everything.';
+
 /** What Why? lists: the lesson's own words among the ones a beginner needs most, each with something counted to hear. */
 export const WHY_ROWS: readonly { word: string; counts: string; example: string; english: string }[] = [
   { word: 'คน', counts: 'people', example: 'เพื่อนสองคน', english: 'two friends' },

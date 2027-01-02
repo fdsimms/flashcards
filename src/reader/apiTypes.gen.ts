@@ -5480,7 +5480,7 @@ export interface components {
         };
         /**
          * SituationLastNight
-         * @description The evening at the bar a Just talk call is about (last_night.py), in English.
+         * @description The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English.
          */
         SituationLastNight: {
             /** Again */
@@ -5491,6 +5491,8 @@ export interface components {
             missing?: string[];
             /** Shared */
             shared?: string | null;
+            /** Lesson */
+            lesson?: boolean | null;
         };
         /**
          * SituationLesson

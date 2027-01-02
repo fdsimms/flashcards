@@ -17416,6 +17416,17 @@
               }
             ],
             "title": "Shared"
+          },
+          "lesson": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson"
           }
         },
         "type": "object",
@@ -17424,7 +17435,7 @@
           "facts"
         ],
         "title": "SituationLastNight",
-        "description": "The evening at the bar a Just talk call is about (last_night.py), in English."
+        "description": "The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English."
       },
       "SituationLesson": {
         "properties": {

@@ -121,7 +121,7 @@ function Written({ page: p, u, small, readable, onWord }: { page: Page; u: numbe
     }
     case 'meet': return (
       <Across gap={4 * u}>
-        <Slip word={p.word} under={romanOf(p.word)} size={11 * u} small={small} gold />
+        <Slip word={p.word} under={romanOf(p.word)} size={9 * u} small={small} gold />
         <View style={{ alignItems: 'center', gap: u }}>
           <Across gap={2 * u}>{countedBy(p.word).slice(0, 3).map((id) => <Drawing key={id} id={id} size={15 * u} />)}</Across>
           <Ink size={small} quiet>{COUNTS[p.word].on}</Ink>
@@ -158,7 +158,7 @@ function Either({ word, id, u, onPress }: { word: CountWord; id: CountedId; u: n
     >
       <Drawing id={id} size={10 * u} />
       <Ink thai size={6 * u}>{word}</Ink>
-      <Icon name={playing ? 'pause.fill' : 'play.fill'} size={Math.max(11, 3.3 * u)} color={PAPER.link} />
+      <Icon name={playing ? 'pause.fill' : 'play.fill'} size={Math.max(13, 4 * u)} color={PAPER.link} />
     </Tappable>
   );
 }

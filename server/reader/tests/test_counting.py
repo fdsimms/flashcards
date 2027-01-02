@@ -75,7 +75,7 @@ def test_how_many_there_are() -> None:
     assert [g.number for g in groups(words_of("ส้มสิบสองลูกกับหมวกสิบใบ"))] == [12, 10]
 
 
-def test_everything_a_lesson_draws_can_be_counted_right_at_every_number():
+def test_everything_a_lesson_draws_can_be_counted_right_at_every_number() -> None:
     """Some of these are one word in the dictionary (สามแก้ว), which hid the number."""
     not_right = []
     for noun, words in NOUNS.items():
@@ -90,7 +90,7 @@ def test_everything_a_lesson_draws_can_be_counted_right_at_every_number():
     assert not_right == []
 
 
-def test_a_wrong_classifier_is_wrong_at_every_number():
+def test_a_wrong_classifier_is_wrong_at_every_number() -> None:
     missed = []
     for noun, words in NOUNS.items():
         for word in {"ลูก", "ใบ", "แก้ว", "ตัว", "คน"} - words:

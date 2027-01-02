@@ -11,7 +11,7 @@ import { prefs } from '../../reader/storage';
  * of hours after its last answer), so reopening the popup on the same phrase (after swiping it away, say)
  * loads it back. Nothing is graded or added to the deck.
  */
-export function usePhraseQuestions(source: PhraseSource) {
+export function usePhraseQuestions(source: Pick<PhraseSource, 'ask' | 'asked'>) {
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);

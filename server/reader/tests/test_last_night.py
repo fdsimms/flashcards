@@ -73,3 +73,16 @@ def test_it_comes_with_a_call_to_the_friend_and_nobody_else() -> None:
     assert seen[-1].last_night is None
     empty = {**sent, "last_night": {"again": False, "facts": []}}
     assert http.post("/api/situations/turn", json=empty, headers=AUTH).status_code == 422
+
+
+def test_a_lesson_is_told_about_too_and_used() -> None:
+    lesson = LastNight(False, ("ลูก counts fruit and balls.",), lesson=True)
+    call = replace(CALL, last_night=lesson)
+    intro = play_intro(call)
+    assert "lesson with their tutor" in intro and "- ลูก counts fruit and balls." in intro
+    assert (
+        "bar" not in intro.split("The learner has just had a lesson")[1].split("What the lesson")[0]
+    )
+    assert "how their lesson was" in conversation_message(call)
+    lines = (Line("them", "สวัสดีค่ะ"), Line("you", "เรียนลักษณนามครับ"))
+    assert "What the learner's lesson was about" in feedback_message(replace(call, lines=lines))

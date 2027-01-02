@@ -15,11 +15,11 @@ import { StallResult } from './StallResult';
 import { TutorResult } from './TutorResult';
 
 /** How it went for a conversation with a picture, over how its lines went, by which game it was. */
-export function PictureEnd({ picture, onTell, ...rest }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; picture: ChatPicture; feedback: SituationFeedback; /** At the bar: calls the friend to tell them about it. */ onTell?: () => void }) {
+export function PictureEnd({ picture, onTell, ...rest }: Pick<LineLook, 'look' | 'lang' | 'voice'> & AddingWords & { chat: Chat; picture: ChatPicture; feedback: SituationFeedback; /** At the bar and after a lesson: calls the friend to tell them about it. */ onTell?: () => void }) {
   if (picture.game === 'move') return <MovingResult day={picture} {...rest} />;
   if (picture.game === 'meet') return <BarResult meeting={picture} onTell={onTell} {...rest} />;
   if (picture.game === 'shop') return <StallResult shop={picture} {...rest} />;
-  if (picture.game === 'lesson') return <TutorResult chat={rest.chat} tutoring={picture} over />;
+  if (picture.game === 'lesson') return <TutorResult chat={rest.chat} tutoring={picture} over onTell={onTell} />;
   if (picture.game === 'differ') return <DifferenceResult pictures={picture} {...rest} />;
   return <PictureResult picture={picture} {...rest} />;
 }

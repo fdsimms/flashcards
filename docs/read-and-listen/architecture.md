@@ -1195,6 +1195,33 @@ One lies on the table, and the learner can order from it. Ordering is optional: 
 - **Either side can be older.** An app from before the menu sends none, and the server has no waiter then. A server from before it answers
   with no `order`, and the app takes the menu off the table.
 
+### A lesson
+
+2 January 2027, the owner, who asked for "the pedagogical ideal of what a tutoring session should be" in Situations, from a mock: a lesson with a
+tutor at a table, with a notepad between you. Also a Situations conversation with a `picture`, whose `game` is `lesson`
+(`src/reader/picture/lesson.ts`, `counted.ts`, `pad.ts`; `tutoring.py`, `tutor_lesson.py`, `counting.py`). The first one is in Thai, on counting
+at the market with ลูก, ใบ and แก้ว. `gamesIn` says which languages have one.
+
+- **The tutor speaks only the language** (the owner's choice, over explanations in English as she goes). Short English is on the pad, and **Why?**, once
+  a word has been told, opens a real explanation in English, where the learner can ask something of their own (`LessonWhy.tsx`).
+- **The tutor is somebody new in each language** (the owner's choice, over the friend, Mali, teaching it). The friend is who you tell about it afterwards: How it
+  went calls them (`lessonTold`), and they talk about things that have the learner use the words, without testing them.
+- **A notepad, over a whiteboard** (the owner's choice, from the mock).
+- **A word never learned is taught first, never hinted at** (the owner: "I just really don't know a lot of the classifiers by heart yet"). A picture finds
+  out whether it's known, with "I don't know this one" to press. Then she says it with things it counts, and the learner says it right back, chooses it among
+  the three with the words on the pad, and says it from memory. At most three words a lesson.
+- **Help comes a step at a time, for a word already met**: something to fix, where the gap is, two to pick from, and then it's told and asked for again a few
+  minutes later. "Give me a hint" goes one step on.
+- **The first step says plainly that there's a mistake** ("Almost. What would you change?"). She never pretends not to understand as a hint, because that
+  doesn't say that a correction is wanted (the owner asked, of the mock). When a word really can't be made out, the pad asks "Did you say this?",
+  and nothing is put right until it's settled.
+- **อัน is never a mistake.** She understands it, then gives the usual word.
+- **Whether something was counted right is worked out in code** (`counting.py`), not by Claude, so a right line is never called wrong. Claude is told what
+  the line was and what to say next, and only says it. The phone sends what each answer would lead to (`after`), so both agree on where the lesson is.
+- **How it went** has each word, "On your own" or "With help", by the last time it was asked for. The next lesson starts with the ones that needed help
+  (`lessonMarksStorage.ts`, on the phone only). No card is graded.
+- **It's offered in its course unit** (At the market, `LESSON_UNIT`) with the other practice, and the course never waits for it.
+
 ### Which one did you say?
 
 31 December 2026, the owner, from a mock: the learner says the word for a picture and the friend draws the word they heard, which with
