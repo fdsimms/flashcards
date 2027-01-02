@@ -97,9 +97,10 @@ line in a PR or a chat. Create it in the owner's Inbox with the `dundundun` MCP'
 to run, why, and what it waits for (the merge, the deploy). Say in the PR you made it; without the MCP, ask
 the owner.
 
-**Batch pushes.** Each push starts CI over. When several
-review comments or failures land together, fix them all locally, run the loop, and push once. Push
-and wait only when the next fix depends on seeing this one's CI result.
+**Batch pushes** (each restarts CI): fix failures together, verify and push once, unless a fix needs CI.
+
+**End a PR body with `Model:` and `Effort:` lines** for the session that did most of the work
+(`get_session`). Leave out one you can't read or are told not to write.
 
 ## Bugs, siblings, orphans and follow-ups
 
@@ -345,8 +346,8 @@ docs (AGENTS.md says how) or read the package's `.d.ts` in `node_modules` before
 The same goes for `ts-fsrs` and for Anki's export formats: if a format detail can't be confirmed,
 say so in a comment at the call site and in the PR description as an open risk.
 
-**Say the sequence before a change that spans layers** (db + core + UI). The constraint usually
-lives downstream: the schema and the scheduling rules decide what the UI may do.
+**Say the sequence before a change that spans layers** (db + core + UI): the schema and scheduling
+rules decide what the UI may do.
 
 **These rules are strong defaults, not settled law.** Most carry their reason. If a case doesn't
 fit the reason, or there's a genuinely better approach, say so and ask rather than either following
