@@ -3595,7 +3595,10 @@ swipe to select several "à la dundundun").
   once followed Prepare new ones automatically and, for a show, Download new episodes; a playlist's also
   Open in YouTube.
 - **A show's page leads with listening.** Resume (the episode in progress most recently) or Play (the
-  newest not played) under its cover (`showPlayFrom`) on its card, and each row's play button, as before.
+  first not played in the list's sort) under its cover (`showPlayFrom`) on its card, and each row's play button, as before.
+- **Up next follows the list's sort** (the owner's request, 2 January 2027): on a show's page, and on a
+  playlist or channel, where Watch and the video Today picks go through the list in that sort too
+  (`videoOrder`). The filter and Hide watched only narrow what's listed.
 - **An episode's row** (the owner's pick from a mock, 24 December 2026, in place of the one of 22 December): the
   name with its date and "% known" under it, and at the right a play button saying the length, the time left
   with the part played filled in, or Played (`playPill`, `EpisodeRow`). It has no ⋯ button: a touch and hold
