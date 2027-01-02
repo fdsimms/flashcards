@@ -1124,10 +1124,10 @@ def test_lines_from_before_the_point_are_read_and_never_judged_again() -> None:
     message = feedback_message(tried)
     assert "Learner (checked before): ขอกุ้ง" in message
     assert "Learner line 3: สองจานครับ" in message and "Learner line 1" not in message
-    assert "was judged the first time" in feedback_system(tried)
-    assert "was judged the first time" not in feedback_system(replace(tried, check_from=0))
+    assert "was judged then" in feedback_system(tried)
+    assert "was judged then" not in feedback_system(replace(tried, check_from=0))
     # Tried again from the very first line, nothing of theirs comes before it.
-    assert "was judged the first time" not in feedback_system(replace(tried, check_from=1))
+    assert "was judged then" not in feedback_system(replace(tried, check_from=1))
     judged = [{"index": i, "verdict": "wrong", "corrected": "ขอกุ้งครับ", "note": "n"} for i in (1, 3)]
     cleaned = clean_feedback({"lines": judged, "words": []}, tried, CHECKER)
     assert [ln["index"] for ln in cleaned["lines"]] == [3]

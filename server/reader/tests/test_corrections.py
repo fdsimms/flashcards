@@ -171,6 +171,7 @@ def went(
     *,
     looked_up: bool = False,
     checked_off: bool = False,
+    partway: bool = False,
 ) -> corrections.Went:
     """A conversation in which the correction came back and nothing else was corrected."""
     earlier = corrections.by_ids(engine.conn, "pl", [number])
@@ -184,6 +185,7 @@ def went(
         day_start,
         looked_up=[number] if looked_up else [],
         checked_off=[number] if checked_off else [],
+        partway=partway,
     )
     return got
 
@@ -333,6 +335,19 @@ def test_one_that_never_comes_up_goes_first_a_few_times_then_waits_for_the_other
     assert coming(engine, NOW)[:2] == ["new 0", "old"]
 
 
+def test_one_that_hasnt_come_up_partway_isnt_counted_until_the_conversation_is_over() -> None:
+    _, engine, _ = client()
+    old = add(engine, "old", "tense", 9)
+    add(engine, "new", "gender", 0)
+    for _ in range(corrections.MAX_FIRST):
+        assert went(engine, old, "unused", NOW, partway=True) == corrections.Went(
+            old, "unused", 0, 0
+        )
+    assert coming(engine, NOW)[0] == "new"
+    # Said right or looked up, it counts whenever that was.
+    assert went(engine, old, "unused", NOW, checked_off=True, partway=True).right == 1
+
+
 def test_what_comes_back_is_repeated_mistakes_first_then_the_newest_then_the_oldest() -> None:
     _, engine, _ = client()
     add(engine, "too old", "spelling", 181)
@@ -400,6 +415,26 @@ def test_one_that_was_no_mistake_is_counted_nowhere_and_never_comes_back() -> No
     url = "/api/corrections/999/dismissed"
     assert app.post(url, json={"dismissed": True}, headers=AUTH).status_code == 404
     assert app.post(url, json={"dismissed": True}).status_code == 401
+
+
+def test_feedback_partway_says_it_isnt_over() -> None:
+    first = {"lines": [line(1, "Mam psa.", "case", "accusative")]}
+    nothing = {"lines": [], "earlier": [{"number": 1, "outcome": "unused"}]}
+    times = corrections.MAX_FIRST
+    feedback, _ = answering(first, *[nothing] * (2 * times))
+    app, _, clock = client(give_feedback=feedback)
+    app.post("/api/situations/feedback", json=scene("Mam pies."), headers=AUTH)
+    body = scene("Dzień dobry.", earlier=[back(app)[0]["id"]])
+
+    def days(partway: bool) -> int | None:
+        clock.now += timedelta(minutes=5)
+        sent = {**body, "partway": partway}
+        got = app.post("/api/situations/feedback", json=sent, headers=AUTH).json()
+        left: int | None = got["earlier"][0]["days"]
+        return left
+
+    assert [days(partway=True) for _ in range(times)] == [0] * times
+    assert [days(partway=False) for _ in range(times)] == [0] * (times - 1) + [None]
 
 
 def test_one_missed_again_by_mistake_was_said_right_after_all() -> None:

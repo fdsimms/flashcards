@@ -2,6 +2,7 @@
 // Situations or Just talk conversation with its feedback, so How it went can be opened again later and any
 // line of it tried again. Text only, on this phone only (pastConversationsStorage.ts). Pure, so it's tested;
 // nothing here grades a card.
+import type { SoFar } from './carryOn';
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
 import { writtenWhen } from './journal';
 import { linesRight } from './notMistake';
@@ -48,10 +49,14 @@ export function pastConversation(chat: Chat, feedback: SituationFeedback, handsF
   };
 }
 
-/** The list with one added at the top, and its language's oldest past `CONVERSATIONS_KEPT` gone. */
-export function withConversation(list: readonly PastConversation[], one: PastConversation): PastConversation[] {
+/**
+ * The list with one added at the top, and its language's oldest past `CONVERSATIONS_KEPT` gone. `instead`: when its feedback
+ * partway came, where it was carried on from that (carryOn.ts), so it takes that one's place, with the words wanted then.
+ */
+export function withConversation(list: readonly PastConversation[], one: PastConversation, instead?: number): PastConversation[] {
   let kept = 0;
-  return [one, ...list.filter((p) => p.id !== one.id)].filter((p) => p.chat.language !== one.chat.language || ++kept <= CONVERSATIONS_KEPT);
+  const wanted = list.find((p) => p.at === instead)?.wanted;
+  return [wanted ? { ...one, wanted } : one, ...list.filter((p) => p.id !== one.id && p.at !== instead)].filter((p) => p.chat.language !== one.chat.language || ++kept <= CONVERSATIONS_KEPT);
 }
 
 /** The list with the one from `at` holding this feedback: a line of it was said to be no mistake, or that was taken back. */
@@ -79,7 +84,7 @@ function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: typeof t.audio === 'string' ? t.audio : null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
 }
 
 /** A Just talk call's friend, with the evening at the bar it was about where that's readable. */
@@ -88,28 +93,43 @@ function friendOf({ lastNight, ...friend }: NonNullable<Chat['friend']>): NonNul
   return { ...friend, ...(night ? { lastNight: night } : {}) };
 }
 
+/** A conversation as it was saved, here or partway (unfinished.ts); null when it can't be read whole. */
+export function readChat(value: unknown): Chat | null {
+  const chat = value as Partial<Chat> | null | undefined;
+  if (!chat || !isText(chat.language) || !isText(chat.scene) || !Array.isArray(chat.lines)) return null;
+  const roles = rolesOf(chat.roles);
+  const picture = chat.picture && readPicture(chat.picture);
+  const lines = chat.lines.map((l) => lineOf(l, picture));
+  const friend = chat.friend && friendOf(chat.friend);
+  const soFar = chat.soFar && readSoFar(chat.soFar);
+  if ((chat.picture && !picture) || (chat.soFar && !soFar) || !roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return null;
+  const { missing, ...rest } = chat;
+  return { ...rest, language: chat.language, scene: chat.scene, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}), ...(friend ? { friend } : {}), ...(soFar ? { soFar } : {}), ...(isText(missing?.word) && isText(missing.english) ? { missing } : {}) };
+}
+
+function readFeedback(feedback: Partial<SituationFeedback> | undefined): SituationFeedback | null {
+  if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return null;
+  return { ...feedback, lines: feedback.lines, words: Array.isArray(feedback.words) ? feedback.words : [] };
+}
+
+function readSoFar(v: Partial<SoFar>): SoFar | null {
+  const feedback = readFeedback(v.feedback);
+  return feedback && typeof v.at === 'number' ? { ...v, at: v.at, feedback } : null;
+}
+
 /** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */
 export function parsePastConversations(value: unknown): PastConversation[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((v): PastConversation[] => {
     const p = v as Partial<PastConversation> | null;
-    const chat = p?.chat;
-    const feedback = p?.feedback;
-    if (!p || !isText(p.id) || typeof p.at !== 'number' || !chat || !isText(chat.language) || !isText(chat.scene) || !Array.isArray(chat.lines)) return [];
-    const roles = rolesOf(chat.roles);
-    const picture = chat.picture && readPicture(chat.picture);
-    const lines = chat.lines.map((l) => lineOf(l, picture));
-    if (chat.picture && !picture) return [];
-    const friend = chat.friend && friendOf(chat.friend);
-    const { missing, ...rest } = chat;
-    if (!roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return [];
-    if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return [];
+    const chat = readChat(p?.chat), feedback = readFeedback(p?.feedback);
+    if (!p || !isText(p.id) || typeof p.at !== 'number' || !chat || !feedback) return [];
     return [{
       id: p.id,
       at: p.at,
       handsFree: p.handsFree === true,
-      chat: { ...rest, roles, lines, done: chat.done === true, ...(picture ? { picture } : {}), ...(friend ? { friend } : {}), ...(isText(missing?.word) && isText(missing.english) ? { missing } : {}) },
-      feedback: { ...feedback, words: Array.isArray(feedback.words) ? feedback.words : [] },
+      chat,
+      feedback,
       ...(Array.isArray(p.wanted) ? { wanted: p.wanted.filter((w) => isText(w?.word) && isText(w.english)) } : {}),
     }];
   });

@@ -4,6 +4,7 @@
 // (`used`, trying.py). Pure, so it's tested; nothing here grades a card.
 import { wordIndex } from '../core/highlight';
 import type { Correction } from './api';
+import { NOT_COME_UP } from './corrections';
 import type { Chat } from './situations';
 
 /** A word the learner didn't know how to say. */
@@ -73,12 +74,12 @@ export function triedOf(chat: Chat): { looked_up?: number[]; checked_off?: numbe
   return { ...(looked.length ? { looked_up: looked } : {}), ...(said.length ? { checked_off: said } : {}) };
 }
 
-/** How the word went, for How it went: the word itself only once it's been said, since naming it would show it before the next try. */
-export function wordWent(chat: Pick<Chat, 'lines' | 'earlier' | 'missing' | 'looked'>): { english: string; word?: string; right: boolean; line: string } | null {
+/** How the word went, for How it went: the word itself only once it's been said, since naming it would show it before the next try. `partway`: the conversation goes on. */
+export function wordWent(chat: Pick<Chat, 'lines' | 'earlier' | 'missing' | 'looked'>, partway: boolean): { english: string; word?: string; right: boolean; line: string } | null {
   const word = triesOf(chat).find((t) => t.id === 'word');
   if (!word) return null;
   const { english, text, said, looked } = word;
   const again = chat.missing?.last ? '' : ' It comes back next time.';
-  if (!said) return { english, right: false, line: `It didn't come up.${again}` };
+  if (!said) return { english, right: false, line: partway ? NOT_COME_UP : `It didn't come up.${again}` };
   return { english, word: text, right: true, line: looked ? `You said it, after looking it up.${again}` : 'You said it without looking it up.' };
 }

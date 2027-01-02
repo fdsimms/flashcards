@@ -906,7 +906,8 @@ Decided 23 December 2026, the owner choosing from a mock (option A of each).
   their choice from a mock, over a "Say it again" button under the newest line), and tapping the line still works.
 - **Past conversations are kept on the phone, not the server** (`pastConversations.ts`, `pastConversationsStorage.ts`,
   `/past-conversations`): the last `CONVERSATIONS_KEPT` (30) in each language with their feedback, as text. No recordings:
-  the learner's go when the screen is left, and theirs are said by the phone's voice.
+  the learner's go when the screen is left, and theirs are said by the phone's voice. One carried on after feedback is one entry: it takes the place
+  of how it was then (`withConversation`'s `instead`).
 - **Every word they say can be tapped while the conversation goes on** (`TheirWords.tsx`, as in How it went; 2 January 2027, the owner: "you should be able
   to get full glosses of words if possible and if not it should let you add new words to the generation queue"). It opens the texts' own word panel: what the
   word means, how it's said, and Add to deck, which sends it to the note queue. Before, a tap showed a gray line with the meaning alone.
@@ -920,6 +921,28 @@ Decided 23 December 2026, the owner choosing from a mock (option A of each).
 - **Ask about this line is under each corrected one** (`AskLine.tsx`; 2 January 2027, the owner, who had been trying to say "grilled fish": "Can we add a way to
   further discuss?"). Holding a word and dragging was there and nobody would find it. It opens a chat about the line, over the same routes, and the prompt says what to do when
   they tell it what they meant: the missing word, then their whole line with it in. Add a word picks that word from the chat and sends it to the note queue, as a review card's chat does (`ChatWord.tsx`).
+
+### Pausing for feedback
+
+Decided 2 January 2027, the owner ("you should be able to pause a situation for feedback and come back to the same spot later"), from a mock. Before, feedback
+ended a conversation, and leaving one lost it.
+
+- **See how you're doing is on the bar while it's paused**, beside Resume, in the place of Hold: say it in English. The screen is called How it's going: what's in
+  How it went, without what the conversation could still bring out. At the bar it has how many things are found out and not which are left, at a stall not an order that
+  was taken down wrong and not noticed, and no comparison of two pictures (`PictureSoFar.tsx`). Its two buttons are Done for now and Keep talking. Something to try to
+  say that hasn't come up isn't counted against it (`partway` on `POST /api/situations/feedback`, `settle`), and is still there to say afterwards.
+- **It's the same in every conversation, typed ones included**, where Finish in the header does it. Finish on How it's going is then the real ending, with nothing asked
+  for again: a typed conversation has no other way to it, and only there do a picture's answers, Play it again and calling Mali show. While talking hands-free, Finish ends it.
+  A conversation that the other person ended, or with no room left for a line and its reply, goes straight to How it went (`canCarryOn`).
+- **Carried on, only the lines said since are checked** (`src/reader/carryOn.ts`): the conversation keeps its feedback so far (`Chat.soFar`) and sends where the new lines
+  begin (`check_from`), as a second try does. What comes back is put together with what there was, so How it went, Mistakes' count and Past conversations have one
+  conversation. Your lines shows the new ones first, and the whole conversation has all of them. Going back to a line from before takes its old verdict out.
+- **Not finished is a section above the pictures** (`UnfinishedRows.tsx`), with the picture as it was left and who you'd keep talking with. It has conversations paused, left by going
+  back, or cut off when iOS closed the app: one is kept each time a line is added (`useUnfinished.ts`), from the learner's first line. A × takes one away, after asking.
+  The row never names someone at the bar whose name hasn't come up, or who hasn't been recognized yet (`unfinishedRow`).
+- **They're on the phone** (`unfinished-conversations.json`, `unfinishedStorage.ts`): the last `UNFINISHED_KEPT` (3) in each language, for `UNFINISHED_DAYS` (7). What a friend
+  remembers isn't in the file, and is read again on opening. The server deletes the recordings of the other person's lines after two days, so once a conversation is a day
+  old the phone's voice says them (`goneBackTo`).
 
 ### Just talk
 
@@ -1090,6 +1113,8 @@ bar, whom the learner gets to know. Also a Situations conversation with a `pictu
   over when asked, and over them walking in partway, which is how it was). Walking in cut a conversation short, and telling the five facts one by one
   with the stranger sitting there felt like a quiz about things never asked. So the evening goes on until the learner says goodbye or taps Finish, nothing
   counts lines, and not one of the five has to be found out. Saying it again from memory is still the practice, and it's the call below.
+- **Somebody new starts in one of a dozen ways** (`OPENINGS`, `meeting.py`; 2 January 2027, the owner: "every bar convo seems to start this way, with them remarking on
+  how crowded it is"). Asked only for an easy remark about the place, Claude always made the same one. Which it is follows from who they are, so asking again gives the same one.
 - **Who it is is random, and fixed before the first line** (the owner asked, 1 January 2027): a face with its clothes, a name, a hometown,
   a job, a love, a hate and a way of being (`MANNERS`), sent with every turn so they stay the same person. Jobs and likes are ones with a
   drawing already made for cards, mostly (`MOSTLY`) words the learner knows. Somebody new never looks like anyone who comes back (below) or was met in

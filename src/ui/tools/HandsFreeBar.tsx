@@ -16,9 +16,9 @@ type HandsFreeRun = ReturnType<typeof useHandsFree>;
 /**
  * Hands-free Situations' footer (src/reader/handsFree.ts): what's happening now, with Pause; the line as it's
  * heard, with a bar that runs out before it's sent (a tap opens the line to fix) and Clear beside it; then Say it in English (held)
- * and Send, or Resume. While a line is being fixed, `typing` (the conversation's own box) shows above them.
+ * and Send, or while it's paused, feedback so far (`onSee`) and Resume. While a line is being fixed, `typing` (the conversation's own box) shows above them.
  */
-export function HandsFreeBar({ run, name, lang, look, typing, opening, status, idle }: {
+export function HandsFreeBar({ run, name, lang, look, typing, opening, status, idle, onSee }: {
   run: HandsFreeRun;
   name: string;
   /** The scene's language for VoiceOver (th-TH). */
@@ -31,6 +31,8 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
   status?: string;
   /** The conversation is over and its feedback is being written: nothing to press. */
   idle?: boolean;
+  /** Gets feedback on what's been said so far, to go on from here after it; left out while there's nothing new to check. */
+  onSee?: () => void;
 }) {
   const c = useTheme();
   const { state } = run;
@@ -54,6 +56,11 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
 
   const fixable = listening || paused;
   const canSend = listening && !!state.line;
+  // A line being fixed is still to be sent.
+  const see = paused && state.paused !== 'fixing' ? onSee : undefined;
+  const beside = { flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m } as const;
+  const words = { ...type.callout, fontWeight: '600', color: c.text, textAlign: 'center' } as const;
+  const backing = <Backing round={buttonShape(c).borderRadius} color={c.cards ? c.surface : c.fill} edges={ledge(c.cards?.edge)} />;
   return (
     <View style={{ gap: space.s }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -97,7 +104,19 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
       {run.problem ? <Text style={{ ...type.footnote, color: c.danger }}>{run.problem}</Text> : null}
       {idle ? null : (
         <View style={{ flexDirection: 'row', gap: space.s }}>
-          {run.englishAvailable ? (
+          {see ? (
+            <Tappable
+              onPress={() => { haptic.tap(); see(); }}
+              accessibilityRole="button"
+              accessibilityLabel="See how you're doing"
+              accessibilityHint="You can keep talking afterwards"
+              scaleTo={0.98}
+              style={beside}
+            >
+              {backing}
+              <Text style={words}>{"See how you're doing"}</Text>
+            </Tappable>
+          ) : run.englishAvailable ? (
             <Tappable
               onPressIn={run.englishStart}
               onPressOut={() => { haptic.tap(); run.englishEnd(); }}
@@ -107,10 +126,10 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
               accessibilityLabel="Hold to say a word in English"
               accessibilityHint="The word goes in your line in brackets"
               scaleTo={0.98}
-              style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m }}
+              style={beside}
             >
-              <Backing round={buttonShape(c).borderRadius} color={c.cards ? c.surface : c.fill} edges={ledge(c.cards?.edge)} />
-              <Text style={{ ...type.callout, fontWeight: '600', color: c.text }}>Hold: say it in English</Text>
+              {backing}
+              <Text style={words}>Hold: say it in English</Text>
             </Tappable>
           ) : null}
           <Tappable
@@ -121,7 +140,7 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
             accessibilityLabel={paused ? 'Resume' : 'Send'}
             accessibilityHint={paused ? undefined : 'Sends your line now'}
             scaleTo={0.98}
-            style={{ flex: run.englishAvailable ? 0 : 1, minWidth: 110, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m, flexDirection: 'row', gap: space.s }}
+            style={{ flex: see || run.englishAvailable ? 0 : 1, minWidth: 110, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m, flexDirection: 'row', gap: space.s }}
           >
             <Backing round={buttonShape(c).borderRadius} color={c.button} edges={ledge(c.cards?.buttonEdge)} />
             <Icon name={paused ? 'play.fill' : 'arrow.up'} size={14} color={c.onButton} weight="bold" />

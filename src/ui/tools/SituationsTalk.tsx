@@ -10,6 +10,7 @@ import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
 import { answered, canFinish, canSend, conversationOf, finishedOf, gettingLong, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
+import { canCarryOn, sinceThen, wholeChat } from '../../reader/carryOn';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture/games';
@@ -44,6 +45,7 @@ import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
 import { CheckAmounts, useCheck } from './CheckAmounts';
 import { PictureEnd, PictureEndButtons } from './PictureEnd';
+import { PictureSoFar } from './PictureSoFar';
 import { PictureTop } from './PictureTop';
 import { AskHow, PointedRow } from './PointedRow';
 import { FootButton } from './PracticeCard';
@@ -71,7 +73,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onMarkLine, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, partway, onFeedback, onCarryOn, onOver, onMarkLine, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -79,8 +81,14 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   heardOnly: boolean;
   handsFree: boolean;
   feedback: SituationFeedback | null;
-  /** `whole` is the conversation it's about, with a line that was still being said when Finish was tapped. */
-  onFeedback: (f: SituationFeedback, whole: Chat) => void;
+  /** The feedback is how it's going: the conversation goes on from the same place afterwards (src/reader/carryOn.ts), and is kept for later until then. */
+  partway: boolean;
+  /** `said` is the conversation it's about, with a line that was still being said when it was asked for. `partway`: it isn't over. */
+  onFeedback: (f: SituationFeedback, said: Chat, partway: boolean) => void;
+  /** Keep talking, from where it was. */
+  onCarryOn: () => void;
+  /** Finish, after feedback partway: How it went, with nothing asked for again. */
+  onOver: () => void;
   /** A line of How it went is said to be no mistake, or that's taken back. */
   onMarkLine: (line: FeedbackLine, dismissed: boolean) => void;
   /** How it went: the conversation goes back to just before the owner's line at this index. */
@@ -93,7 +101,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   onWanted: (word: { word: string; english: string }) => void;
   onAgain: () => void;
   /** Finish with nothing new said. */
-  onNothing: () => void;
+  onNothing: (partway: boolean) => void;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -337,11 +345,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     void turn(next);
     return true;
   };
-  const finish = async () => {
-    // Hands-free, a line said just before Finish is still waiting out its quiet: it counts as said.
-    const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
-    const whole = unsent ? withMine(chat, unsent, pointing.thing) : chat;
-    if (!canFinish(whole)) { onNothing(); return; }
+  // Hands-free, a line said just before Finish or Pause is still waiting out its quiet: it counts as said.
+  const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
+  const said = unsent ? withMine(chat, unsent, pointing.thing) : chat;
+  // `pausing`: to see how it's going and keep talking afterwards, where there's anything left to say.
+  const finish = async (pausing: boolean) => {
+    const goesOn = pausing && canCarryOn(said);
+    if (!canFinish(said)) { onNothing(goesOn); return; }
     const mine = ++asking.current;
     hush();
     Keyboard.dismiss();
@@ -349,22 +359,22 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     setFinishing(true);
     setRetrying(false);
     setProblem(null);
-    levelLines.start(linesToCheck(whole).keys());
+    levelLines.start(linesToCheck(said).keys());
     try {
-      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(finishedOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
+      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(finishedOf(said, goesOn, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
       mistakesFound(api, chat.language, got.lines.map((l) => (l.dismissed ? null : l.mistake)));
-      if (unsent) { takes.sent(chat.lines.length, unsent); onChat(whole); }
-      await levelLines.judge(got.lines, linesToCheck(whole));
+      if (unsent) { takes.sent(chat.lines.length, unsent); onChat(said); }
+      await levelLines.judge(got.lines, linesToCheck(said));
       if (asking.current !== mine) return;
-      onFeedback(got, whole);
+      onFeedback(got, said, goesOn);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
       if (chat.picture) recordPlanItem(gameRef(gameOf(chat.picture)), chat.language);
     } catch (e) {
-      if (asking.current === mine) setProblem({ message: failureText(e, { what: "Couldn't get feedback on your lines.", next: 'Try again.' }), retry: () => void finish() });
+      if (asking.current === mine) setProblem({ message: failureText(e, { what: "Couldn't get feedback on your lines.", next: 'Try again.' }), retry: () => void finish(pausing) });
     } finally {
       if (asking.current === mine) { setWaiting(false); setFinishing(false); setRetrying(false); }
     }
@@ -440,13 +450,25 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     />
   ) : null;
   if (feedback) {
+    // With everything from before it was last carried on.
+    const whole = wholeChat(chat);
     return (
       <Screen
-        title="How it went"
+        title={partway ? "How it's going" : 'How it went'}
         largeTitle={false}
         // The swipe back would take a phrase being dragged from near the left edge (Reader.tsx).
         lockGesture
-        footer={chat.picture ? <PictureEndButtons chat={chat} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
+        toolbar={partway ? (
+          <Stack.Toolbar placement="right">
+            <Stack.Toolbar.Button accessibilityLabel="Finish the conversation here" onPress={onOver}>Finish</Stack.Toolbar.Button>
+          </Stack.Toolbar>
+        ) : undefined}
+        footer={partway ? (
+          <View style={{ flexDirection: 'row', gap: space.s }}>
+            <FootButton variant="secondary" label="Done for now" style={{ flex: 1 }} onPress={onDone} />
+            <FootButton label="Keep talking" style={{ flex: 1 }} onPress={onCarryOn} />
+          </View>
+        ) : chat.picture ? <PictureEndButtons chat={whole} picture={chat.picture} feedback={feedback} onSame={onSamePicture} onNew={onAgain} onDone={onDone} /> : (
           <View style={{ flexDirection: 'row', gap: space.s }}>
             <FootButton variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
             <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
@@ -458,11 +480,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <SituationAsk api={api} chat={chat} feedback={feedback} onWanted={onWanted}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
-                  {chat.picture ? <PictureEnd chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} onTell={onTell} {...adding} /> : null}
-                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback)} word={wordWent(chat)} />
+                  {!chat.picture ? null : partway ? <PictureSoFar chat={chat} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} {...adding} />
+                    : <PictureEnd chat={whole} picture={chat.picture} feedback={feedback} look={look} lang={info.speech} voice={correctedVoice} onTell={onTell} {...adding} />}
+                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(whole.earlier ?? [], feedback)} word={wordWent(whole, partway)} partway={partway} />
                   <SituationResult
                     chat={chat}
                     feedback={feedback}
+                    partway={partway}
                     language={chat.language}
                     look={look}
                     lang={info.speech}
@@ -470,7 +494,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                     takeOf={takes.of}
                     levelOf={levelLines.of}
                     onMark={onMarkLine}
-                    lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, linesToCheck(chat))} />}
+                    lesson={<SituationLesson language={chat.language} lines={missedLines(sinceThen(chat, feedback).lines, linesToCheck(chat))} />}
                     {...adding}
                     onPlay={say}
                     onTryAgain={onTryAgain}
@@ -492,17 +516,17 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         lockGesture={chat.lines.some((l) => l.speaker === 'you')}
         toolbar={(
           <Stack.Toolbar placement="right">
-            <Stack.Toolbar.Button accessibilityLabel="Finish the conversation and get feedback" onPress={() => void finish()}>Finish</Stack.Toolbar.Button>
+            <Stack.Toolbar.Button accessibilityLabel="Finish the conversation and get feedback" onPress={() => void finish(!handsFree && !chat.done)}>Finish</Stack.Toolbar.Button>
           </Stack.Toolbar>
         )}
         footer={chat.done ? (
-          <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
+          <FootButton label="See how you did" busy={waiting} onPress={() => void finish(false)} />
         ) : check ? <CheckAmounts {...check} /> : (
           <View style={{ gap: space.s }}>
             <PointedRow chat={chat} pointing={pointing} name={name} differs={waiting ? undefined : spotting.differs} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} onHear={say} />
             <TryToSay chat={chat} onChange={(to) => onChat(to(chatRef.current))} away={finishing || !!pointing.thing || !!pointing.fact || pointing.menu || pointing.how} keyboard={keyboard} look={look} lang={info.speech} onPlay={sayLine} />
             {handsFree ? (
-              <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
+              <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} onSee={canFinish(said) ? () => void finish(true) : undefined} />
             ) : holding ? (
               <>
                 {draft ? <Text accessibilityLanguage={info.speech} style={{ ...type.body, color: c.text }}>{draft}</Text> : null}

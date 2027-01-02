@@ -14,6 +14,7 @@ import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../.
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
 import { FRIEND_GAMES, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
 import type { Starter } from '../../reader/situations';
+import type { Unfinished } from '../../reader/unfinished';
 import { Form } from '../Ghost';
 import { ErrorNote, Group, NavRow, Section, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -33,6 +34,7 @@ import type { Api } from './SituationsTalk';
 import { StallTiles } from './StallStart';
 import { TonePairsRow } from './TonePairsRow';
 import { ToolScreen } from './ToolScreen';
+import { UnfinishedRows } from './UnfinishedRows';
 
 /** As many of each kind as a language's list usually has. */
 const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) => [{ name: ghostWords(n), trip: true }, { name: ghostWords(n + 14), trip: false }]);
@@ -41,10 +43,10 @@ const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) =>
 type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
 
 /**
- * Where a Situation is picked: Just talk on top, then the ones with a picture, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
+ * Where a Situation is picked: Just talk on top, then the ones left partway, the ones with a picture, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
-export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, reopened, onPicture }: {
+export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, reopened, onPicture, onUnfinished }: {
   tool: ToolScreenProps['tool'];
   repo: ToolScreenProps['repo'];
   api: Api;
@@ -68,6 +70,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   reopened?: Game;
   /** The games with a picture, over the list (PictureStart.tsx); left out where Just talk is. `spoken`: their lines are heard before they're read, and answered out loud. */
   onPicture?: (picture: ChatPicture, spoken: boolean) => void;
+  /** Goes on with a conversation left partway, over everything there is to start (UnfinishedRows.tsx); left out where Just talk is. */
+  onUnfinished?: (one: Unfinished) => void;
 }) {
   const c = usePaper();
   const table = useTheme();
@@ -174,6 +178,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
+          {onUnfinished ? <UnfinishedRows language={language} now={now} dayStartsAtHour={dayStartsAtHour} onOpen={onUnfinished} /> : null}
           {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}<TonePairsRow language={language} /></Section> : null}
           {onPicture ? <Section title="At the bar"><BarRow language={language} onPress={() => setOpen('meet')} /></Section> : null}
           {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
