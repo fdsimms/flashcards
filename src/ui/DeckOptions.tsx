@@ -27,7 +27,7 @@ import { sentenceVoice } from '../core/recording';
 import { useApp } from './AppContext';
 import { DeckDailyGoal } from './DeckDailyGoal';
 import type { BudgetShare } from './DeckBudgetShare';
-import { addToBudget, removeFromBudget, setBudgetLevel, turnBudgetOn } from './timeBudget';
+import { addToBudget, removeFromBudget, setBudgetLevel, turnBudgetOn } from './useTimeBudget';
 import { DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import { DeckDailyLimits } from './DeckDailyLimits';
 import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';

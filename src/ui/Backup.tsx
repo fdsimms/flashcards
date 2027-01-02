@@ -14,7 +14,7 @@ import { saveBackupReminder, useBackupReminderOn } from './backupReminder';
 import { haptic } from './haptics';
 import { Button, Group, Help, Icon, MessageList, NavRow, ProgressBar, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { SheetScroll } from './SheetScroll';
-import { notificationsAllowed } from './studyReminder';
+import { notificationsAllowed } from './useStudyReminder';
 import { radius, smooth, space, type, usePaper } from './theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
