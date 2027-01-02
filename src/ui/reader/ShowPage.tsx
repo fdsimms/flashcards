@@ -388,7 +388,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
       ]} />
     : undefined;
 
-  const start = select.selecting ? undefined : showPlayFrom(listed.episodes.filter((e) => !archived.has(e.guid)), (g) => placeOf(places, feed, g));
+  const start = select.selecting ? undefined : showPlayFrom(shownEpisodes(listed, { sort: view.sort, filter: 'all' }, places, archived, isDownloaded, known), (g) => placeOf(places, feed, g));
   // While something is worked out, the page is only what it's waiting for.
   const top = busy === 'check' || busy === 'transcribe' ? null
     : step.kind === 'preview' ? <EpisodePreviewTop show={listed.show} preview={step.found} />
