@@ -66,6 +66,8 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   const [canHear, setCanHear] = useState<string[]>([]);
   const offline = useOffline();
   const [listening, setListening] = useState(false);
+  // The microphone is capturing: `listening` turns on a moment before it does, and words said then are lost.
+  const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const latest = useRef(opts);
   latest.current = opts;
@@ -127,10 +129,12 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     if (!mine() || !keeping.current || !e.uri) return;
     latest.current.onTake?.(e.uri);
   });
+  useSpeechRecognitionEvent('audiostart', () => { if (mine()) setOpen(true); });
   useSpeechRecognitionEvent('end', () => {
     if (!mine()) return;
     owner = 0;
     setListening(false);
+    setOpen(false);
     const text = saidText(said.current);
     const { error } = said.current;
     const back = setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
@@ -176,6 +180,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     owner = id.current;
     keeping.current = !!latest.current.keepTake && !!latest.current.onTake;
     setListening(true);
+    setOpen(false);
     // A sound about to play closes it, as `cancel` does.
     shut.current = micHold.opened(() => { cancelled.current = true; ExpoSpeechRecognitionModule.abort(); });
     ExpoSpeechRecognitionModule.start({
@@ -199,5 +204,5 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
 
   // Read when it's asked (cheap, and no permission): only offline does it matter.
   const onDevice = offline && locale ? supportsOnDevice(locale) : null;
-  return { available: canListen({ on, locale, offline, onDevice }), listening, problem, start, stop, cancel, clearProblem: () => setProblem(null) };
+  return { available: canListen({ on, locale, offline, onDevice }), listening, open, problem, start, stop, cancel, clearProblem: () => setProblem(null) };
 }

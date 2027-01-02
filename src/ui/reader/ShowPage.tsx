@@ -314,7 +314,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
     if (!idle.length) { Alert.alert('Already on Listen', 'Every episode picked can be read along with already, or is being prepared.'); return; }
     if (idle.length === 1 && !idle[0].transcript) {
       if (idle[0].transcribe_usd != null) askTranscribe(idle[0]);
-      else Alert.alert("Can't read along", `"${idle[0].title}" has no transcript, and can't be transcribed.`);
+      else Alert.alert("Can't read along", `The show's feed has no transcript for "${idle[0].title}", and it can't be transcribed.`);
       return;
     }
     const ready = idle.filter((e) => e.transcript);

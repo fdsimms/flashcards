@@ -117,7 +117,7 @@ describe('Now Playing\'s Read along', () => {
     expect(readAlongAsk({ transcript: true, text_id: 4, preparing: true }).watch).toBeNull();
     const priced = readAlongAsk({ transcript: false, transcribe_usd: 0.54 });
     expect(priced.label).toBe('Transcribe for reading along ($0.54)');
-    expect(priced.help).toBe('This episode has no transcript.');
+    expect(priced.help).toBe("This show's feed has no transcript for this episode.");
     expect(priced.disabled).toBe(false);
     expect(readAlongAsk({ transcript: false })).toMatchObject({ label: 'Read along', disabled: true });
   });
