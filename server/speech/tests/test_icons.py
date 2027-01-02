@@ -15,6 +15,16 @@ from franki_speech.icons import (
 )
 
 
+def test_an_icon_may_hold_a_few_drawings_each_named_or_written() -> None:
+    horse, cat = icons.drawing_of("horse"), icons.drawing_of("cat")
+    assert horse and cat
+    both = f"{horse};{cat}"
+    assert icons.is_icon(both) and not icons.is_drawing(both)
+    assert not icons.is_icon(";".join([horse] * 5)) and not icons.is_icon(f"{horse};")
+    assert icons.named(both) == "drawing:horse; drawing:cat"
+    assert icons.unnamed("drawing:horse; drawing:cat") == both
+
+
 def test_the_name_is_read_as_the_set_spells_it() -> None:
     assert normalize_name("  Drawing:Frying Pan ") == "frying-pan"
     assert drawing_of("drawing:Frying_Pan") == drawing_of("frying-pan")
@@ -36,6 +46,8 @@ def test_what_is_a_drawing_here_is_what_the_app_draws() -> None:
     app = (Path(__file__).resolve().parents[3] / "src" / "core" / "noteIcon.ts").read_text()
     assert f"MAX_SHAPES = {icons.MAX_SHAPES};" in app
     assert f"MAX_SHAPES_LENGTH = {icons.MAX_SHAPES_LENGTH};" in app
+    assert f"MAX_PICTURES = {icons.MAX_PICTURES};" in app
+    assert f"PICTURE_BREAK = '{icons.PICTURE_BREAK}';" in app
     shape = re.search(r"const SHAPE = /\^(.*)\$/;", app)
     assert shape and shape.group(1) == icons._SHAPE.pattern
 

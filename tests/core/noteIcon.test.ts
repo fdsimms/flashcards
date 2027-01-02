@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutOut, drawingShapes, INK, MAX_SHAPES, MAX_SHAPES_LENGTH, notePicture, parsePicture, SHAPES_BOX, SIGN_BOX, SIGNS } from '../../src/core/noteIcon';
+import { cutOut, drawingShapes, INK, MAX_SHAPES, MAX_SHAPES_LENGTH, notePictures, parsePictures, SHAPES_BOX, SIGN_BOX, SIGNS } from '../../src/core/noteIcon';
 
 describe('drawingShapes', () => {
   it('reads each shape as its fill, its line and its path', () => {
@@ -26,24 +26,31 @@ describe('cutOut', () => {
   });
 });
 
-describe('parsePicture', () => {
+describe('parsePictures', () => {
   it('reads a drawing, and nothing else: an emoji and a line icon are no picture', () => {
-    expect(parsePicture(' #fff M0,0H9Z ')).toEqual({ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] });
-    for (const not of ['', 'elephant', '🐘', 'M3 12h18', 'drawing:elephant']) expect(parsePicture(not), not).toBeNull();
+    expect(parsePictures(' #fff M0,0H9Z ')).toEqual([{ shapes: [{ d: 'M0,0H9Z', fill: '#fff' }] }]);
+    for (const not of ['', 'elephant', '🐘', 'M3 12h18', 'drawing:elephant']) expect(parsePictures(not), not).toEqual([]);
   });
 });
 
-describe('notePicture', () => {
+describe('a picture for each meaning', () => {
+  it('reads each drawing in order, and none when one of them is not a drawing or there are too many', () => {
+    expect(parsePictures('#fff M0,0H9Z;#000 M1,1Z').map((p) => p.shapes[0]!.fill)).toEqual(['#fff', '#000']);
+    for (const not of ['#fff M0,0H9Z;', '#fff M0,0H9Z;🐘', Array(5).fill('#fff M0,0Z').join(';')]) expect(parsePictures(not), not).toEqual([]);
+  });
+});
+
+describe('notePictures', () => {
   const shapes = [{ d: 'M0,0H9Z', fill: '#fff' }];
 
   it("puts a verb's drawing on an arrow and an adjective's on a tag, and any other word's on nothing", () => {
-    expect(notePicture('#fff M0,0H9Z', 'verb')).toEqual({ shapes, sign: 'verb' });
-    expect(notePicture('#fff M0,0H9Z', ' Adjective ')).toEqual({ shapes, sign: 'adjective' });
-    for (const kind of ['noun', 'adverb', 'phrase', '']) expect(notePicture('#fff M0,0H9Z', kind), kind).toEqual({ shapes });
+    expect(notePictures('#fff M0,0H9Z', 'verb')).toEqual([{ shapes, sign: 'verb' }]);
+    expect(notePictures('#fff M0,0H9Z', ' Adjective ')).toEqual([{ shapes, sign: 'adjective' }]);
+    for (const kind of ['noun', 'adverb', 'phrase', '']) expect(notePictures('#fff M0,0H9Z', kind), kind).toEqual([{ shapes }]);
   });
 
   it('is none when the field holds none', () => {
-    for (const none of ['', '🏊', 'M3 12h18']) expect(notePicture(none, 'verb'), none).toBeNull();
+    for (const none of ['', '🏊', 'M3 12h18']) expect(notePictures(none, 'verb'), none).toEqual([]);
   });
 
   it('draws each sign inside its box, around the drawing', () => {

@@ -18,20 +18,27 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from franki_speech import icons
-from franki_speech.shared_pictures import CardPicture, pictures_in, thing_of
+from franki_speech.shared_pictures import CardPicture, pictures_in, thing_of, things_of
 
 from .collection import CollectionManager
 from .strict import StrictModel
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 MAX_WORDS = 200
-_NOTE = re.compile(r"note:\s*(\d+)", re.IGNORECASE)
+_NOTE = re.compile(r"note:\s*(\d+)(?::(\d+))?", re.IGNORECASE)
 _BRACKET = re.compile(r"\([^)]*\)")
 
 
 def stored(col: Collection, value: str) -> str:
-    """An Icon as it's written: `note:123` is the picture on that note, a drawing's name the drawing itself
-    (`icons.unnamed`), and anything else what it is."""
+    """An Icon as it's written: `note:123` is the picture on that note (`note:123:2` its second), a drawing's
+    name the drawing itself (`icons.unnamed`), and anything else what it is. Several are each read so."""
+    parts = icons.split_icon(value)
+    if len(parts) == 1:
+        return _one_stored(col, value)
+    return icons.PICTURE_BREAK.join(_one_stored(col, part) for part in parts)
+
+
+def _one_stored(col: Collection, value: str) -> str:
     there = _NOTE.fullmatch(value.strip())
     if not there:
         return icons.unnamed(value)
@@ -39,15 +46,21 @@ def stored(col: Collection, value: str) -> str:
         icon = dict(col.get_note(int(there[1])).items()).get("Icon", "").strip()  # type: ignore[arg-type]
     except NotFoundError:
         raise ToolError(f"There's no note {there[1]} to take a picture from. find_pictures says which notes have one.") from None
-    if not icons.is_drawing(icon):
+    if not icons.is_icon(icon):
         raise ToolError(f"Note {there[1]} has no picture. find_pictures says which notes have one.")
-    return icon
+    parts = icons.split_icon(icon)
+    number = int(there[2]) if there[2] else 1 if len(parts) == 1 else 0
+    if not 1 <= number <= len(parts):
+        raise ToolError(f"Note {there[1]} has {len(parts)} pictures: say which, from note:{there[1]}:1.")
+    return parts[number - 1]
 
 
 def _as_written(picture: CardPicture) -> str:
     """What to write as an Icon for a picture on a note: its name when it's one of Franki's, else the note."""
     name = icons.named(picture.icon)
-    return name if name != picture.icon else f"note:{picture.note_id}"
+    if name != picture.icon:
+        return name
+    return f"note:{picture.note_id}:{picture.number}" if picture.number else f"note:{picture.note_id}"
 
 
 class Pictures:
@@ -58,24 +71,29 @@ class Pictures:
         self._by_thing: dict[str, list[CardPicture]] | None = None
 
     def of(self, fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[CardPicture]:
+        return self._of(thing_of(fields, tags))
+
+    def _of(self, thing: str) -> list[CardPicture]:
         if self._by_thing is None:
             self._by_thing = pictures_in(self._col)
-        return self._by_thing.get(thing_of(fields, tags), [])
+        return self._by_thing.get(thing, [])
 
     def differs(self, fields: Mapping[str, str], tags: Sequence[str], note_id: int = 0) -> str | None:
         """What to tell Claude when a note is given a picture and another with the same meaning has a
         different one, or None. Only told, never refused or changed: one English word can be two things."""
         icon = fields.get("Icon", "").strip()
-        if not icons.is_drawing(icon):
+        if not icons.is_icon(icon):
             return None
-        others = [p for p in self.of(fields, tags) if p.note_id != note_id]
-        if not others or any(p.icon == icon for p in others):
-            return None
-        first = others[0]
-        return (
-            f"Icon: the note for {first.word} ({first.language}) has the same meaning and a different picture. A thing has one picture in "
-            f"every language, so if they're the same thing, tell the user and give both the same one: {_as_written(first)} is the one there."
-        )
+        parts = icons.split_icon(icon)
+        for thing, part in zip(things_of(fields, tags, len(parts)), parts, strict=False):
+            others = [p for p in self._of(thing) if p.note_id != note_id]
+            if others and not any(p.icon == part for p in others):
+                first = others[0]
+                return (
+                    f"Icon: the note for {first.word} ({first.language}) has the same meaning and a different picture. A thing has one picture in "
+                    f"every language, so if they're the same thing, tell the user and give both the same one: {_as_written(first)} is the one there."
+                )
+        return None
 
 
 class PictureWanted(StrictModel):
@@ -90,7 +108,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         writing an Icon and before drawing anything. A thing has one picture in every language, so a word
         takes the one a card with the same meaning has. Each word gets:
         - `on_card`: that picture, with the `word` and `language` it's on. Write `icon` as the note's Icon just as
-          it is: note:123 is the picture on that note. The user has already said yes to it. Null when no card
+          it is: note:123 is the picture on that note, note:123:2 its second. The user has already said yes to it. Null when no card
           has one. Leave it only when the two words aren't the same thing.
         - `drawings`: with no card's, the names of Franki's own drawings that share a word with the meaning. One is
           right only when it's exactly what the word means.

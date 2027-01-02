@@ -26,7 +26,7 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from franki_speech.icons import DRAWING_PREFIX, drawing_of, is_drawing, similar_names
+from franki_speech.icons import DRAWING_PREFIX, is_icon, similar_names, split_icon, unnamed
 from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
@@ -194,6 +194,7 @@ RULES: dict[str, str] = {
     "pronunciation-format": "Pronunciation is not IPA between slashes or brackets",
     "icon-format": "Icon isn't a drawing",
     "icon-name": "Icon is a picture's name, not the picture",
+    "icon-meanings": "Icon has several pictures, but not one for each numbered meaning",
     "pronunciation-castilian": "Spanish IPA with Castilian θ",
     "em-dash": "An em dash",
     "notes-already-known": 'Notes says "already known"',
@@ -854,16 +855,19 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
     # -- pronunciation and punctuation --
     icon = txt("Icon")
     ours = icon.lower().startswith(DRAWING_PREFIX)
-    drawing = drawing_of(icon) if ours else None
-    if drawing:
+    drawing = unnamed(icon)
+    if drawing != icon and is_icon(drawing):
         add("icon-name", "Icon", "format", "Icon is stored as the picture itself, not its name.", {"Icon": drawing})
     # Markup is a problem even where it strips to nothing: the field holds text only.
-    elif "<" in raw("Icon") or (icon and not is_drawing(icon)):
+    elif "<" in raw("Icon") or (icon and not is_icon(icon)):
         try_instead = similar_names(icon) if ours else []
         add("icon-format", "Icon", "format",
             "Icon is one of Franki's drawings (drawing:horse), or one drawn for this word as get_franki_skill's draw-a-picture says, or "
             "empty. No emoji, words or markup."
             + (f" Franki has no drawing of that name. Names that contain it: {', '.join(try_instead)}." if try_instead else ""))  # fmt: skip
+    if is_icon(icon) and (count := len(split_icon(icon))) > 1 and count != len(senses(raw("Meaning"))):
+        add("icon-meanings", "Icon", "format",
+            "Several pictures in Icon are one for each numbered line of Meaning, in order. Give every meaning one, or give one picture.")  # fmt: skip
     ipa = txt("Pronunciation")
     if ipa and not re.fullmatch(r"/[^/]+/|\[[^\]]+\]", ipa):
         add("pronunciation-format", "Pronunciation", "format", "Pronunciation is one IPA transcription between slashes: /ˈbluːtʊŋ/.")
@@ -1061,7 +1065,9 @@ Icon: a picture of what the word means in general, whatever its example sentence
   5.6 or newer, which earlier models didn't do well enough: get_franki_skill("draw-a-picture") says how. Show
   the user each drawing beside its word and write it only once they say yes. Otherwise leave it empty, and always for
   an idea. Never an emoji or an icon from a set. Franki shows it with the meaning on an answer side and first on
-  the meaning-to-word card, the English behind a tap.
+  the meaning-to-word card, the English behind a tap. When numbered meanings are different things (a match; a struggle),
+  not shades of one, give each its own picture, in their order, joined by ";" (drawing:sports-game;note:123): the card
+  shows them side by side, each over its meaning. All of them or one: never some.
 Notes: at most two short lines of what helps use the word: what it takes ("Takes the dative."), a collocation
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +
   บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ...", "Also: to invest", "Literally: ..."):

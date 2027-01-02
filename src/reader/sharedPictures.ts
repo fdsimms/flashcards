@@ -3,9 +3,9 @@
 // tested; it only reads. The servers look for one the same way before they draw (server/speech/franki_speech/shared_pictures.py).
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
-import { parsePicture } from '../core/noteIcon';
+import { parsePictures, PICTURE_BREAK } from '../core/noteIcon';
 import { isAdjective } from '../core/nounAnswer';
-import { withoutNumber } from '../core/senseMarks';
+import { numberedSenses, withoutNumber } from '../core/senseMarks';
 import type { Note } from '../core/types';
 import { languageOfDeck } from '../tools/skills';
 import type { NoteQueue, QueuedNote } from './api';
@@ -24,22 +24,31 @@ export function thingOf(language: string | undefined, entry: string, meaning: st
   return thing && adjective ? `adjective: ${thing}` : thing;
 }
 
-const hasPicture = (n: { fields: Record<string, string> }) => !!parsePicture(n.fields.Icon ?? '');
+const picturesOn = (n: { fields: Record<string, string> }) => parsePictures(n.fields.Icon ?? '').length;
 
 /**
  * The picture each of `queued` takes from `notes` (the collection's, still there), by its id. A word left with no picture
  * isn't changed: it may share its meaning with a thing and not be one ("orange", the color).
  */
 export function sharedPictures(queued: readonly QueuedNote[], notes: Iterable<Note>): Map<number, string> {
-  const pictured = queued.filter(hasPicture);
+  // Only a word with one picture takes another: one drawn for each meaning stays as it is.
+  const pictured = queued.filter((q) => picturesOn(q) === 1);
   const out = new Map<number, string>();
   if (!pictured.length) return out;
   const pictures = new Map<string, string>();
   for (const n of notes) {
-    if (!hasPicture(n)) continue;
-    const thing = thingOf(languageOfDeck(n.deck)?.language, headword(n), n.fields.Meaning ?? '', isAdjective(n));
-    // The first added, so the picture a thing has doesn't change as more cards share it.
-    if (thing && !pictures.has(thing)) pictures.set(thing, n.fields.Icon!);
+    const count = picturesOn(n);
+    if (!count) continue;
+    const language = languageOfDeck(n.deck)?.language, meaning = n.fields.Meaning ?? '';
+    // With a picture for each numbered meaning, each is the picture of its own meaning's thing.
+    const senses = numberedSenses(htmlToText(meaning));
+    const meanings = count > 1 && language !== 'en' && senses.length === count ? senses : [meaning];
+    const drawings = n.fields.Icon!.split(PICTURE_BREAK);
+    meanings.forEach((sense, k) => {
+      const thing = thingOf(language, headword(n), sense, isAdjective(n));
+      // The first added, so the picture a thing has doesn't change as more cards share it.
+      if (thing && !pictures.has(thing)) pictures.set(thing, drawings[k]!.trim());
+    });
   }
   for (const q of pictured) {
     const picture = pictures.get(thingOf(q.language, q.spelling || q.entry, q.fields.Meaning ?? q.meaning, isAdjective({ fields: q.fields, tags: [] })));

@@ -13,7 +13,7 @@ export function AskedAgain({ asked }: { asked: AskedLine }) {
   return (
     <Reveal rise={0} style={{ gap: space.xs }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: asked.icon ? space.s : space.l, rowGap: space.xs }}>
-        {asked.picture ? <NoteIcon picture={asked.picture} label="Picture of the word" size="small" /> : null}
+        {asked.pictures?.map((picture, k) => <NoteIcon key={k} picture={picture} label="Picture of the word" size="small" />)}
         {asked.icon ? <Icon name={asked.icon} size={15} color={c.textSecondary} /> : null}
         {asked.lines.map((line, i) => <Text key={i} style={small}>{line}</Text>)}
       </View>

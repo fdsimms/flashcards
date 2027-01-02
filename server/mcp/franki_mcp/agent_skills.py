@@ -140,7 +140,8 @@ it. If you aren't, say so and leave the picture out.
 3. Show the user the drawing beside its word, as an SVG or a page with one: a viewBox of 0 0 120 120, and a path for
    each shape with its fill, its stroke (#2a1c0b when it names no color), stroke-width, and round caps and joins. Look
    at it yourself when you can, and draw it again if it could be taken for something else.
-4. Once they say yes to that drawing, write the string itself to Icon with `update_notes`.
+4. Once they say yes to that drawing, write the string itself to Icon with `update_notes`. A word whose numbered
+   meanings are different things has one for each, in their order, joined by ";".
 
 Never write a drawing the user hasn't seen, and never an emoji or an icon from a set.
 

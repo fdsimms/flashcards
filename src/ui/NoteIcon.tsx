@@ -14,6 +14,8 @@ const SIZES = {
   front: { drawing: 160, sign: 220 },
   /** With the answer. */
   answer: { drawing: 128, sign: 176 },
+  /** One of several, side by side: two fit across a card, arrow or tag and all. */
+  several: { drawing: 120, sign: 140 },
   /** In the note editor's list of fields. */
   field: { drawing: 80, sign: 104 },
   /** In a list. */

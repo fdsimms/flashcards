@@ -1,6 +1,6 @@
 import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText, nounForms, nounPrefixText } from './nounAnswer';
 import { maskMeaning, maskWord } from './answerMask';
-import { notePicture } from './noteIcon';
+import { notePictures } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
 import { genderArticle, genderOf, pluralGender, pluralWord, spokenEntry, verbMarker } from './gender';
 import { fieldSegments } from './highlight';
@@ -436,8 +436,12 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   // The note's picture (the Icon field, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
   // Never on a front that asks for the meaning: it would give the answer.
-  const picture = notePicture(t(note, 'Icon'), t(note, 'PartOfSpeech'));
-  const pushPicture = (blocks: Block[]) => { if (picture) blocks.push({ text: 'Picture of the word', role: 'picture', picture }); };
+  const pictures = notePictures(t(note, 'Icon'), t(note, 'PartOfSpeech'));
+  const pushPicture = (blocks: Block[]) => { if (pictures.length) blocks.push({ text: 'Picture of the word', role: 'picture', pictures }); };
+  // A picture for each numbered meaning goes with the meanings themselves on an answer, each over its own.
+  const captioned = pictures.length > 1 && pictures.length === senses.length;
+  const pushAnswerPicture = (blocks: Block[]) => { if (!captioned) pushPicture(blocks); };
+  const answered = captioned ? { ...sensed, pictures } : sensed;
 
   // What the word takes (a case, a preposition), from KeyForms' takes line: a pill under the word on an answer, seen at a glance.
   const takes = parseKeyForms(note.fields.KeyForms).takes;
@@ -457,9 +461,9 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, t(note, 'LeechHint'), undefined);
     // The word is on the front, just above: what it takes leads the answer.
     pushTakes(back);
-    pushPicture(back);
+    pushAnswerPicture(back);
     // The word is already on screen, so its meaning is set smaller than a headline to save room.
-    pushIf(back, meaning, undefined, true, undefined, { role: 'meaning', ...sensed });
+    pushIf(back, meaning, undefined, true, undefined, { role: 'meaning', ...answered });
     pushIf(back, t(note, 'Sense'), undefined, undefined, undefined, { role: 'sense' });
     pushContrast(back);
     // The word is on the front unmarked, so its stress is a line of its own here.
@@ -484,7 +488,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     // synonym line below can't name one that contains the other, so the front says which of the two is wanted,
     // ahead of the meaning, so it's read before the word is recalled.
     if (aspect && cuesAspect(note)) pushIf(front, ASPECT_CUE[aspect], undefined, undefined, undefined, { role: 'aspect', aspect });
-    if (picture) {
+    if (pictures.length) {
       pushPicture(front);
       pushIf(front, asked, undefined, undefined, SHOW_MEANING, genderCue);
     } else pushIf(front, asked, undefined, true, undefined, genderCue);
@@ -521,9 +525,9 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   }
   pushEntry(back, stressed || entry);
   pushTakes(back);
-  pushPicture(back);
+  pushAnswerPicture(back);
   // The word is heard on the front, so the meaning is what is recalled: smaller than the word's headline, but in full text color (CardSide).
-  pushIf(back, meaning, undefined, undefined, undefined, { role: 'gloss', ...sensed });
+  pushIf(back, meaning, undefined, undefined, undefined, { role: 'gloss', ...answered });
   pushIf(back, t(note, 'Sense'), undefined, undefined, undefined, { role: 'sense' });
   pushContrast(back);
   pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });

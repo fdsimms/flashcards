@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { View, type TextStyle } from 'react-native';
 import { haptic } from './haptics';
+import type { Picture } from '../core/noteIcon';
 import { Icon, Tappable, Text, TextButton } from './kit';
+import { NoteIcon } from './NoteIcon';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from './theme';
 
 /** What the learner said about one sense on this answer. A sense with no verdict counts as recalled (nothing is kept for it). */
@@ -31,25 +33,6 @@ export function MarkableSenses({ senses, marking, size, readings, readingStyle }
   readingStyle?: (text: string) => TextStyle;
 }) {
   const c = useTheme();
-  const verdictButton = (n: number, sense: string, verdict: SenseVerdict, current: SenseVerdict | undefined) => {
-    const on = current === verdict;
-    const fill = verdict === 'got' ? c.good : c.danger;
-    return (
-      <Tappable
-        onPress={() => { haptic.select(); marking.onMark(n, verdict); }}
-        accessibilityRole="button"
-        accessibilityState={{ selected: on }}
-        accessibilityLabel={`Sense ${n}: ${sense}, ${verdict === 'got' ? 'recalled' : 'missed'}`}
-        accessibilityHint={on ? 'Tap to take this off' : verdict === 'got' ? 'Tap if you recalled this sense' : 'Tap if you missed this sense'}
-        scaleTo={0.9}
-        style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <View style={{ width: 30, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? fill : c.controlEdge, backgroundColor: on ? fill : 'transparent' }}>
-          <Icon name={verdict === 'got' ? 'checkmark' : 'xmark'} size={15} weight="bold" color={on ? c.bg : c.textSecondary} />
-        </View>
-      </Tappable>
-    );
-  };
   return (
     <View style={{ gap: space.xs }}>
       {senses.map((sense, k) => {
@@ -80,11 +63,65 @@ export function MarkableSenses({ senses, marking, size, readings, readingStyle }
               </View>
             </View>
             <View style={{ flexDirection: 'row' }}>
-              {verdictButton(n, sense, 'got', verdict)}
-              {verdictButton(n, sense, 'missed', verdict)}
+              <VerdictButtons n={n} sense={sense} marking={marking} />
             </View>
           </View>
           </React.Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A sense's check and X. */
+function VerdictButtons({ n, sense, marking }: { n: number; sense: string; marking: SenseMarking }) {
+  const c = useTheme();
+  const current = marking.verdicts.get(n);
+  return (['got', 'missed'] as const).map((verdict) => {
+    const on = current === verdict;
+    const fill = verdict === 'got' ? c.good : c.danger;
+    return (
+      <Tappable
+        key={verdict}
+        onPress={() => { haptic.select(); marking.onMark(n, verdict); }}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={`Sense ${n}: ${sense}, ${verdict === 'got' ? 'recalled' : 'missed'}`}
+        accessibilityHint={on ? 'Tap to take this off' : verdict === 'got' ? 'Tap if you recalled this sense' : 'Tap if you missed this sense'}
+        scaleTo={0.9}
+        style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <View style={{ width: 30, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? fill : c.controlEdge, backgroundColor: on ? fill : 'transparent' }}>
+          <Icon name={verdict === 'got' ? 'checkmark' : 'xmark'} size={15} weight="bold" color={on ? c.bg : c.textSecondary} />
+        </View>
+      </Tappable>
+    );
+  });
+}
+
+/**
+ * A word with a picture for each numbered meaning: side by side, each over its own, and a third onto the next line. In
+ * Review each has the check and X the rows have (`MarkableSenses`), so a meaning is marked where it's seen.
+ */
+export function PicturedSenses({ senses, pictures, marking, readings, readingStyle }: {
+  senses: string[]; pictures: Picture[]; marking?: SenseMarking; readings?: string[]; readingStyle?: (text: string) => TextStyle;
+}) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.s, rowGap: space.m }}>
+      {senses.map((sense, k) => {
+        const n = k + 1;
+        const verdict = marking?.verdicts.get(n);
+        const before = !!marking && !verdict && marking.last.includes(n);
+        const reading = readings?.[k];
+        return (
+          <View key={n} style={{ flexBasis: '45%', flexGrow: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.xs, paddingHorizontal: space.xs, borderRadius: radius.m, ...smooth, backgroundColor: verdict === 'missed' ? c.dangerFill : verdict === 'got' ? c.goodFill : before ? c.accentFill : 'transparent' }}>
+            <NoteIcon picture={pictures[k]} size="several" label={`The picture for ${sense}`} />
+            {reading ? <Text style={{ ...type.subhead, ...(readingStyle?.(reading) ?? {}), color: c.accentInk, textAlign: 'center' }}>{reading}</Text> : null}
+            <Text style={{ ...type.reading, color: c.text, textAlign: 'center' }}>{sense}</Text>
+            {before ? <Text style={{ ...type.caption, fontWeight: '600', color: c.accentInk }}>Missed last time</Text> : null}
+            {marking ? <View style={{ flexDirection: 'row', marginTop: 'auto' }}><VerdictButtons n={n} sense={sense} marking={marking} /></View> : null}
+          </View>
         );
       })}
     </View>

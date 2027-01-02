@@ -89,3 +89,16 @@ async def test_a_second_picture_for_one_thing_is_saved_and_said(client, ids):
 async def test_bad_requests_say_what_to_change(client, ids):
     assert "at least one word" in await call_error(client, "find_pictures", words=[])
     assert "Up to 200" in await call_error(client, "find_pictures", words=[{"meaning": "x"}] * 201)
+
+
+async def test_a_word_takes_a_picture_for_each_numbered_meaning(client, ids):
+    both = f"drawing:horse;note:{ids['sudadera']}"
+    (added,) = await add(client, note("x", "1. horse<br>2. hoodie", both))
+    nid = added["note_id"]
+    assert await icon_of(client, nid) == f"drawing:horse; {HOODIE}"
+    # Each is found by its own meaning, and taken by which one it is.
+    assert await call(client, "find_pictures", words=[{"meaning": "hoodie"}])
+    (one,) = await add(client, note("y", "something", f"note:{nid}:2"))
+    assert await icon_of(client, one["note_id"]) == HOODIE
+    (error,) = await add(client, note("z", "something", f"note:{nid}"))
+    assert "has 2 pictures" in error["error"]
