@@ -158,6 +158,21 @@ describe('joinSegments', () => {
     expect(joinSegments('', 'ผมไปตลาด', 'ผมไปตลาด', true).text).toBe('ผมไปตลาด');
     expect(joinSegments('', 'ผมไป', 'ผมไปตลาด', true).text).toBe('ผมไปตลาด');
   });
+  it('has a sentence once when iOS corrects the start of it as it finishes', () => {
+    for (const [first, then] of [['เคยแต่อยากไปมากครับ', 'ไม่เคยแต่อยากไปมากครับ'], ['ไม่เคยไปครับ', 'เคยไปครับ'], ['I never went there', 'Well, I never went there.'], ['quiero dos cervezas', 'Yo quiero dos cervezas']]) {
+      for (const finished of [false, true]) {
+        expect(joinSegments('', first!, then!, finished).text).toBe(then);
+        // What came before it stays.
+        expect(joinSegments('สวัสดีครับ', first!, then!, finished).done).toBe('สวัสดีครับ');
+      }
+    }
+  });
+  it('goes on with new speech, which starts with a word or two or is about something else', () => {
+    expect(joinSegments('', 'ผมไม่ชอบแมวครับ', 'ไม่', true).text).toBe('ผมไม่ชอบแมวครับไม่');
+    expect(joinSegments('', 'ผมไม่ชอบแมวครับ', 'แล้วคุณล่ะครับ', true).text).toBe('ผมไม่ชอบแมวครับแล้วคุณล่ะครับ');
+    expect(joinSegments('', 'tengo un perro', 'se llama Toby', false).text).toBe('tengo un perro se llama Toby');
+    expect(joinSegments('', 'ครับ', 'ไม่ครับ', true).text).toBe('ครับไม่ครับ');
+  });
   it('ignores an empty result', () => {
     const a = joinSegments('', '', 'ไม่เคย', false);
     expect(joinSegments(a.done, a.last, '  ', false).text).toBe('ไม่เคย');
