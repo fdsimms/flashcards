@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Api, Language, VideoFollow } from '../../reader/api';
+import { videoOrder, videoViewOf, type EpisodeListState } from '../../reader/episodeView';
 import { loadVideoFollowsCopy } from '../../reader/videoFollowStorage';
 import { sharedChannel, watchQueue, type ShelfEntry, type WatchList } from '../../reader/watchPlaylist';
 import { fetchPlaylist, type Playlist } from '../../reader/youtubePlaylist';
 import type { PlanVideo } from '../../tools/plan';
 import { nextInPlaylist, type TakeInOffer } from '../../tools/planSwap';
-import { useEpisodeListState } from './useEpisodeView';
+import { loadEpisodeListState, useEpisodeListState } from './useEpisodeView';
 import { useVideoPlaces } from './useVideoPlace';
 import { useWatchedVideos } from './useWatchedVideos';
 import { setWatchList } from './watchList';
@@ -25,29 +26,31 @@ export function listedPlaylist(id: string): Promise<Playlist> {
   return playlist;
 }
 
-const watchListOf = ({ id, title, videos }: Playlist): WatchList => ({ id, title, channel: sharedChannel(videos), videos, order: null });
+/** The playlist as Watch goes through it: in the sort its page has. */
+const watchListOf = ({ id, title, videos }: Playlist, state: EpisodeListState): WatchList => ({ id, title, channel: sharedChannel(videos), videos, order: videoOrder(videos, videoViewOf(state, id).sort) });
 
 /**
  * Opens Watch on a playlist's video from Today's plan, handing it the list as the playlist's page does, so its bar
  * goes on to the next one. When YouTube can't list it, the list is the one video, which still has its title and keeps its place.
  */
 export async function openPlanVideo(video: PlanVideo, language: Language, open: (params: Record<string, string>) => void): Promise<void> {
-  const list = await listedPlaylist(video.list).then(watchListOf, () => null);
+  const state = await loadEpisodeListState();
+  const list = await listedPlaylist(video.list).then((playlist) => watchListOf(playlist, state), () => null);
   const { id, title, channel } = video;
   setWatchList(list?.videos.some((v) => v.id === id) ? list : { id: video.list, title, channel, videos: [{ id, title, channel, seconds: null }], order: null });
   open({ video: id, language, list: video.list, play: '1' });
 }
 
-type Asked = { follow: VideoFollow; got?: { list: WatchList; shelf: ReadonlyMap<string, ShelfEntry>; marked: readonly string[] } | 'failed' };
+type Asked = { follow: VideoFollow; got?: { playlist: Playlist; shelf: ReadonlyMap<string, ShelfEntry>; marked: readonly string[] } | 'failed' };
 
 /**
- * The next video of each playlist followed in `language` (`nextInPlaylist`), for a swap in Today's plan, while `on`.
+ * The next video of each playlist followed in `language` (`nextInPlaylist`, in the sort its page has), for a swap in Today's plan, while `on`.
  * Undefined until the playlists followed are known; then each is its name until YouTube has listed it. `failed` when
  * one couldn't be listed.
  */
 export function useNextVideos(api: Api | null, language: Language | undefined, on: boolean): { playlists: TakeInOffer['playlists']; failed: boolean } | undefined {
   const [asked, setAsked] = useState<Asked[]>();
-  const archived = useEpisodeListState().archived;
+  const listState = useEpisodeListState();
   const phoneMarked = useWatchedVideos();
   const places = useVideoPlaces();
   useEffect(() => {
@@ -65,7 +68,7 @@ export function useNextVideos(api: Api | null, language: Language | undefined, o
         listedPlaylist(follow.source).then(async (playlist) => {
           const have = await api.videoShelf(language, playlist.videos.map((v) => v.id));
           settle({
-            list: watchListOf(playlist), marked: have.marked,
+            playlist, marked: have.marked,
             shelf: new Map(have.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing, watched: v.watched }])),
           });
         }).catch(() => settle('failed'));
@@ -81,10 +84,11 @@ export function useNextVideos(api: Api | null, language: Language | undefined, o
       playlists: asked.flatMap(({ follow, got }): TakeInOffer['playlists'][number][] => {
         if (got === 'failed') return [];
         if (!got) return [{ playlist: follow.title }];
-        const queue = watchQueue(got.list, (id) => got.shelf.get(id), new Set(archived[got.list.id] ?? []), new Set([...phoneMarked, ...got.marked]), null);
-        const next = nextInPlaylist(got.list, queue, places);
+        const list = watchListOf(got.playlist, listState);
+        const queue = watchQueue(list, (id) => got.shelf.get(id), new Set(listState.archived[list.id] ?? []), new Set([...phoneMarked, ...got.marked]), null);
+        const next = nextInPlaylist(list, queue, places);
         return next ? [next] : [];
       }),
     };
-  }, [api, language, on, asked, archived, phoneMarked, places]);
+  }, [api, language, on, asked, listState, phoneMarked, places]);
 }
