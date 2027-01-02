@@ -139,7 +139,7 @@ export function walkedIn(chat: Pick<Chat, 'lines' | 'done'>, m: Meeting): boolea
 /** What the button that brings them over says. */
 export const introduceLabel = (now: Evening, m: Meeting): string => (m.back ? `Tell ${friendOf(m)} what's new` : `Introduce ${now.known.has('name') ? m.name : they(m).them} to ${friendOf(m)}`);
 /** Who an answer being waited for can come from, as a name in a sentence. */
-export const whoAnswers = (chat: Lines, m: Meeting): string => { const now = eveningOf(chat, m), name = strangerName(now, m), to = chat.lines[chat.lines.length - 1]; return to?.speaker === 'you' && to.about ? `${name} or the waiter` : now.here ? `${name} or ${friendOf(m)}` : name; };
+export const whoAnswers = (chat: Lines, m: Meeting): string => { const now = eveningOf(chat, m), name = inSentence(strangerName(now, m)), to = chat.lines[chat.lines.length - 1]; return to?.speaker === 'you' && to.about ? `${name} or the waiter` : now.here ? `${name} or ${friendOf(m)}` : name; };
 /** What's in somebody's glass, and whose it is: "your", "Ploy's", or "her" while her name isn't known. */
 export function inGlass(now: Evening, m: Meeting, guest: Guest): { food: FoodId; whose: string } {
   const { glasses } = now.tab;
@@ -166,8 +166,10 @@ export const friendOf = (m: Meeting): string => FRIENDS[m.language].name;
 /** The friend's name as it's spelled in the language, for their plate. */
 export const friendSpelled = (m: Meeting): string => FRIENDS[m.language].spelled ?? friendOf(m);
 /** What the stranger is called before the learner has asked. */
-const NO_NAME = 'Someone new', FORGOT_NAME = "Someone you've met";
+const NO_NAME = 'Stranger', FORGOT_NAME = "Someone you've met";
 export const strangerName = (now: Evening, m: Meeting): string => (now.known.has('name') ? m.name : m.back ? FORGOT_NAME : NO_NAME);
+/** A speaker's name where a sentence says it: the label for someone not yet named takes "The". */
+export const inSentence = (name: string): string => (name === NO_NAME ? 'The stranger' : name);
 /** What the one who takes the orders is called, over their lines. */
 const WAITER = 'Waiter';
 /** Under the picture once the waiter has just put down something that wasn't ordered, until they answer what's said next. */
@@ -247,7 +249,7 @@ export function barNote(now: Evening, m: Meeting, done: boolean): string {
 /** What VoiceOver says of the picture: who is there, what's known of them and what's on the table. */
 export function barSaid(now: Evening, m: Meeting): string {
   const friend = friendOf(m), known = shownFacts(now).filter((f) => f !== 'name').map((f) => `${LABELS[f]}: ${factOf(m, f)}${isChanged(m, f) ? ', new' : ''}`);
-  const who = now.here ? `${strangerName(now, m)} and ${friend} at the bar.` : `${strangerName(now, m)} at the bar.`;
+  const who = now.here ? `${inSentence(strangerName(now, m))} and ${friend} at the bar.` : `${inSentence(strangerName(now, m))} at the bar.`;
   const what = now.here ? `What ${friend} knows: ` : 'What you know: ';
   return `${who} ${what}${known.length ? `${known.join('. ')}.` : 'nothing yet.'}${now.tab.open ? ` ${tableSaid(now.tab)}` : ''}`.trim();
 }
