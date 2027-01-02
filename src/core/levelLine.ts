@@ -36,27 +36,31 @@ export function mostLevel<T extends { yours: PitchLine }>(takes: readonly T[]): 
 
 export type Way = 'rose' | 'fell' | 'unclear';
 
-/** How much further up than down a word's pitch goes, in semitones, to have risen. */
+/** How much further a word's end is above its lowest point than below its highest, in semitones, to have risen. */
 const ROSE = 1.2;
-/** ... and down than up to have fallen. More, since a voice drifts down by itself: words said flat went up to 3.4 further down than up. */
+/** How much further down than up a word's pitch goes to have fallen. More, since a voice drifts down by itself: words said flat went up to 3.4 further down than up. */
 const FELL = 4;
 
 /**
  * Which way one word's pitch went, for two words told apart by a rising and a falling tone (เสือ, เสื้อ). A rising tone dips
- * first and a falling one climbs first, so it's the largest climb from any low point against the largest drop from any
- * high one. A word that did neither clearly is said to be unclear, rather than taken for the nearer of the two.
+ * before it climbs, often about as far, so a rise is judged by where the word ends: well above its lowest point and near
+ * its highest. Its largest climb against its largest drop called a close copy of a native recording of หา unclear. A falling
+ * tone climbs first, so a fall is the largest drop from any high point against the largest climb from any low one. A word
+ * that did neither clearly is said to be unclear, rather than taken for the nearer of the two.
  */
 export function whichWay(line: PitchLine): Way {
   let low = Infinity;
   let high = -Infinity;
   let up = 0;
   let down = 0;
+  let end = 0;
   for (const p of line.points) {
     if (!p) continue;
-    low = Math.min(low, p.semitones);
-    high = Math.max(high, p.semitones);
-    up = Math.max(up, p.semitones - low);
-    down = Math.max(down, high - p.semitones);
+    end = p.semitones;
+    low = Math.min(low, end);
+    high = Math.max(high, end);
+    up = Math.max(up, end - low);
+    down = Math.max(down, high - end);
   }
-  return up - down > ROSE ? 'rose' : down - up > FELL ? 'fell' : 'unclear';
+  return end - low - (high - end) > ROSE ? 'rose' : down - up > FELL ? 'fell' : 'unclear';
 }
