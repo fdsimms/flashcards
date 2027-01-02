@@ -27,8 +27,18 @@ describe('paradigm', () => {
     expect(table.sections[0].columns).toEqual(['Plural']);
   });
 
+  it('sets an adjective out by case, a row for each gender', () => {
+    const table = paradigm(note({ Entry: 'nowy', PartOfSpeech: 'adjective', Forms: 'nominative · masculine: nowy<br>nominative · feminine: nowa<br>genitive · virile plural: nowych' }), 'pl')!;
+    expect(table.kind).toBe('declension');
+    expect(table.sections.map((s) => [s.title, s.rows.map((r) => [r.name, r.cells[0].text])])).toEqual([
+      ['Nominative', [['Masculine', 'nowy'], ['Feminine', 'nowa']]],
+      ['Genitive', [['Virile plural', 'nowych']]],
+    ]);
+  });
+
   it('has no table for another part of speech, one form, or no Forms', () => {
-    expect(paradigmForms(note({ PartOfSpeech: 'adjective', Forms: 'genitive · feminine: nowej<br>dative · feminine: nowej' }))).toBeUndefined();
+    expect(paradigmForms(note({ PartOfSpeech: 'adverb', Forms: 'genitive · feminine: nowej<br>dative · feminine: nowej' }))).toBeUndefined();
+    expect(paradigmForms(note({ PartOfSpeech: 'adjective', Forms: 'past · plain: 高かった<br>negative · plain: 高くない' }))).toBeUndefined();
     expect(paradigmForms(note({ PartOfSpeech: 'verb', Forms: 'present · ja: lubię' }))).toBeUndefined();
     expect(paradigmForms(note({ PartOfSpeech: 'noun', Plural: 'koty' }))).toBeUndefined();
   });

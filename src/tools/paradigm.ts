@@ -6,12 +6,12 @@ import type { Language } from '../reader/api';
 import { personLabel } from './personLabels';
 import { tenseTitle } from './tenseCards';
 
-/** A word's whole table (WordTableSheet.tsx), from its card's Grammar box: every tense of a verb, every case of a noun. */
+/** A word's whole table (WordTableSheet.tsx), from its card's Grammar box: every tense of a verb, every case of a noun or an adjective. */
 
 export interface ParadigmCell { text: string; irregular: boolean }
 
 export interface ParadigmSection {
-  /** A verb's tense. A noun's rows name their own cases. */
+  /** A verb's tense, or an adjective's case. A noun's rows name their own cases. */
   title?: string;
   /** "Singular" and "Plural" for a noun; none where a row has one form. */
   columns: string[];
@@ -47,11 +47,12 @@ function nounSections(language: Language, forms: readonly WordForm[], entry: str
   return rest.length ? [grid, { columns: [], rows: rest.map((f) => ({ name: capitalized(`${f.group} ${f.label}`), cells: [cellOf(f)] })) }] : [grid];
 }
 
-const verbSections = (language: Language, forms: readonly WordForm[]): ParadigmSection[] =>
+/** A section for each tense or case, a row for each of its lines: an adjective's genders are too many for columns. */
+const groupSections = (forms: readonly WordForm[], title: (group: string) => string, row: (label: string) => string): ParadigmSection[] =>
   groupsOf(forms).map((group) => ({
-    title: tenseTitle(language, group),
+    title: title(group),
     columns: [],
-    rows: forms.filter((f) => f.group === group).map((f) => ({ name: personLabel(language, f.label), cells: [cellOf(f)] })),
+    rows: forms.filter((f) => f.group === group).map((f) => ({ name: row(f.label), cells: [cellOf(f)] })),
   }));
 
 export function paradigm(note: Note, language: Language): Paradigm | undefined {
@@ -62,6 +63,8 @@ export function paradigm(note: Note, language: Language): Paradigm | undefined {
     kind: found.kind,
     entry,
     meaning: htmlToText(note.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(),
-    sections: found.kind === 'declension' ? nounSections(language, found.forms, entry) : verbSections(language, found.forms),
+    sections: found.noun ? nounSections(language, found.forms, entry)
+      : found.kind === 'declension' ? groupSections(found.forms, capitalized, capitalized)
+      : groupSections(found.forms, (g) => tenseTitle(language, g), (l) => personLabel(language, l)),
   };
 }
