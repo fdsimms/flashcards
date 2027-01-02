@@ -16,10 +16,10 @@ describe('what a conversation brings back', () => {
   it('is sent both, but for one said to be no mistake', () => {
     expect(toBring(broughtBack(list), new Set([2])).map((c) => c.id)).toEqual([1, 3, 5]);
   });
-  it('says there will be a chance to say them, and how often the mistake was made', () => {
+  it('says how they get said, and how often the mistake was made', () => {
     expect([0, 1, 2].map(getRightTitle)).toEqual(['Nothing to get right this time', 'Get this right this time', 'Get these right this time']);
-    expect(chanceLine(1)).toBe("You'll get a chance to say it.");
-    expect(chanceLine(2, true)).toBe("You'll get a chance to say both tonight.");
+    expect(chanceLine(1)).toBe("The other person will try to ask you something that you can answer with this. They won't tell you when.");
+    expect(chanceLine(2, true)).toBe("Someone will try to ask you something tonight that you can answer with each of these. They won't tell you when.");
     expect([undefined, 1, 2, 3].map((times) => timesLine({ times }))).toEqual([undefined, undefined, "You've made this kind of mistake twice.", "You've made this kind of mistake 3 times."]);
   });
 });

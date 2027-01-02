@@ -6,7 +6,7 @@ import { linesOverKeyboard, menuFits } from '../../reader/picture/fit';
 import { foodAlone } from '../../reader/picture/foodParts';
 import { FOODS, isFood, type FoodId } from '../../reader/picture/foods';
 import type { MenuItem } from '../../reader/picture/menu';
-import { eveningOf, inGlass, lineTelling, strangerName, upper, whatIs } from '../../reader/picture/meeting';
+import { eveningOf, inGlass, lineTelling, upper, whatIs } from '../../reader/picture/meeting';
 import { checkLine, foodLines, glassLines } from '../../reader/picture/orderLines';
 import { guestAt, owes, priceTag, slipNote, wrongOn, type Guest } from '../../reader/picture/orders';
 import type { Fact, Meeting } from '../../reader/picture/strangers';
@@ -115,7 +115,7 @@ function GlassTray({ chat, meeting, guest, onClose, ...asking }: At & { guest: G
 function ToldTray({ chat, meeting, fact, turn, onHear, onClose, ...asking }: At & { fact: Fact; turn: SituationTurn; onHear: HearLine }) {
   return (
     <Tray title={upper(whatIs(fact, meeting))} onClose={onClose}>
-      <Lines lines={[turn]} said={{ turn, language: chat.language }} {...asking} onPlay={() => onHear(turn)} playLabel={`Play ${strangerName(eveningOf(chat, meeting), meeting)}'s line`} />
+      <Lines lines={[turn]} said={{ turn, language: chat.language }} {...asking} onPlay={() => onHear(turn)} playLabel={`Play ${eveningOf(chat, meeting).known.has('name') ? `${meeting.name}'s` : 'their'} line`} />
     </Tray>
   );
 }
