@@ -18,7 +18,10 @@ BY_SOUND = (
     "When a word makes no sense there, they said one that sounds like it, about as long and in the same"
     " place. Choose it by its sound, not by the answer you expected, and never put in a word the phone"
     " wrote nothing for, least of all one that turns a yes into a no: where it wrote ทราย in answer to"
-    " whether to put chili in, they said ใส่, which sounds like it, and not ไม่ใส่."
+    " whether to put chili in, they said ใส่, which sounds like it, and not ไม่ใส่. What a phone mixes up"
+    " most is a tone or how long a vowel is, so try a word that differs only in that first: where it wrote"
+    " แต่ยากไป (but difficult) after whether they had been somewhere, they said แต่อยากไป (but I want to"
+    " go), and not แต่ไกลไป (but too far)."
 )
 
 # The words that make a sentence a no, in each language with a course.
