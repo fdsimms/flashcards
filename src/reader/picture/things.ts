@@ -9,7 +9,7 @@ export const COLORS: readonly Color[] = ['red', 'orange', 'yellow', 'green', 'bl
 export type Relation = 'on' | 'under' | 'in';
 export const RELATIONS: readonly Relation[] = ['on', 'under', 'in'];
 
-/** How a thing looks: only what it can be (`Thing.states`, `Thing.colored`). */
+/** How a thing looks: only what it can be (`Thing.states`, `Thing.usual`). */
 export interface Look {
   state?: string;
   color?: Color;
@@ -38,8 +38,12 @@ export interface Thing {
   stands: { on: 'wall' | 'back' | 'floor'; x: number; y: number };
   /** What it can be, the one it's drawn as until something is said first; a person's face says nothing until then. */
   states?: readonly string[];
-  /** It's drawn with a color, white until one is said. */
-  colored?: true;
+  /**
+   * What the colors it's drawn in when nobody has said one can be called, the nearest first. A picture only gives it a color
+   * that isn't one of these, so a green cat is something to say and an orange one needn't be. Nothing for people: a color
+   * said of somebody is of what they have on.
+   */
+  usual?: readonly Color[];
   holds?: Partial<Record<Relation, Hold>>;
   /** Furniture and people: never on, under or in something else. */
   fixed?: true;
@@ -56,7 +60,7 @@ const LIST = {
   chair: { english: 'chair', size: [62, 98], scale: 1, stands: back(124, 192), fixed: true, holds: { on: { y: -43, half: 20 }, under: { y: -2, half: 20 } } },
   fridge: { english: 'refrigerator', also: ['fridge'], size: [62, 132], scale: .96, stands: back(116), fixed: true },
   fan: { english: 'fan', also: ['electric fan'], size: [60, 108], scale: .9, stands: back(116), fixed: true },
-  door: { english: 'door', size: [64, 128], scale: 1, stands: { on: 'wall', x: 48, y: 154 }, fixed: true, states: ['closed', 'open'], colored: true },
+  door: { english: 'door', size: [64, 128], scale: 1, stands: { on: 'wall', x: 48, y: 154 }, fixed: true, states: ['closed', 'open'] },
   window: { english: 'window', size: [92, 80], scale: .92, stands: { on: 'wall', x: 170, y: 92 }, fixed: true },
   tv: { english: 'TV', also: ['television', 'tv set'], size: [90, 62], scale: .8, stands: { on: 'wall', x: 262, y: 84 } },
   man: { english: 'man', ...PERSON, stands: back(114, 200) },
@@ -78,8 +82,8 @@ const LIST = {
   gift: { english: 'gift', also: ['present'], size: [58, 60], scale: .66, stands: floor(178) },
   bag: { english: 'bag', also: ['paper bag', 'sack'], size: [52, 62], scale: .72, stands: floor(178) },
   hat: { english: 'hat', also: ['cap'], size: [78, 40], scale: .68, stands: floor(178) },
-  shoes: { english: 'shoes', many: true, also: ['shoe', 'pair of shoes'], size: [70, 36], scale: .78, stands: floor(178), colored: true },
-  shirt: { english: 'shirt', also: ['t-shirt'], size: [70, 78], scale: .62, stands: floor(178), colored: true },
+  shoes: { english: 'shoes', many: true, also: ['shoe', 'pair of shoes'], size: [70, 36], scale: .78, stands: floor(178) },
+  shirt: { english: 'shirt', also: ['t-shirt'], size: [70, 78], scale: .62, stands: floor(178) },
   umbrella: { english: 'umbrella', size: [86, 86], scale: .84, stands: floor(178) },
   pillow: { english: 'pillow', also: ['cushion'], size: [54, 28], scale: .9, stands: floor(178) },
 } as const satisfies Record<string, Thing>;
@@ -88,7 +92,16 @@ export type ThingId = keyof typeof LIST;
 /** What has a drawing: every thing, and the halves drawn behind and in front of what's in it. */
 export type PartId = Exclude<ThingId, 'basket'> | 'bowlFront' | 'basketBack' | 'basketFront';
 
-export const THINGS: Record<ThingId, Thing> = LIST;
+/** See `Thing.usual`. */
+const USUAL: Partial<Record<ThingId, readonly Color[]>> = {
+  table: ['brown', 'orange'], bed: ['blue', 'brown'], chair: ['orange', 'red', 'brown'], fridge: ['green', 'blue', 'white'], fan: ['green', 'blue', 'white'],
+  door: ['white'], window: ['white'], tv: ['black', 'gray'], cat: ['orange'], dog: ['white', 'brown'], basket: ['brown', 'orange', 'yellow'],
+  bowl: ['white'], plate: ['white', 'blue'], noodles: ['yellow', 'white'], egg: ['brown', 'orange', 'white', 'yellow'], shrimp: ['orange', 'pink', 'red'],
+  lime: ['green'], banana: ['yellow'], mango: ['yellow', 'orange'], glass: ['white', 'blue'], book: ['red'], flowers: ['red', 'pink', 'white'],
+  gift: ['purple', 'blue'], bag: ['brown', 'orange'], hat: ['yellow', 'brown', 'white'], shoes: ['white'], shirt: ['white'], umbrella: ['red', 'white'], pillow: ['white', 'pink'],
+};
+
+export const THINGS: Record<ThingId, Thing> = Object.fromEntries(Object.entries(LIST).map(([id, t]) => [id, { ...t, ...(USUAL[id as ThingId] ? { usual: USUAL[id as ThingId] } : {}) }])) as Record<ThingId, Thing>;
 export const THING_IDS = Object.keys(LIST) as ThingId[];
 export const isThing = (id: unknown): id is ThingId => typeof id === 'string' && Object.hasOwn(LIST, id);
 
@@ -97,6 +110,17 @@ export const namesOf = (id: ThingId): string[] => [THINGS[id].english, ...(THING
 
 /** One meaning off a card as those names are written: without its article. */
 export const asName = (meaning: string): string => meaning.replace(/^(?:an?|the)\s+/, '');
+
+/** Colors that make a thing look like another one: a purple mango is a plum. The friend still draws one when that's what they're told. */
+const MISTAKEN: Partial<Record<ThingId, readonly Color[]>> = { lime: ['orange', 'yellow', 'purple', 'red'], mango: ['purple', 'red', 'green'] };
+/** The colors a picture gives a thing: never one it has anyway. */
+export const unusual = (id: ThingId): Color[] => { const { usual } = THINGS[id]; return usual ? COLORS.filter((c) => !usual.includes(c) && !MISTAKEN[id]?.includes(c)) : []; };
+
+/**
+ * Whether the friend needs to be told where a thing goes before it's in their drawing (picture.ts, `Placed.waiting`). Furniture,
+ * people and what's on the wall have one place to be, so they go straight in.
+ */
+export const needsPlace = (id: ThingId): boolean => !THINGS[id].fixed && THINGS[id].stands.on !== 'wall';
 
 /** Whether `thing` can be on, under or in `of`: it has the room, and nothing that holds things goes in another that isn't furniture, so nothing is ever inside itself. */
 export function canBe(thing: ThingId, relation: Relation, of: ThingId): boolean {

@@ -16,7 +16,11 @@
   "table": {
    "english": "table",
    "states": [],
-   "colored": false,
+   "usual": [
+    "brown",
+    "orange"
+   ],
+   "waits": false,
    "holds": {
     "on": [
      "tv",
@@ -71,7 +75,11 @@
   "bed": {
    "english": "bed",
    "states": [],
-   "colored": false,
+   "usual": [
+    "blue",
+    "brown"
+   ],
+   "waits": false,
    "holds": {
     "on": [
      "tv",
@@ -126,7 +134,12 @@
   "chair": {
    "english": "chair",
    "states": [],
-   "colored": false,
+   "usual": [
+    "orange",
+    "red",
+    "brown"
+   ],
+   "waits": false,
    "holds": {
     "on": [
      "tv",
@@ -181,13 +194,23 @@
   "fridge": {
    "english": "refrigerator",
    "states": [],
-   "colored": false,
+   "usual": [
+    "green",
+    "blue",
+    "white"
+   ],
+   "waits": false,
    "holds": {}
   },
   "fan": {
    "english": "fan",
    "states": [],
-   "colored": false,
+   "usual": [
+    "green",
+    "blue",
+    "white"
+   ],
+   "waits": false,
    "holds": {}
   },
   "door": {
@@ -196,19 +219,29 @@
     "closed",
     "open"
    ],
-   "colored": true,
+   "usual": [
+    "white"
+   ],
+   "waits": false,
    "holds": {}
   },
   "window": {
    "english": "window",
    "states": [],
-   "colored": false,
+   "usual": [
+    "white"
+   ],
+   "waits": false,
    "holds": {}
   },
   "tv": {
    "english": "TV",
    "states": [],
-   "colored": false,
+   "usual": [
+    "black",
+    "gray"
+   ],
+   "waits": false,
    "holds": {}
   },
   "man": {
@@ -218,7 +251,8 @@
     "surprised",
     "sad"
    ],
-   "colored": false,
+   "usual": [],
+   "waits": false,
    "holds": {}
   },
   "woman": {
@@ -228,7 +262,8 @@
     "surprised",
     "sad"
    ],
-   "colored": false,
+   "usual": [],
+   "waits": false,
    "holds": {}
   },
   "cat": {
@@ -238,7 +273,10 @@
     "sleeping",
     "running"
    ],
-   "colored": false,
+   "usual": [
+    "orange"
+   ],
+   "waits": true,
    "holds": {}
   },
   "dog": {
@@ -248,13 +286,22 @@
     "sleeping",
     "running"
    ],
-   "colored": false,
+   "usual": [
+    "white",
+    "brown"
+   ],
+   "waits": true,
    "holds": {}
   },
   "basket": {
    "english": "basket",
    "states": [],
-   "colored": false,
+   "usual": [
+    "brown",
+    "orange",
+    "yellow"
+   ],
+   "waits": true,
    "holds": {
     "in": [
      "tv",
@@ -282,7 +329,10 @@
   "bowl": {
    "english": "bowl",
    "states": [],
-   "colored": false,
+   "usual": [
+    "white"
+   ],
+   "waits": true,
    "holds": {
     "in": [
      "tv",
@@ -310,7 +360,11 @@
   "plate": {
    "english": "plate",
    "states": [],
-   "colored": false,
+   "usual": [
+    "white",
+    "blue"
+   ],
+   "waits": true,
    "holds": {
     "on": [
      "tv",
@@ -338,97 +392,161 @@
   "noodles": {
    "english": "noodles",
    "states": [],
-   "colored": false,
+   "usual": [
+    "yellow",
+    "white"
+   ],
+   "waits": true,
    "holds": {}
   },
   "egg": {
    "english": "eggs",
    "states": [],
-   "colored": false,
+   "usual": [
+    "brown",
+    "orange",
+    "white",
+    "yellow"
+   ],
+   "waits": true,
    "holds": {}
   },
   "shrimp": {
    "english": "shrimp",
    "states": [],
-   "colored": false,
+   "usual": [
+    "orange",
+    "pink",
+    "red"
+   ],
+   "waits": true,
    "holds": {}
   },
   "lime": {
    "english": "limes",
    "states": [],
-   "colored": false,
+   "usual": [
+    "green"
+   ],
+   "waits": true,
    "holds": {}
   },
   "banana": {
    "english": "bananas",
    "states": [],
-   "colored": false,
+   "usual": [
+    "yellow"
+   ],
+   "waits": true,
    "holds": {}
   },
   "mango": {
    "english": "mango",
    "states": [],
-   "colored": false,
+   "usual": [
+    "yellow",
+    "orange"
+   ],
+   "waits": true,
    "holds": {}
   },
   "glass": {
    "english": "glass",
    "states": [],
-   "colored": false,
+   "usual": [
+    "white",
+    "blue"
+   ],
+   "waits": true,
    "holds": {}
   },
   "book": {
    "english": "book",
    "states": [],
-   "colored": false,
+   "usual": [
+    "red"
+   ],
+   "waits": true,
    "holds": {}
   },
   "flowers": {
    "english": "flowers",
    "states": [],
-   "colored": false,
+   "usual": [
+    "red",
+    "pink",
+    "white"
+   ],
+   "waits": true,
    "holds": {}
   },
   "gift": {
    "english": "gift",
    "states": [],
-   "colored": false,
+   "usual": [
+    "purple",
+    "blue"
+   ],
+   "waits": true,
    "holds": {}
   },
   "bag": {
    "english": "bag",
    "states": [],
-   "colored": false,
+   "usual": [
+    "brown",
+    "orange"
+   ],
+   "waits": true,
    "holds": {}
   },
   "hat": {
    "english": "hat",
    "states": [],
-   "colored": false,
+   "usual": [
+    "yellow",
+    "brown",
+    "white"
+   ],
+   "waits": true,
    "holds": {}
   },
   "shoes": {
    "english": "shoes",
    "states": [],
-   "colored": true,
+   "usual": [
+    "white"
+   ],
+   "waits": true,
    "holds": {}
   },
   "shirt": {
    "english": "shirt",
    "states": [],
-   "colored": true,
+   "usual": [
+    "white"
+   ],
+   "waits": true,
    "holds": {}
   },
   "umbrella": {
    "english": "umbrella",
    "states": [],
-   "colored": false,
+   "usual": [
+    "red",
+    "white"
+   ],
+   "waits": true,
    "holds": {}
   },
   "pillow": {
    "english": "pillow",
    "states": [],
-   "colored": false,
+   "usual": [
+    "white",
+    "pink"
+   ],
+   "waits": true,
    "holds": {}
   }
  }

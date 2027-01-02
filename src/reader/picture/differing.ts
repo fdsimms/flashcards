@@ -5,8 +5,8 @@
 import type { SituationFeedback } from '../api';
 import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { asSent, factOf, holding, noneOf, readThings, SHOWN_COLORS, statesAt, toSay, type Placed } from './picture';
-import { canBe, isThing, RELATIONS, THINGS, type ThingId } from './things';
+import { asSent, factOf, holding, noneOf, readThings, statesAt, toSay, type Placed } from './picture';
+import { canBe, isThing, RELATIONS, THINGS, unusual, type ThingId } from './things';
 
 export interface Differences {
   game: 'differ';
@@ -53,10 +53,10 @@ export function makeTheirs(mine: readonly Placed[], random: () => number = Math.
 
 /** Everything one thing could be instead. */
 function changesTo(p: Placed, things: readonly Placed[], done: ReadonlyMap<ThingId, unknown>): (Difference & { next: Placed | null })[] {
-  const { thing, state, color, place, of } = p, { fixed, colored } = THINGS[thing];
+  const { thing, state, color, place, of } = p, { fixed } = THINGS[thing];
   const looks = [
     ...(state ? statesAt(thing, place, of).filter((s) => s !== state).map((s) => ({ thing, what: 'state' as const, next: { ...p, state: s } })) : []),
-    ...(colored ? SHOWN_COLORS.filter((c) => c !== color).map((c) => ({ thing, what: 'color' as const, next: { ...p, color: c } })) : []),
+    ...(color ? unusual(thing).filter((c) => c !== color).map((c) => ({ thing, what: 'color' as const, next: { ...p, color: c } })) : []),
   ];
   // Something something else is on stays where it is, or that would be a second thing to find.
   if (fixed || holding(things, thing)) return looks;
@@ -133,7 +133,7 @@ export function notFound(chat: Lines, pictures: Differences): { thing: ThingId; 
 }
 
 /** What the feedback is sent besides: what the friend's picture shows, and what wasn't found. */
-export const differingAnswer = (chat: Lines, pictures: Differences) => ({ shows: toSay(pictures.theirs).map(factOf), off: notFound(chat, pictures).map((n) => n.said) });
+export const differingAnswer = (chat: Lines, pictures: Differences) => ({ shows: toSay(pictures.theirs).map((p) => factOf(p)), off: notFound(chat, pictures).map((n) => n.said) });
 
 /** How a finished one went: what was found, and the learner's lines. */
 export const howSpotted = (chat: Lines, pictures: Differences, feedback: Pick<SituationFeedback, 'lines'>) => ({ found: foundBy(chat, pictures).length, of: differencesIn(pictures).length, right: linesRight(feedback), lines: feedback.lines.length });

@@ -12279,6 +12279,17 @@
             "maxLength": 40,
             "title": "Color",
             "default": ""
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting"
           }
         },
         "type": "object",
@@ -18384,23 +18395,34 @@
               }
             ]
           },
-          "unplaced": {
-            "items": {
-              "type": "string",
-              "maxLength": 40
-            },
-            "type": "array",
-            "maxItems": 40,
-            "title": "Unplaced"
+          "told": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 40.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told"
           },
-          "colored": {
-            "items": {
-              "type": "string",
-              "maxLength": 40
-            },
-            "type": "array",
-            "maxItems": 40,
-            "title": "Colored"
+          "uncolored": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "type": "array",
+                "maxItems": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncolored"
           }
         },
         "type": "object",
@@ -18408,7 +18430,7 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about, what the friend has drawn and which of that\nstill has a place to tell (`unplaced`); of a room being moved into, all of it, and what is still to\nbe carried in; to spot the difference, the friend's own picture and what has been found; at a\nstall, all of it (`stall`), as at the bar (`meeting`). The feedback adds `shows`, what the picture\nshows, and `off`, what the learner could have said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and how many have been (`told`), what the\nfriend has drawn, and which of that has a color still to tell (`uncolored`); of a room being moved into, all of it, and what is still to\nbe carried in; to spot the difference, the friend's own picture and what has been found; at a\nstall, all of it (`stall`), as at the bar (`meeting`). The feedback adds `shows`, what the picture\nshows, and `off`, what the learner could have said."
       },
       "SituationRoles": {
         "properties": {

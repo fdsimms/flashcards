@@ -55,11 +55,11 @@ export function PictureView({ spots, mine, fresh = NONE, rings = NONE, picked, l
   );
 }
 
-/** One thing from a picture by itself, as it looks there: beside a line about it, and its word. Whatever it's beside says what it is. */
-export function ThingPicture({ thing, size = 44 }: { thing: Seen; size?: number }) {
+/** One thing from a picture by itself, as it looks there: beside a line about it, and its word. Whatever it's beside says what it is. `held`: what's in or on it, when that's shown too. */
+export function ThingPicture({ thing, size = 44, held }: { thing: Seen; size?: number; held?: readonly Placed[] }) {
   const c = useTheme();
   const night = useColorScheme() === 'dark';
-  const xml = useMemo(() => ('food' in thing ? foodAlone(thing.food) : 'ware' in thing ? stoodAlone(thing) : alone(thing, night)), [thing, night]);
+  const xml = useMemo(() => ('food' in thing ? foodAlone(thing.food) : 'ware' in thing ? stoodAlone(thing) : alone(thing, night, held)), [thing, night, held]);
   return (
     <View accessibilityElementsHidden style={{ width: size, height: size, borderRadius: radius.s, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, overflow: 'hidden' }}>
       <SvgXml xml={xml} width="100%" height="100%" />
@@ -67,7 +67,7 @@ export function ThingPicture({ thing, size = 44 }: { thing: Seen; size?: number 
   );
 }
 
-const spoken = (things: readonly Placed[]) => toSay(things).map(factOf).join(' ') || "There's nothing in it yet.";
+const spoken = (things: readonly Placed[]) => toSay(things).map((p) => factOf(p)).join(' ') || "There's nothing in it yet.";
 
 /** Something new in a picture, falling into place. `children`: what's laid over it, which falls with it. */
 export function Falling({ xml, children }: { xml: string; children?: React.ReactNode }) {

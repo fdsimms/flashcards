@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { boxOf, HEIGHT, layOut, placesToTap, WIDTH } from '../../../src/reader/picture/layout';
+import { arranged, boxOf, COVERED, crowding, HEIGHT, layOut, placesToTap, WIDTH } from '../../../src/reader/picture/layout';
 import { makePicture, type Placed } from '../../../src/reader/picture/picture';
 import { THING_IDS } from '../../../src/reader/picture/things';
 import { randomFrom } from '../../support/randomFrom';
 
 const ROOM: Placed[] = [{ thing: 'table' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping' }, { thing: 'plate', place: 'on', of: 'table' }, { thing: 'shrimp', place: 'on', of: 'plate' }, { thing: 'dog', state: 'running' }];
+const arrangedPicture = (random: () => number): Placed[] => arranged(makePicture(new Set(THING_IDS), random), random) ?? arrangedPicture(random);
 const where = (things: Placed[], thing: string, like = layOut([])) => layOut(things, like).find((s) => s.thing === thing)!;
 
 describe('where the things in a picture go', () => {
   it('puts every one of them in the picture, whole', () => {
     const random = randomFrom(5);
     for (let i = 0; i < 400; i++) {
-      const things = makePicture(new Set(THING_IDS), random);
+      const things = arrangedPicture(random);
       const spots = layOut(things);
       expect(spots.map((s) => s.thing).sort()).toEqual(things.map((p) => p.thing).sort());
       for (const b of spots.map(boxOf)) {
@@ -49,11 +50,32 @@ describe('where the things in a picture go', () => {
   });
 });
 
+describe('setting a picture out', () => {
+  it('gives each thing by itself a place of its own, which it keeps in the picture and in the drawing', () => {
+    const things = arranged(ROOM, randomFrom(1))!;
+    expect(things.map((p) => p.at !== undefined)).toEqual(ROOM.map((p) => !p.place));
+    const spots = layOut(things);
+    for (const p of things) if (p.at !== undefined) expect(spots.find((s) => s.thing === p.thing)!.x).toBe(p.at);
+    expect(where([{ thing: 'dog' }], 'dog', spots).x).toBe(things.find((p) => p.thing === 'dog')!.at);
+    expect(crowding(spots)).toBeLessThanOrEqual(COVERED);
+  });
+
+  it('never has something on the floor look as if it is under furniture', () => {
+    const at = (x: number) => crowding(layOut([{ thing: 'table', at: 200 }, { thing: 'shoes', at: x }]));
+    expect(at(200)).toBe(1);
+    expect(at(60)).toBe(0);
+  });
+
+  it('is not done with more than there is room for', () => {
+    expect(arranged((['table', 'bed', 'fridge', 'fan', 'chair', 'man', 'woman'] as const).map((thing) => ({ thing })), randomFrom(1))).toBeNull();
+  });
+});
+
 describe('where a finger picks a thing', () => {
   it('has part of every thing in reach, inside the picture', () => {
     const random = randomFrom(11);
     for (let i = 0; i < 300; i++) {
-      const spots = layOut(makePicture(new Set(THING_IDS), random));
+      const spots = layOut(arrangedPicture(random));
       const places = placesToTap(spots);
       const hit = new Map<string, number>();
       for (let x = 1; x < WIDTH; x += 2) for (let y = 1; y < HEIGHT; y += 2) {

@@ -7,6 +7,7 @@ import { makeStall } from '../../reader/picture/selling';
 import { isStall } from '../../reader/picture/stalls';
 import { makeStranger, type Meeting } from '../../reader/picture/strangers';
 import { loadRegulars } from '../../reader/regularsStorage';
+import type { Placed } from '../../reader/picture/picture';
 import type { ThingId } from '../../reader/picture/things';
 import type { Chat } from '../../reader/situations';
 import { pictureFor, pictureList, recordPicture } from '../../tools/pictureMarks';
@@ -14,6 +15,10 @@ import { deckWords, knownThings } from '../../tools/pictureWords';
 import { loadToolMarks, saveToolMarks, toolMarks } from '../../tools/storage';
 import type { ToolScreenProps } from './index';
 
+/** How many of the last pictures a new one is kept from being like. */
+const PICTURES = 6;
+/** What was in them, the newest first. One in another language counts as well: it's the same learner looking. */
+const picturesBefore = async (): Promise<Placed[][]> => (await loadPastConversations()).flatMap(({ chat: { picture: p } }) => (!p || p.game === 'shop' || p.game === 'meet' ? [] : [p.game === 'move' ? [...p.things, ...p.carried] : p.things])).slice(0, PICTURES);
 /** How many of the people met last aren't met again. */
 const LATELY = 4;
 /** Who somebody new at the bar mustn't be taken for: the ones who come back first, then who was met lately, newest first. */
@@ -32,7 +37,7 @@ export async function newPicture(repo: ToolScreenProps['repo'], language: Langua
   }
   const known = await deck.then(([notes, cards]) => knownThings(language, notes, cards), () => new Set<ThingId>());
   await loadToolMarks();
-  return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now());
+  return pictureFor(game, known, toolMarks()[pictureList(language)], Date.now(), await picturesBefore());
 }
 
 /** A picture's conversation is finished: what was missed is kept for the next pictures. */

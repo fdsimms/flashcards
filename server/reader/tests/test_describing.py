@@ -72,8 +72,8 @@ def test_a_thing_on_another_brings_it_when_it_isnt_drawn_yet() -> None:
 def test_what_cant_be_drawn_is_left_out() -> None:
     assert clean_draw([change("lamp"), "cat", None, {}], ()) == []
     assert clean_draw("cat", ()) == []
-    # A refrigerator has no color, a cat isn't open, and nobody stands on a table.
-    assert clean_draw([change("fridge", state="sleeping", color="red")], ()) == [
+    # A refrigerator doesn't sleep, and nobody stands on a table.
+    assert clean_draw([change("fridge", state="sleeping", color="beige")], ()) == [
         {"thing": "fridge"}
     ]
     assert clean_draw([change("man", place="on", of="table")], ()) == [
@@ -133,20 +133,35 @@ def test_the_friend_asks_about_what_hasnt_been_said_and_ends_when_its_all_there(
     assert "empty" in turn_parts(Picture(6))[0]
 
 
-def test_the_friend_asks_where_only_what_has_a_place_to_tell_is() -> None:
-    by_itself = (Placed("dog", state="sleeping"), Placed("cat", state="sitting"))
-    parts = "\n".join(turn_parts(Picture(6, by_itself, unplaced=("cat",))))
-    assert "the cat: where it is" in parts and "the dog:" not in parts
-    assert "where it is" not in "\n".join(turn_parts(Picture(6, by_itself)))
-    assert "where it is" not in "\n".join(turn_parts(Picture(6, DRAWN, unplaced=("cat",))))
-    assert "Ask where something is only when the message says" in intro("Thai", "Mali")
+def test_what_has_no_place_yet_waits_and_is_asked_about() -> None:
+    dog = clean_draw([change("dog", state="sleeping")], ())
+    assert dog == [{"thing": "dog", "state": "sleeping"}]
+    drawing = changed((), dog[0])
+    assert drawing == (Placed("dog", state="sleeping", waiting=True),)
+    parts = "\n".join(turn_parts(Picture(6, (*drawing, Placed("cat", state="sitting")))))
+    assert "- dog, sleeping, waiting beside it" in parts and "the dog: where it goes" in parts
+    assert "the cat:" not in parts
+    # Any place puts it in, the floor included, and only furniture and people go straight in.
+    floor = [{"thing": "dog", "place": "floor"}]
+    assert clean_draw([change("dog", place="floor")], drawing) == floor
+    assert changed(drawing, floor[0]) == (Placed("dog", state="sleeping"),)
+    assert not any(changed((), {"thing": t})[0].waiting for t in ("man", "bed", "door", "tv"))
 
 
-def test_a_door_has_a_color_and_only_an_app_that_can_draw_it_is_asked_for_one() -> None:
+def test_anything_but_a_person_has_a_color_and_is_asked_for_one_it_has_to_tell() -> None:
     assert clean_draw([change("door", color="red")], ()) == [{"thing": "door", "color": "red"}]
-    shut = (Placed("door", state="closed"),)
-    assert "its color" not in "\n".join(turn_parts(Picture(6, shut)))
-    assert "the door: its color" in "\n".join(turn_parts(Picture(6, shut, colored=("door",))))
+    assert clean_draw([change("man", color="red")], ()) == [{"thing": "man"}]
+    drawing = (Placed("door", state="closed"), Placed("bed"), Placed("shoes"))
+    asked = "\n".join(turn_parts(Picture(6, drawing, uncolored=("bed",))))
+    assert "the bed: its color" in asked and "the door:" not in asked and "the shoes:" not in asked
+    # An app from before it says has colors on shoes and shirts alone.
+    assert "You haven't been told: the shoes: its color." in "\n".join(
+        turn_parts(Picture(6, drawing))
+    )
+
+
+def test_the_app_counts_what_has_been_told() -> None:
+    assert "1 more thing" in "\n".join(turn_parts(Picture(6, DRAWN, told=5)))
 
 
 def test_the_first_line_asks_what_the_learner_sees() -> None:
@@ -298,14 +313,21 @@ def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
             "drawing": [
                 {"thing": "shoes", "color": "red", "place": "under", "of": "bed", "state": ""},
                 {"thing": "lamp"},
+                {"thing": "dog", "waiting": True},
+                {"thing": "cat"},
             ],
-            "unplaced": ["shoes", "lamp"],
+            "told": 3,
+            "uncolored": ["dog", "lamp"],
         },
     }
     got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
     assert got["draw"] == [{"thing": "table"}, {"thing": "cat", "place": "on", "of": "table"}]
+    shoes = Placed("shoes", "under", "bed", "", "red")
     assert seen[0].picture == Picture(
-        6, (Placed("bed"), Placed("shoes", "under", "bed", "", "red")), unplaced=("shoes",)
+        6,
+        (Placed("bed"), shoes, Placed("dog", waiting=True), Placed("cat")),
+        told=3,
+        uncolored=("dog",),
     )
     # What a line shows them comes with it, and one this server doesn't know is only the line.
     for about, told_of in (("basket", "basket"), ("lamp", "")):

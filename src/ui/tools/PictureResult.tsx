@@ -5,7 +5,7 @@ import { friendRoles } from '../../reader/justTalk';
 import { besideAtEnd } from '../../reader/picture/fit';
 import { askedWords } from '../../reader/picture/asked';
 import { layOut } from '../../reader/picture/layout';
-import { drawingOf, factOf, howItWent, rightThisTime, worthAnother, type ToldPicture } from '../../reader/picture/picture';
+import { drawingOf, factOf, howItWent, parted, rightThisTime, worthAnother, type ToldPicture } from '../../reader/picture/picture';
 import type { Chat } from '../../reader/situations';
 import { Icon, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
@@ -41,10 +41,10 @@ export function PictureResult({ chat, picture, feedback, look, lang, voice, ...a
   const beside = besideAtEnd(useWindowDimensions().width);
   const { name } = friendRoles(chat.language);
   const { mine, theirs, same, of, off, rings, right, lines, fixed } = useMemo(() => {
-    const drawing = drawingOf({ lines: chat.lines });
+    const { inside } = parted(drawingOf({ lines: chat.lines }, picture));
     const spots = layOut(picture.things);
     const how = howItWent({ lines: chat.lines }, picture, feedback);
-    return { ...how, mine: spots, theirs: layOut(drawing, spots), rings: new Set(how.off.map((o) => o.thing)), fixed: rightThisTime(picture, how.off) };
+    return { ...how, mine: spots, theirs: layOut(inside, spots), rings: new Set(how.off.map((o) => o.thing)), fixed: rightThisTime(picture, how.off) };
   }, [chat.lines, picture, feedback]);
   const asked = useMemo(() => askedWords({ lines: chat.lines, picture }, feedback), [chat.lines, picture, feedback]);
   // Said in the order they were sent, which is this one.
@@ -74,7 +74,7 @@ export function PictureResult({ chat, picture, feedback, look, lang, voice, ...a
           {fixed.map((p) => (
             <View key={p.thing} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <Icon name="checkmark" size={14} color={c.good} />
-              <Text style={{ ...type.body, color: c.text, flex: 1 }}>{factOf(p)}</Text>
+              <Text style={{ ...type.body, color: c.text, flex: 1 }}>{factOf(p, true)}</Text>
             </View>
           ))}
         </View>

@@ -69,10 +69,10 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.width, b.x + b.
 /**
  * The things of `things` with where each is drawn, back to front. One that stands by itself takes its usual place, or
  * the nearest that covers the least of what's there already, in the list's order, so what's drawn stays put as more is
- * added. `like` is the picture it's a drawing of: a thing that stands by itself in both stands in the same place, so the
+ * added. One the picture has a place for (`Placed.at`) is there, and `near` is where to look for one first. `like` is the picture it's a drawing of: a thing that stands by itself in both stands in the same place, so the
  * two can be compared at a glance.
  */
-export function layOut(things: readonly Placed[], like: readonly Spot[] = []): Spot[] {
+export function layOut(things: readonly Placed[], like: readonly Spot[] = [], near: ReadonlyMap<ThingId, number> = new Map()): Spot[] {
   const alone = things.filter((p) => !p.place);
   const kept = new Map(like.filter((s) => !s.place).map((s) => [s.thing, s]));
   const spots = new Map<ThingId, Spot>();
@@ -84,15 +84,15 @@ export function layOut(things: readonly Placed[], like: readonly Spot[] = []): S
     const { stands, scale } = THINGS[p.thing];
     const at = (x: number): Spot => ({ ...p, x, y: stands.y, scale });
     const half = boxOf(at(0)).width / 2;
-    const same = kept.get(p.thing);
-    let best = at(same?.x ?? stands.x);
-    if (!same) {
+    const same = kept.get(p.thing)?.x ?? p.at, first = near.get(p.thing) ?? stands.x;
+    let best = at(same ?? first);
+    if (same === undefined) {
       const from = half + EDGE, to = WIDTH - half - EDGE;
       const free = [...like.filter((s) => !s.place && !spots.has(s.thing) && things.some((t) => t.thing === s.thing)).map(boxOf), ...taken];
       let least = Infinity;
       for (let x = from; x <= to; x += STEP) {
         const s = at(x), b = boxOf(s);
-        const cost = free.reduce((sum, f) => sum + overlap(b, f) / Math.min(b.width * b.height, f.width * f.height), 0) + Math.abs(x - stands.x) / 900;
+        const cost = free.reduce((sum, f) => sum + overlap(b, f) / Math.min(b.width * b.height, f.width * f.height), 0) + Math.abs(x - first) / 900;
         if (cost < least) { least = cost; best = s; }
       }
     }
@@ -114,4 +114,44 @@ function withHeld(holder: Spot, things: readonly Placed[]): Spot[] {
     return here.flatMap((p, i) => withHeld({ ...p, x: holder.x + (-hold!.half + ((i + .5) * 2 * hold!.half) / here.length) * holder.scale, y: holder.y + hold!.y * holder.scale, scale: THINGS[p.thing].scale }, things));
   };
   return [...held('under'), holder, ...held('on'), ...held('in')];
+}
+
+// ==== a new picture's own arrangement ====
+
+/** How many ways of setting a picture out are tried. */
+const WAYS = 24;
+/** The most of a thing that may be behind or in front of another: a dog lies before a door, and nobody stands in front of the TV. */
+export const COVERED = .4;
+
+/** How far in front of furniture something on the floor may reach, as a share of its width: any more and it looks as if it's under it. */
+const BEFORE = .15;
+const looksUnder = (a: Spot, b: Spot): boolean => {
+  const before = THINGS[a.thing].stands.on === 'floor' && !a.place && !!THINGS[b.thing].fixed && !!THINGS[b.thing].holds?.under;
+  const x = boxOf(a), y = boxOf(b);
+  return before && Math.min(x.x + x.width, y.x + y.width) - Math.max(x.x, y.x) > BEFORE * x.width;
+};
+
+/** The most of any one thing that what it isn't on, under or in is in front of or behind; all of it for something on the floor that looks as if it's under furniture. */
+export function crowding(spots: readonly Spot[]): number {
+  const root = (s: Spot): ThingId => { const of = s.of && spots.find((x) => x.thing === s.of); return of ? root(of) : s.thing; };
+  const all = spots.map((s) => ({ s, box: boxOf(s), root: root(s) }));
+  const size = (b: Box) => b.width * b.height;
+  // Everything over a thing together: two in front of a chair can leave as little of it as one that's larger.
+  const most = Math.max(0, ...all.map((a) => all.reduce((sum, b) => sum + (a.root === b.root ? 0 : overlap(a.box, b.box) / size(a.box)), 0)));
+  const under = all.some((a) => all.some((b) => a.root !== b.root && looksUnder(a.s, b.s)));
+  return under ? 1 : most;
+}
+
+/**
+ * The same things with a place across the room for each that stands by itself, other ones every time: in their usual places,
+ * a door was always on the left and a bed on the right. Null when there's too much in it for everything to be seen.
+ */
+export function arranged(things: readonly Placed[], random: () => number = Math.random): Placed[] | null {
+  let best: Spot[] = [], least = Infinity;
+  for (let i = 0; i < WAYS && least > COVERED / 2; i++) {
+    const spots = layOut(things, [], new Map(things.filter((p) => !p.place).map((p) => [p.thing, Math.round(random() * WIDTH)])));
+    const covered = crowding(spots);
+    if (covered < least) { least = covered; best = spots; }
+  }
+  return least > COVERED ? null : things.map((p) => (p.place ? p : { ...p, at: best.find((s) => s.thing === p.thing)!.x }));
 }

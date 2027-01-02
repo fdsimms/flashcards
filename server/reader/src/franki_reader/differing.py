@@ -69,13 +69,19 @@ def intro(language: str, name: str) -> str:
     return INTRO.format(language=language, name=name, spoken=SPOKEN.format(language=language))
 
 
+def _usually(p: Placed) -> str:
+    """The color of something the app gave none, so that there's an answer when the learner asks."""
+    usual = THINGS[p.thing].usual
+    return f", {usual[0]} as usual" if usual and not p.color else ""
+
+
 def turn_parts(picture: Picture) -> list[str]:
     """The friend's picture, and how much of what's different the learner has found."""
     left = picture.things - len(picture.found)
     found = ", ".join(f"the {THINGS[t].english}" for t in picture.found)
     return [
         "Your picture:",
-        *(f"- {describe(p)}" for p in picture.drawing),
+        *(f"- {describe(p)}{_usually(p)}" for p in picture.drawing),
         f"{picture.things} things in the two pictures aren't the same. "
         + (
             f"They have found {found}, with {left} to go." if found else "They have found none yet."
@@ -107,8 +113,10 @@ def _true(item: dict[str, Any], real: Placed | None) -> dict[str, Any] | None:
         out["place"] = FLOOR
     if real.state and item.get("state") == real.state:
         out["state"] = real.state
-    if real.color and item.get("color") == real.color:
-        out["color"] = real.color
+    if (color := item.get("color")) and (
+        color == real.color if real.color else color in THINGS[real.thing].usual
+    ):
+        out["color"] = color
     return out
 
 

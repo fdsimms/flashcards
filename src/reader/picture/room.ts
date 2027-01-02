@@ -4,7 +4,7 @@ import { G, INK, L, R } from './ink';
 import { boxOf, FLOOR, HEIGHT, layOut, WIDTH, type Box, type Spot } from './layout';
 import { PARTS } from './parts';
 import type { Placed } from './picture';
-import { THINGS, type PartId, type ThingId } from './things';
+import { THINGS, type Color, type PartId, type ThingId } from './things';
 
 const ROOM = { wall: '#c5ddd3', stripe: '#b8d3c8', base: '#fdf6e6', floor: '#e0a766', plank: '#cd9250' };
 const EVENING = { wall: '#31485a', stripe: '#395268', base: '#d8c9a8', floor: '#7a5232', plank: '#6a4528' };
@@ -28,8 +28,9 @@ export const backdrop = (mine: boolean, night: boolean): string => svg(!mine ? s
 /** What's drawn before and after what's in a thing. */
 const HALVES: Partial<Record<ThingId, readonly [PartId, PartId]>> = { basket: ['basketBack', 'basketFront'], bowl: ['bowl', 'bowlFront'] };
 
-/** What has a color to say is white until it's said, so a door nobody has colored isn't taken for a blue one. */
-const drawn = (part: PartId, s: Spot, night: boolean) => G(`translate(${round(s.x)},${round(s.y)}) scale(${s.scale})`, PARTS[part]({ state: s.state, color: s.color ?? (THINGS[s.thing].colored ? 'white' : undefined), night }));
+/** The color a thing is painted: none for one it has anyway, so "yellow bananas" are the same bananas. A door is white until a color is said, or it would be taken for a blue one. */
+const paint = ({ thing, color }: Placed): Color | undefined => (color && !THINGS[thing].usual?.includes(color) ? color : thing === 'door' ? 'white' : undefined);
+const drawn = (part: PartId, s: Spot, night: boolean) => G(`translate(${round(s.x)},${round(s.y)}) scale(${s.scale})`, PARTS[part]({ state: s.state, color: paint(s), night }));
 const round = (n: number) => Math.round(n * 10) / 10;
 
 /** The things in `spots`, back to front, with a bowl's near side over what's in it. */
@@ -94,11 +95,16 @@ export function outlineAround(b: Box): string {
   return line('#ffffff', 7) + line(INK, 3);
 }
 
-/** One thing by itself on paper, as it looks in the picture it's in, filling a square. */
-export function alone({ place: _p, of: _o, ...thing }: Placed, night: boolean): string {
-  const spots = layOut([thing]), b = boxOf(spots[0]!);
+/** One thing by itself on paper, as it looks in the picture it's in, filling a square. `held`: what's in or on it, when that goes with it. */
+export function alone({ place: _p, of: _o, ...thing }: Placed, night: boolean, held: readonly Placed[] = []): string {
+  const spots = layOut([thing, ...held]), b = around(spots.map(boxOf));
   const side = round(Math.max(b.width, b.height) * 1.16), x = round(b.x + b.width / 2 - side / 2), y = round(b.y + b.height / 2 - side / 2);
   return `<svg viewBox="${x} ${y} ${side} ${side}" xmlns="http://www.w3.org/2000/svg">${R(x, y, side, side, PAPER.wall)}${thingsIn(spots, night)}</svg>`;
+}
+
+function around(boxes: readonly Box[]): Box {
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) - x, height: Math.max(...boxes.map((b) => b.y + b.height)) - y };
 }
 
 /** `body` as a whole drawing. Everything a picture is made of is laid over the room, so a part of it can move by itself. */

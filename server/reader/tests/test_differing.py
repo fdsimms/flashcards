@@ -74,6 +74,13 @@ def test_only_what_the_line_says_counts_as_told() -> None:
     assert clean([change("table")], PICTURE) == [{"thing": "table"}]
 
 
+def test_a_thing_with_no_color_given_has_its_usual_one_to_tell() -> None:
+    assert "- cat under the table, sitting, orange as usual" in "\n".join(turn_parts(PICTURE))
+    assert clean([change("cat", color="orange")], PICTURE) == [{"thing": "cat", "color": "orange"}]
+    assert clean([change("cat", color="green")], PICTURE) == [{"thing": "cat"}]
+    assert clean([change("shirt", color="white")], PICTURE) == [{"thing": "shirt"}]
+
+
 def test_something_that_isnt_in_their_picture_is_told_too() -> None:
     assert clean([change("hat", gone=True)], PICTURE) == [{"thing": "hat", "gone": True}]
 

@@ -1,4 +1,4 @@
-import { canBe, COLORS, RELATIONS, THINGS, THING_IDS, type Relation, type ThingId } from './things';
+import { canBe, COLORS, needsPlace, RELATIONS, THINGS, THING_IDS, type Relation, type ThingId } from './things';
 
 /**
  * What the server needs to know of the things a picture can have (server/reader describing.py): what each is called,
@@ -8,17 +8,19 @@ import { canBe, COLORS, RELATIONS, THINGS, THING_IDS, type Relation, type ThingI
  */
 export interface PictureCatalog {
   colors: string[];
-  things: Record<string, { english: string; states: string[]; colored: boolean; holds: Partial<Record<Relation, ThingId[]>> }>;
+  things: Record<string, { english: string; states: string[]; usual: string[]; waits: boolean; holds: Partial<Record<Relation, ThingId[]>> }>;
 }
 
 export function pictureCatalog(): PictureCatalog {
   const things: PictureCatalog['things'] = {};
   for (const id of THING_IDS) {
-    const { english, states, colored, holds } = THINGS[id];
+    const { english, states, usual, holds } = THINGS[id];
     things[id] = {
       english,
       states: [...(states ?? [])],
-      colored: !!colored,
+      // None for what no color can be said of.
+      usual: [...(usual ?? [])],
+      waits: needsPlace(id),
       holds: Object.fromEntries(RELATIONS.filter((r) => holds?.[r]).map((r) => [r, THING_IDS.filter((t) => canBe(t, r, id))])),
     };
   }

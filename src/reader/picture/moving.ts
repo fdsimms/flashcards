@@ -4,8 +4,9 @@
 import type { SituationFeedback } from '../api';
 import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { asSent, factOf, readThings, SHOWN_COLORS, withChanges, type Change, type Placed } from './picture';
-import { canBe, RELATIONS, THINGS, type Relation, type ThingId } from './things';
+import { arranged } from './layout';
+import { asSent, factOf, readThings, withChanges, type Change, type Placed } from './picture';
+import { canBe, RELATIONS, THINGS, unusual, type Relation, type ThingId } from './things';
 
 /** What a chat keeps of the room; where things are now is worked out from the friend's lines. */
 export interface MovingDay {
@@ -29,6 +30,8 @@ export const PLACE_WORDS = RELATIONS;
 const FURNITURE: readonly (readonly ThingId[])[] = [['bed', 'table'], ['bed', 'chair'], ['table', 'chair']];
 const ON_THE_WALL: readonly ThingId[] = ['window', 'tv', 'door'];
 const CARRY: readonly ThingId[] = ['shoes', 'hat', 'pillow', 'flowers', 'book', 'gift', 'bag', 'shirt'];
+/** How many of the things have a color that isn't their usual one, in the room and out of it. */
+const COLORED = .5;
 /** The most of them that are words the learner knows: every one has to be named, so one they don't know is one to ask about. */
 const KNOWN = 3;
 
@@ -43,10 +46,12 @@ export function makeRoom(known: ReadonlySet<ThingId>, owed: ReadonlySet<ThingId>
   const others = best.filter((id) => rank(id) === 2);
   const first = best.filter((id) => rank(id) < 2).slice(0, others.length ? KNOWN : TO_CARRY);
   const carried = mixed([...first, ...others].slice(0, TO_CARRY));
+  const look = (thing: ThingId): Placed => ({ thing, ...(thing === 'door' ? { state: 'closed' } : {}), ...(random() < COLORED ? { color: mixed(unusual(thing))[0]! } : {}) });
+  const things = [...furniture, wall, 'basket' as const].map(look);
   return {
     game: 'move',
-    things: [...furniture, wall, 'basket' as const].map((thing) => ({ thing, ...(thing === 'door' ? { state: 'closed', color: mixed(SHOWN_COLORS)[0]! } : {}) })),
-    carried: carried.map((thing) => ({ thing, ...(THINGS[thing].colored ? { color: mixed(SHOWN_COLORS)[0]! } : {}) })),
+    things: arranged(things, random) ?? things,
+    carried: carried.map(look),
     cat: 1 + Math.floor(random() * (TO_CARRY - 2)),
   };
 }
@@ -120,8 +125,7 @@ export function couldSay(chat: Lines, day: MovingDay): { word: Relation; said: s
 /** What the feedback is sent besides: where everything ended up, and what could have been said with the place words not used. */
 export function movingAnswer(chat: Lines, day: MovingDay) {
   const room = roomNow(chat, day);
-  const where = (p: Placed) => (p.place ? factOf(p) : `The ${THINGS[p.thing].english} ${THINGS[p.thing].many ? 'are' : 'is'} on the floor.`);
-  return { shows: day.carried.flatMap((c) => room.find((p) => p.thing === c.thing) ?? []).map(where), off: couldSay(chat, day).map((c) => c.said) };
+  return { shows: day.carried.flatMap((c) => room.find((p) => p.thing === c.thing) ?? []).map((p) => factOf(p, true)), off: couldSay(chat, day).map((c) => c.said) };
 }
 
 /** A saved one, or undefined when it isn't one. */
