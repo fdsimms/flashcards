@@ -61,11 +61,12 @@ describe('what there is to try to say', () => {
 
 describe('how the word went', () => {
   it('names the word only once it has been said', () => {
-    expect(wordWent(begun(undefined, correction(1, 'One')))).toBeNull();
-    expect(wordWent(begun(FISH))).toEqual({ english: 'grilled fish', right: false, line: "It didn't come up. It comes back next time." });
-    expect(wordWent(begun({ ...FISH, last: true }))?.line).toBe("It didn't come up.");
+    expect(wordWent(begun(undefined, correction(1, 'One')), false)).toBeNull();
+    expect(wordWent(begun(FISH), true)).toEqual({ english: 'grilled fish', right: false, line: "It hasn't come up yet." });
+    expect(wordWent(begun(FISH), false)).toEqual({ english: 'grilled fish', right: false, line: "It didn't come up. It comes back next time." });
+    expect(wordWent(begun({ ...FISH, last: true }), false)?.line).toBe("It didn't come up.");
     const chat = withMine(begun(FISH), 'ปลาเผา');
-    expect(wordWent(chat)).toEqual({ english: 'grilled fish', word: 'ปลาเผา', right: true, line: 'You said it without looking it up.' });
-    expect(wordWent(withLooked(chat, 'word'))?.line).toBe('You said it, after looking it up. It comes back next time.');
+    expect(wordWent(chat, false)).toEqual({ english: 'grilled fish', word: 'ปลาเผา', right: true, line: 'You said it without looking it up.' });
+    expect(wordWent(withLooked(chat, 'word'), true)?.line).toBe('You said it, after looking it up. It comes back next time.');
   });
 });

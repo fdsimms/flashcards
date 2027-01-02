@@ -12,6 +12,7 @@ the person from memory (`Meeting.friend`, `FRIEND` and everything that goes by t
 phone has such a build: now the learner calls the friend afterwards (last_night.py).
 """
 
+import random
 import re
 from collections.abc import Callable
 from dataclasses import replace
@@ -589,12 +590,36 @@ def clean_mixed(raw: Any, picture: Picture) -> list[dict[str, Any]]:
     return [out[n] for n in sorted(out)]
 
 
+# What somebody new starts with. Asked only for a remark about the place, they all said that it was
+# crowded (the owner, 2 January 2027). Each is easy to answer, and gives none of the five facts away.
+OPENINGS = (
+    "asking whether what the learner is drinking is good",
+    "asking what's good to eat here",
+    "asking whether the learner comes here often",
+    "saying that it's their first time here, and asking whether it's the learner's too",
+    "asking whether the learner is waiting for someone",
+    "asking whether the learner likes the music that's playing",
+    "a remark about the weather outside tonight, and whether the learner minds it",
+    "saying that they can't decide what to order, and asking what the learner would have",
+    "asking how the learner's day was",
+    "saying that they like the lights in here, and asking whether the learner does",
+    "asking whether the learner lives near here",
+    "asking whether it's cold in here or whether that's only them",
+)
+
+
+def opening(m: Meeting) -> str:
+    """What this person starts with: the same when the line is asked for again, and another for the next."""
+    who = "|".join([m.name, m.manner, *m.facts.values(), m.table])
+    return random.Random(who).choice(OPENINGS)
+
+
 RULES = Rules(
     intro=intro,
     turn_parts=turn_parts,
     first=lambda picture: (
-        "an easy remark about the place or the evening to someone sitting nearby, which they can answer, "
-        "and leaving the name for them to ask"
+        f"to someone sitting nearby: {opening(meeting_of(picture))}. Say it in their own way, and leave "
+        "the name for the learner to ask"
     ),
     shown=" (pointing at the {thing})",
     problem=problem,

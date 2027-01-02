@@ -55,9 +55,13 @@ function inDays(days: number): string {
   return days < 7 ? 'in a few days' : `in about ${days} days`;
 }
 
-/** How one went, in How it went, and when it comes back. */
-export function outcomeLine({ correction, went }: BroughtBack): string {
+/** One that hasn't come up, in feedback partway: there's still the rest of the conversation. */
+export const NOT_COME_UP = "It hasn't come up yet.";
+
+/** How one went, in How it went, and when it comes back. `partway`: the conversation goes on. */
+export function outcomeLine({ correction, went }: BroughtBack, partway: boolean): string {
   const { outcome, right, of = 3, days } = went;
+  if (partway && outcome === 'unused') return NOT_COME_UP;
   // An older server says neither, and one said right is over there.
   if (right === undefined) return { right: 'You got it right this time.', missed: 'You missed it again. It comes back next time.', unused: "It didn't come up. It comes back next time." }[outcome];
   const since = typeof days === 'number' ? days : undefined;
@@ -79,9 +83,9 @@ export interface BroughtBack { correction: Correction; went: EarlierOutcome }
 
 const unsaidFromMemory = ({ correction, went }: BroughtBack): boolean => went.outcome === 'unused' && !!daysRight(correction);
 
-/** What's written for one in How it went: the line said right, or only what it says when it's still to be said from memory. */
-export const outcomeText = (one: BroughtBack): { text: string; english: boolean } =>
-  unsaidFromMemory(one) && one.correction.english ? { text: one.correction.english, english: true } : { text: one.correction.corrected, english: false };
+/** What's written for one in How it went: the line said right, or only what it says when it's still to be said from memory, or still could be in the rest of this conversation (`partway`). */
+export const outcomeText = (one: BroughtBack, partway: boolean): { text: string; english: boolean } =>
+  (unsaidFromMemory(one) || (partway && one.went.outcome === 'unused')) && one.correction.english ? { text: one.correction.english, english: true } : { text: one.correction.corrected, english: false };
 
 /**
  * The corrections brought back in a conversation with how each went, the ones shown before it first; none for an older

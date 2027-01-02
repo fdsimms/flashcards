@@ -20,17 +20,17 @@ const fillAt = Easing.bezierFn(...FILL_CURVE);
  * How a finished round went, the same wherever a round ends (a drill, a quiz, Read & Listen's line
  * drill and text check, a Practice tool, a cram): "Round done", then a ring filled in the accent for
  * the share right with the number in the middle, and `what` under it ("right the first time"),
- * which also finishes the spoken label.
+ * which also finishes the spoken label. `title` is for one that isn't over (Situations, paused for feedback).
  *
  * As it appears the ring fills from empty and the number counts up with it, and a success haptic
  * lands as they stop. With Reduce Motion the ring and the number are drawn full at once, with the
  * haptic.
  */
-export function RoundScore({ right, asked, what }: { right: number; asked: number; what: string }) {
+export function RoundScore({ right, asked, what, title = 'Round done' }: { right: number; asked: number; what: string; title?: string }) {
   const c = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: space.m }}>
-      <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>Round done</Text>
+      <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{title}</Text>
       <RoundRing right={right} asked={asked} what={what} />
       <Text style={{ ...type.body, color: c.text, textAlign: 'center' }}>{what}</Text>
     </View>

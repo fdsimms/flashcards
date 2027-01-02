@@ -246,6 +246,14 @@ function foundOut(now: Evening, m: Meeting): string {
   return facts.length ? `You found out ${listed(facts.map(found))}.` : '';
 }
 
+/** How it's going, while there's more to find out: how much of somebody new has been. Of somebody met before nothing is said, since what's left to remember would be given away. */
+export function soFarAtBar(now: Evening, m: Meeting): { title: string; said: string } {
+  const { length } = knownFacts(now), { them } = they(m);
+  return m.back ? { title: '', said: '' } : { title: metTitle(now, m), said: length ? `You found out ${length} of ${FACTS.length} things about ${them}.` : `You haven't found out anything about ${them} yet.` };
+}
+
+const metTitle = (now: Evening, m: Meeting): string => (now.known.has('name') ? `You met ${m.name}` : 'You met someone new');
+
 /** How it went: who was met and what was found out, and what they took the learner to have said. */
 export function wentAtBar(chat: Lines, m: Meeting, feedback: Pick<SituationFeedback, 'said' | 'mixed'>): Went {
   const now = eveningOf(chat, m), { them } = they(m), one = upper(called(m, now.known).they);
@@ -256,7 +264,7 @@ export function wentAtBar(chat: Lines, m: Meeting, feedback: Pick<SituationFeedb
     return [{ heard: at, words: [{ word: meant, english: meant_english }, { word: heard, english: heard_english }], said: at.first ? `${one} heard “${heard_english}” first. You corrected ${them}.` : `${one} heard “${heard_english}”, not “${meant_english}”, and still thinks so.` }];
   });
   // Last, where a conversation from before 2 January 2027 has what the friend never heard first.
-  return { title: now.known.has('name') ? `You met ${m.name}` : 'You met someone new', said: foundOut(now, m), wrongDish: (unsaid(now.tab).length && feedback.said?.at(-1)) || '', heard: now.heard, mixed };
+  return { title: metTitle(now, m), said: foundOut(now, m), wrongDish: (unsaid(now.tab).length && feedback.said?.at(-1)) || '', heard: now.heard, mixed };
 }
 
 // ==== reading one back ====

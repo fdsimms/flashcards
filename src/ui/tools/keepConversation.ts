@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback } from '../../reader/api';
+import { wholeChat } from '../../reader/carryOn';
 import { pastConversation } from '../../reader/pastConversations';
 import { savePastConversation, savePastFeedback, savePastWanted } from '../../reader/pastConversationsStorage';
 import { knownAfter } from '../../reader/picture/regulars';
@@ -20,13 +21,15 @@ const inTurn = (save: () => Promise<void>): Promise<void> => {
 /**
  * A conversation's feedback came, at `now`: it's kept whole, to open again from Past conversations
  * (src/reader/pastConversations.ts), a scene as done, to do again (src/reader/sceneHistory.ts), and somebody at the
- * bar as known, to meet again (src/reader/picture/regulars.ts). A failed save says so.
+ * bar as known, to meet again (src/reader/picture/regulars.ts). One carried on after feedback partway (src/reader/carryOn.ts) is
+ * kept as the one conversation it is, with all its feedback (`feedback`), in place of how it was then. A failed save says so.
  */
-export const keepConversation = (chat: Chat, feedback: SituationFeedback, handsFree: boolean, now: number): Promise<void> => inTurn(async () => {
+export const keepConversation = (said: Chat, feedback: SituationFeedback, handsFree: boolean, now: number): Promise<void> => inTurn(async () => {
+  const chat = wholeChat(said);
   const past = isScene(chat) ? pastOf(chat, feedback, now) : null;
   const known = chat.picture?.game === 'meet' ? knownAfter(chat, chat.picture, now) : undefined;
   const saves = await Promise.allSettled([
-    savePastConversation(pastConversation(chat, feedback, handsFree, now)),
+    savePastConversation(pastConversation(chat, feedback, handsFree, now), said.soFar?.at),
     past ? saveSceneDone(past) : undefined,
     known ? saveRegular(known) : undefined,
   ]);

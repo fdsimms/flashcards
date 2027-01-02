@@ -2,6 +2,7 @@
 // the other person from the deck's words. The conversation lives here, in the app, and goes to the server with
 // each turn. What's worth keeping in it, and what a line the owner wrote holds. Pure, so it's tested; nothing
 // here grades a card or writes a note.
+import type { SoFar } from './carryOn';
 import type { Correction, Language, SituationConversation, SituationFeedback, SituationFocus, SituationLine, SituationRoles, SituationSetup, SituationTurn } from './api';
 import { Refusal } from '../core/failure';
 import { serverOutdated } from '../core/serverCopy';
@@ -62,8 +63,10 @@ export interface Chat {
   opening?: string;
   /** Picked up again from just before one of the learner's lines (`tryAgain`): which line, and what they said there last time. */
   retry?: Retry;
-  /** The learner's lines before this one were checked in an earlier try, so the feedback is about the ones from it on. */
+  /** The learner's lines before this one were checked in an earlier try, or before the conversation was carried on, so the feedback is about the ones from it on. */
   checkFrom?: number;
+  /** Carried on after feedback partway (carryOn.ts): what it had had by then. */
+  soFar?: SoFar;
 }
 
 /** The line a conversation was picked up again from. */
@@ -129,7 +132,7 @@ export function openingText(chat: Chat): string {
 }
 
 /** What a conversation is called on its screen and in Past conversations. */
-export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language' | 'picture'>): string => (chat.friend ? `Just talk with ${FRIENDS[chat.language].name}` : chat.picture ? pastTitle(chat.picture, chat.scene) : chat.scene);
+export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language' | 'picture' | 'lines'>): string => (chat.friend ? `Just talk with ${FRIENDS[chat.language].name}` : chat.picture ? pastTitle(chat, chat.picture) : chat.scene);
 
 /**
  * What goes to the server with each turn: the scene, the parts, and every line as text. Thai also sends the learner's
@@ -142,9 +145,12 @@ export function conversationOf(chat: Chat, particle?: Particle): SituationConver
   return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...(chat.missing ? { missing: { word: chat.missing.word, english: chat.missing.english } } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.lastNight ? { last_night: chat.friend.lastNight } : {}), ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}), ...(chat.picture ? { picture: sentOf(chat, chat.picture) } : {}) };
 }
 
-/** What goes to the server for the feedback: the same, with what was looked up and checked off of what there was to try to say, and for a picture what it shows with what the learner could have said. */
-export function finishedOf(chat: Chat, particle?: Particle): SituationConversation {
-  const sent = { ...conversationOf(chat, particle), ...triedOf(chat) };
+/**
+ * What goes to the server for the feedback: the same, with what was looked up and checked off of what there was to try to say, and for a picture
+ * what it shows with what the learner could have said. `partway`: the conversation goes on afterwards (carryOn.ts), so what hasn't come up still can.
+ */
+export function finishedOf(chat: Chat, partway: boolean, particle?: Particle): SituationConversation {
+  const sent = { ...conversationOf(chat, particle), ...triedOf(chat), ...(partway ? { partway: true } : {}) };
   return chat.picture && sent.picture ? { ...sent, picture: { ...sent.picture, ...answerOf(chat, chat.picture) } } : sent;
 }
 
@@ -187,7 +193,8 @@ export function withoutMine(chat: Chat): { chat: Chat; text: string; about?: Poi
   return { chat: { ...chat, lines: chat.lines.slice(0, -1) }, text: last.text, ...(last.about ? { about: last.about } : {}) };
 }
 
-const mostLines = (chat: Pick<Chat, 'picture'>): number => linesIn(chat.picture) ?? MAX_LINES;
+/** The most lines this conversation can have. */
+export const mostLines = (chat: Pick<Chat, 'picture'>): number => linesIn(chat.picture) ?? MAX_LINES;
 /** Whether it's close enough to the most it can have to say so. */
 export const gettingLong = (chat: Pick<Chat, 'picture' | 'lines' | 'done'>): boolean => !chat.done && chat.lines.length >= mostLines(chat) - NEARLY;
 
@@ -211,17 +218,17 @@ export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0;
  * The conversation gone back to just before the learner's line `index`, to say it again and carry on with new
  * answers; null when that isn't a line of theirs. With `feedback` (from How it went) the lines before it have been
  * checked, so only new ones will be, and what there was to try to say in it has had its turn. Without it (in the
- * middle of a conversation) nothing has been checked yet, so everything still is.
+ * middle of a conversation) what hasn't been checked still is, all of it unless it was carried on from feedback.
  */
 export function tryAgain(chat: Chat, index: number, feedback: Pick<SituationFeedback, 'lines'> | null): Chat | null {
   const line = chat.lines[index];
   if (line?.speaker !== 'you') return null;
   const judged = feedback?.lines.find((l) => l.index === index && !lineRight(l));
-  const { earlier, missing, looked, triesHidden, ...rest } = chat;
+  const { earlier, missing, looked, triesHidden, soFar, ...rest } = chat;
   const lines = chat.lines.slice(0, index);
   return {
     ...rest,
-    ...(feedback ? {} : { ...(earlier ? { earlier } : {}), ...(missing ? { missing } : {}), ...(looked ? { looked } : {}), ...(triesHidden ? { triesHidden } : {}) }),
+    ...(feedback ? {} : { ...(earlier ? { earlier } : {}), ...(missing ? { missing } : {}), ...(looked ? { looked } : {}), ...(triesHidden ? { triesHidden } : {}), ...(soFar ? { soFar } : {}) }),
     ...(feedback ? { checkFrom: index } : chat.checkFrom === undefined ? {} : { checkFrom: Math.min(chat.checkFrom, index) }),
     lines,
     ...(chat.picture ? { picture: pictureAt(chat.picture, lines) } : {}),

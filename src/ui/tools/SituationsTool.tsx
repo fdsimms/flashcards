@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
+import { canCarryOn, carryOn, NOTHING_SINCE, wholeChat, wholeFeedback } from '../../reader/carryOn';
 import type { RegisterLevel } from '../../reader/registerLevel';
 import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, startPictureChat, tryAgain, type Chat, type Partner, type Starter } from '../../reader/situations';
 import type { Language } from '../../reader/api';
@@ -14,6 +15,7 @@ import { pictureAgain } from '../../reader/picture/picture';
 import { lastNight, type LastNight } from '../../reader/picture/tellFriend';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { withTries } from '../../reader/trying';
+import { goneBackTo, type Unfinished } from '../../reader/unfinished';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Loading, Screen } from '../kit';
 import { space, readable } from '../theme';
@@ -28,6 +30,7 @@ import { useToolLanguage } from './ToolScreen';
 import { PickScene } from './SituationsPickScene';
 import { Talk } from './SituationsTalk';
 import { useLineMarks } from './useLineMarks';
+import { useUnfinished, type Going } from './useUnfinished';
 
 /**
  * Situations (server/reader situations.py): the scenes in a list, the ones done first (SituationsPickScene.tsx), or
@@ -36,7 +39,8 @@ import { useLineMarks } from './useLineMarks';
  * who plays the other person from the deck's words, each of their lines spoken by the phone's voice (or
  * by an Azure voice, a setting in Read & Listen's). Finish
  * asks for feedback on each of the owner's lines and words worth adding. The conversation lives here and
- * goes to the server with each turn; what needed a fix is kept for the Mistakes page and brought back before
+ * goes to the server with each turn, and is kept on the phone as it goes, to leave and go on with later (useUnfinished.ts), or after
+ * feedback partway (src/reader/carryOn.ts); what needed a fix is kept for the Mistakes page and brought back before
  * the next one (SituationEarlier.tsx). Nothing grades a card or writes a note (Add only puts a word in the
  * note queue, for the note editor). `params.past` opens How it went for a conversation kept on the phone, and
  * `params.game` a game's start screen (Today's plan).
@@ -76,7 +80,9 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   // the bar (its `picture`), or a scene played again (`scene`), which has no start screen to show them on. `night`: the
   // evening the call is to tell the friend about.
   const [soon, setSoon] = useState<{ language: Language; spoken: boolean; picture?: ChatPicture; scene?: Chat; night?: LastNight } | null>(null);
-  const begin = (next: Chat) => { setStarts((n) => n + 1); setReopened(undefined); setSoon(null); setChatState(next); };
+  // Which conversation this is among the ones kept to go on with: none for one opened from Past conversations.
+  const [going, setGoing] = useState<Going>();
+  const begin = (next: Chat, as: Going = { started: Date.now() }) => { setStarts((n) => n + 1); setReopened(undefined); setSoon(null); setChatState(next); setGoing(as); };
   // Who says the first line, picked on a start screen and kept for the next one.
   const [starter, setStarterState] = useState<Starter>(prefs().conversationStart);
   const setStarter = (s: Starter) => { setStarterState(s); savePrefs({ conversationStart: s }); };
@@ -87,9 +93,13 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   const [feedback, setFeedback] = useState<SituationFeedback | null>(opened?.feedback ?? null);
   // When it came, which the conversation is kept under.
   const [keptAt, setKeptAt] = useState(opened?.at);
+  // It's feedback partway: the conversation isn't over.
+  const [partway, setPartway] = useState(false);
   // How it went, for a line of it being tried again: Finish with nothing said comes back to it.
-  const [before, setBefore] = useState<{ chat: Chat; feedback: SituationFeedback; at: number | undefined } | null>(null);
-  const going = useRef(false);
+  const [before, setBefore] = useState<{ chat: Chat; feedback: SituationFeedback; at: number | undefined; partway: boolean; going: Going | undefined } | null>(null);
+  const showing = chat && feedback ? { chat, feedback, at: keptAt, partway, going } : null;
+  useUnfinished({ going, chat, feedback, at: keptAt, partway, handsFree, heardOnly });
+  const busy = useRef(false);
   // Opened from a grammar topic's page (Your topics): the scene practices that topic.
   const focus = focusOf(params.focus);
   // Opened from a cram or a theme (Rehearse): its title is the scene and its words are worked in, until another scene is picked.
@@ -104,17 +114,17 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
   const markLine = useLineMarks({ api: readerApi, language: chat?.language ?? language, feedback, at: keptAt, onChange: setFeedback, onSaved: reload });
   // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
   const callFriend = async (l: Language, hands: boolean, night?: LastNight) => {
-    if (going.current) return;
-    going.current = true;
+    if (busy.current) return;
+    busy.current = true;
     const memory = await loadMemory();
-    going.current = false;
+    busy.current = false;
     setHandsFree(hands);
     const call = startFriendChat(l, memorySent(memory, l), memory.on, night);
     if (!night) { start(call); return; }
     // They always say the first line of this one, which asks about the evening. Finish with nothing said comes back to how that went.
     setFeedback(null);
     begin(withTries(call, earlier));
-    if (chat && feedback) setBefore({ chat, feedback, at: keptAt });
+    setBefore(showing);
   };
   const toCall = (l: Language, spoken: boolean, night?: LastNight) => {
     if (earlier.shown.length) setSoon({ language: l, spoken, ...(night ? { night } : {}) });
@@ -133,29 +143,35 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     else play(l, picture, spoken);
   };
   const playNew = async (l: Language, game: Game) => {
-    if (going.current) return;
-    going.current = true;
+    if (busy.current) return;
+    busy.current = true;
     const picture = await newPicture(repo, l, game);
-    going.current = false;
+    busy.current = false;
     toPlay(l, picture, handsFree);
   };
   // The picture just described, told again from the start. Finish with nothing said comes back to how it went.
   const describeAgain = () => {
-    if (!chat?.picture || chat.picture.game || !feedback || going.current) return;
+    if (!chat?.picture || chat.picture.game || !feedback || busy.current) return;
     play(chat.language, pictureAgain(chat, chat.picture, feedback), handsFree);
-    setBefore({ chat, feedback, at: keptAt });
+    setBefore(showing);
   };
-  // Back to just before a line of How it went's. A friend is sent what they remember as it is now.
-  const tryFrom = async (index: number) => {
-    const next = chat && feedback ? tryAgain(chat, index, feedback) : null;
-    if (!chat || !feedback || !next || going.current) return;
-    going.current = true;
+  // A conversation gone back to, whose friend is sent what they remember as it is now.
+  const goOn = async (next: Chat | null, as: (next: Chat) => Going | undefined, then: () => void) => {
+    if (!next || busy.current) return;
+    busy.current = true;
     const memory = next.friend ? await loadMemory() : null;
-    going.current = false;
-    setBefore({ chat, feedback, at: keptAt });
+    busy.current = false;
+    const on = memory ? { ...next, friend: { ...next.friend, memory: memorySent(memory, next.language), remember: memory.on } } : next;
+    then();
     setFeedback(null);
-    begin(memory ? { ...next, friend: { ...next.friend, memory: memorySent(memory, next.language), remember: memory.on } } : next);
+    begin(on, as(on));
   };
+  // Back to just before a line of How it went's. From feedback partway, it's still the same conversation.
+  const tryFrom = (index: number) => goOn(chat && feedback && tryAgain(chat, index, feedback), () => (partway ? going : undefined), () => setBefore(showing));
+  // On from where it was, after feedback partway.
+  const keepTalking = () => goOn(chat && feedback && keptAt !== undefined ? carryOn(chat, feedback, keptAt) : null, (next) => going && { started: going.started, from: next }, () => setBefore(null));
+  // One left before, from Situations' list.
+  const goBackTo = (one: Unfinished) => goOn(goneBackTo(one, Date.now()), (next) => ({ started: one.started, from: next }), () => { setBefore(null); setHandsFree(one.handsFree); setHeardOnly(one.heardOnly); });
 
   if (!readerApi) {
     return (
@@ -221,6 +237,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         first={focus ? undefined : GAMES.find((g) => g === params.game)}
         reopened={focus ? undefined : reopened}
         onPicture={focus ? undefined : (picture, spoken) => toPlay(language, picture, spoken)}
+        onUnfinished={focus ? undefined : (one) => void goBackTo(one)}
       />
     );
   }
@@ -237,8 +254,19 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       heardOnly={chat.picture ? handsFree : heardOnly}
       handsFree={handsFree}
       feedback={feedback}
+      partway={partway}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f, whole) => { const at = Date.now(); setFeedback(f); setKeptAt(at); setBefore(null); void keepConversation(whole, f, handsFree, at).then(reload); keepMissed(whole, f); }}
+      onFeedback={(got, said, goesOn) => {
+        const at = Date.now(), all = wholeFeedback(said, got);
+        setFeedback(all);
+        setKeptAt(at);
+        setPartway(goesOn);
+        setBefore(null);
+        void keepConversation(said, all, handsFree, at).then(reload);
+        if (!goesOn) keepMissed(wholeChat(said), all);
+      }}
+      onCarryOn={() => void keepTalking()}
+      onOver={() => { setPartway(false); if (feedback) keepMissed(wholeChat(chat), feedback); }}
       onWanted={(word) => { if (keptAt !== undefined) void keepWanted(keptAt, word).then(reload); }}
       onMarkLine={markLine}
       onTryAgain={(index) => void tryFrom(index)}
@@ -248,17 +276,28 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         if (chat.picture) { void playNew(chat.language, gameOf(chat.picture)); return; }
         if (chat.friend) { toCall(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
-        const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;
+        const past = feedback && chat.partner !== 'tutor' ? pastOf(wholeChat(chat), feedback, Date.now()) : null;
         const next = past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared);
         if (earlier.shown.length) setSoon({ language: chat.language, spoken: handsFree, scene: next });
         else start(next);
       }}
-      onNothing={() => {
+      onNothing={(goesOn) => {
+        // Carried on with nothing said since: the feedback is what it was.
+        if (chat.soFar) {
+          const whole = wholeChat(chat), all = wholeFeedback(chat, NOTHING_SINCE);
+          setFeedback(all);
+          setKeptAt(chat.soFar.at);
+          setPartway(goesOn && canCarryOn(whole));
+          begin(whole, going);
+          if (!goesOn) keepMissed(whole, all);
+          return;
+        }
         if (!before) { onClose(); return; }
         setFeedback(before.feedback);
         setKeptAt(before.at);
+        setPartway(before.partway);
         setBefore(null);
-        begin(before.chat);
+        begin(before.chat, before.going);
       }}
       onDone={onClose}
     />

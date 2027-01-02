@@ -17257,6 +17257,11 @@
             "maxItems": 4,
             "title": "Checked Off"
           },
+          "partway": {
+            "type": "boolean",
+            "title": "Partway",
+            "default": false
+          },
           "particle": {
             "anyOf": [
               {
