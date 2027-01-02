@@ -678,6 +678,13 @@ CREATE TABLE IF NOT EXISTS conversations (
     title TEXT NOT NULL,
     copy TEXT NOT NULL
 );
+-- What Claude drew for the places of role-plays (role_play.py), by the name it gave each thing. One the learner says looks
+-- wrong is deleted, and drawn anew the next time a place has it.
+CREATE TABLE IF NOT EXISTS place_drawings (
+    name TEXT PRIMARY KEY,
+    shapes TEXT NOT NULL,
+    at TEXT NOT NULL
+);
 -- Lines corrected in Situations, Sentences and One-minute talk (corrections.py): `source` is which, `grp` what it's
 -- counted under, `done_at` when it stopped being brought back (fixed, or made again, and then
 -- `replaced_by` is the newer one). `times_right` is on how many days it's been said right since, `due_at`

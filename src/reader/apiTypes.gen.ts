@@ -1580,6 +1580,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/situations/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Situation Place
+         * @description A place for a role-play: who is there, what to get done, and what it looks like. Never writes to Anki or
+         *     grades a card.
+         */
+        post: operations["situation_place_api_situations_place_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/situations/place/drawings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Situation Drawings
+         * @description Draws what a place needs that there is no drawing of, which takes a while, so the app asks while the learner
+         *     reads what there is to do. Each is kept for the next place that has one.
+         */
+        post: operations["situation_drawings_api_situations_place_drawings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/situations/place/drawings/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Situation Drawing Wrong
+         * @description The learner says a drawing looks wrong, so it's drawn anew the next time. One that isn't there is as good as
+         *     deleted.
+         */
+        delete: operations["situation_drawing_wrong_api_situations_place_drawings__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situations/phrase": {
         parameters: {
             query?: never;
@@ -3770,6 +3833,23 @@ export interface components {
             /** Word */
             word: string;
         };
+        /** DrawIn */
+        DrawIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Things */
+            things: components["schemas"]["ThingToDraw"][];
+        };
+        /** DrawOut */
+        DrawOut: {
+            /** Drawings */
+            drawings: {
+                [key: string]: string;
+            };
+        };
         /**
          * DrawnThing
          * @description A thing in a picture, as the app drew it. One this server doesn't know is left out.
@@ -4938,6 +5018,38 @@ export interface components {
             /** Of */
             of: string;
         };
+        /** PlaceIn */
+        PlaceIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Place */
+            place: string;
+        };
+        /** PlaceOut */
+        PlaceOut: {
+            /** Title */
+            title: string;
+            /** You */
+            you: string;
+            /** Who */
+            who: string;
+            /** Goals */
+            goals: string[];
+            /** Facts */
+            facts: string[];
+            stage: components["schemas"]["StageOut"];
+            /** Drawings */
+            drawings: {
+                [key: string]: string;
+            };
+            /** Made */
+            made: string[];
+            /** To Draw */
+            to_draw: components["schemas"]["ThingToDraw"][];
+        };
         /** PodcastAddedOut */
         PodcastAddedOut: {
             /** Id */
@@ -5511,6 +5623,21 @@ export interface components {
             /** Word */
             word: string;
         };
+        /**
+         * SituationFix
+         * @description One of the learner's lines the tutor has them put right (played.Fix).
+         */
+        SituationFix: {
+            /** Said */
+            said: string;
+            /** Right */
+            right: string;
+            /**
+             * English
+             * @default
+             */
+            english: string;
+        };
         /** SituationFocus */
         SituationFocus: {
             /** Title */
@@ -5861,7 +5988,7 @@ export interface components {
          *     friend has drawn, and which of that has a color still to tell (`uncolored`); of a room being
          *     moved into, all of it, and what is still to be carried in; to spot the difference, the friend's
          *     own picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);
-         *     in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and
+         *     in a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`). The feedback adds `shows`, what the picture shows, and
          *     `off`, what the learner could have said.
          */
         SituationPicture: {
@@ -5870,7 +5997,7 @@ export interface components {
              * @default tell
              * @enum {string}
              */
-            game: "tell" | "move" | "differ" | "shop" | "meet" | "lesson";
+            game: "tell" | "move" | "differ" | "shop" | "meet" | "lesson" | "play";
             /** Things */
             things: number;
             /**
@@ -5902,6 +6029,48 @@ export interface components {
             /** Uncolored */
             uncolored?: string[] | null;
             lesson?: components["schemas"]["SituationLesson"] | null;
+            play?: components["schemas"]["SituationPlay"] | null;
+        };
+        /**
+         * SituationPlay
+         * @description A role-play with the tutor (acting.py), all of it from the app, as role_play.py wrote it: the place, what there is to
+         *     get done and has been, and back at her table, the lines being put right.
+         */
+        SituationPlay: {
+            /** Title */
+            title: string;
+            /** You */
+            you: string;
+            /** Who */
+            who: string;
+            /** Goals */
+            goals: string[];
+            /** Facts */
+            facts?: string[];
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "there" | "table";
+            /** Done */
+            done?: number[];
+            /** Fixes */
+            fixes?: components["schemas"]["SituationFix"][];
+            /**
+             * At
+             * @default 0
+             */
+            at: number;
+            /**
+             * Help
+             * @default 0
+             */
+            help: number;
+            /**
+             * Tries
+             * @default 0
+             */
+            tries: number;
         };
         /** SituationRoles */
         SituationRoles: {
@@ -6015,6 +6184,39 @@ export interface components {
             /** Words */
             words?: string[] | null;
         };
+        /**
+         * StageOut
+         * @description What a place looks like, in the parts the app draws.
+         */
+        StageOut: {
+            /**
+             * Mood
+             * @enum {string}
+             */
+            mood: "talking" | "laughing" | "listening";
+            /**
+             * Sky
+             * @enum {string}
+             */
+            sky: "day" | "evening" | "night" | "wall" | "green" | "white";
+            /**
+             * Ground
+             * @enum {string}
+             */
+            ground: "sea" | "lake" | "sand" | "grass" | "street" | "floor" | "tiles";
+            /** Lights */
+            lights: boolean;
+            /**
+             * Front
+             * @enum {string}
+             */
+            front: "counter" | "table" | "desk" | "rail" | "car";
+            wears: components["schemas"]["Worn"];
+            /** Behind */
+            behind: components["schemas"]["Standing"][];
+            /** Table */
+            table: string[];
+        };
         /** StallHanded */
         StallHanded: {
             /** Id */
@@ -6090,6 +6292,21 @@ export interface components {
             handed: boolean;
             /** Facts */
             facts?: string[];
+        };
+        /** Standing */
+        Standing: {
+            /** Drawing */
+            drawing: string;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "far left" | "left" | "right" | "far right";
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "small" | "medium" | "large";
         };
         /** StoryIn */
         StoryIn: {
@@ -6248,6 +6465,13 @@ export interface components {
         ThemesOut: {
             /** Themes */
             themes: components["schemas"]["ThemeOut"][];
+        };
+        /** ThingToDraw */
+        ThingToDraw: {
+            /** Name */
+            name: string;
+            /** What */
+            what: string;
         };
         /** ToTeachListOut */
         ToTeachListOut: {
@@ -6694,6 +6918,39 @@ export interface components {
         WordsOut: {
             /** Words */
             words: components["schemas"]["SuggestedWordOut"][];
+        };
+        /** Worn */
+        Worn: {
+            /**
+             * Top
+             * @enum {string}
+             */
+            top: "shirt" | "sweater" | "jacket" | "hoodie" | "stripes" | "rollNeck" | "vNeck";
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "red" | "orange" | "yellow" | "green" | "teal" | "light-blue" | "blue" | "navy" | "purple" | "pink" | "brown" | "cream" | "white" | "gray" | "black";
+            /**
+             * Over
+             * @enum {string}
+             */
+            over: "none" | "apron" | "vest" | "badge" | "sash" | "coat" | "scarf" | "tie";
+            /**
+             * Over Color
+             * @enum {string}
+             */
+            over_color: "red" | "orange" | "yellow" | "green" | "teal" | "light-blue" | "blue" | "navy" | "purple" | "pink" | "brown" | "cream" | "white" | "gray" | "black";
+            /**
+             * Head
+             * @enum {string}
+             */
+            head: "none" | "straw" | "cap" | "flower" | "chef" | "helmet";
+            /**
+             * Head Color
+             * @enum {string}
+             */
+            head_color: "red" | "orange" | "yellow" | "green" | "teal" | "light-blue" | "blue" | "navy" | "purple" | "pink" | "brown" | "cream" | "white" | "gray" | "black";
         };
         /** WriteIn */
         WriteIn: {
@@ -9930,6 +10187,107 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situation_place_api_situations_place_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situation_drawings_api_situations_place_drawings_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situation_drawing_wrong_api_situations_place_drawings__name__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

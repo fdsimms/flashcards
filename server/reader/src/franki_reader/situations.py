@@ -34,7 +34,16 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import describing, last_night, meeting, selling, speaker, trying, tutoring
+from franki_reader import (
+    acting,
+    describing,
+    last_night,
+    meeting,
+    selling,
+    speaker,
+    trying,
+    tutoring,
+)
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -889,9 +898,14 @@ async def next_line(
     """Their next line, sent back once naming its unknown words when it has more than
     `MAX_UNKNOWN`. Returns the cleaned line, its unknown words and what both calls cost. A request
     to repeat that `may_ask_to_repeat` doesn't allow is kept as an ordinary line. In a lesson, most of the
-    tutor's lines are ones she always says the same way, and cost nothing."""
+    tutor's lines are ones she always says the same way, and cost nothing, as when a role-play is gone over."""
     set_line = None
-    if (picture := conversation.picture) is not None and picture.lesson and conversation.lines:
+    if (picture := conversation.picture) is not None and picture.play:
+        said = conversation.lines[-1].text if conversation.lines else None
+        picture = acting.with_heard(picture, said)
+        conversation = replace(conversation, picture=picture)
+        set_line = acting.set_line(picture)
+    elif picture is not None and picture.lesson and conversation.lines:
         picture = tutoring.with_heard(picture, conversation.lines[-1].text)
         conversation = replace(conversation, picture=picture)
         set_line = tutoring.set_line(picture, len(conversation.lines) // 2)
@@ -906,9 +920,17 @@ async def next_line(
         # A line that asks for theirs again understood nothing to act on.
         rules = rules_of(conversation.picture)
         did = rules.clean(None if line["repeat"] else line.get(rules.did), conversation.picture)
-        line = {**line, rules.did: did}
-        # A lesson ends where the phone has it end, or when the learner says goodbye.
-        done = line["done"] and (not conversation.picture.lesson or did["heard"] == "other")
+        line = {**line, **(acting.judged(conversation.picture, did) or {}), rules.did: did}
+        # A lesson ends where the phone has it end, or when the learner says goodbye; going over a role-play, with its
+        # last line.
+        at_table = (
+            conversation.picture.play is not None and conversation.picture.play.part == "table"
+        )
+        done = (
+            line["done"]
+            and (not conversation.picture.lesson or did["heard"] == "other")
+            and not at_table
+        )
         line["done"] = done or rules.over(did, conversation.picture)
     # Nobody has said anything right that wasn't understood.
     line["used"] = trying.read_used(

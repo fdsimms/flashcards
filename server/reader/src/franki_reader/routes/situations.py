@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from franki_reader import (
+    acting,
     bar_menu,
     character_voices,
     corrections,
@@ -16,6 +17,7 @@ from franki_reader import (
     last_night,
     meeting,
     picture_games,
+    played,
     situations,
     stall,
     store,
@@ -392,13 +394,64 @@ class SituationLesson(BaseModel):
         )
 
 
+PlayLine = Annotated[str, StringConstraints(min_length=1, max_length=situations.MAX_LINE)]
+Goal = Annotated[str, StringConstraints(min_length=1, max_length=80)]
+
+
+class SituationFix(BaseModel):
+    """One of the learner's lines the tutor has them put right (played.Fix)."""
+
+    said: PlayLine
+    right: PlayLine
+    english: str = Field(default="", max_length=situations.MAX_LINE)
+
+    def model(self) -> played.Fix:
+        return played.Fix(**{k: " ".join(v.split()) for k, v in self.model_dump().items()})
+
+
+class SituationPlay(BaseModel):
+    """A role-play with the tutor (acting.py), all of it from the app, as role_play.py wrote it: the place, what there is to
+    get done and has been, and back at her table, the lines being put right."""
+
+    title: Word
+    you: str = Field(min_length=1, max_length=80)
+    who: str = Field(min_length=1, max_length=80)
+    goals: list[Goal] = Field(min_length=1, max_length=5)
+    facts: list[Fact] = Field(default_factory=list, max_length=10)
+    part: played.Part
+    # The goals that got done, counted from 1.
+    done: list[int] = Field(default_factory=list, max_length=5)
+    fixes: list[SituationFix] = Field(default_factory=list, max_length=played.MAX_FIXES)
+    # Which of `fixes` is being put right, how much help it has had, and how often it's been said back once told.
+    at: int = Field(default=0, ge=0, le=played.MAX_FIXES)
+    help: int = Field(default=played.NONE, ge=0, le=played.TOLD)
+    tries: int = Field(default=0, ge=0, le=10)
+
+    def model(self) -> played.Play:
+        return played.Play(
+            self.title,
+            self.you,
+            self.who,
+            tuple(self.goals),
+            tuple(self.facts),
+            self.part,
+            tuple(self.done),
+            played.Fixing(
+                tuple(f.model() for f in self.fixes),
+                min(self.at, len(self.fixes)),
+                self.help,
+                self.tries,
+            ),
+        )
+
+
 class SituationPicture(BaseModel):
     """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
     being described, how many things it has to tell about and how many have been (`told`), what the
     friend has drawn, and which of that has a color still to tell (`uncolored`); of a room being
     moved into, all of it, and what is still to be carried in; to spot the difference, the friend's
     own picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);
-    in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and
+    in a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`). The feedback adds `shows`, what the picture shows, and
     `off`, what the learner could have said."""
 
     game: describing.Game = "tell"
@@ -425,6 +478,7 @@ class SituationPicture(BaseModel):
         default=None, max_length=describing.MAX_DRAWN
     )
     lesson: SituationLesson | None = None
+    play: SituationPlay | None = None
 
     @model_validator(mode="after")
     def has_its_own(self) -> "SituationPicture":
@@ -434,6 +488,8 @@ class SituationPicture(BaseModel):
             raise ValueError("someone to meet goes with the game at the bar, and with no other")
         if (self.game == "lesson") != (self.lesson is not None):
             raise ValueError("a lesson goes with a tutor, and with no other game")
+        if (self.game == "play") != (self.play is not None):
+            raise ValueError("a role-play goes with its own game, and with no other")
         return self
 
     def model(self) -> describing.Picture:
@@ -455,6 +511,7 @@ class SituationPicture(BaseModel):
             if self.uncolored is None
             else tuple(t for t in self.uncolored if t in describing.THINGS),
             self.lesson.model() if self.lesson else None,
+            self.play.model() if self.play else None,
         )
 
 
@@ -909,6 +966,10 @@ def router(ctx: AppContext) -> APIRouter:
         if conversation.picture is not None:
             did = picture_games.rules_of(conversation.picture).did
             out |= {did: line[did], "game": conversation.picture.game}
+            if pad := acting.on_pad(conversation.picture, line[did]):
+                out["pad"] = render_sentence(
+                    pad, lexicon, meanings, translits, engine.ai_ipa(language)
+                )
         out["voice"] = voice  # for hearing it slowly
         if situations.is_trying(conversation):
             out["used"], out["used_word"] = line["used"]

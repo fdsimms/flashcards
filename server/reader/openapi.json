@@ -5594,6 +5594,170 @@
         }
       }
     },
+    "/api/situations/place": {
+      "post": {
+        "summary": "Situation Place",
+        "description": "A place for a role-play: who is there, what to get done, and what it looks like. Never writes to Anki or\ngrades a card.",
+        "operationId": "situation_place_api_situations_place_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/situations/place/drawings": {
+      "post": {
+        "summary": "Situation Drawings",
+        "description": "Draws what a place needs that there is no drawing of, which takes a while, so the app asks while the learner\nreads what there is to do. Each is kept for the next place that has one.",
+        "operationId": "situation_drawings_api_situations_place_drawings_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/situations/place/drawings/{name}": {
+      "delete": {
+        "summary": "Situation Drawing Wrong",
+        "description": "The learner says a drawing looks wrong, so it's drawn anew the next time. One that isn't there is as good as\ndeleted.",
+        "operationId": "situation_drawing_wrong_api_situations_place_drawings__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/situations/phrase": {
       "post": {
         "summary": "Explain Conversation Phrase",
@@ -12244,6 +12408,58 @@
         ],
         "title": "DismissWordIn"
       },
+      "DrawIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/ThingToDraw"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Things"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "things"
+        ],
+        "title": "DrawIn"
+      },
+      "DrawOut": {
+        "properties": {
+          "drawings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Drawings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawings"
+        ],
+        "title": "DrawOut"
+      },
       "DrawnThing": {
         "properties": {
           "thing": {
@@ -15606,6 +15822,106 @@
         "title": "PictureSpot",
         "description": "A place in a picture: on, under or in a thing."
       },
+      "PlaceIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "place"
+        ],
+        "title": "PlaceIn"
+      },
+      "PlaceOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "you": {
+            "type": "string",
+            "title": "You"
+          },
+          "who": {
+            "type": "string",
+            "title": "Who"
+          },
+          "goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/StageOut"
+          },
+          "drawings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Drawings"
+          },
+          "made": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Made"
+          },
+          "to_draw": {
+            "items": {
+              "$ref": "#/components/schemas/ThingToDraw"
+            },
+            "type": "array",
+            "title": "To Draw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "you",
+          "who",
+          "goals",
+          "facts",
+          "stage",
+          "drawings",
+          "made",
+          "to_draw"
+        ],
+        "title": "PlaceOut"
+      },
       "PodcastAddedOut": {
         "properties": {
           "id": {
@@ -17473,6 +17789,35 @@
         "title": "SituationCounted",
         "description": "Some of one thing on a lesson's notepad (tutor_lesson.Counted)."
       },
+      "SituationFix": {
+        "properties": {
+          "said": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Said"
+          },
+          "right": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Right"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "English",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "said",
+          "right"
+        ],
+        "title": "SituationFix",
+        "description": "One of the learner's lines the tutor has them put right (played.Fix)."
+      },
       "SituationFocus": {
         "properties": {
           "title": {
@@ -18479,7 +18824,8 @@
               "differ",
               "shop",
               "meet",
-              "lesson"
+              "lesson",
+              "play"
             ],
             "title": "Game",
             "default": "tell"
@@ -18611,6 +18957,16 @@
                 "type": "null"
               }
             ]
+          },
+          "play": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationPlay"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -18618,7 +18974,105 @@
           "things"
         ],
         "title": "SituationPicture",
-        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and how many have been (`told`), what the\nfriend has drawn, and which of that has a color still to tell (`uncolored`); of a room being\nmoved into, all of it, and what is still to be carried in; to spot the difference, the friend's\nown picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);\nin a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and\n`off`, what the learner could have said."
+        "description": "A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture\nbeing described, how many things it has to tell about and how many have been (`told`), what the\nfriend has drawn, and which of that has a color still to tell (`uncolored`); of a room being\nmoved into, all of it, and what is still to be carried in; to spot the difference, the friend's\nown picture and what has been found; at a stall, all of it (`stall`), as at the bar (`meeting`);\nin a lesson, the step it's at (`lesson`); in a role-play, the place and where it has got to (`play`). The feedback adds `shows`, what the picture shows, and\n`off`, what the learner could have said."
+      },
+      "SituationPlay": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "you": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "You"
+          },
+          "who": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Who"
+          },
+          "goals": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Goals"
+          },
+          "facts": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Facts"
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "there",
+              "table"
+            ],
+            "title": "Part"
+          },
+          "done": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Done"
+          },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/SituationFix"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Fixes"
+          },
+          "at": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "At",
+            "default": 0
+          },
+          "help": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Help",
+            "default": 0
+          },
+          "tries": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Tries",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "you",
+          "who",
+          "goals",
+          "part"
+        ],
+        "title": "SituationPlay",
+        "description": "A role-play with the tutor (acting.py), all of it from the app, as role_play.py wrote it: the place, what there is to\nget done and has been, and back at her table, the lines being put right."
       },
       "SituationRoles": {
         "properties": {
@@ -18972,6 +19426,89 @@
         ],
         "title": "SpeechIn"
       },
+      "StageOut": {
+        "properties": {
+          "mood": {
+            "type": "string",
+            "enum": [
+              "talking",
+              "laughing",
+              "listening"
+            ],
+            "title": "Mood"
+          },
+          "sky": {
+            "type": "string",
+            "enum": [
+              "day",
+              "evening",
+              "night",
+              "wall",
+              "green",
+              "white"
+            ],
+            "title": "Sky"
+          },
+          "ground": {
+            "type": "string",
+            "enum": [
+              "sea",
+              "lake",
+              "sand",
+              "grass",
+              "street",
+              "floor",
+              "tiles"
+            ],
+            "title": "Ground"
+          },
+          "lights": {
+            "type": "boolean",
+            "title": "Lights"
+          },
+          "front": {
+            "type": "string",
+            "enum": [
+              "counter",
+              "table",
+              "desk",
+              "rail",
+              "car"
+            ],
+            "title": "Front"
+          },
+          "wears": {
+            "$ref": "#/components/schemas/Worn"
+          },
+          "behind": {
+            "items": {
+              "$ref": "#/components/schemas/Standing"
+            },
+            "type": "array",
+            "title": "Behind"
+          },
+          "table": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Table"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mood",
+          "sky",
+          "ground",
+          "lights",
+          "front",
+          "wears",
+          "behind",
+          "table"
+        ],
+        "title": "StageOut",
+        "description": "What a place looks like, in the parts the app draws."
+      },
       "StallHanded": {
         "properties": {
           "id": {
@@ -19123,6 +19660,40 @@
         ],
         "title": "StallWare",
         "description": "Something on a stall (stall.py), all of it from the app."
+      },
+      "Standing": {
+        "properties": {
+          "drawing": {
+            "type": "string",
+            "title": "Drawing"
+          },
+          "where": {
+            "type": "string",
+            "enum": [
+              "far left",
+              "left",
+              "right",
+              "far right"
+            ],
+            "title": "Where"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing",
+          "where",
+          "size"
+        ],
+        "title": "Standing"
       },
       "StoryIn": {
         "properties": {
@@ -19615,6 +20186,27 @@
           "themes"
         ],
         "title": "ThemesOut"
+      },
+      "ThingToDraw": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Name"
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "What"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "what"
+        ],
+        "title": "ThingToDraw"
       },
       "ToTeachListOut": {
         "properties": {
@@ -20838,6 +21430,122 @@
           "words"
         ],
         "title": "WordsOut"
+      },
+      "Worn": {
+        "properties": {
+          "top": {
+            "type": "string",
+            "enum": [
+              "shirt",
+              "sweater",
+              "jacket",
+              "hoodie",
+              "stripes",
+              "rollNeck",
+              "vNeck"
+            ],
+            "title": "Top"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "teal",
+              "light-blue",
+              "blue",
+              "navy",
+              "purple",
+              "pink",
+              "brown",
+              "cream",
+              "white",
+              "gray",
+              "black"
+            ],
+            "title": "Color"
+          },
+          "over": {
+            "type": "string",
+            "enum": [
+              "none",
+              "apron",
+              "vest",
+              "badge",
+              "sash",
+              "coat",
+              "scarf",
+              "tie"
+            ],
+            "title": "Over"
+          },
+          "over_color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "teal",
+              "light-blue",
+              "blue",
+              "navy",
+              "purple",
+              "pink",
+              "brown",
+              "cream",
+              "white",
+              "gray",
+              "black"
+            ],
+            "title": "Over Color"
+          },
+          "head": {
+            "type": "string",
+            "enum": [
+              "none",
+              "straw",
+              "cap",
+              "flower",
+              "chef",
+              "helmet"
+            ],
+            "title": "Head"
+          },
+          "head_color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "teal",
+              "light-blue",
+              "blue",
+              "navy",
+              "purple",
+              "pink",
+              "brown",
+              "cream",
+              "white",
+              "gray",
+              "black"
+            ],
+            "title": "Head Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "top",
+          "color",
+          "over",
+          "over_color",
+          "head",
+          "head_color"
+        ],
+        "title": "Worn"
       },
       "WriteIn": {
         "properties": {
