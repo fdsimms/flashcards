@@ -32,7 +32,7 @@ PER_PASS = 3
 LEFT_TOO_LONG = "It's longer than episodes that can be added."
 LEFT_NO_LENGTH = "Its show doesn't say how long it is, and transcribing a long one could go over this month's limit."
 LEFT_NOT_MEASURED = "How long it is couldn't be checked, and transcribing a long one could go over this month's limit."
-LEFT_NO_TRANSCRIPT = "It has no transcript, and Azure isn't set up to make one."
+LEFT_NO_TRANSCRIPT = "The show's feed has no transcript for it, and Azure isn't set up to make one."
 
 
 @dataclass(frozen=True)

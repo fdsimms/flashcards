@@ -267,7 +267,7 @@ def test_the_routes_list_preview_add_and_send_the_episode_with_the_text() -> Non
         assert preview.status_code == 200, preview.json()
         assert preview.json()["lines"] == 2 and preview.json()["seconds"] == 6
         bare = c.post("/api/podcasts/preview", json=body | {"guid": "bare"}, headers=AUTH)
-        assert bare.status_code == 422 and "no transcript" in bare.json()["detail"]
+        assert bare.status_code == 422 and "has no transcript" in bare.json()["detail"]
         assert c.post("/api/podcasts", json=body).status_code == 401
         added = c.post("/api/podcasts", json=body, headers=AUTH)
         assert added.status_code == 202

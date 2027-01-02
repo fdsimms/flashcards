@@ -80,7 +80,7 @@ export function EpisodeActions({ share, onTranscribe, onCheck, onOpenText, ...sh
       : episode.transcript
         ? { label: 'Add to Listen', detail: 'To read along and tap its words. You see the price first.', onPress: onCheck }
         : episode.transcribe_usd != null
-          ? { label: 'Transcribe for reading along', detail: `It has no transcript yet. Making one and adding it to Listen costs about ${transcribePrice(transcribeTotal(episode))}.`, onPress: onTranscribe }
+          ? { label: 'Transcribe for reading along', detail: `This show's feed has no transcript for this episode. Making one and adding it to Listen costs about ${transcribePrice(transcribeTotal(episode))}.`, onPress: onTranscribe }
           : null;
   return (
     <>
@@ -92,7 +92,7 @@ export function EpisodeActions({ share, onTranscribe, onCheck, onOpenText, ...sh
           ) : null}
         </Group>
       ) : null}
-      {read ? null : <Help>This episode has no transcript, so it can't be read along.</Help>}
+      {read ? null : <Help>This show's feed has no transcript for this episode, so it can't be read along.</Help>}
       {share == null ? null : <EpisodeKnown coverage={share} />}
     </>
   );
