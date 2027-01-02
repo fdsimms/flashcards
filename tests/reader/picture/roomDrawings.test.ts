@@ -11,6 +11,9 @@ const DRAWINGS = JSON.parse(readFileSync(join(__dirname, '../../../server/speech
 const CARDS = {
   sofa: 'couch', closet: 'wardrobe', washer: 'washing-machine', painting: 'picture', lamp: '', clock: '', mirror: '', box: '', girl: '', boy: '', baby: '', rabbit: '', chicken: '', pig: '', monkey: '', elephant: '',
   turtle: '', mouse: '', apple: '', watermelon: '', pineapple: '', cake: '', coffee: '', milk: '', backpack: '', ball: '', doll: '', newspaper: '', computer: '',
+  armchair: '', shelf: '', stove: '', trashcan: 'trash-can', ladder: '', broom: '', pot: '', bottle: '', towel: '', alarmclock: 'alarm-clock', oranges: 'orange', tomato: '', corn: '', grapes: 'grape', bread: '',
+  icecream: 'ice-cream', durian: '', beer: '', suitcase: '', telephone: '', violin: '', wallet: '', tiger: '', snake: '', bear: '', car: '', bus: '', taxi: '', motorbike: '', bicycle: '', tuktuk: 'tuk-tuk',
+  house: '', store: '', school: '', hotel: '', tree: '', cow: '', horse: '', goat: '', duck: '', dolphin: '', sun: '',
 } as const satisfies Partial<Record<ThingId, string>>;
 const IDS = Object.keys(CARDS) as (keyof typeof CARDS)[];
 const cardOf = (id: (typeof IDS)[number]) => DRAWINGS[CARDS[id] || id]!;

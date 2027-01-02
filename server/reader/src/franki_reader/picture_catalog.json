@@ -67,7 +67,31 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ],
     "under": [
      "tv",
@@ -114,12 +138,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "bed": {
    "english": "bed",
@@ -175,7 +225,31 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ],
     "under": [
      "tv",
@@ -222,12 +296,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "chair": {
    "english": "chair",
@@ -284,7 +384,31 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ],
     "under": [
      "tv",
@@ -331,12 +455,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "fridge": {
    "english": "refrigerator",
@@ -350,7 +500,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "fan": {
    "english": "fan",
@@ -364,7 +516,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "door": {
    "english": "door",
@@ -379,7 +533,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "window": {
    "english": "window",
@@ -391,7 +547,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "tv": {
    "english": "TV",
@@ -404,7 +562,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "man": {
    "english": "man",
@@ -418,7 +578,9 @@
    "holds": {},
    "since": 1,
    "wears": true,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "woman": {
    "english": "woman",
@@ -432,7 +594,9 @@
    "holds": {},
    "since": 1,
    "wears": true,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "cat": {
    "english": "cat",
@@ -448,7 +612,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "dog": {
    "english": "dog",
@@ -465,7 +631,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "basket": {
    "english": "basket",
@@ -518,12 +686,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "bowl": {
    "english": "bowl",
@@ -574,12 +768,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "plate": {
    "english": "plate",
@@ -631,12 +851,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "noodles": {
    "english": "noodles",
@@ -649,7 +895,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "egg": {
    "english": "eggs",
@@ -664,7 +912,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "shrimp": {
    "english": "shrimp",
@@ -678,7 +928,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "lime": {
    "english": "limes",
@@ -690,7 +942,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "banana": {
    "english": "bananas",
@@ -702,7 +956,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "mango": {
    "english": "mango",
@@ -715,7 +971,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "glass": {
    "english": "glass",
@@ -728,7 +986,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "book": {
    "english": "book",
@@ -740,7 +1000,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "flowers": {
    "english": "flowers",
@@ -754,7 +1016,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "gift": {
    "english": "gift",
@@ -767,7 +1031,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "bag": {
    "english": "bag",
@@ -780,7 +1046,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "hat": {
    "english": "hat",
@@ -794,7 +1062,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "shoes": {
    "english": "shoes",
@@ -806,7 +1076,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "shirt": {
    "english": "shirt",
@@ -818,7 +1090,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "umbrella": {
    "english": "umbrella",
@@ -831,7 +1105,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "pillow": {
    "english": "pillow",
@@ -844,7 +1120,9 @@
    "holds": {},
    "since": 1,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "sofa": {
    "english": "sofa",
@@ -899,12 +1177,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "closet": {
    "english": "closet",
@@ -917,7 +1221,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "washer": {
    "english": "washing machine",
@@ -930,7 +1236,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "lamp": {
    "english": "lamp",
@@ -943,7 +1251,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "clock": {
    "english": "clock",
@@ -956,7 +1266,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "mirror": {
    "english": "mirror",
@@ -971,7 +1283,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "painting": {
    "english": "painting",
@@ -987,7 +1301,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "box": {
    "english": "box",
@@ -1040,12 +1356,38 @@
      "ball",
      "doll",
      "newspaper",
-     "computer"
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
     ]
    },
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "girl": {
    "english": "girl",
@@ -1055,7 +1397,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "boy": {
    "english": "boy",
@@ -1065,7 +1409,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "baby": {
    "english": "baby",
@@ -1075,7 +1421,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "rabbit": {
    "english": "rabbit",
@@ -1087,7 +1435,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "chicken": {
    "english": "chicken",
@@ -1099,7 +1449,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "pig": {
    "english": "pig",
@@ -1111,7 +1463,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "monkey": {
    "english": "monkey",
@@ -1124,7 +1478,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "elephant": {
    "english": "elephant",
@@ -1137,7 +1493,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "turtle": {
    "english": "turtle",
@@ -1150,7 +1508,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "mouse": {
    "english": "mouse",
@@ -1164,7 +1524,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "apple": {
    "english": "apple",
@@ -1176,7 +1538,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "watermelon": {
    "english": "watermelon",
@@ -1189,7 +1553,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "pineapple": {
    "english": "pineapple",
@@ -1203,7 +1569,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "cake": {
    "english": "cake",
@@ -1217,7 +1585,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "coffee": {
    "english": "coffee",
@@ -1230,7 +1600,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "milk": {
    "english": "milk",
@@ -1243,7 +1615,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "backpack": {
    "english": "backpack",
@@ -1256,7 +1630,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "ball": {
    "english": "ball",
@@ -1272,7 +1648,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "doll": {
    "english": "doll",
@@ -1285,7 +1663,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "newspaper": {
    "english": "newspaper",
@@ -1298,7 +1678,9 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "computer": {
    "english": "computer",
@@ -1312,7 +1694,1005 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": false
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "armchair": {
+   "english": "armchair",
+   "states": [],
+   "usual": [
+    "orange",
+    "brown"
+   ],
+   "waits": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow",
+     "lamp",
+     "clock",
+     "mirror",
+     "painting",
+     "box",
+     "baby",
+     "rabbit",
+     "chicken",
+     "pig",
+     "monkey",
+     "turtle",
+     "mouse",
+     "apple",
+     "watermelon",
+     "pineapple",
+     "cake",
+     "coffee",
+     "milk",
+     "backpack",
+     "ball",
+     "doll",
+     "newspaper",
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
+    ]
+   },
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "shelf": {
+   "english": "shelf",
+   "states": [],
+   "usual": [
+    "brown",
+    "orange"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "stove": {
+   "english": "stove",
+   "states": [],
+   "usual": [
+    "white",
+    "gray"
+   ],
+   "waits": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow",
+     "lamp",
+     "clock",
+     "mirror",
+     "painting",
+     "box",
+     "baby",
+     "rabbit",
+     "chicken",
+     "pig",
+     "monkey",
+     "turtle",
+     "mouse",
+     "apple",
+     "watermelon",
+     "pineapple",
+     "cake",
+     "coffee",
+     "milk",
+     "backpack",
+     "ball",
+     "doll",
+     "newspaper",
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
+    ]
+   },
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "trashcan": {
+   "english": "trash can",
+   "states": [],
+   "usual": [
+    "gray",
+    "blue"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "ladder": {
+   "english": "ladder",
+   "states": [],
+   "usual": [
+    "brown",
+    "orange",
+    "yellow"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "broom": {
+   "english": "broom",
+   "states": [],
+   "usual": [
+    "yellow",
+    "red",
+    "brown"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "pot": {
+   "english": "pot",
+   "states": [],
+   "usual": [
+    "blue"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "bottle": {
+   "english": "bottle",
+   "states": [],
+   "usual": [
+    "green",
+    "blue"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "towel": {
+   "english": "towel",
+   "states": [],
+   "usual": [
+    "green",
+    "blue"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "alarmclock": {
+   "english": "alarm clock",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "oranges": {
+   "english": "oranges",
+   "states": [],
+   "usual": [
+    "orange"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "tomato": {
+   "english": "tomato",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "corn": {
+   "english": "corn",
+   "states": [],
+   "usual": [
+    "yellow",
+    "green"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "grapes": {
+   "english": "grapes",
+   "states": [],
+   "usual": [
+    "purple"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "bread": {
+   "english": "bread",
+   "states": [],
+   "usual": [
+    "brown",
+    "orange"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "icecream": {
+   "english": "ice cream",
+   "states": [],
+   "usual": [
+    "pink",
+    "white"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "durian": {
+   "english": "durian",
+   "states": [],
+   "usual": [
+    "green",
+    "yellow"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "beer": {
+   "english": "beer",
+   "states": [],
+   "usual": [
+    "yellow",
+    "orange"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "suitcase": {
+   "english": "suitcase",
+   "states": [],
+   "usual": [
+    "green",
+    "blue"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "telephone": {
+   "english": "telephone",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "violin": {
+   "english": "violin",
+   "states": [],
+   "usual": [
+    "brown",
+    "orange"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "wallet": {
+   "english": "wallet",
+   "states": [],
+   "usual": [
+    "brown"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "tiger": {
+   "english": "tiger",
+   "states": [],
+   "usual": [
+    "orange"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "snake": {
+   "english": "snake",
+   "states": [],
+   "usual": [
+    "green"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "bear": {
+   "english": "bear",
+   "states": [],
+   "usual": [
+    "brown"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "grandmother": {
+   "english": "grandmother",
+   "states": [
+    "smiling",
+    "surprised",
+    "sad"
+   ],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": true,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "grandfather": {
+   "english": "grandfather",
+   "states": [
+    "smiling",
+    "surprised",
+    "sad"
+   ],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": true,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "car": {
+   "english": "car",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "bus": {
+   "english": "bus",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "taxi": {
+   "english": "taxi",
+   "states": [],
+   "usual": [
+    "yellow",
+    "green"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "motorbike": {
+   "english": "motorbike",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "bicycle": {
+   "english": "bicycle",
+   "states": [],
+   "usual": [
+    "red"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "tuktuk": {
+   "english": "tuk-tuk",
+   "states": [],
+   "usual": [
+    "blue",
+    "yellow"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "house": {
+   "english": "house",
+   "states": [],
+   "usual": [
+    "yellow",
+    "white",
+    "red"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "store": {
+   "english": "store",
+   "states": [],
+   "usual": [
+    "yellow",
+    "orange",
+    "brown",
+    "white"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "school": {
+   "english": "school",
+   "states": [],
+   "usual": [
+    "orange",
+    "red",
+    "brown"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "hotel": {
+   "english": "hotel",
+   "states": [],
+   "usual": [
+    "yellow",
+    "orange",
+    "brown"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "tree": {
+   "english": "tree",
+   "states": [],
+   "usual": [
+    "green"
+   ],
+   "waits": false,
+   "holds": {
+    "under": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow",
+     "lamp",
+     "clock",
+     "mirror",
+     "painting",
+     "box",
+     "baby",
+     "rabbit",
+     "chicken",
+     "pig",
+     "monkey",
+     "turtle",
+     "mouse",
+     "apple",
+     "watermelon",
+     "pineapple",
+     "cake",
+     "coffee",
+     "milk",
+     "backpack",
+     "ball",
+     "doll",
+     "newspaper",
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
+    ]
+   },
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "bench": {
+   "english": "bench",
+   "states": [],
+   "usual": [
+    "brown",
+    "orange"
+   ],
+   "waits": false,
+   "holds": {
+    "on": [
+     "tv",
+     "cat",
+     "dog",
+     "basket",
+     "bowl",
+     "plate",
+     "noodles",
+     "egg",
+     "shrimp",
+     "lime",
+     "banana",
+     "mango",
+     "glass",
+     "book",
+     "flowers",
+     "gift",
+     "bag",
+     "hat",
+     "shoes",
+     "shirt",
+     "umbrella",
+     "pillow",
+     "lamp",
+     "clock",
+     "mirror",
+     "painting",
+     "box",
+     "baby",
+     "rabbit",
+     "chicken",
+     "pig",
+     "monkey",
+     "turtle",
+     "mouse",
+     "apple",
+     "watermelon",
+     "pineapple",
+     "cake",
+     "coffee",
+     "milk",
+     "backpack",
+     "ball",
+     "doll",
+     "newspaper",
+     "computer",
+     "shelf",
+     "trashcan",
+     "broom",
+     "pot",
+     "bottle",
+     "towel",
+     "alarmclock",
+     "oranges",
+     "tomato",
+     "corn",
+     "grapes",
+     "bread",
+     "icecream",
+     "durian",
+     "beer",
+     "suitcase",
+     "telephone",
+     "violin",
+     "wallet",
+     "tiger",
+     "snake",
+     "bear",
+     "goat",
+     "duck"
+    ]
+   },
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "cow": {
+   "english": "cow",
+   "states": [],
+   "usual": [
+    "white",
+    "black"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "horse": {
+   "english": "horse",
+   "states": [],
+   "usual": [
+    "brown"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "goat": {
+   "english": "goat",
+   "states": [],
+   "usual": [
+    "white"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "duck": {
+   "english": "duck",
+   "states": [],
+   "usual": [
+    "brown",
+    "green"
+   ],
+   "waits": true,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "dolphin": {
+   "english": "dolphin",
+   "states": [],
+   "usual": [
+    "blue",
+    "gray"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "sun": {
+   "english": "sun",
+   "states": [],
+   "usual": [
+    "yellow",
+    "orange"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "moon": {
+   "english": "moon",
+   "states": [],
+   "usual": [
+    "yellow",
+    "white"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "cloud": {
+   "english": "cloud",
+   "states": [],
+   "usual": [
+    "white"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
+  },
+  "rain": {
+   "english": "rain",
+   "states": [],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": false,
+   "scene": false,
+   "instead": []
   },
   "wall": {
    "english": "wall",
@@ -1324,7 +2704,15 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": true
+   "ground": true,
+   "scene": false,
+   "instead": [
+    "sky",
+    "street",
+    "park",
+    "beach",
+    "farm"
+   ]
   },
   "floor": {
    "english": "floor",
@@ -1336,7 +2724,104 @@
    "holds": {},
    "since": 2,
    "wears": false,
-   "ground": true
+   "ground": true,
+   "scene": false,
+   "instead": [
+    "sky",
+    "street",
+    "park",
+    "beach",
+    "farm"
+   ]
+  },
+  "sky": {
+   "english": "sky",
+   "states": [],
+   "usual": [
+    "blue"
+   ],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": true,
+   "scene": false,
+   "instead": [
+    "wall",
+    "floor"
+   ]
+  },
+  "street": {
+   "english": "street",
+   "states": [],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": true,
+   "scene": true,
+   "instead": [
+    "wall",
+    "floor",
+    "park",
+    "beach",
+    "farm"
+   ]
+  },
+  "park": {
+   "english": "park",
+   "states": [],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": true,
+   "scene": true,
+   "instead": [
+    "wall",
+    "floor",
+    "street",
+    "beach",
+    "farm"
+   ]
+  },
+  "beach": {
+   "english": "beach",
+   "states": [],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": true,
+   "scene": true,
+   "instead": [
+    "wall",
+    "floor",
+    "street",
+    "park",
+    "farm"
+   ]
+  },
+  "farm": {
+   "english": "farm",
+   "states": [],
+   "usual": [],
+   "waits": false,
+   "holds": {},
+   "since": 3,
+   "wears": false,
+   "ground": true,
+   "scene": true,
+   "instead": [
+    "wall",
+    "floor",
+    "street",
+    "park",
+    "beach"
+   ]
   }
  },
  "garments": {
@@ -1345,7 +2830,8 @@
    "many": false,
    "instead": [
     "dress"
-   ]
+   ],
+   "since": 2
   },
   "dress": {
    "english": "dress",
@@ -1355,7 +2841,8 @@
     "pants",
     "shorts",
     "skirt"
-   ]
+   ],
+   "since": 2
   },
   "pants": {
    "english": "pants",
@@ -1364,7 +2851,8 @@
     "dress",
     "shorts",
     "skirt"
-   ]
+   ],
+   "since": 2
   },
   "shorts": {
    "english": "shorts",
@@ -1373,7 +2861,8 @@
     "dress",
     "pants",
     "skirt"
-   ]
+   ],
+   "since": 2
   },
   "skirt": {
    "english": "skirt",
@@ -1382,22 +2871,56 @@
     "dress",
     "pants",
     "shorts"
-   ]
+   ],
+   "since": 2
+  },
+  "jacket": {
+   "english": "jacket",
+   "many": false,
+   "instead": [],
+   "since": 3
+  },
+  "tie": {
+   "english": "tie",
+   "many": false,
+   "instead": [],
+   "since": 3
+  },
+  "scarf": {
+   "english": "scarf",
+   "many": false,
+   "instead": [],
+   "since": 3
   },
   "hat": {
    "english": "hat",
    "many": false,
-   "instead": []
+   "instead": [],
+   "since": 2
   },
   "glasses": {
    "english": "glasses",
    "many": true,
-   "instead": []
+   "instead": [],
+   "since": 2
+  },
+  "socks": {
+   "english": "socks",
+   "many": true,
+   "instead": [],
+   "since": 3
   },
   "shoes": {
    "english": "shoes",
    "many": true,
-   "instead": []
+   "instead": [],
+   "since": 2
+  },
+  "bag": {
+   "english": "bag",
+   "many": false,
+   "instead": [],
+   "since": 3
   }
  }
 }

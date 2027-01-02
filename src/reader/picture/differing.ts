@@ -1,5 +1,5 @@
 // Spot the difference (docs/read-and-listen/architecture.md, Situations, "Spot the difference"): the learner and the
-// language's friend each have a picture of the same room, a few things in them aren't the same, and the learner finds which
+// language's friend each have a picture of the same place, a few things in them aren't the same, and the learner finds which
 // by asking about the friend's. What's different, what's been said of it and what counts as found are worked out here, never
 // by Claude, who is never told the learner's picture. Pure, so it's tested; nothing here grades a card.
 import type { SituationFeedback } from '../api';
@@ -50,7 +50,8 @@ export function makeTheirs(mine: readonly Placed[], random: () => number = Math.
     theirs = theirs.flatMap((p) => (p.thing === thing ? next ?? [] : p));
     done.set(thing, what);
   }
-  return theirs;
+  // Three colors would be three of the same to find.
+  return new Set(done.values()).size > 1 ? theirs : null;
 }
 
 /** Everything one thing could be instead. */

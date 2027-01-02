@@ -10,7 +10,9 @@ import type { DeckWords } from '../reader/picture/menu';
 import { asName, COLORS, namesOf, WORD_IDS, type KnownWord } from '../reader/picture/things';
 import { languageOfDeck } from './skills';
 
-const BY_NAME: ReadonlyMap<string, KnownWord> = new Map<string, KnownWord>([...WORD_IDS.flatMap((id) => namesOf(id).map((name) => [name, id] as const)), ...COLORS.map((c) => [c, c] as const), ['grey', 'gray']]);
+/** A name can be more than one of them: "orange" is the fruit and the color. */
+const BY_NAME = new Map<string, KnownWord[]>();
+for (const [name, id] of [...WORD_IDS.flatMap((id) => namesOf(id).map((n) => [n, id] as const)), ...COLORS.map((c) => [c, c] as const), ['grey', 'gray'] as const]) BY_NAME.set(name, [...(BY_NAME.get(name) ?? []), id]);
 
 type SomeCards = Iterable<{ noteId: string; sched: Pick<Card['sched'], 'state' | 'scheduledDays'>; suspended?: boolean; retired?: boolean }>;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../../src/reader/api';
 import { compare, drawingOf, drawnBy, factOf, factsOf, howItWent, makePicture, pictureAgain, pictureAnswer, parted, pictureSent, readChanges, readTold, rightThisTime, sameness, TO_COLOR, TO_SAY, toSay, withChanges, wordsIn, worthAnother, type Change, type ToldPicture, type Placed } from '../../../src/reader/picture/picture';
-import { canBe, COLORS, isGround, THINGS, unusual, WORD_IDS, type KnownWord } from '../../../src/reader/picture/things';
+import { canBe, COLORS, isGround, isScene, THINGS, unusual, WEARERS, WORD_IDS, type KnownWord } from '../../../src/reader/picture/things';
 import type { ChatLine } from '../../../src/reader/situations';
 import { randomFrom } from '../../support/randomFrom';
 
@@ -16,11 +16,14 @@ describe('making a picture', () => {
     const random = randomFrom(7);
     for (let i = 0; i < 400; i++) {
       const picture = makePicture(new Set([...WORD_IDS, ...COLORS].filter(() => random() < .5)), random);
+      const outside = picture.map((p) => p.thing).find(isScene);
       const say = toSay(picture).filter((p) => !isGround(p.thing)), dressed = picture.filter((p) => p.wear);
       // Somebody's clothes are one more thing to say.
       expect(say.length + dressed.length).toBeGreaterThanOrEqual(TO_SAY);
       expect(say.length + dressed.length).toBeLessThanOrEqual(TO_SAY + 1);
-      expect(picture.filter((p) => isGround(p.thing)).map((p) => p.thing)).toEqual(['wall', 'floor']);
+      expect(picture.filter((p) => isGround(p.thing)).map((p) => p.thing)).toEqual(outside ? ['sky', outside] : ['wall', 'floor']);
+      // A cow isn't in a room, nor a bed in a street.
+      if (!outside) expect(picture.filter((p) => THINGS[p.thing].outdoors)).toEqual([]);
       expect(new Set(picture.map((p) => p.thing)).size).toBe(picture.length);
       for (const p of picture) {
         if (p.place) {
@@ -29,16 +32,16 @@ describe('making a picture', () => {
         }
         expect(!!p.state).toBe(!!THINGS[p.thing].states);
         // A color it has anyway couldn't be told from one nobody has given it.
-        if (p.color) expect(unusual(p.thing)).toContain(p.color);
+        if (p.color && p.thing !== 'sky') expect(unusual(p.thing)).toContain(p.color);
       }
       expect(say.filter((p) => p.color)).toHaveLength(dressed.length ? TO_COLOR - 1 : TO_COLOR);
       for (const p of dressed) {
         const on = Object.values(p.wear!);
-        expect(['man', 'woman']).toContain(p.thing);
+        expect(WEARERS).toContain(p.thing);
         expect(new Set(on).size).toBe(on.length);
         expect(on.every(Boolean)).toBe(true);
         // "The red shirt" would be either.
-        expect(picture.some((x) => x.thing === 'shirt' || x.thing === 'hat' || x.thing === 'shoes')).toBe(false);
+        expect(picture.some((x) => x.thing === 'shirt' || x.thing === 'hat' || x.thing === 'shoes' || x.thing === 'bag')).toBe(false);
       }
     }
   });
@@ -46,12 +49,14 @@ describe('making a picture', () => {
   it('is mostly words the learner knows, with one or two they do not, whatever those are', () => {
     const random = randomFrom(5), seen = new Set<KnownWord>();
     const often: KnownWord[] = ['table', 'bed', 'chair', 'cat', 'dog', 'book', 'hat', 'door', 'window', 'man', 'woman', 'shoes', 'bag', 'egg', 'shirt', 'pants', 'floor', 'red', 'blue', 'green', 'white', 'black'];
-    const known = new Set<KnownWord>(often);
-    const counts = Array.from({ length: 2000 }, () => wordsIn(makePicture(known, random)).filter((w) => !known.has(w))).map((fresh) => { fresh.forEach((w) => seen.add(w)); return fresh.length; });
-    expect(Math.max(...counts)).toBeLessThanOrEqual(2);
-    expect(counts.filter((n) => n > 0).length / counts.length).toBeGreaterThan(.9);
+    // Then with a few more of them learned, as the deck grows.
+    for (const known of [often, [...often, 'shorts', 'sky', 'street', 'farm', 'sun', 'cloud'] as KnownWord[]].map((ids) => new Set(ids))) {
+      const counts = Array.from({ length: 4000 }, () => wordsIn(makePicture(known, random)).filter((w) => !known.has(w))).map((fresh) => { fresh.forEach((w) => seen.add(w)); return fresh.length; });
+      expect(Math.max(...counts)).toBeLessThanOrEqual(2);
+      expect(counts.filter((n) => n > 0).length / counts.length).toBeGreaterThan(.9);
+    }
     // None is kept out.
-    expect([...WORD_IDS, ...COLORS].filter((w) => !known.has(w) && !seen.has(w))).toEqual([]);
+    expect([...WORD_IDS, ...COLORS].filter((w) => !often.includes(w) && !seen.has(w))).toEqual([]);
   });
 
   it('is a whole picture with every word known, and with none', () => {
@@ -184,13 +189,15 @@ describe('what the server is sent', () => {
   it('is how much there is and what is drawn on each turn, and what it shows only at the end', () => {
     const drawing: Placed[] = [{ thing: 'table' }, CAT];
     expect(pictureSent({ things: ROOM }, drawing)).toEqual({
-      draws: 2,
+      draws: 3,
       things: 4,
       again: false,
       drawing: [{ thing: 'table', place: '', of: '', state: '', color: '' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping', color: '' }],
       told: 1,
       uncolored: [],
       undressed: [],
+      unplaced: false,
+      weather: false,
     });
     expect(pictureAnswer({ things: ROOM }, drawing)).toEqual({
       shows: ['The cat is sleeping under the table.', 'The man is sad.', 'The door is open.', 'The red shoes are on the table.'],

@@ -3,7 +3,7 @@ import { HEIGHT, layOut, WIDTH } from '../../../src/reader/picture/layout';
 import { PARTS } from '../../../src/reader/picture/parts';
 import { makePicture, type Placed } from '../../../src/reader/picture/picture';
 import { alone, backdrop, layersOf, outlineOn, paintedOn, ringsOn, thingsIn } from '../../../src/reader/picture/room';
-import { COLORS, GARMENTS, THINGS, THING_IDS, type Color, type PartId, type ThingId, type Wear } from '../../../src/reader/picture/things';
+import { COLORS, GARMENTS, SCENES, THINGS, THING_IDS, WEARERS, type Color, type PartId, type ThingId, type Wear } from '../../../src/reader/picture/things';
 import { drawingProblems } from '../../support/drawingProblems';
 import { randomFrom } from '../../support/randomFrom';
 
@@ -18,7 +18,7 @@ describe('drawing a picture', () => {
       if (thing?.states || thing?.usual) expect(new Set(drawings).size).toBeGreaterThan(1);
     }
     // A basket and a box are drawn in two halves, so what's in one is between them, and the room itself is painted (`backdrop`).
-    expect(THING_IDS.filter((id) => !(id in PARTS))).toEqual(['basket', 'box', 'wall', 'floor']);
+    expect(THING_IDS.filter((id) => !(id in PARTS))).toEqual(['basket', 'box', 'wall', 'floor', 'sky', ...SCENES]);
   });
 
   it('can be drawn in any color, each its own', () => {
@@ -56,7 +56,7 @@ describe('drawing a picture', () => {
   });
 
   it('dresses somebody, with what nobody has said only penciled in', () => {
-    for (const who of ['man', 'woman'] as const) {
+    for (const who of WEARERS) {
       const of = (wear?: Wear) => PARTS[who]({ state: 'smiling', wear });
       const looks = [of(), of({}), ...GARMENTS.flatMap((g) => [of({ [g]: '' }), ...COLORS.map((c) => of({ [g]: c }))])];
       for (const d of looks) expect(drawingProblems(d)).toEqual([]);

@@ -1,7 +1,7 @@
 // Where each thing in a picture goes (picture.ts): worked out from the list alone, so the same list always gives the
 // same picture. Pure, so it's tested.
 import type { Placed } from './picture';
-import { asWorn, isGround, THINGS, wornBy, wornIn, type Garment, type Relation, type ThingId, type Wear, type WornId } from './things';
+import { asWorn, isGround, isScene, THINGS, wornBy, wornIn, type Garment, type Relation, type ThingId, type Wear, type WornId } from './things';
 
 export const WIDTH = 340, HEIGHT = 214;
 /** Where the wall meets the floor. */
@@ -24,20 +24,25 @@ export interface Spot extends Placed {
 const EDGE = 6;
 const STEP = 6;
 
-/** What a thing covers, in the picture's own units. */
+/** What a thing covers, in the picture's own units, with the bag somebody is carrying beside them. */
 export function boxOf(s: Spot): Box {
   const { size, sizes } = THINGS[s.thing];
   const [w, h] = (s.state && sizes?.[s.state]) || size;
-  return { x: s.x - (w * s.scale) / 2, y: s.y - h * s.scale, width: w * s.scale, height: h * s.scale };
+  const [bag, , bagWide] = WORN_AT.bag, right = s.wear?.bag === undefined ? w / 2 : Math.max(w / 2, bag + bagWide);
+  return { x: s.x - (w * s.scale) / 2, y: s.y - h * s.scale, width: (w / 2 + right) * s.scale, height: h * s.scale };
 }
 
 /** Where each thing somebody can have on is, about their feet (people.ts, `dressed`): its left, its top, its width and its height. */
 const WORN_AT: Record<Garment, readonly [number, number, number, number]> = {
   hat: [-33, -151, 66, 33], glasses: [-20, -119, 40, 17], shirt: [-29, -88, 58, 45], dress: [-29, -88, 58, 76], pants: [-16, -46, 32, 39], shorts: [-17, -46, 34, 22], skirt: [-23, -48, 46, 31], shoes: [-21, -8, 42, 9],
+  jacket: [-31, -88, 62, 50], tie: [-6, -86, 12, 34], scarf: [-18, -91, 36, 36], socks: [-14, -21, 28, 13], bag: [16, -50, 36, 37],
 };
+/** What shows of something under an open jacket. */
+const UNDER_JACKET: Partial<Record<Garment, readonly [number, number, number, number]>> = { shirt: [-8, -84, 16, 40], dress: [-27, -46, 54, 34] };
 /** What one thing they have on covers. */
-export function wornBox(s: Pick<Spot, 'x' | 'y' | 'scale'>, garment: Garment): Box {
-  const [x, y, width, height] = WORN_AT[garment].map((n) => n * s.scale) as [number, number, number, number];
+export function wornBox(s: Pick<Spot, 'x' | 'y' | 'scale' | 'wear'>, garment: Garment): Box {
+  const at = (s.wear?.jacket !== undefined && UNDER_JACKET[garment]) || WORN_AT[garment];
+  const [x, y, width, height] = at.map((n) => n * s.scale) as [number, number, number, number];
   return { x: s.x + x, y: s.y + y, width, height };
 }
 /** What something picked covers, or null when it isn't there: a thing, or one thing somebody has on. */
@@ -85,6 +90,12 @@ export function placesOver<Id extends string>(drawn: readonly Place<Id>[]): Plac
     });
 }
 
+/** How much smaller what can be in a room is drawn outside, where there are houses and trees. */
+const SMALLER = .82;
+/** Whether it's outside: in one of those places, or with anything that's only there. */
+export const isOutside = (things: readonly Pick<Placed, 'thing'>[]): boolean => things.some((p) => p.thing === 'sky' || isScene(p.thing) || THINGS[p.thing].outdoors);
+export const scaleOf = (id: ThingId, outside: boolean): number => THINGS[id].scale * (outside && !THINGS[id].outdoors ? SMALLER : 1);
+
 const LAST = { wall: 1, back: 2, floor: 3 } as const;
 const turn = (id: ThingId) => (THINGS[id].fixed && THINGS[id].holds ? 0 : LAST[THINGS[id].stands.on]);
 
@@ -103,15 +114,15 @@ export function layOut(things: readonly Placed[], like: readonly Spot[] = [], ne
   // The big things first: a cat finds room by a door more easily than a door by a cat. What's on furniture goes with it,
   // since everything else keeps clear of that too.
   const order = [...alone].sort((a, b) => turn(a.thing) - turn(b.thing));
-  const taken: Box[] = [];
+  const taken: Box[] = [], outside = isOutside(like) || isOutside(things);
   for (const p of order) {
-    const { stands, scale } = THINGS[p.thing];
+    const { stands } = THINGS[p.thing], scale = scaleOf(p.thing, outside);
     const at = (x: number): Spot => ({ ...p, x, y: stands.y, scale });
-    const half = boxOf(at(0)).width / 2;
+    const wide = boxOf(at(0));
     const same = kept.get(p.thing)?.x ?? p.at, first = near.get(p.thing) ?? stands.x;
     let best = at(same ?? first);
     if (same === undefined) {
-      const from = half + EDGE, to = WIDTH - half - EDGE;
+      const from = EDGE - wide.x, to = WIDTH - EDGE - wide.x - wide.width;
       const free = [...like.filter((s) => !s.place && !isGround(s.thing) && !spots.has(s.thing) && things.some((t) => t.thing === s.thing)).map(boxOf), ...taken];
       let least = Infinity;
       for (let x = from; x <= to; x += STEP) {
@@ -121,25 +132,29 @@ export function layOut(things: readonly Placed[], like: readonly Spot[] = [], ne
       }
     }
     spots.set(p.thing, best);
-    taken.push(...withHeld(best, things).map(boxOf));
+    taken.push(...withHeld(best, things, outside).map(boxOf));
   }
   const far = (s: Spot) => LAST[THINGS[s.thing].stands.on];
   // The room itself is behind everything, and in nothing's way.
   const ground = things.filter((p) => isGround(p.thing)).map((p): Spot => ({ ...p, x: THINGS[p.thing].stands.x, y: THINGS[p.thing].stands.y, scale: 1 }));
-  return [...ground, ...[...spots.values()].sort((a, b) => far(a) - far(b) || a.y - b.y).flatMap((s) => withHeld(s, things))];
+  return [...ground, ...[...spots.values()].sort((a, b) => far(a) - far(b) || a.y - b.y).flatMap((s) => withHeld(s, things, outside))];
 }
 
 /**
  * A thing with what's under it behind it and what's on or in it in front, and what's on or in those, side by side in
  * the order they're listed. Drawn in front, a gift under a bed looked as if it stood before it.
  */
-function withHeld(holder: Spot, things: readonly Placed[]): Spot[] {
+function withHeld(holder: Spot, things: readonly Placed[], outside: boolean): Spot[] {
   const held = (place: Relation) => {
     const hold = THINGS[holder.thing].holds?.[place];
     const here = hold ? things.filter((p) => p.of === holder.thing && p.place === place) : [];
-    return here.flatMap((p, i) => withHeld({ ...p, x: holder.x + (-hold!.half + ((i + .5) * 2 * hold!.half) / here.length) * holder.scale, y: holder.y + hold!.y * holder.scale, scale: THINGS[p.thing].scale }, things));
+    const scale = (p: Placed) => scaleOf(p.thing, outside);
+    /** What's under a tree at the side of the picture stays in it. */
+    const within = (p: Placed, x: number) => { const half = boxOf({ ...p, x: 0, y: 0, scale: scale(p) }).width / 2; return Math.min(WIDTH - half, Math.max(half, x)); };
+    return here.flatMap((p, i) => withHeld({ ...p, x: within(p, holder.x + (-hold!.half + ((i + .5) * 2 * hold!.half) / here.length) * holder.scale), y: holder.y + hold!.y * holder.scale, scale: scale(p) }, things, outside));
   };
-  return [...held('under'), holder, ...held('on'), ...held('in')];
+  const under = held('under'), inFront = !!THINGS[holder.thing].holds?.under?.front;
+  return [...(inFront ? [] : under), holder, ...(inFront ? under : []), ...held('on'), ...held('in')];
 }
 
 // ==== a new picture's own arrangement ====
@@ -152,7 +167,7 @@ export const COVERED = .4;
 /** How far in front of furniture something on the floor may reach, as a share of its width: any more and it looks as if it's under it. */
 const BEFORE = .15;
 const looksUnder = (a: Spot, b: Spot): boolean => {
-  const before = THINGS[a.thing].stands.on === 'floor' && !a.place && !!THINGS[b.thing].fixed && !!THINGS[b.thing].holds?.under;
+  const before = THINGS[a.thing].stands.on === 'floor' && !THINGS[a.thing].fixed && !a.place && !!THINGS[b.thing].fixed && !!THINGS[b.thing].holds?.under;
   const x = boxOf(a), y = boxOf(b);
   return before && Math.min(x.x + x.width, y.x + y.width) - Math.max(x.x, y.x) > BEFORE * x.width;
 };

@@ -1015,11 +1015,17 @@ friend draws it from what they say, and at the end the two are side by side. It'
 - **The wall and the floor have a color of their own** (2 January 2027, the owner, after the friend said she couldn't draw either). They're things like any
   other (`isGround`), so they can be picked to ask about, always there, and white with nothing to say when the color isn't asked for. The friend's are paper until
   they're told, then painted in (`paintedOn`). She asks for them in a question of their own, after what else there is to ask.
+- **About two in five pictures are outside** (`OUTSIDE`; 2 January 2027, the owner, from a mock): a street, a park, a beach or a farm (`SCENES`), each
+  with its own things in it (`PLACES`, `picture.ts`), and no wall or floor. The sky has a color to say as a wall does (`isGround`), and there can be a sun, clouds,
+  rain or a moon under a black sky, said as "It's raining" (`IT_IS`). The friend starts from plain paper there too, asks where it is first and what the weather is
+  like next (`unplaced`, `weather`), and a picture is only ever in one place (`placeInstead`). What's in a room is drawn smaller outside (`SMALLER`), where
+  there are houses. A new place or the weather doesn't take every new word a picture can have (`NEW_WEATHER`), or a car or a tree could never be one.
 - **The friend dresses people from what she's told** (the owner's idea, 2 January 2027: "mali asks what they're wearing and you can tell her"; from a mock). A
-  man or a woman has clothes in the learner's picture (`Placed.wear`, `GARMENTS`), each another color. The friend draws them right away with their clothes penciled in,
+  man, a woman, a grandmother or a grandfather (`WEARERS`) has clothes in the learner's picture (`Placed.wear`, `GARMENTS`), each another color. The friend draws them right away with their clothes penciled in,
   asks, and colors in each as it's said (`dressed`, `people.ts`). Somebody's clothes count as one more thing to tell (`undressed`), and each is scored. Each can
   be picked by itself (`WornId`, "man.shirt"); a tap anywhere else on them picks the person (the owner, the same day). Clothes lying about and dressed people aren't in one picture, since
   "the red shirt" would be either. When too many of the words would be new, people look as they always did and nothing is asked of their clothes.
+  A jacket, a tie, a scarf, socks, a hat, glasses or a bag they're carrying is now and then added to an outfit (`EXTRAS`), two at the most.
 - **The app says which drawings it has** (`DRAWS`, sent as `draws`), and the server leaves out of a reply whatever is newer (`Thing.since`), so the friend
   never draws something in an app that can't show it. A new set of things counts it up.
 - **Everything asked for is there to be seen.** A drawing can't show that something is missing, so nothing in a picture has to
@@ -1112,7 +1118,7 @@ Situations conversation with a `picture` whose `game` is `move` (`src/reader/pic
 
 ### Spot the difference
 
-31 December 2026, the owner, from the same mock: the learner and the friend each have a picture of the same room, three things in them
+31 December 2026, the owner, from the same mock: the learner and the friend each have a picture of the same place, three things in them
 aren't the same, and the learner asks about the friend's to find which (`game` is `differ`; `src/reader/picture/differing.ts`,
 `differing.py`). The other games have the learner tell; this one has them ask, and listen to the answer.
 
