@@ -7,7 +7,7 @@ import type { Color, Wear, Wearer } from './things';
 /** Hands on a counter are drawn with it too (stallParts.ts). */
 export const SKIN = '#e6ae82';
 export const SKIN_SHADE = '#cf9265', CHEEK = '#ef8f78';
-const HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852';
+const HAIR = '#3d2e35', HAIR_LIGHT = '#5d4852', STUBBLE = '#b98a73';
 /** A grandmother is the woman with gray hair, and a grandfather the man (`aged`). */
 type Who = 'man' | 'woman';
 const BODY: Record<Wearer, Who> = { man: 'man', woman: 'woman', grandmother: 'woman', grandfather: 'man' };
@@ -53,7 +53,9 @@ function head(whose: Wearer, mood: string | undefined, hatted = false): string {
       : P('M-23,-2 C-26,-24 -12,-31 1,-30 C15,-31 26,-23 23,-2 C20,-6 18,-11 16,-16 C6,-12 -6,-13 -12,-18 C-14,-11 -19,-6 -23,-2Z', HAIR, 2.2) + L('M-14,-23 C-9,-27 -3,-28 3,-27.5', HAIR_LIGHT, 2.4)
     : hatted ? P('M-23,-3 C-23.6,-9 -22.6,-14 -21,-18 H21 C22.6,-14 23.6,-9 23,-3 C20,-6 19,-9 18,-13 C12,-11 8,-14 6,-17 C0,-12 -10,-12 -16,-15 C-18,-10 -20,-6 -23,-3Z', HAIR, 2.2)
       : P('M-23,-3 C-26,-20 -20,-30 -8,-30 C-4,-35 8,-34 12,-30 C22,-30 26,-18 23,-3 C20,-6 19,-9 18,-13 C12,-11 8,-14 6,-17 C0,-12 -10,-12 -16,-15 C-18,-10 -20,-6 -23,-3Z', HAIR, 2.2) + L('M-15,-22 C-11,-26 -6,-27 -2,-26.5', HAIR_LIGHT, 2.4);
-  const all = back + ears(SKIN) + skull(SKIN, SKIN_SHADE) + face(mood) + fringe;
+  // On the man alone: a grandfather reads as grown from his gray hair and mustache.
+  const stubble = whose === 'man' ? F('M-20,3 C-19,14 -10,20.5 0,20.5 C10,20.5 19,14 20,3 C14,9 8,5.5 0,5.5 C-8,5.5 -14,9 -20,3Z', STUBBLE) : '';
+  const all = back + ears(SKIN) + skull(SKIN, SKIN_SHADE) + stubble + face(mood) + fringe;
   return isOld(whose) ? aged(all, who) : all;
 }
 /** Gray hair, lines by the eyes, and a mustache for him. */
@@ -64,12 +66,20 @@ function aged(drawn: string, who: Who): string {
 
 const CLOTHES: Record<Wearer, { top: string; shade: string }> = { man: { top: '#6aa86a', shade: '#4e8a50' }, woman: { top: '#e9a63f', shade: '#c78325' }, grandmother: { top: '#a98bc9', shade: '#8a6cae' }, grandfather: { top: '#8fb0c9', shade: '#6f93ae' } };
 
+/** What's above the legs, and a skirt with it: lifted by as much as a grown-up's legs are longer than they once were. */
+const lifted = (drawn: string) => G('translate(0,-12)', drawn);
+/**
+ * A grown-up's small head and long legs, so one by themselves isn't taken for a boy or a girl (the owner's pick from a
+ * mock, 2 January 2027, with the stubble, over only the proportions and leaving it as it was).
+ */
+const HEAD = 'translate(0,-107.5) scale(.76)';
+
 /** Standing, seen from the front, hands empty: something they held would be one more thing to describe. */
 export function standing(who: Wearer, mood: string | undefined): string {
   const { top, shade } = CLOTHES[who];
   const legs = BODY[who] === 'man'
-    ? P('M-15,-46 H15 L14,-7 H3 L0,-32 L-3,-7 H-14Z', '#4d6796')
-    : P('M-11,-24 H-3 V-5 H-11Z M3,-24 H11 V-5 H3Z', SKIN, 2.2) + P('M-16,-48 H16 L23,-19 C12,-15.5 -12,-15.5 -23,-19Z', '#3f7f8f') + F('M10,-47 H15.4 L22,-20 L13,-18Z', '#2f6674');
+    ? P('M-15,-58 H15 L14,-7 H3 L0,-44 L-3,-7 H-14Z', '#4d6796')
+    : P('M-11,-36 H-3 V-5 H-11Z M3,-36 H11 V-5 H3Z', SKIN, 2.2) + lifted(P('M-16,-48 H16 L23,-19 C12,-15.5 -12,-15.5 -23,-19Z', '#3f7f8f') + F('M10,-47 H15.4 L22,-20 L13,-18Z', '#2f6674'));
   const shoes = P('M-17,-8 H-2 V-2 Q-2,0 -5,0 H-20 C-21,-5 -20,-8 -17,-8Z M17,-8 H2 V-2 Q2,0 5,0 H20 C21,-5 20,-8 17,-8Z', '#5b4a44', 2.2);
   const body = P('M-8,-88 C-20,-86 -24,-78 -23,-66 L-17,-43 H17 L23,-66 C24,-78 20,-86 8,-88Z', top) + F('M8,-44 H16 L22,-66 C23,-76 20,-83 14,-86 C16,-72 13,-58 8,-44Z', shade);
   const neck = P('M-6.5,-94 H6.5 V-86 C4,-81.5 -4,-81.5 -6.5,-86Z', SKIN, 2.2);
@@ -77,7 +87,7 @@ export function standing(who: Wearer, mood: string | undefined): string {
   const up = mood === 'surprised';
   const arms = (up ? arm('M-20,-78 C-31,-80 -33,-90 -25,-98', -23, -101) : arm('M-20,-78 C-27,-70 -28,-60 -26,-52', -26, -48))
     + (up ? arm('M20,-78 C31,-80 33,-90 25,-98', 23, -101) : arm('M20,-78 C27,-70 28,-60 26,-52', 26, -48));
-  return legs + shoes + body + neck + arms + G('translate(0,-110) scale(.94)', head(who, mood));
+  return legs + shoes + lifted(body + neck + arms + G(HEAD, head(who, mood)));
 }
 
 /** A line that isn't said yet, and the paper in it. */
@@ -92,12 +102,12 @@ export function dressed(who: Wearer, mood: string | undefined, wear: Wear): stri
   const of = (c: Color | '' | undefined) => (c ? CLOTH[c] : undefined);
   const shape = (d: string, c: Color | '' | undefined, width = 2.4) => `<path d="${d}" fill="${of(c)?.[0] ?? PLAIN}" stroke="${c ? INK : PENCIL}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"${c === undefined ? ' stroke-dasharray="4 3.4"' : ''}/>`;
   const shade = (d: string, c: Color | '' | undefined) => F(d, of(c)?.[1] ?? PLAIN_SHADE);
-  const bare = P('M-11,-34 H-3 V-5 H-11Z M3,-34 H11 V-5 H3Z', SKIN, 2.2);
+  const bare = P('M-11,-46 H-3 V-5 H-11Z M3,-46 H11 V-5 H3Z', SKIN, 2.2);
   const { dress, skirt, shorts, pants, hat, glasses } = wear, top = dress ?? wear.shirt;
   const lower = dress !== undefined ? bare
-    : skirt !== undefined ? bare + shape('M-16,-48 H16 L23,-19 C12,-15.5 -12,-15.5 -23,-19Z', skirt) + shade('M10,-47 H15.4 L22,-20 L13,-18Z', skirt)
-    : shorts !== undefined ? bare + shape('M-15.5,-46 H15.5 L17,-24 H2.5 L0,-32 L-2.5,-24 H-17Z', shorts) + shade('M9,-45 H14.4 L15.8,-25.2 H11Z', shorts)
-    : shape('M-15,-46 H15 L14,-7 H3 L0,-32 L-3,-7 H-14Z', pants) + (pants ? shade('M8,-45 H13.8 L12.8,-8 H9Z', pants) : '');
+    : skirt !== undefined ? bare + lifted(shape('M-16,-48 H16 L23,-19 C12,-15.5 -12,-15.5 -23,-19Z', skirt) + shade('M10,-47 H15.4 L22,-20 L13,-18Z', skirt))
+    : shorts !== undefined ? bare + lifted(shape('M-15.5,-46 H15.5 L17,-24 H2.5 L0,-32 L-2.5,-24 H-17Z', shorts) + shade('M9,-45 H14.4 L15.8,-25.2 H11Z', shorts))
+    : shape('M-15,-58 H15 L14,-7 H3 L0,-44 L-3,-7 H-14Z', pants) + (pants ? shade('M8,-57 H13.8 L12.8,-8 H9Z', pants) : '');
   const shoes = shape('M-17,-8 H-2 V-2 Q-2,0 -5,0 H-20 C-21,-5 -20,-8 -17,-8Z M17,-8 H2 V-2 Q2,0 5,0 H20 C21,-5 20,-8 17,-8Z', wear.shoes, 2.2);
   const body = dress !== undefined
     ? shape('M-8,-88 C-20,-86 -24,-78 -22,-66 L-15,-50 L-26,-16 C-12,-11.5 12,-11.5 26,-16 L15,-50 L22,-66 C24,-78 20,-86 8,-88Z', dress)
@@ -123,7 +133,7 @@ export function dressed(who: Wearer, mood: string | undefined, wear: Wear): stri
   // From the hand, or from the arm when both are up.
   const carried = bag === undefined ? '' : G(`translate(${up ? '33,-48' : '34,-14'}) scale(.36)`, L('M-22,-46 C-20,-104 20,-104 22,-46', bag ? INK : PENCIL, 14) + L('M-22,-46 C-20,-104 20,-104 22,-46', of(bag)?.[1] ?? PLAIN, 7) + shape('M-44,-54 H44 L50,0 H-50Z', bag, 6) + (bag ? P('M-7,-44 H7 V-30 H-7Z', '#f5c63c', 4) : '')) + (up ? '' : E(26, -48, 5, 5, SKIN, 2.2));
   const frames = glasses === undefined ? '' : [['#ffffff', 5], [of(glasses)?.[0] ?? PENCIL, 2.8]].map(([c, w]) => `<path d="M-15.6,-.6 A7 7 0 1 1 -1.6,-.6 A7 7 0 1 1 -15.6,-.6Z M1.6,-.6 A7 7 0 1 1 15.6,-.6 A7 7 0 1 1 1.6,-.6Z M-1.8,-1.4 Q0,-3 1.8,-1.4 M-15.6,-1.6 L-20.6,-3 M15.6,-1.6 L20.6,-3" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).slice(glasses === 'white' ? 1 : 0).join('');
-  return lower + inShoes + shoes + body + neck + arms + knot + coat + wrap + G('translate(0,-110) scale(.94)', head(who, mood, hat !== undefined) + frames + on) + carried;
+  return lower + inShoes + shoes + lifted(body + neck + arms + knot + coat + wrap + G(HEAD, head(who, mood, hat !== undefined) + frames + on) + carried);
 }
 
 /** Behind a counter, with the hands to go on it (stallParts.ts); nothing below it is drawn. */
