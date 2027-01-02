@@ -137,22 +137,30 @@ export interface FlushResult {
 /**
  * Sends each outcome in order. A refusal drops that one and goes on; anything that could work
  * later (no connection, a bad token) stops there and keeps the rest, in order, for next time.
+ * `settled` hears of each one as it leaves the queue, so it's saved then: a batch takes a while, and
+ * an app closed partway through would otherwise send the ones already there again.
  */
-export async function flushOutbox(outbox: Outcome[], send: (o: Outcome) => Promise<void>): Promise<FlushResult> {
+export async function flushOutbox(
+  outbox: Outcome[],
+  send: (o: Outcome) => Promise<void>,
+  settled: (o: Outcome, refused: boolean) => void = () => undefined,
+): Promise<FlushResult> {
   const sent: Outcome[] = [];
   const dropped: Outcome[] = [];
   for (let i = 0; i < outbox.length; i++) {
     try {
       await send(outbox[i]);
-      sent.push(outbox[i]);
     } catch (e) {
       const problem = e instanceof WaniKaniError ? e.problem : 'unavailable';
       if (problem === 'rejected') {
         dropped.push(outbox[i]);
+        settled(outbox[i], true);
         continue;
       }
       return { left: outbox.slice(i), sent, dropped, problem };
     }
+    sent.push(outbox[i]);
+    settled(outbox[i], false);
   }
   return { left: [], sent, dropped };
 }

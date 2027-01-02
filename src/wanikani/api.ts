@@ -1,6 +1,6 @@
 import type { StageCounts } from './stats';
 import { parseAssignment, parseSubject, type Assignment, type Subject } from './subjects';
-import { parseSrsSystem, type SrsSystem } from './srs';
+import { nextStage, parseSrsSystem, type SrsSystem } from './srs';
 import { createPacer, retryDelay, type Pacer } from './pace';
 import type { Outcome } from './session';
 
@@ -215,15 +215,34 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
     return { response, done };
   }
 
-  /** Whether WaniKani already holds this very outcome (same item, same time), so sending it again was refused for that. */
+  const srsSystems = async () => (await collection('/spaced_repetition_systems')).map(parseSrsSystem).filter((s): s is SrsSystem => !!s);
+
+  /**
+   * Whether WaniKani already holds this very outcome, so sending it again was refused for that. Read off the
+   * assignment: WaniKani keeps no review records, and `GET /reviews` always comes back empty. A lesson is there
+   * when it started at the time sent. A review is there when the item is at the stage this answer leads to and
+   * comes back one of that stage's intervals after it, down to the hour; a burned one, when it burned since.
+   * Another app giving the same result within that hour passes too, and leaves the item the same.
+   */
   async function alreadyThere(o: Outcome): Promise<boolean> {
-    const same = (at: unknown) => typeof at === 'string' && Math.abs(Date.parse(at) - Date.parse(o.at)) < 1000;
-    if (o.kind === 'start') {
-      const body = await request(`${API_BASE}/assignments/${o.assignmentId}`) as { data?: { started_at?: unknown } };
-      return same(body?.data?.started_at);
-    }
-    const reviews = await collection(`/reviews${query({ assignment_ids: [o.assignmentId] })}`) as { data?: { created_at?: unknown } }[];
-    return reviews.some((r) => same(r?.data?.created_at));
+    const body = await request(`${API_BASE}/assignments/${o.assignmentId}`) as {
+      data?: { started_at?: unknown; srs_stage?: unknown; available_at?: unknown; burned_at?: unknown };
+    };
+    const data = body?.data;
+    const time = (v: unknown) => (typeof v === 'string' ? Date.parse(v) : NaN);
+    const at = Date.parse(o.at);
+    if (o.kind === 'start') return Math.abs(time(data?.started_at) - at) < 1000;
+    const stage = nextStage(o.srsStage, o.wrongMeaning + o.wrongReading);
+    if (data?.srs_stage !== stage) return false;
+    if (time(data.burned_at) > at - 1000) return true;
+    const available = time(data.available_at);
+    // Any system's interval: which one the subject uses would take another request, and the stage already matches.
+    return (await srsSystems()).some((system) => {
+      const interval = system.intervals[stage];
+      if (typeof interval !== 'number') return false;
+      const early = at + interval * 1000 - available;
+      return early > -1000 && early < 3_600_000;
+    });
   }
 
   /** Every page of a collection. */
@@ -318,9 +337,7 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
       }
       return out;
     },
-    async srsSystems() {
-      return (await collection('/spaced_repetition_systems')).map(parseSrsSystem).filter((s): s is SrsSystem => !!s);
-    },
+    srsSystems,
     async synonyms(subjectIds) {
       const out = new Map<number, string[]>();
       for (let i = 0; i < subjectIds.length; i += IDS_PER_REQUEST) {

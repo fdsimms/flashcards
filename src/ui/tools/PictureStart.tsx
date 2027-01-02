@@ -157,7 +157,7 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
   make?: { picture: () => Promise<ChatPicture>; writing: string; failed: string };
   /** There's something to fill in first. */
   disabled?: boolean;
-  /** `spoken`: Listen and speak was tapped rather than With the text. */
+  /** `spoken`: Listen and speak was tapped rather than Show text from the start. */
   onStart: (picture: ChatPicture, spoken: boolean) => void;
 }) {
   const c = useTheme();
@@ -195,7 +195,8 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
         </Text>
       </View>
       <View style={beside ? { flexDirection: 'row', alignItems: 'center', gap: space.s } : { gap: footerGap(c) }}>
-        <FootButton label="With the text" variant={hearing.available ? 'secondary' : 'primary'} busy={making === 'text'} disabled={disabled || making === 'spoken'} style={beside ? { flex: 1 } : undefined} onPress={() => void start(false)} />
+        {/* The owner's choice, 2 January 2027: over "With the text" (awkward), "Read along" and "Listen and read". */}
+        <FootButton label="Show text from the start" variant={hearing.available ? 'secondary' : 'primary'} busy={making === 'text'} disabled={disabled || making === 'spoken'} style={beside ? { flex: 1 } : undefined} onPress={() => void start(false)} />
         {again && onSomeoneNew ? <TextButton label="Meet someone new" onPress={onSomeoneNew} disabled={!!making} style={{ alignSelf: 'center' }} /> : null}
       </View>
     </View>

@@ -160,16 +160,39 @@ describe('sending answers', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual(outcomeRequest(outcome).body);
   });
 
-  it('counts a refused review as sent when WaniKani already holds it, and as refused when it does not', async () => {
-    const outcome = { kind: 'review' as const, assignmentId: 7, subjectId: 70, srsStage: 3, wrongMeaning: 0, wrongReading: 0, at: '2026-11-12T12:00:00.000Z' };
-    const route = (held: string[]) => (url: string, init?: RequestInit) => init?.method === 'POST'
-      ? { status: 422, body: { error: 'Unprocessable Entity', code: 422 } }
-      : { body: { data: held.map((created_at) => ({ data: { created_at } })), pages: { next_url: null } } };
-    const mine = fakeFetch(route(['2026-11-12T12:00:00.123456Z']));
-    await createWaniKaniApi('t', mine.fn).send(outcome);
-    expect(mine.calls[1].url).toBe('https://api.wanikani.com/v2/reviews?assignment_ids=7');
-    const elsewhere = fakeFetch(route(['2026-11-12T13:30:00.000000Z']));
-    await expect(createWaniKaniApi('t', elsewhere.fn).send(outcome)).rejects.toMatchObject({ problem: 'rejected' });
+  describe('a review refused when sent again', () => {
+    const outcome = { kind: 'review' as const, assignmentId: 7, subjectId: 70, srsStage: 3, wrongMeaning: 0, wrongReading: 0, at: '2026-11-12T12:20:00.000Z' };
+    const system = { id: 1, data: { stages: [{ position: 4, interval: 169200, interval_unit: 'seconds' }, { position: 9, interval: null, interval_unit: null }] } };
+    // WaniKani keeps no review records, so only the assignment can say.
+    const wanikani = (assignment: object) => fakeFetch((url, init) => {
+      if (init?.method === 'POST') return { status: 422, body: { error: 'Unprocessable Entity', code: 422 } };
+      if (url.endsWith('/spaced_repetition_systems')) return { body: { data: [system], pages: { next_url: null } } };
+      return { body: { data: assignment } };
+    });
+    const refused = { problem: 'rejected' };
+
+    it('counts as sent when the item is where this answer put it', async () => {
+      const mine = wanikani({ srs_stage: 4, available_at: '2026-11-14T11:00:00.000000Z' });
+      await createWaniKaniApi('t', mine.fn).send(outcome);
+      expect(mine.calls[1].url).toBe('https://api.wanikani.com/v2/assignments/7');
+    });
+
+    it('stays refused when the item was answered at another time or with another result', async () => {
+      for (const assignment of [
+        { srs_stage: 4, available_at: '2026-11-14T13:00:00.000000Z' },
+        { srs_stage: 4, available_at: '2026-11-14T09:00:00.000000Z' },
+        { srs_stage: 2, available_at: '2026-11-14T11:00:00.000000Z' },
+        { srs_stage: 3, available_at: '2026-11-12T08:00:00.000000Z' },
+      ]) {
+        await expect(createWaniKaniApi('t', wanikani(assignment).fn).send(outcome)).rejects.toMatchObject(refused);
+      }
+    });
+
+    it('knows a burned item by when it burned', async () => {
+      const last = { ...outcome, srsStage: 8 };
+      await createWaniKaniApi('t', wanikani({ srs_stage: 9, available_at: null, burned_at: '2026-11-12T12:20:00.500000Z' }).fn).send(last);
+      await expect(createWaniKaniApi('t', wanikani({ srs_stage: 9, available_at: null, burned_at: '2026-11-11T08:00:00.000000Z' }).fn).send(last)).rejects.toMatchObject(refused);
+    });
   });
 
   it('does the same for a lesson that was already started', async () => {

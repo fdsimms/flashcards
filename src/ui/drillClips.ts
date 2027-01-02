@@ -16,8 +16,8 @@ import { forgetRecordingLine } from './pitchLines';
 
 const folder = (keep: boolean) => (keep ? new Directory(Paths.document, 'guide-voice') : new Directory(Paths.cache, 'drill-voice'));
 
-/** The longest a sound waits to be recorded before the phone's voice says it (the recording is still kept for next time). */
-const CLIP_WAIT_MS = 2500;
+/** The longest a sound waits to be recorded before something already on the phone says it (the recording is still kept for next time). */
+export const CLIP_WAIT_MS = 2500;
 
 // One request per file at a time: the card asks ahead for the answer that Show answer then says.
 const making = new Map<string, Promise<string | undefined>>();
