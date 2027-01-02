@@ -78,16 +78,20 @@ export function bestHeard(guesses: readonly string[], expected?: string | readon
  * read as a correction and wiped what came before the pause.
  * iOS can also change its mind about the start as it finishes ("เคยแต่..." then "ไม่เคยแต่..."). That's the same words
  * heard again (`heardAgain`): taken for new ones, the sentence came out twice and was marked as a mistake.
+ * While someone is still talking it can change all of it, even the alphabet ("มายบอย" then "My boy ครับ"). So a result
+ * that comes `sinceLastMs` after one iOS hadn't finished with, too soon for a pause, is always the same words.
  */
-export function joinSegments(done: string, last: string, next: string, lastFinal: boolean): { done: string; last: string; text: string } {
+export function joinSegments(done: string, last: string, next: string, lastFinal: boolean, sinceLastMs: number): { done: string; last: string; text: string } {
   const heard = next.trim();
   if (!heard) return { done, last, text: joinWords(done, last) };
   const probe = last.slice(0, Math.min(2, last.length));
-  const continues = !last || heardAgain(last, heard) || (lastFinal ? heard.startsWith(last) : heard.startsWith(probe) || last.startsWith(heard.slice(0, Math.min(2, heard.length))));
+  const continues = !last || (!lastFinal && sinceLastMs < PAUSE_MS) || heardAgain(last, heard) || (lastFinal ? heard.startsWith(last) : heard.startsWith(probe) || last.startsWith(heard.slice(0, Math.min(2, heard.length))));
   const before = continues ? done : joinWords(done, last);
   return { done: before, last: heard, text: joinWords(before, heard) };
 }
 
+/** iOS starts a new transcript only after a quiet of about a second. */
+const PAUSE_MS = 1000;
 /** At least this many letters, and at most this much of them different, for a result to be the last one corrected. */
 const AGAIN_LETTERS = 6;
 const AGAIN_OFF = 1 / 3;

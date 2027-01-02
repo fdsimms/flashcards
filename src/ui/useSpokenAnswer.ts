@@ -76,7 +76,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   // Cancelled on purpose (the card changed): a result that still arrives belongs to the old card, so it's dropped.
   const cancelled = useRef(false);
   // Hold to talk: what was said before a pause (iOS starts a new transcript after one) and the segment now being heard.
-  const segments = useRef({ done: '', last: '', final: false });
+  const segments = useRef({ done: '', last: '', final: false, at: 0 });
   // Whether the listening now running was started with a file to keep (`keepTake` can change while it runs).
   const keeping = useRef(false);
   // Says the microphone now open has closed and the session is back, for a sound waiting to play (micHold).
@@ -109,9 +109,9 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     const kept = e.isFinal ? heard : bestHeard(guesses, latest.current.expected, speechTag);
     if (kept) said.current = { ...said.current, [e.isFinal ? 'final' : 'interim']: kept };
     if (!latest.current.continuous) { latest.current.onHeard(heard, e.isFinal); return; }
-    const joined = joinSegments(segments.current.done, segments.current.last, heard, segments.current.final);
+    const was = segments.current, at = Date.now(), joined = joinSegments(was.done, was.last, heard, was.final, at - was.at);
     // An empty result says nothing about the segment before it, which stays as it was.
-    segments.current = { done: joined.done, last: joined.last, final: heard ? e.isFinal : segments.current.final };
+    segments.current = { done: joined.done, last: joined.last, ...(heard ? { final: e.isFinal, at } : { final: was.final, at: was.at }) };
     latest.current.onHeard(joined.text, e.isFinal);
   });
   useSpeechRecognitionEvent('volumechange', (e) => { if (mine()) latest.current.onLevel?.(e.value); });
@@ -157,7 +157,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     starting.current = true;
     stopAsked.current = false;
     cancelled.current = false;
-    segments.current = { done: '', last: '', final: false };
+    segments.current = { done: '', last: '', final: false, at: 0 };
     said.current = { final: '', interim: '' };
     setProblem(null);
     let permission: { granted: boolean } | null;

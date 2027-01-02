@@ -135,46 +135,55 @@ describe('hearingText', () => {
 });
 
 describe('joinSegments', () => {
+  // How long after the last result: with a pause between them, and while still talking.
+  const PAUSED = 1500, TALKING = 300;
   it('replaces the segment while it is being revised', () => {
-    const a = joinSegments('', '', 'ผม', false);
-    const b = joinSegments(a.done, a.last, 'ผมไม่', false);
+    const a = joinSegments('', '', 'ผม', false, PAUSED);
+    const b = joinSegments(a.done, a.last, 'ผมไม่', false, PAUSED);
     expect(b.text).toBe('ผมไม่');
   });
   it('keeps what was said before a pause when a new transcript starts', () => {
-    const a = joinSegments('', '', 'ไม่เคย', false);
-    const b = joinSegments(a.done, a.last, 'ครับ', false);
+    const a = joinSegments('', '', 'ไม่เคย', false, PAUSED);
+    const b = joinSegments(a.done, a.last, 'ครับ', false, PAUSED);
     expect(b.text).toBe('ไม่เคยครับ');
-    expect(joinSegments(b.done, b.last, 'ครับผม', false).text).toBe('ไม่เคยครับผม');
+    expect(joinSegments(b.done, b.last, 'ครับผม', false, PAUSED).text).toBe('ไม่เคยครับผม');
   });
   it('puts a space between segments of a spaced language', () => {
-    const a = joinSegments('', '', 'I have never', false);
-    expect(joinSegments(a.done, a.last, 'run before', false).text).toBe('I have never run before');
+    const a = joinSegments('', '', 'I have never', false, PAUSED);
+    expect(joinSegments(a.done, a.last, 'run before', false, PAUSED).text).toBe('I have never run before');
   });
   it('goes on from a finished segment even when the next one starts with the same word', () => {
-    expect(joinSegments('', 'ผมไปตลาด', 'ผม', true).text).toBe('ผมไปตลาดผม');
-    const b = joinSegments('', 'ผมไปตลาด', 'ผม', true);
-    expect(joinSegments(b.done, b.last, 'ผมซื้อผลไม้', false).text).toBe('ผมไปตลาดผมซื้อผลไม้');
+    expect(joinSegments('', 'ผมไปตลาด', 'ผม', true, PAUSED).text).toBe('ผมไปตลาดผม');
+    const b = joinSegments('', 'ผมไปตลาด', 'ผม', true, PAUSED);
+    expect(joinSegments(b.done, b.last, 'ผมซื้อผลไม้', false, PAUSED).text).toBe('ผมไปตลาดผมซื้อผลไม้');
     // The same words again, or with more on the end, are still that segment (iOS repeats the last one as it stops).
-    expect(joinSegments('', 'ผมไปตลาด', 'ผมไปตลาด', true).text).toBe('ผมไปตลาด');
-    expect(joinSegments('', 'ผมไป', 'ผมไปตลาด', true).text).toBe('ผมไปตลาด');
+    expect(joinSegments('', 'ผมไปตลาด', 'ผมไปตลาด', true, PAUSED).text).toBe('ผมไปตลาด');
+    expect(joinSegments('', 'ผมไป', 'ผมไปตลาด', true, PAUSED).text).toBe('ผมไปตลาด');
   });
   it('has a sentence once when iOS corrects the start of it as it finishes', () => {
     for (const [first, then] of [['เคยแต่อยากไปมากครับ', 'ไม่เคยแต่อยากไปมากครับ'], ['ไม่เคยไปครับ', 'เคยไปครับ'], ['I never went there', 'Well, I never went there.'], ['quiero dos cervezas', 'Yo quiero dos cervezas']]) {
       for (const finished of [false, true]) {
-        expect(joinSegments('', first!, then!, finished).text).toBe(then);
+        expect(joinSegments('', first!, then!, finished, PAUSED).text).toBe(then);
         // What came before it stays.
-        expect(joinSegments('สวัสดีครับ', first!, then!, finished).done).toBe('สวัสดีครับ');
+        expect(joinSegments('สวัสดีครับ', first!, then!, finished, PAUSED).done).toBe('สวัสดีครับ');
       }
     }
   });
+  it('has only the last of what iOS makes of words still being said', () => {
+    const a = joinSegments('สวัสดีครับ', 'มายบอย', 'My boy ครับ', false, TALKING);
+    expect(a.text).toBe('สวัสดีครับ My boy ครับ');
+    expect(joinSegments(a.done, a.last, 'ไม่บ่อยครับ', false, TALKING).text).toBe('สวัสดีครับไม่บ่อยครับ');
+    // Once iOS has finished with them, what comes next is new however soon.
+    expect(joinSegments('', 'ไม่บ่อย', 'ครับ', true, TALKING).text).toBe('ไม่บ่อยครับ');
+  });
   it('goes on with new speech, which starts with a word or two or is about something else', () => {
-    expect(joinSegments('', 'ผมไม่ชอบแมวครับ', 'ไม่', true).text).toBe('ผมไม่ชอบแมวครับไม่');
-    expect(joinSegments('', 'ผมไม่ชอบแมวครับ', 'แล้วคุณล่ะครับ', true).text).toBe('ผมไม่ชอบแมวครับแล้วคุณล่ะครับ');
-    expect(joinSegments('', 'tengo un perro', 'se llama Toby', false).text).toBe('tengo un perro se llama Toby');
-    expect(joinSegments('', 'ครับ', 'ไม่ครับ', true).text).toBe('ครับไม่ครับ');
+    expect(joinSegments('', 'ผมไม่ชอบแมวครับ', 'ไม่', true, PAUSED).text).toBe('ผมไม่ชอบแมวครับไม่');
+    expect(joinSegments('', 'ผมไม่ชอบแมวครับ', 'แล้วคุณล่ะครับ', true, PAUSED).text).toBe('ผมไม่ชอบแมวครับแล้วคุณล่ะครับ');
+    expect(joinSegments('', 'tengo un perro', 'se llama Toby', false, PAUSED).text).toBe('tengo un perro se llama Toby');
+    expect(joinSegments('', 'ครับ', 'ไม่ครับ', true, PAUSED).text).toBe('ครับไม่ครับ');
   });
   it('ignores an empty result', () => {
-    const a = joinSegments('', '', 'ไม่เคย', false);
-    expect(joinSegments(a.done, a.last, '  ', false).text).toBe('ไม่เคย');
+    const a = joinSegments('', '', 'ไม่เคย', false, PAUSED);
+    expect(joinSegments(a.done, a.last, '  ', false, PAUSED).text).toBe('ไม่เคย');
   });
 });
