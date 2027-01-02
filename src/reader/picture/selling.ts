@@ -252,15 +252,23 @@ export interface NamedLine {
   english: string;
 }
 
-/** What the learner pointed at, in the order they did. One said the same way about the same thing again is there once. */
+// A line's own English decides whether the same with a name in it says anything: Claude is told to leave these out,
+// and doesn't always.
+const SAYS_THIS = /\b(this|these|that|those|it|one|ones)\b/i;
+const ASKS_NAME = /\b(called|name|how (do|would|can) (you|i) say|what('s| is| are) (this|that|these|those|it)[^a-z]*$)/i;
+
+/** What the learner pointed at and called "this", in the order they did. One said the same way about the same thing again is there once. */
 export function namedLines(chat: Lines, shop: Selling, feedback: Pick<SituationFeedback, 'named'> & { lines: readonly Pick<SituationFeedback['lines'][number], 'index' | 'meant'>[] }): NamedLine[] {
   const out: NamedLine[] = [];
   for (const { index, line: named } of feedback.named ?? []) {
     const l = chat.lines[index];
     if (l?.speaker !== 'you' || !isStallPoint(l.about) || !named) continue;
     const seen = seenAt(saleNow({ lines: chat.lines.slice(0, index) }, shop), shop.stall, l.about);
+    const english = feedback.lines.find((f) => f.index === index)?.meant ?? '';
+    // With no English (an older server) there's nothing to tell by, so it's shown.
+    if (english && (ASKS_NAME.test(english) || !SAYS_THIS.test(english))) continue;
     if (out.some((o) => o.named === named && o.said === l.text)) continue;
-    out.push({ seen, said: l.text, named, english: feedback.lines.find((f) => f.index === index)?.meant ?? '' });
+    out.push({ seen, said: l.text, named, english });
   }
   return out;
 }
