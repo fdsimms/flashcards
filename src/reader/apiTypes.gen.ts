@@ -5456,6 +5456,11 @@ export interface components {
             looked_up?: number[];
             /** Checked Off */
             checked_off?: number[];
+            /**
+             * Partway
+             * @default false
+             */
+            partway: boolean;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
             /** Speaker */

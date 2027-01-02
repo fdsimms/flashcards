@@ -105,8 +105,8 @@ export function FromLastTime({ language, earlier }: { language: Language; earlie
   );
 }
 
-/** In How it went: each mistake brought back, on how many days it's been said right and when it comes back, then the word that was missing. */
-export function HowEarlierWent({ language, outcomes, word }: { language: Language; outcomes: readonly BroughtBack[]; word: ReturnType<typeof wordWent> }) {
+/** In How it went: each mistake brought back, on how many days it's been said right and when it comes back, then the word that was missing. `partway`: the conversation goes on. */
+export function HowEarlierWent({ language, outcomes, word, partway }: { language: Language; outcomes: readonly BroughtBack[]; word: ReturnType<typeof wordWent>; partway: boolean }) {
   const c = useTheme();
   if (!outcomes.length && !word) return null;
   const rule = { borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m } as const;
@@ -118,14 +118,14 @@ export function HowEarlierWent({ language, outcomes, word }: { language: Languag
       <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Try to say</Text>
       {outcomes.map((one, i) => {
         const { correction, went } = one;
-        const { text, english } = outcomeText(one);
+        const { text, english } = outcomeText(one, partway);
         return (
           <View key={correction.id} style={{ gap: space.xs, ...(i ? rule : null) }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
               <Text accessibilityLanguage={english ? undefined : lang} style={said}>{text}</Text>
               {went.right === undefined || !went.of ? null : <DaysRight right={went.right} of={went.of} />}
             </View>
-            <Text style={how(went.outcome === 'right')}>{outcomeLine(one)}</Text>
+            <Text style={how(went.outcome === 'right')}>{outcomeLine(one, partway)}</Text>
           </View>
         );
       })}

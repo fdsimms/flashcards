@@ -41,7 +41,7 @@ describe('a game with a picture', () => {
   });
 
   it('goes with the feedback with what could have been said', () => {
-    expect(finishedOf(startPictureChat('th', { ...DIFFER, found: [] })).picture).toMatchObject({ game: 'differ', shows: ['The cat is sitting.'], off: ['The cat is sitting.'] });
+    expect(finishedOf(startPictureChat('th', { ...DIFFER, found: [] }), false).picture).toMatchObject({ game: 'differ', shows: ['The cat is sitting.'], off: ['The cat is sitting.'] });
   });
 
   it('shows a thing as it looks there', () => {
@@ -77,7 +77,7 @@ describe('a game with a picture', () => {
     expect(shop.roles).toEqual({ you: 'a customer', them: 'the seller at a street food stall that sells noodles', name: 'The seller', gender: 'female' });
     expect(GAMES).toEqual([...FRIEND_GAMES, 'meet', ...STALL_IDS]);
     expect(conversationOf(shop).picture).toMatchObject({ game: 'shop', things: 6, stall: { place: 'a street food stall that sells noodles', order: [] } });
-    expect(finishedOf(shop).picture).toMatchObject({ game: 'shop', shows: [], off: [] });
+    expect(finishedOf(shop, false).picture).toMatchObject({ game: 'shop', shows: [], off: [] });
     const did = { order: [{ thing: 'shrimp' as const }, { thing: 'sofa' }], lowered: [] };
     expect(() => readTurn(shop, turn([], 'shop'))).toThrow();
     expect(() => readTurn(shop, { ...turn(), did } as SituationTurn)).toThrow();
@@ -99,7 +99,7 @@ describe('a game with a picture', () => {
     it('is a conversation between two people who have never met', () => {
       expect([gameOf(PLOY), gameTitle('meet', 'th'), start.scene, gameAbout('meet', 'pl')]).toEqual(['meet', 'Meet someone at the bar', 'At the bar', 'Get to know someone over a drink.']);
       expect(start.roles).toMatchObject({ name: 'Ploy', gender: 'female' });
-      expect(titleOf(start)).toBe('At the bar with Ploy');
+      expect([titleOf(start), titleOf(said(start, { told: ['name'] }))]).toEqual(['At the bar', 'At the bar with Ploy']);
     });
 
     it('reads what each line did, and is refused from a server that has never heard of it', () => {

@@ -57,6 +57,17 @@ describe('a conversation kept', () => {
   });
 });
 
+describe('one carried on after feedback partway', () => {
+  it('takes the place of how it was then, with the word wanted', () => {
+    const missing = { word: 'ปลาเผา', english: 'grilled fish' };
+    const all = [past(3), { ...past(2), wanted: [missing] }, past(1)] as PastConversation[];
+    const got = withConversation(all, past(4), 2);
+    expect(got.map((p) => p.at)).toEqual([4, 3, 1]);
+    expect(got[0]!.wanted).toEqual([missing]);
+    expect(withConversation(all, past(4)).map((p) => p.at)).toEqual([4, 3, 2, 1]);
+  });
+});
+
 describe('a line said to be no mistake', () => {
   it('counts as right in the one it was in, and is still so once read back', () => {
     const all = [past(2), past(1)];

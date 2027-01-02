@@ -44,7 +44,7 @@ describe('a conversation', () => {
     expect(conversationOf(chat)).toMatchObject({ missing: { word: 'ปลาเผา', english: 'grilled fish' } });
     expect(conversationOf(chat)).not.toHaveProperty('looked_up');
     expect(conversationOf(chat).missing).not.toHaveProperty('last');
-    expect(finishedOf(chat)).toMatchObject({ earlier: [7, 8], looked_up: [8], checked_off: [7, 8] });
+    expect(finishedOf(chat, false)).toMatchObject({ earlier: [7, 8], looked_up: [8], checked_off: [7, 8] });
   });
 
   it('sends which of their lines asked the owner to say it again, so the server can cap them', () => {
@@ -322,8 +322,9 @@ describe('a picture described', () => {
   });
 
   it('tells the feedback what it shows and what the drawing has wrong', () => {
-    expect(finishedOf(told).picture).toMatchObject({ things: 2, shows: ['The cat is sleeping under the table.', 'The dog is sitting.'], off: ['The dog is sitting.'] });
-    expect(finishedOf(startChat('th', 'x'))).toEqual(conversationOf(startChat('th', 'x')));
+    expect(finishedOf(told, false).picture).toMatchObject({ things: 2, shows: ['The cat is sleeping under the table.', 'The dog is sitting.'], off: ['The dog is sitting.'] });
+    expect(finishedOf(startChat('th', 'x'), false)).toEqual(conversationOf(startChat('th', 'x')));
+    expect(finishedOf(startChat('th', 'x'), true)).toMatchObject({ partway: true });
   });
 
   it('keeps only what can be drawn from a turn, and refuses one from a server that has never heard of pictures', () => {

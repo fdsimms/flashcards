@@ -32,7 +32,7 @@ describe('what a conversation brings back', () => {
 
 describe('how each went', () => {
   const answer = (earlier: EarlierOutcome[] | undefined, lines: Partial<SituationFeedback['lines'][number]>[] = []) => ({ earlier, lines: lines as SituationFeedback['lines'] });
-  const line = (right: number, went: Omit<EarlierOutcome, 'id'>) => outcomeLine({ correction: correction(1, 'a', { right }), went: { id: 1, of: 3, ...went } });
+  const line = (right: number, went: Omit<EarlierOutcome, 'id'>) => outcomeLine({ correction: correction(1, 'a', { right }), went: { id: 1, of: 3, ...went } }, false);
 
   it('pairs each one brought back with how it went, in the order it was sent', () => {
     const got = outcomesOf([correction(4), correction(7), correction(9)], answer([{ id: 7, outcome: 'missed' }, { id: 4, outcome: 'right' }]));
@@ -43,7 +43,9 @@ describe('how each went', () => {
   it("says only the English of one to say from memory that never came up, and nothing when that isn't known", () => {
     const earlier = [correction(1, 'a', { right: 0, english: 'A' }), correction(2, 'b', { right: 1, english: 'B' }), correction(3, 'c', { right: 1 }), correction(4, 'd', { right: 1, english: 'D' })];
     const went = outcomesOf(earlier, answer([{ id: 1, outcome: 'unused' }, { id: 2, outcome: 'unused' }, { id: 3, outcome: 'unused' }, { id: 4, outcome: 'right' }]));
-    expect(went.map(outcomeText)).toEqual([{ text: 'a!', english: false }, { text: 'B', english: true }, { text: 'd!', english: false }]);
+    expect(went.map((o) => outcomeText(o, false))).toEqual([{ text: 'a!', english: false }, { text: 'B', english: true }, { text: 'd!', english: false }]);
+    // While the conversation goes on, so does any other that hasn't come up.
+    expect(went.map((o) => outcomeText(o, true))).toEqual([{ text: 'A', english: true }, { text: 'B', english: true }, { text: 'd!', english: false }]);
   });
   it('leaves out one missed again only in a line that was no mistake', () => {
     const went: EarlierOutcome[] = [{ id: 1, outcome: 'missed', by: 8 }];
@@ -61,9 +63,14 @@ describe('how each went', () => {
     expect(line(2, { outcome: 'missed', right: 0, days: 0 })).toContain('it starts over');
     expect(line(0, { outcome: 'unused', right: 0, days: 0 })).toBe("It didn't come up. It comes first next time.");
   });
+  it("doesn't count one that could still come up", () => {
+    const back = (outcome: EarlierOutcome['outcome']) => outcomeLine({ correction: correction(1), went: { id: 1, outcome, right: 0, of: 3, days: 0 } }, true);
+    expect(back('unused')).toBe("It hasn't come up yet.");
+    expect(back('missed')).toBe('You missed it again. It comes back next time.');
+  });
   it('says only what an older server does', () => {
-    expect(outcomeLine({ correction: correction(1), went: { id: 1, outcome: 'right' } })).toBe('You got it right this time.');
-    expect(outcomeLine({ correction: correction(1), went: { id: 1, outcome: 'missed' } })).toMatch(/comes back next time/);
+    expect(outcomeLine({ correction: correction(1), went: { id: 1, outcome: 'right' } }, false)).toBe('You got it right this time.');
+    expect(outcomeLine({ correction: correction(1), went: { id: 1, outcome: 'missed' } }, false)).toMatch(/comes back next time/);
   });
   it('says how many are on the Mistakes page', () => {
     expect(keptLine(1)).toBe('1 correction kept in Mistakes.');

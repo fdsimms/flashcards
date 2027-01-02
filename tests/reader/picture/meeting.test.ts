@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
-import { barSaid, bubblesOf, bubbleWords, eveningOf, freshIn, inGlass, knownFacts, lineTelling, meetingAnswer, meetingSent, moodIn, nameAbove, readMet, trayTitle, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
+import { barSaid, bubblesOf, bubbleWords, eveningOf, freshIn, inGlass, knownFacts, lineTelling, meetingAnswer, meetingSent, moodIn, nameAbove, readMet, soFarAtBar, trayTitle, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
 import { FACTS, factDrawing, type Fact, type Meeting } from '../../../src/reader/picture/strangers';
 import type { Chat } from '../../../src/reader/situations';
 
@@ -115,6 +115,10 @@ describe('how it went', () => {
     expect(wentAtBar(chat(...ALL), PLOY, {})).toMatchObject({ title: 'You met Ploy', said: "You found out her name, where she's from, that she's a nurse, that she loves singing and that she can't stand spicy food.", heard: [], mixed: [], wrongDish: '' });
     expect(wentAtBar(chat(met({}), mine(), met({ told: ['from', 'loves'] })), PLOY, {})).toMatchObject({ title: 'You met someone new', said: "You found out where she's from and that she loves singing." });
     expect(wentAtBar(chat(met({}), mine(), met({})), PLOY, {}).said).toBe('');
+    // Partway, how much there is left, and nothing of somebody there is still something to remember about.
+    const soFar = (told: Fact[], m = PLOY) => soFarAtBar(eveningOf(chat(met({}), mine(), met({ told })), m), m);
+    expect(soFar(['name', 'from'])).toEqual({ title: 'You met Ploy', said: 'You found out 2 of 5 things about her.' });
+    expect(soFar([])).toEqual({ title: 'You met someone new', said: "You haven't found out anything about her yet." });
   });
 
   it('has the two words that were taken for each other', () => {

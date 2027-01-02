@@ -42,13 +42,20 @@ export function StallResult({ chat, shop, feedback, look, lang, voice, ...adding
           {instead ? <Said line={instead} english={went.couldSay} language={chat.language} look={look} lang={lang} voice={voice} /> : <Text style={{ ...type.subhead, color: c.text }}>{went.couldSay}</Text>}
         </View>
       ) : null}
-      {named.length ? (
-        <View style={{ gap: space.m }}>
-          <Text style={label}>What you pointed at</Text>
-          {named.map((n, i) => <Named key={i} first={!i} line={n} language={chat.language} look={look} lang={lang} voice={voice} />)}
-        </View>
-      ) : null}
+      <PointedAt named={named} language={chat.language} look={look} lang={lang} voice={voice} />
       <AskedWords words={asked} look={look} lang={lang} voice={voice} {...adding} />
+    </View>
+  );
+}
+
+/** Each line said pointing, with the thing's name in it. */
+export function PointedAt({ named, ...line }: Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'> & { named: readonly NamedLine[] }) {
+  const c = useTheme();
+  if (!named.length) return null;
+  return (
+    <View style={{ gap: space.m }}>
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>What you pointed at</Text>
+      {named.map((n, i) => <Named key={i} first={!i} line={n} {...line} />)}
     </View>
   );
 }

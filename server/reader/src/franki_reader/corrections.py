@@ -435,6 +435,7 @@ def settle(
     *,
     looked_up: Collection[int],
     checked_off: Collection[int],
+    partway: bool,
 ) -> list[Went]:
     """After a conversation: what each one brought back is now. `kept` is what was corrected in it, by the
     line's place. `looked_up` are the ones the learner opened during it to see how they're said, and
@@ -445,13 +446,17 @@ def settle(
     since there'd be nothing for the learner to look at, or to say was no mistake. Asking for the same
     feedback twice changes nothing: one that rests isn't counted right again. One said right after looking
     it up isn't counted either, and comes back next time. One checked off did come up, whatever the
-    feedback says."""
+    feedback says. `partway`: the conversation goes on after this, so one that hasn't come up still can,
+    and isn't counted as having been passed over."""
     with conn:
         out: list[Went] = []
         for c in earlier:
             said = judged.get(c.id, Judged("unused"))
             if said.outcome == "unused" and c.id in checked_off:
                 said = Judged("right")
+            if said.outcome == "unused" and partway:
+                out.append(Went(c.id, "unused", c.right, 0))
+                continue
             out.append(_settle(conn, c, said, kept, now, day_start, c.id in looked_up))
         return out
 

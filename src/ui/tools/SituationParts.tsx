@@ -4,6 +4,7 @@ import { needsFullWidth } from '../../core/bubbleWidth';
 import type { Language, SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
 import { seenSaid, type Seen } from '../../reader/picture/games';
+import { sinceThen } from '../../reader/carryOn';
 import { linesRight } from '../../reader/notMistake';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
@@ -112,11 +113,14 @@ export function MyLine({ text, about, look, lang, onPress }: { text: string; abo
  * How it went, as the body of a card: a ring for how many of the owner's lines were right, then either those
  * lines alone, each with Claude's correction against it and a note, or the whole conversation (SituationWhole.tsx).
  * Under the owner's lines come the words worth adding, each with Add (to the note queue, filled in there and
- * saved in the note editor: nothing reaches the deck until it's saved).
+ * saved in the note editor: nothing reaches the deck until it's saved). In a conversation carried on after feedback
+ * (src/reader/carryOn.ts) these are the lines said since, and the ring and the whole conversation have all of them.
  */
-export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, onPlay, onTryAgain, ...line }: LineLook & AddingWords & {
+export function SituationResult({ chat, feedback: whole, partway, lesson, added, inDeck, onAdd, onPlay, onTryAgain, ...line }: LineLook & AddingWords & {
   chat: Chat;
   feedback: SituationFeedback;
+  /** It was paused for this, and can go on. */
+  partway: boolean;
   /** What to do with the corrected lines, under them (SituationLesson.tsx). */
   lesson?: React.ReactNode;
   /** Plays one of their lines. */
@@ -127,19 +131,19 @@ export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, 
   const c = useTheme();
   const [view, setView] = useState<'yours' | 'whole'>('yours');
   const { look, lang } = line;
+  const feedback = sinceThen(chat, whole);
   const mine = linesToCheck(chat);
-  const right = linesRight(feedback);
   const switcher = (
     <Segments<'yours' | 'whole'> options={[{ value: 'yours', label: 'Your lines' }, { value: 'whole', label: 'Whole conversation' }]} value={view} onChange={setView} />
   );
   // A picture's own result has this score beside the drawing's (PictureResult.tsx).
-  const score = feedback.lines.length && !chat.picture ? <RoundScore right={right} asked={feedback.lines.length} what="lines right" /> : null;
+  const score = whole.lines.length && !chat.picture ? <RoundScore title={partway ? 'So far' : undefined} right={linesRight(whole)} asked={whole.lines.length} what="lines right" /> : null;
   if (view === 'whole') {
     return (
       <View style={{ gap: space.l, width: '100%' }}>
         {score}
         {switcher}
-        <SituationWhole chat={chat} feedback={feedback} onPlay={onPlay} onTryAgain={onTryAgain} {...line} />
+        <SituationWhole chat={chat} feedback={whole} onPlay={onPlay} onTryAgain={onTryAgain} {...line} />
       </View>
     );
   }
@@ -148,7 +152,7 @@ export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, 
       {score}
       {switcher}
       <View style={{ gap: space.m }}>
-        {chat.checkFrom === undefined ? null : <Text style={{ ...type.overline, color: c.textSecondary }}>Your lines, this try</Text>}
+        {chat.checkFrom === undefined ? null : <Text style={{ ...type.overline, color: c.textSecondary }}>{chat.soFar ? 'Your lines since the last feedback' : 'Your lines, this try'}</Text>}
         {feedback.lines.map((l, i) => (
           <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
             <SituationLineResult line={l} own={mine.get(l.index) ?? ''} retry={chat.retry} {...line} />

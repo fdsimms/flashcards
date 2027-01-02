@@ -600,14 +600,13 @@ def feedback_system(conversation: Conversation) -> str:
         if shown_things(conversation):
             text += describing.CALLED
     if sum(ln.speaker == "you" for ln in conversation.lines) > len(to_check(conversation)):
-        why = (
-            "The learner's tutor put some of their lines right as they were said."
-            if conversation.picture is not None and conversation.picture.lesson
-            else "The learner went back to a point in this conversation and carried on from there."
-        )
+        if any(ln.speaker == "you" for ln in conversation.lines[: conversation.check_from]):
+            text += " The learner has had feedback on this conversation before, and carried on with it since."
+        if conversation.picture is not None and conversation.picture.lesson:
+            text += " The learner's tutor put some of their lines right as they were said."
         text += (
-            f' {why} A line marked "{CHECKED}" was judged the first time: read it for what comes after, and give'
-            " nothing for it, no line, no word to add and nothing to remember."
+            f' A line marked "{CHECKED}" was judged then: read it for what comes after, and give nothing'
+            " for it, no line, no word to add and nothing to remember."
         )
     if conversation.earlier:
         text += (
@@ -1108,7 +1107,7 @@ async def set_up(ask: SetUp, conversation: Conversation) -> tuple[dict[str, Any]
     return setup, used
 
 
-# Before a line the learner said in an earlier try at this conversation, which was checked then.
+# Before a line the learner said before feedback they've already had on this conversation.
 CHECKED = "Learner (checked before)"
 
 

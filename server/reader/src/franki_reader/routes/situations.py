@@ -508,6 +508,8 @@ class SituationIn(BaseModel):
     # app has checked off as said.
     looked_up: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
     checked_off: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
+    # With the feedback: it was asked for partway, and the conversation goes on from the same place after it.
+    partway: bool = False
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The learner's own lines are judged and corrected as that speaker's.
     particle: Literal["khrap", "kha"] | None = None
@@ -519,8 +521,8 @@ class SituationIn(BaseModel):
     again: SituationAgain | None = None
     # What `/api/situations/setup` told a learner who speaks first, sent back with every turn.
     opening: str = Field(default="", max_length=situations.MAX_OPENING)
-    # The learner went back to a point in a conversation whose feedback they had: their lines before
-    # this one were checked then, so the feedback leaves them out.
+    # The learner went on with a conversation after feedback on it, from where they were or from a point
+    # they went back to: their lines before this one were checked then, so the feedback leaves them out.
     check_from: int = Field(default=0, ge=0, le=meeting.MAX_LINES)
     # A game with a picture and the language's friend, or a stall's seller, whose `roles` the app sets from
     # the first turn. Each turn's answer says what their line changes or tells of the picture (`draw`, or at
@@ -930,6 +932,7 @@ def router(ctx: AppContext) -> APIRouter:
                 day_start,
                 looked_up=body.looked_up,
                 checked_off=body.checked_off,
+                partway=body.partway,
             )
             out["earlier"] = [went_out(w).model_dump() for w in went]
         background.add_task(sort_mistakes, body.language)

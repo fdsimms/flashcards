@@ -30,8 +30,8 @@ export const gameOf = (picture: ChatPicture): Game => (picture.game === 'shop' ?
 export const gameTitle = (game: Game, language: Language): string => (isStall(game) ? STALLS[game].title : game === 'tell' ? pictureScene(language) : game === 'meet' ? 'Meet someone at the bar' : game === 'move' ? 'Moving day' : 'Spot the difference');
 /** What its conversation is called, over it while it goes on. */
 export const sceneOf = (picture: ChatPicture, language: Language): string => (picture.game === 'meet' ? 'At the bar' : gameTitle(gameOf(picture), language));
-/** And in Past conversations, where there are several to tell apart. */
-export const pastTitle = (picture: ChatPicture, scene: string): string => (picture.game === 'meet' ? `At the bar with ${picture.name}` : scene);
+/** And in Past conversations, where there are several to tell apart. A name that never came up isn't given away there either. */
+export const pastTitle = ({ lines, scene }: Pick<Chat, 'lines' | 'scene'>, picture: ChatPicture): string => (picture.game === 'meet' && eveningOf({ lines }, picture).known.has('name') ? `At the bar with ${picture.name}` : scene);
 /** The most lines its conversation can have, where that's more than the others'. */
 export const linesIn = (picture: ChatPicture | undefined): number | undefined => (picture?.game === 'meet' ? MEETING_LINES : undefined);
 

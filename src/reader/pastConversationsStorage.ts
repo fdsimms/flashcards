@@ -18,9 +18,9 @@ export async function loadPastConversations(): Promise<PastConversation[]> {
   }
 }
 
-/** Puts a conversation just finished at the top. */
-export async function savePastConversation(one: PastConversation): Promise<void> {
-  writeJsonSafely(Paths.document, FILE, withConversation(await loadPastConversations(), one));
+/** Puts a conversation just finished at the top, in place of how it was partway (`instead`). */
+export async function savePastConversation(one: PastConversation, instead?: number): Promise<void> {
+  writeJsonSafely(Paths.document, FILE, withConversation(await loadPastConversations(), one, instead));
 }
 
 /** Saves the feedback of the one from `at` again, with a line of it said to be no mistake. One that's gone stays gone. */
