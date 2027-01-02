@@ -41,3 +41,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - This app doesn't use Expo Go: it runs in a development build (`expo-dev-client`) built on the owner's Mac with `npm run ios:device` (`npx expo run:ios --device`). After adding a library with native code, that build has to be rerun before the new code can load; say so in the PR. A rebuild does not get a dundundun task (the owner's choice, 4 December 2026).
 - **Builds run locally, never on Expo's servers.** Release builds are `npm run build:ios` (`eas build --local`); don't suggest cloud `eas build` or `npx testflight`, which builds in the cloud.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Model and effort
+
+**Before starting a task, judge whether this session's model and effort fit it** (the owner's choice, 2 January
+2027). If they're clearly wrong, say which to switch to and why in a line, then wait for the switch or a go-ahead.
+If they fit, start without mentioning it. Never suggest a change of only one effort level on the same model
+(e.g. Sonnet low to Sonnet medium). Speak up again if the task turns out much bigger than it looked. In a
+scheduled or unattended session, don't wait. Look the current setting up with `get_session` where there is one,
+and if you can't tell what it is, don't guess.
