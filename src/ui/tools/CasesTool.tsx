@@ -13,7 +13,7 @@ import { ghostWords, nothing } from '../../core/ghost';
 import { Real, Waiting } from '../Ghost';
 import { haptic } from '../haptics';
 import { MarkCorrect } from '../MarkCorrect';
-import { ErrorNote, Field, Help, NavRow, Group, Text } from '../kit';
+import { ErrorNote, Field, Help, NavRow, Group, Text, TextButton } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -134,7 +134,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   let footer: React.ReactNode = <View />;
   if (ready) {
     front = (
-      <GovernorPrompt kind={g.kind === 'verb' ? 'Verb' : g.kind === 'phrase' ? 'Phrase' : 'Preposition'} word={g.word} speech={LANGUAGES[language].speech} meaning={g.sense ? `${g.meaning} (${g.sense})` : g.meaning} asking={step === 'case'} />
+      <GovernorPrompt kind={g.kind === 'verb' ? 'Verb' : g.kind === 'phrase' ? 'Phrase' : 'Preposition'} word={g.word} speech={LANGUAGES[language].speech} meaning={g.meaning} sense={g.sense} asking={step === 'case'} />
     );
     back = step === 'case' ? undefined : (
       <View style={{ gap: space.m }}>
@@ -242,7 +242,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
       footer={footer}
     >
       {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !ready ? (
-        <CardSkeleton><GovernorPrompt kind="Preposition" word={ghostWords(5)} meaning={ghostWords(12)} asking /></CardSkeleton>
+        <CardSkeleton><GovernorPrompt kind="Preposition" word={ghostWords(5)} meaning="" asking /></CardSkeleton>
       ) : (
         <PracticeCard
           questionKey={governorId(g)}
@@ -261,14 +261,19 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   );
 }
 
-/** The word asked about, over its meaning and the question. */
-function GovernorPrompt({ kind, word, speech, meaning, asking }: { kind: string; word: string; speech?: string; meaning: string; asking: boolean }) {
+/** The word asked about, over its meaning (behind a tap, so it doesn't give away the word's own card) and the question. */
+function GovernorPrompt({ kind, word, speech, meaning, sense, asking }: { kind: string; word: string; speech?: string; meaning: string; sense?: string; asking: boolean }) {
   const c = useTheme();
+  const [shownFor, setShownFor] = useState<string>();
+  const shown = shownFor === `${word} ${sense}`;
   return (
     <View style={{ alignItems: 'center', gap: space.xs }}>
       <Text style={{ ...type.overline, color: c.textSecondary }}>{kind}</Text>
       <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardFront, fontSize: 44, color: c.text, textAlign: 'center' }}>{word}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{meaning}</Text>
+      {sense ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{sense}</Text> : null}
+      {shown
+        ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{meaning}</Text>
+        : <Real><TextButton small label="Show meaning" onPress={() => setShownFor(`${word} ${sense}`)} /></Real>}
       {asking ? <Real><Text style={{ ...type.body, color: c.text, marginTop: space.s }}>Which case does it take?</Text></Real> : null}
     </View>
   );

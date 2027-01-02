@@ -215,6 +215,8 @@ export interface RenderedSide {
     emphasis?: boolean;
     /** Anki's `{{hint:Field}}`: the text stays hidden behind a tap-to-show link with this label. */
     tapLabel?: string;
+    /** With `tapLabel`: stays behind the tap even where hidden lines are otherwise opened (the answer side, the show-hints setting). */
+    tapOnly?: boolean;
     /**
      * What the block is, for layout: `chips` are small tags (`chips` holds them), the `example*`
      * blocks are one example sentence's lines (set tight together), a `note` is set off in a

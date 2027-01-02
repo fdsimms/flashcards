@@ -233,7 +233,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
       const last = out[out.length - 1];
       // A note's second example starts its own box.
       if (isExample(b) && last && isExample(last[0].b) && !(b.role === 'example' && last.some((it) => it.b.role === 'example'))) { last.push({ b, i }); return; }
-      if (behindTap(b) && !isExample(b) && !showHints) {
+      if (behindTap(b) && !isExample(b) && (!showHints || b.tapOnly)) {
         if (!bar) { bar = []; bars.add(bar); out.push(bar); }
         bar.push({ b, i });
       } else bar = null;
@@ -346,7 +346,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
     <View style={{ gap: space.l }}>
       {groups.map((group) => {
         const first = group[0];
-        const hidden = (it: Item) => behindTap(it.b) && !showHints && !shownHints.has(it.i);
+        const hidden = (it: Item) => behindTap(it.b) && (!showHints || !!it.b.tapOnly) && !shownHints.has(it.i);
 
         if (isExample(first.b)) {
           const sentenceBlock = group.find((it) => it.b.role === 'example')?.b;

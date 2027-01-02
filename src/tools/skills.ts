@@ -4,7 +4,7 @@ import { regularPlural } from '../core/plural';
 import { aspectOfTags } from '../core/aspectTags';
 import type { Language } from '../reader/api';
 import type { Particle } from '../reader/lessons';
-import { speechLangFor, thaiCountingWords } from '../core/cards';
+import { SHOW_MEANING, speechLangFor, thaiCountingWords } from '../core/cards';
 import { THAI_COUNTING_WORDS } from '../core/thaiCounting';
 import { studyDayStart } from '../core/day';
 import { cardReading } from '../core/readings';
@@ -1299,17 +1299,19 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
     if (group === 'cases') {
       const cases = CASE_LANGUAGES[language];
       if (!cases) continue;
+      // The meaning waits behind a tap, on the answer too (the owner's choice, 2 January 2027, over opening it with the answer):
+      // seeing it gives away the word's own card later.
       for (const g of cases.governors) {
         // The rule is "przez takes the accusative." and then, where there are any, "So do na, za.": the second is a quiet line.
         const [head, ...also] = caseRule(cases, g).split(/(?<=\.) /);
         const locale = LANGUAGES[language].speech;
         drafts.push({
           fields: {
-            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div>${quiet(esc(g.meaning), 'margin-top:8px;')}${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
+            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div><details style="margin-top:8px"><summary style="opacity:.65;font-size:.85em">${SHOW_MEANING}</summary>${quiet(esc(g.meaning))}</details>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
             Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}<div style="margin-top:14px;font-size:1.2em">${esc(g.example.text)}</div>${speechTag(g.example.text, locale)}${quiet(esc(g.example.translation), 'font-size:1em;')}`,
           },
           face: {
-            front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'meaning', text: g.meaning, emphasis: true }, ask('Which case does it take?')],
+            front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'meaning', text: g.meaning, emphasis: true, tapLabel: SHOW_MEANING, tapOnly: true }, ask('Which case does it take?')],
             back: [{ role: 'answerPill', text: caseName(g.case) }, { text: head }, ...(also.length ? [{ text: also.join(' ') }] : []), { text: g.example.text, role: 'example' }, { text: g.example.translation, role: 'exampleTranslation', tapLabel: 'Show translation' }],
             backSpeak: g.example.text,
           },
