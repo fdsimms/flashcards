@@ -37,7 +37,7 @@ describe('a conversation kept', () => {
     described.lines.push(described.lines[0]!, { speaker: 'you', text: 'c', about: 'cat' });
     const one = pastConversation(described, { ...feedback('right'), said: ['c'], called: [{ thing: 'cat', word: 'แมว' }] }, true, 1);
     expect(parsePastConversations(JSON.parse(JSON.stringify([one])))).toEqual([one]);
-    expect(parsePastConversations([{ ...one, chat: { ...one.chat, picture: { things: [{ thing: 'lamp' }] } } }])).toEqual([]);
+    expect(parsePastConversations([{ ...one, chat: { ...one.chat, picture: { things: [{ thing: 'unicorn' }] } } }])).toEqual([]);
   });
 
   it('keeps what was pointed at on the bar’s menu, and the amounts a bill was taken for', () => {

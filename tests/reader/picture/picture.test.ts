@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback, SituationTurn } from '../../../src/reader/api';
 import { compare, drawingOf, drawnBy, factOf, factsOf, howItWent, makePicture, pictureAgain, pictureAnswer, parted, pictureSent, readChanges, readTold, rightThisTime, sameness, TO_COLOR, TO_SAY, toSay, withChanges, wordsIn, worthAnother, type Change, type ToldPicture, type Placed } from '../../../src/reader/picture/picture';
-import { canBe, COLORS, isGround, THINGS, THING_IDS, unusual, WORD_IDS, wornIn, type KnownWord, type ThingId } from '../../../src/reader/picture/things';
+import { canBe, COLORS, isGround, THINGS, unusual, WORD_IDS, type KnownWord } from '../../../src/reader/picture/things';
 import type { ChatLine } from '../../../src/reader/situations';
 import { randomFrom } from '../../support/randomFrom';
 

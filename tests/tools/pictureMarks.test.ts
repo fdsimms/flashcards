@@ -106,10 +106,17 @@ describe('the next picture', () => {
     return all.filter((things) => toSay(things).some(has)).length / all.length;
   };
 
-  it('has what was missed in nearly every one, known word or not', () => {
-    for (const id of THING_IDS) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id || (p.wear !== undefined && id in p.wear)), id).toBeGreaterThan(.8);
+  // In parts, since each one makes thousands of pictures.
+  it.each([0, 1, 2, 3])('has a thing that was missed in nearly every one, known word or not (%i)', (part) => {
+    for (const id of THING_IDS.filter((_, i) => i % 4 === part)) expect(share(`thing:${id}`, (p) => p.thing === id || p.of === id || (p.wear !== undefined && id in p.wear)), id).toBeGreaterThan(.8);
+  });
+
+  it('has a place or a look that was missed in nearly every one', () => {
     for (const place of ['on', 'under', 'in'] as const) expect(share(`place:${place}`, (p) => p.place === place), place).toBeGreaterThan(.8);
     for (const state of new Set(THING_IDS.flatMap((id) => THINGS[id].states ?? []))) expect(share(`state:${state}`, (p) => p.state === state), state).toBeGreaterThan(.8);
+  });
+
+  it('has something worn or a color that was missed in nearly every one', () => {
     for (const garment of GARMENTS) expect(share(`thing:${garment}`, (p) => p.thing === garment || p.wear?.[garment] !== undefined, NOW, ['shirt', 'pants', 'shoes']), garment).toBeGreaterThan(.8);
     for (const color of COLORS) expect(share(`color:${color}`, (p) => p.color === color || Object.values(p.wear ?? {}).includes(color)), color).toBeGreaterThan(.8);
   });

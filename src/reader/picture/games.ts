@@ -15,7 +15,7 @@ import { drawingOf, pictureAnswer, pictureScene, pictureSent, readTold, type Pla
 import { isStallPoint, nameAt, readSelling, saleNow, seenAt, sellingAnswer, sellingSent, type AtStall, type Selling } from './selling';
 import { isStall, STALL_IDS, STALLS, type Point, type StallId } from './stalls';
 import { PEOPLE, readStranger, type Meeting } from './strangers';
-import { asWorn, isThing, isWorn, THINGS, wordFor, type Garment, type ThingId } from './things';
+import { asWorn, isThing, isWorn, wordFor, type Garment, type ThingId } from './things';
 
 /** What a chat keeps of its picture. */
 export type ChatPicture = ToldPicture | MovingDay | Differences | Selling | Meeting | Tutoring;

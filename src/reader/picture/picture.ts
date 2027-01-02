@@ -6,7 +6,7 @@ import type { Language, SituationFeedback } from '../api';
 import { friendRoles } from '../justTalk';
 import { linesRight } from '../notMistake';
 import type { Chat } from '../situations';
-import { canBe, COLORS, DRAWS, GARMENTS, isGround, isThing, needsPlace, putOn, RELATIONS, THING_IDS, THINGS, unusual, wordFor, wornIn, type Color, type Garment, type KnownWord, type Look, type Relation, type ThingId, type Wear, type Wearer, type WordId } from './things';
+import { canBe, COLORS, DRAWS, GARMENTS, isGround, isThing, needsPlace, putOn, RELATIONS, THING_IDS, THINGS, unusual, wordFor, wornIn, type Color, type Garment, type KnownWord, type Look, type Relation, type ThingId, type Wear, type Wearer } from './things';
 
 /** A thing in a picture. One of each at most, so a sentence can name it. */
 export interface Placed extends Look {

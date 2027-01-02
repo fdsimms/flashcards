@@ -364,7 +364,7 @@ export function makeLesson(marks: LessonMarks, known: ReadonlySet<string>, rando
   const draws = (word: CountWord): Draw[] => {
     const all = shuffled(countedBy(word), random), isKnown = (id: CountedId) => known.has(COUNTED[id].name);
     const own = all.filter(isKnown), news = all.filter((id) => !isKnown(id));
-    const ids = own.length > NEW_AT ? [...own.slice(0, NEW_AT), ...news.slice(0, 1), ...own.slice(NEW_AT), ...news.slice(1)] : [...own, ...news];
+    const ids = own.length >= NEW_AT ? [...own.slice(0, NEW_AT), ...news.slice(0, 1), ...own.slice(NEW_AT), ...news.slice(1)] : [...own, ...news];
     let last = 0;
     return Array.from({ length: DRAWS }, (_, i): Draw => {
       let count = LEAST + Math.floor(random() * (MOST - LEAST + 1));
