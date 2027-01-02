@@ -18,6 +18,7 @@ export const SHEET_ROUTES: readonly string[] = [
   'lesson-words',
   'lesson-add',
   'lesson-word-add',
+  'lesson-why',
   'cram-edit',
   'deck-new',
   'find-replace',

@@ -15,6 +15,7 @@ import { BarOrders } from './BarOrders';
 import { MetSomeone, Understood } from './BarResult';
 import type { LineLook } from './SituationLineResult';
 import { PointedAt } from './StallResult';
+import { TutorResult } from './TutorResult';
 
 type Lines = Pick<LineLook, 'language' | 'look' | 'lang' | 'voice'>;
 
@@ -27,6 +28,7 @@ export function PictureSoFar({ chat, picture, feedback, look, lang, voice, ...ad
   const asked = useMemo(() => askedWords({ lines: chat.lines, picture }, feedback), [chat.lines, picture, feedback]);
   const named = useMemo(() => (picture.game === 'shop' ? namedLines({ lines: chat.lines }, picture, feedback) : []), [chat.lines, picture, feedback]);
   const line: Lines = { language: chat.language, look, lang, voice };
+  if (picture.game === 'lesson') return <TutorResult chat={chat} tutoring={picture} />;
   if (picture.game !== 'meet' && !asked.length && !named.length) return null;
   return (
     <View style={{ gap: space.l, borderBottomWidth: hairline, borderBottomColor: c.border, paddingBottom: space.xl, marginBottom: space.m }}>

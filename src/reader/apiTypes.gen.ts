@@ -5493,6 +5493,22 @@ export interface components {
             /** Remembered */
             remembered?: ("name" | "from" | "work" | "loves" | "hates")[];
         };
+        /**
+         * SituationCounted
+         * @description Some of one thing on a lesson's notepad (tutor_lesson.Counted).
+         */
+        SituationCounted: {
+            /** Thing */
+            thing: string;
+            /** Name */
+            name: string;
+            /** English */
+            english: string;
+            /** Count */
+            count: number;
+            /** Word */
+            word: string;
+        };
         /** SituationFocus */
         SituationFocus: {
             /** Title */
@@ -5575,7 +5591,7 @@ export interface components {
         };
         /**
          * SituationLastNight
-         * @description The evening at the bar a Just talk call is about (last_night.py), in English.
+         * @description The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English.
          */
         SituationLastNight: {
             /** Again */
@@ -5586,6 +5602,35 @@ export interface components {
             missing?: string[];
             /** Shared */
             shared?: string | null;
+            /** Lesson */
+            lesson?: boolean | null;
+        };
+        /**
+         * SituationLesson
+         * @description A lesson with a tutor (tutoring.py): the step the learner is answering, and what each answer leads to.
+         */
+        SituationLesson: {
+            /** Topic */
+            topic: string;
+            /** Words */
+            words: string[];
+            now: components["schemas"]["SituationMoment"];
+            /** After */
+            after?: {
+                [key: string]: components["schemas"]["SituationMoment"];
+            };
+            /**
+             * Stuck
+             * @default false
+             */
+            stuck: boolean;
+            /**
+             * Met
+             * @default false
+             */
+            met: boolean;
+            /** Settled */
+            settled?: number[];
         };
         /** SituationLine */
         SituationLine: {
@@ -5744,6 +5789,36 @@ export interface components {
             /** English */
             english: string;
         };
+        /**
+         * SituationMoment
+         * @description A step of a lesson: what the tutor asks about, and how much she helps with it (tutor_lesson.Moment).
+         */
+        SituationMoment: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hello" | "try" | "meet" | "again" | "pick" | "memory" | "buy" | "yours" | "bye";
+            /** Things */
+            things?: components["schemas"]["SituationCounted"][];
+            /** Done */
+            done?: number[];
+            /**
+             * Target
+             * @default -1
+             */
+            target: number;
+            /**
+             * Help
+             * @default 0
+             */
+            help: number;
+            /**
+             * Other
+             * @default
+             */
+            other: string;
+        };
         /** SituationPhraseIn */
         SituationPhraseIn: {
             /**
@@ -5783,7 +5858,7 @@ export interface components {
          *     being described, how many things it has to tell about and what the friend has drawn; of a room
          *     being moved into, all of it, and what is still to be carried in; to spot the difference, the
          *     friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
-         *     (`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
+         *     (`meeting`); in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
          *     have said.
          */
         SituationPicture: {
@@ -5792,7 +5867,7 @@ export interface components {
              * @default tell
              * @enum {string}
              */
-            game: "tell" | "move" | "differ" | "shop" | "meet";
+            game: "tell" | "move" | "differ" | "shop" | "meet" | "lesson";
             /** Things */
             things: number;
             /**
@@ -5819,6 +5894,7 @@ export interface components {
             found?: string[];
             stall?: components["schemas"]["SituationStall"] | null;
             meeting?: components["schemas"]["SituationMeeting"] | null;
+            lesson?: components["schemas"]["SituationLesson"] | null;
         };
         /** SituationRoles */
         SituationRoles: {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
 import { eveningOf, type Met } from '../../../src/reader/picture/meeting';
+import { makeLesson } from '../../../src/reader/picture/lesson';
 import { FACTS, type Meeting } from '../../../src/reader/picture/strangers';
-import { lastNight, readLastNight, tellAsk } from '../../../src/reader/picture/tellFriend';
+import { lastNight, lessonTold, readLastNight, tellAsk, tellLesson } from '../../../src/reader/picture/tellFriend';
 import { conversationOf, startFriendChat, type Chat } from '../../../src/reader/situations';
 
 const PLOY: Meeting = { game: 'meet', language: 'th', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'shy', home: 'Chiang Mai', work: 'teacher', loves: 'dogs', hates: 'spicy', shared: 'loves', drink: 'beer', snacks: [], menu: [{ id: 'fish', price: 180 }] };
@@ -56,5 +57,17 @@ describe('asking to call the friend', () => {
   it('isn’t there with nothing to tell, or where the friend was there', () => {
     expect(ask(PLOY, met({}), mine)).toBeUndefined();
     expect(ask(PLOY, met({ told: ['name'] }), mine, met({ who: 'friend' }))).toBeUndefined();
+  });
+});
+
+describe('a lesson the friend is told about', () => {
+  it('is its words, kept with the call', () => {
+    const told = lessonTold({ lines: [] }, makeLesson({}, new Set()));
+    expect(told).toMatchObject({ lesson: true, missing: [] });
+    expect(told.facts).toContain('ลูก counts fruit and balls.');
+    expect(told.facts.length).toBeLessThanOrEqual(6);
+    for (const f of told.facts) expect(f.length).toBeLessThanOrEqual(160);
+    expect(readLastNight(JSON.parse(JSON.stringify(told)))).toEqual(told);
+    expect(tellLesson('th')).toEqual({ said: 'Call Mali and tell her what you learned.', label: 'Tell Mali about it' });
   });
 });

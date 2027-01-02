@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideAtEnd, fitInTalk, menuFits, linesOverKeyboard, SHAPE, linesShow } from '../../../src/reader/picture/fit';
+import { besideAtEnd, fitInTalk, fitPad, menuFits, linesOverKeyboard, SHAPE, linesShow } from '../../../src/reader/picture/fit';
 
 const at = (width: number, height: number, more: Partial<{ textScale: number; keyboard: number }> = {}) => fitInTalk({ width, height, textScale: 1, keyboard: 0, ...more });
 
@@ -53,4 +53,17 @@ it('what could be said at a stall is over the keyboard only where the picture st
 it('How it went has them side by side only in a wide window', () => {
   expect(besideAtEnd(430)).toBe(false);
   expect(besideAtEnd(768)).toBe(true);
+});
+
+describe("a lesson's picture", () => {
+  const pad = (width: number, height: number, more: Partial<{ textScale: number; keyboard: number }> = {}) => fitPad({ width, height, textScale: 1, keyboard: 0, ...more });
+  it('is the whole width with the tutor in it on most phones, and the pad alone on a small one, while typing and with large text', () => {
+    expect(pad(390, 844)).toEqual({ only: false, wide: 390 });
+    expect(pad(320, 568).only).toBe(true);
+    expect(pad(390, 844, { keyboard: 336 })).toEqual({ only: true, wide: 390 });
+    expect(pad(390, 844, { textScale: 1.4 }).only).toBe(true);
+  });
+  it('leaves room for the lines on an iPad', () => {
+    expect(pad(1024, 768).wide).toBeLessThan(500);
+  });
 });

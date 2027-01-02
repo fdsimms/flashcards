@@ -21,6 +21,8 @@ from franki_reader import (
     store,
     strangers,
     trying,
+    tutor_lesson,
+    tutoring,
 )
 from franki_reader import clips as clips_module
 from franki_reader.generator import Usage
@@ -317,12 +319,82 @@ class SituationMeeting(BaseModel):
         )
 
 
+class SituationCounted(BaseModel):
+    """Some of one thing on a lesson's notepad (tutor_lesson.Counted)."""
+
+    thing: Word
+    name: Word
+    english: str = Field(min_length=1, max_length=80)
+    count: int = Field(ge=1, le=10)
+    word: Word
+
+    def model(self) -> tutor_lesson.Counted:
+        return tutor_lesson.Counted(**self.model_dump())
+
+
+class SituationMoment(BaseModel):
+    """A step of a lesson: what the tutor asks about, and how much she helps with it (tutor_lesson.Moment)."""
+
+    kind: tutor_lesson.Kind
+    things: list[SituationCounted] = Field(default_factory=list, max_length=4)
+    done: list[int] = Field(default_factory=list, max_length=4)
+    target: int = Field(default=-1, ge=-1, le=3)
+    help: int = Field(default=0, ge=0, le=tutor_lesson.TOLD)
+    other: str = Field(default="", max_length=40)
+
+    @model_validator(mode="after")
+    def is_about_its_things(self) -> "SituationMoment":
+        if any(not 0 <= i < len(self.things) for i in self.done) or self.target >= len(self.things):
+            raise ValueError("a step is about the things in it")
+        if self.help and self.target < 0:
+            raise ValueError("help is with one of the things")
+        if self.help == tutor_lesson.CHOICE and not self.other:
+            raise ValueError("a choice needs another word")
+        return self
+
+    def model(self) -> tutor_lesson.Moment:
+        return tutor_lesson.Moment(
+            self.kind,
+            tuple(t.model() for t in self.things),
+            tuple(self.done),
+            self.target,
+            self.help,
+            self.other,
+        )
+
+
+class SituationLesson(BaseModel):
+    """A lesson with a tutor (tutoring.py): the step the learner is answering, and what each answer leads to."""
+
+    topic: Fact
+    words: list[Word] = Field(min_length=1, max_length=4)
+    now: SituationMoment
+    after: dict[Annotated[str, StringConstraints(max_length=20)], SituationMoment] = Field(
+        default_factory=dict, max_length=16
+    )
+    stuck: bool = False
+    met: bool = False
+    # With the feedback: the lines of the learner's that were put right in the lesson.
+    settled: list[int] = Field(default_factory=list, max_length=tutoring.MAX_LINES)
+
+    def model(self) -> tutor_lesson.Lesson:
+        return tutor_lesson.Lesson(
+            self.topic,
+            tuple(self.words),
+            self.now.model(),
+            {k: m.model() for k, m in self.after.items()},
+            self.stuck,
+            self.met,
+            tuple(self.settled),
+        )
+
+
 class SituationPicture(BaseModel):
     """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
     being described, how many things it has to tell about and what the friend has drawn; of a room
     being moved into, all of it, and what is still to be carried in; to spot the difference, the
     friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
-    (`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
+    (`meeting`); in a lesson, the step it's at (`lesson`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
     have said."""
 
     game: describing.Game = "tell"
@@ -343,6 +415,7 @@ class SituationPicture(BaseModel):
     )
     stall: SituationStall | None = None
     meeting: SituationMeeting | None = None
+    lesson: SituationLesson | None = None
 
     @model_validator(mode="after")
     def has_its_own(self) -> "SituationPicture":
@@ -350,6 +423,8 @@ class SituationPicture(BaseModel):
             raise ValueError("a stall goes with the game at one, and with no other")
         if (self.game == "meet") != (self.meeting is not None):
             raise ValueError("someone to meet goes with the game at the bar, and with no other")
+        if (self.game == "lesson") != (self.lesson is not None):
+            raise ValueError("a lesson goes with a tutor, and with no other game")
         return self
 
     def model(self) -> describing.Picture:
@@ -366,21 +441,23 @@ class SituationPicture(BaseModel):
             tuple(t for t in self.found if t in describing.THINGS),
             self.stall.model() if self.stall else None,
             self.meeting.model() if self.meeting else None,
+            self.lesson.model() if self.lesson else None,
         )
 
 
 class SituationLastNight(BaseModel):
-    """The evening at the bar a Just talk call is about (last_night.py), in English."""
+    """The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English."""
 
     # They had met the person before that night.
     again: bool
     facts: list[Fact] = Field(min_length=1, max_length=len(strangers.FACTS) + 1)
     missing: list[Fact] = Field(default_factory=list, max_length=len(strangers.FACTS))
     shared: Fact | None = None
+    lesson: bool | None = None
 
     def model(self) -> last_night.LastNight:
         return last_night.LastNight(
-            self.again, tuple(self.facts), tuple(self.missing), self.shared or ""
+            self.again, tuple(self.facts), tuple(self.missing), self.shared or "", bool(self.lesson)
         )
 
 
@@ -402,7 +479,7 @@ class SituationIn(BaseModel):
     # ("You ask: ...", "They may ask you: ...", "Your story: ..."), for the other person to steer by.
     prepared: list[str] = Field(default_factory=list, max_length=situations.MAX_PREPARED)
     roles: SituationRoles | None = None
-    # `situations.MAX_LINES` at most, except at the bar.
+    # `situations.MAX_LINES` at most, except at the bar and in a lesson.
     lines: list[SituationLine] = Field(default_factory=list, max_length=meeting.MAX_LINES)
     # Whether to record their next line with Azure. The app turns it off when it reads their lines
     # with the phone's own voices (Settings, Reading and listening), so nothing is recorded or billed.
@@ -451,12 +528,14 @@ class SituationIn(BaseModel):
     check_from: int = Field(default=0, ge=0, le=meeting.MAX_LINES)
     # A game with a picture and the language's friend, or a stall's seller, whose `roles` the app sets from
     # the first turn. Each turn's answer says what their line changes or tells of the picture (`draw`, or at
-    # a stall or the bar `did`), and which game it was (`game`), which a server that doesn't know the game leaves out.
+    # a stall, the bar or a lesson `did`), and which game it was (`game`), which a server that doesn't know the game leaves out.
     picture: SituationPicture | None = None
 
     @model_validator(mode="after")
     def is_not_too_long(self) -> "SituationIn":
-        long = self.picture is not None and self.picture.meeting is not None
+        long = self.picture is not None and (
+            self.picture.meeting is not None or self.picture.lesson is not None
+        )
         if len(self.lines) > situations.MAX_LINES and not long:
             raise ValueError(f"at most {situations.MAX_LINES} lines")
         return self

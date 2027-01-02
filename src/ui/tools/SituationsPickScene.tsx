@@ -12,7 +12,7 @@ import { conversationsIn, type PastConversation } from '../../reader/pastConvers
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
-import { FRIEND_GAMES, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
+import { FRIEND_GAMES, GAMES, gamesIn, type ChatPicture, type Game } from '../../reader/picture/games';
 import type { Starter } from '../../reader/situations';
 import type { Unfinished } from '../../reader/unfinished';
 import { Form } from '../Ghost';
@@ -33,6 +33,7 @@ import { SituationStart } from './SituationStart';
 import type { Api } from './SituationsTalk';
 import { StallTiles } from './StallStart';
 import { TonePairsRow } from './TonePairsRow';
+import { TutorRow } from './TutorStart';
 import { ToolScreen } from './ToolScreen';
 import { UnfinishedRows } from './UnfinishedRows';
 
@@ -43,7 +44,7 @@ const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n) =>
 type Open = { scene: string; fresh?: boolean } | 'own' | Game | null;
 
 /**
- * Where a Situation is picked: Just talk on top, then the ones left partway, the ones with a picture, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
+ * Where a Situation is picked: Just talk on top, then the ones left partway, the ones with a picture, a lesson, the bar and the stalls, then the scenes (SituationScenes.tsx). A tap
  * opens the start screen over the list, and Back returns to the list.
  */
 export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk, first, reopened, onPicture, onUnfinished }: {
@@ -180,6 +181,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <>
           {onUnfinished ? <UnfinishedRows language={language} now={now} dayStartsAtHour={dayStartsAtHour} onOpen={onUnfinished} /> : null}
           {onPicture ? <Section title="With a picture">{FRIEND_GAMES.map((g) => <PictureRow key={g} game={g} language={language} onPress={() => setOpen(g)} />)}<TonePairsRow language={language} /></Section> : null}
+          {onPicture && gamesIn(language).includes('lesson') ? <Section title="With a tutor"><TutorRow onPress={() => setOpen('lesson')} /></Section> : null}
           {onPicture ? <Section title="At the bar"><BarRow language={language} onPress={() => setOpen('meet')} /></Section> : null}
           {onPicture ? <Section title="At a stall"><StallTiles onPick={setOpen} /></Section> : null}
           {!focus && conversationsIn(talks, language).length ? (

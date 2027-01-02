@@ -4,6 +4,8 @@
 // learner didn't find out. Pure, so it's tested; nothing here grades a card.
 import { FRIENDS } from '../justTalk';
 import type { Chat } from '../situations';
+import { COUNTS } from './counted';
+import { TUTOR, wordsWent, type Tutoring } from './lesson';
 import { eveningOf, upper, whatIs, whoSaid, type Evening } from './meeting';
 import { countOf, listed } from './foods';
 import { wasSaid } from './remembered';
@@ -19,6 +21,8 @@ export interface LastNight {
   missing: string[];
   /** What's true of the friend too, of what the learner found out: "love dogs". */
   shared?: string;
+  /** It was a lesson with their tutor (lesson.ts), and the facts are what it was about. */
+  lesson?: boolean;
 }
 
 /** One of the facts as a sentence, with how it was the last time where that's different. */
@@ -39,6 +43,22 @@ export function lastNight(chat: Pick<Chat, 'lines'>, m: Meeting): LastNight {
   };
 }
 
+/** A lesson that has just been, for the friend to hear about: what it taught, and have them use it. */
+export function lessonTold(chat: Pick<Chat, 'lines'>, t: Tutoring): LastNight {
+  return {
+    again: false,
+    facts: [`Their tutor, ${TUTOR.name}, taught them the words that go after a number to count things.`, ...wordsWent(chat, t).map(({ word, how }) => `${word} counts ${COUNTS[word].on}.${how === 'help' ? ' They still needed help with it.' : ''}`)],
+    missing: [],
+    lesson: true,
+  };
+}
+
+/** What How it went says about telling the friend about a lesson, and the button for it. */
+export function tellLesson(language: Chat['language']): { said: string; label: string } {
+  const friend = FRIENDS[language];
+  return { said: `Call ${friend.name} and tell ${they(friend).them} what you learned.`, label: `Tell ${friend.name} about it` };
+}
+
 /** The friend was there, which was how it went in the conversations from before 2 January 2027. */
 const wasThere = (chat: Pick<Chat, 'lines'>): boolean => chat.lines.some((_, i) => whoSaid(chat, i) === 'friend');
 
@@ -53,5 +73,5 @@ const texts = (v: unknown): string[] => (Array.isArray(v) ? v : []).filter((s): 
 /** One kept with its call (pastConversations.ts), or undefined when it isn't one. */
 export function readLastNight(v: unknown): LastNight | undefined {
   const r = v as Partial<Record<keyof LastNight, unknown>> | null | undefined, facts = texts(r?.facts);
-  return facts.length ? { again: r?.again === true, facts, missing: texts(r?.missing), ...(typeof r?.shared === 'string' && r.shared ? { shared: r.shared } : {}) } : undefined;
+  return facts.length ? { again: r?.again === true, facts, missing: texts(r?.missing), ...(typeof r?.shared === 'string' && r.shared ? { shared: r.shared } : {}), ...(r?.lesson === true ? { lesson: true } : {}) } : undefined;
 }

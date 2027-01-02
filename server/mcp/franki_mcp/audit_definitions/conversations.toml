@@ -10,7 +10,9 @@ about = """Whether the other person's lines and the feedback were right. Claude 
 waited. `told` is what it knew: who was there and what they're like, the picture, the register, whether the \
 learner speaks as a man or a woman (`particle`: khrap or kha), and mistakes from before to bring back \
 (`earlier`). `lines` are numbered by `index`, which the feedback goes by; the learner's are what their phone \
-heard, so a wrong word may be the phone's. Lines before `told.check_from` were judged another time. A line the \
+heard, so a wrong word may be the phone's. In a lesson (`told.picture.lesson`) the tutor puts lines right as \
+they're said: `settled` there has the indexes of those, which get no feedback on purpose, and the tutor's `did` \
+says what the learner's line before it was taken for. Lines before `told.check_from` were judged another time. A line the \
 learner marked "Not a mistake" has `dismissed`. Quote the line in a finding. One that turns up in several \
 conversations is a problem in how they're written (server/reader's prompts), not in one of them: say so when \
 you report it."""

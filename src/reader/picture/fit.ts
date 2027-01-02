@@ -2,6 +2,7 @@
 // the screen with its lines. Pure, so it's tested.
 import { BAR_HEIGHT, BAR_WIDTH } from './bar';
 import { HEIGHT, WIDTH } from './layout';
+import { PAD_HEIGHT, PAD_TOP, PAD_WIDTH } from './pad';
 
 /** A picture's width over its height. */
 export const SHAPE = WIDTH / HEIGHT;
@@ -72,6 +73,15 @@ export function menuFits({ width, height, textScale, keyboard }: { width: number
 export function fitBar({ width, height, keyboard }: { width: number; height: number; keyboard: number }): { beside: boolean; wide: number } {
   const most = Math.round((height - keyboard) * BAR_TALLEST * BAR_SHAPE), beside = most < width * NEARLY || height - width / BAR_SHAPE < UNDER;
   return { beside, wide: beside ? Math.min(most, width - BESIDE) : width };
+}
+
+/** The most of the height a lesson's picture takes, and what the lines and the buttons under it need to have before the tutor is left out of it. */
+const PAD_TALLEST = 0.42, UNDER_PAD = 390;
+/** A lesson's picture (PadView.tsx), with words and drawings on it to read, so it keeps its width: where there's less height, it's the pad alone (`only`). */
+export function fitPad({ width, height, textScale, keyboard }: { width: number; height: number; textScale: number; keyboard: number }): { only: boolean; wide: number } {
+  const wide = Math.min(width, Math.round(height * PAD_TALLEST * (PAD_WIDTH / PAD_HEIGHT)));
+  const only = keyboard > 0 || textScale > LARGE_TEXT || height - (wide * PAD_HEIGHT) / PAD_WIDTH < UNDER_PAD;
+  return { only, wide: only ? Math.min(width, Math.round((height - keyboard) * PAD_TALLEST * (PAD_WIDTH / (PAD_HEIGHT - PAD_TOP)))) : wide };
 }
 
 /** A start screen in a window shorter than this has a smaller picture and its last two buttons side by side, which leaves room for what it says. */
