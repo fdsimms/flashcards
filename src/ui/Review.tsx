@@ -1938,8 +1938,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
     },
   } as const;
-  // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
-  const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
+  // A lesson opened from the answer ends with Back to the card, in the rating buttons' place.
+  const footer = revealed && drill && skill.lesson ? (
     <SkillDrillFooter skill={skill} hearing={hearing} talk={talk} picture={picture} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
