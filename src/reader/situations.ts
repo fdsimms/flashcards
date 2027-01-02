@@ -11,6 +11,7 @@ import type { Particle } from './lessons';
 import { friendRoles, friendScene, FRIENDS } from './justTalk';
 import { lineRight } from './notMistake';
 import { answerOf, answersGame, linesIn, pastTitle, pictureAt, pointSent, rolesIn, sceneOf, sentOf, type ChatPicture } from './picture/games';
+import { readJudged, settledIn, type Tap } from './picture/lesson';
 import { readMet } from './picture/meeting';
 import type { LastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
@@ -25,8 +26,8 @@ const NEARLY = 10;
 /** Characters in one of the owner's lines, as the server takes them. */
 export const MAX_LINE = 400;
 
-/** A line of theirs as the screen keeps it: the turn the server sent, and for one that says what something comes to at the bar, the amounts the learner took it for (picture/orders.ts). A line of the owner's is its text, and the thing in the picture they picked with it. */
-export type ChatLine = { speaker: 'them'; turn: SituationTurn; caught?: number[] } | { speaker: 'you'; text: string; about?: Point };
+/** A line of theirs as the screen keeps it: the turn the server sent, and for one that says what something comes to at the bar, the amounts the learner took it for (picture/orders.ts). A line of the owner's is its text, the thing in the picture they picked with it, and in a lesson the button it came from (picture/lesson.ts). */
+export type ChatLine = { speaker: 'them'; turn: SituationTurn; caught?: number[] } | { speaker: 'you'; text: string; about?: Point; tap?: Tap };
 
 export interface Chat {
   language: SituationConversation['language'];
@@ -166,6 +167,7 @@ export function readTurn(chat: Pick<Chat, 'picture'>, turn: SituationTurn): Situ
     // What it comes to is still to be picked out (picture/orders.ts), so it isn't over, whatever Claude says.
     return { ...rest, met, done: rest.done && !met.bill };
   }
+  if (chat.picture.game === 'lesson') { const { did, ...rest } = turn; return { ...rest, judged: readJudged(did) }; }
   return chat.picture.game === 'shop' ? { ...turn, did: readDid(turn.did) } : { ...turn, draw: readChanges(turn.draw) };
 }
 
@@ -181,9 +183,9 @@ export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
   return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
 }
 
-/** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. */
-export function withMine(chat: Chat, text: string, about?: Point): Chat {
-  return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}) }] };
+/** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. `tap`: the button in a lesson that said it. */
+export function withMine(chat: Chat, text: string, about?: Point, tap?: Tap): Chat {
+  return { ...chat, lines: [...chat.lines, { speaker: 'you', text: tidy(text), ...(about ? { about } : {}), ...(tap ? { tap } : {}) }] };
 }
 
 /** Takes back the owner's last line, when the turn it asked for failed, so it can be sent again. */
@@ -206,13 +208,14 @@ export function canSend(chat: Chat, text: string): boolean {
   return !!t && t.length <= MAX_LINE && !chat.done && chat.lines.length + 2 <= mostLines(chat) && (yourOpening(chat) || chat.lines[chat.lines.length - 1]?.speaker === 'them');
 }
 
-/** The learner's lines the feedback is about, by their index: all of them, or since the point the conversation was picked up from. */
+/** The learner's lines the feedback is about, by their index: all of them, or since the point the conversation was picked up from. What a lesson put right as it was said isn't gone over again. */
 export function linesToCheck(chat: Chat): Map<number, string> {
-  return new Map(chat.lines.flatMap((l, i) => (l.speaker === 'you' && i >= (chat.checkFrom ?? 0) ? [[i, l.text] as const] : [])));
+  const settled = chat.picture?.game === 'lesson' ? settledIn(chat) : [];
+  return new Map(chat.lines.flatMap((l, i) => (l.speaker === 'you' && i >= (chat.checkFrom ?? 0) && !settled.includes(i) ? [[i, l.text] as const] : [])));
 }
 
-/** Whether there's anything to give feedback on: a line of the owner's that hasn't been checked. */
-export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0;
+/** Whether there's anything to give feedback on: a line of the owner's that hasn't been checked. A lesson can be finished with nothing left to check in it: how its words went is still to be seen. */
+export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0 || (chat.picture?.game === 'lesson' && chat.lines.some((l, i) => l.speaker === 'you' && i >= (chat.checkFrom ?? 0)));
 
 /**
  * The conversation gone back to just before the learner's line `index`, to say it again and carry on with new

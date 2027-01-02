@@ -152,7 +152,19 @@ def _checker() -> Checker:
 
 
 def words_of(line: str) -> list[str]:
-    return [w for w in grammar.words(line, _checker()) if w.strip()]
+    return [part for w in grammar.words(line, _checker()) if w.strip() for part in _split(w)]
+
+
+def _split(word: str) -> list[str]:
+    """A number and what's before or after it, which the dictionary has some of as one word (สามแก้ว, น้ำหนึ่ง)."""
+    number = _NUMBER.search(word)
+    if not number or is_number(word):
+        return [word]
+    before, after = word[: number.start()], word[number.end() :]
+    known = (not before or noun_of(before)) and (
+        not after or after in CLASSIFIERS or after in HEARD_AS
+    )
+    return [part for part in (before, number[0], after) if part] if known else [word]
 
 
 def is_number(word: str) -> bool:

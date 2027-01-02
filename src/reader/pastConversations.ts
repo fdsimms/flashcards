@@ -7,6 +7,7 @@ import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word }
 import { writtenWhen } from './journal';
 import { linesRight } from './notMistake';
 import { isPoint, readPicture, type ChatPicture } from './picture/games';
+import { isTap, readJudged } from './picture/lesson';
 import { readMet } from './picture/meeting';
 import { readLastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
@@ -79,12 +80,12 @@ function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles 
 }
 
 function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
-  const v = l as { speaker?: unknown; text?: unknown; about?: unknown; turn?: Partial<SituationTurn>; caught?: unknown } | null;
-  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}) };
+  const v = l as { speaker?: unknown; text?: unknown; about?: unknown; tap?: unknown; turn?: Partial<SituationTurn>; caught?: unknown } | null;
+  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}), ...(isTap(v.tap) ? { tap: v.tap } : {}) };
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
   const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: typeof t.audio === 'string' ? t.audio : null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), ...(t.judged ? { judged: readJudged(t.judged) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: typeof t.audio === 'string' ? t.audio : null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
 }
 
 /** A Just talk call's friend, with the evening at the bar it was about where that's readable. */

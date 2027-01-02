@@ -7,14 +7,13 @@
 // January 2027, over hints from the start, which leave somebody guessing at a word they've never heard).
 import type { Particle } from '../lessons';
 import type { Chat } from '../situations';
-import type { SituationFeedback } from '../api';
-import { COUNT_WORDS, COUNTED, countedBy, isCounted, isCountWord, someOf, type CountedId, type CountWord } from './counted';
+import { COUNT_WORDS, COUNTED, COUNTS, countedBy, isCounted, isCountWord, someOf, type CountedId, type CountWord } from './counted';
 import type { Mood } from './people';
 
 /** Lines in one: the server's tutoring.py has the same. */
 export const LESSON_LINES = 80;
-/** Exchanges after which the tutor says goodbye rather than starting on something new, which leaves room for help that's under way. */
-const MOST_TURNS = 32;
+/** Exchanges after which the tutor says goodbye rather than starting on something new, and after which she says it whatever is under way, so there's always room for it. */
+const MOST_TURNS = 30, LAST_TURN = 37;
 /** So many lines in a row that couldn't be made out get help rather than another "Sorry?". */
 const STUCK = 2;
 
@@ -61,6 +60,13 @@ export function readJudged(v: unknown): Judged {
     ...(isWhole(d.thing) ? { thing: d.thing } : {}), ...(said.length ? { said } : {}), ...(isWhole(d.at) ? { at: d.at } : {}),
   };
 }
+
+/** Who gives it, in a part of its own in each language: not the friend, who is somebody to tell about it (the owner's choice, 2 January 2027). */
+export const TUTOR = { name: 'Pim', gender: 'female' } as const;
+export const PAD_TITLE = 'Counting things';
+export const LESSON_TITLE = 'Counting at the market';
+/** The course unit it's for (src/tools/courses/thai.ts), which offers it with its other practice and never waits for it. */
+export const LESSON_UNIT = 'th-market';
 
 // ==== the steps ====
 
@@ -158,7 +164,7 @@ function helpWith(s: Standing, t: Tutoring, i: number, heard: Verdict): Standing
   return done.length === now.things.length ? next(owes, t) : { ...owes, now: { ...now, done, target: -1, help: NONE } };
 }
 
-/** A word that had to be told is asked for once more, before the market. */
+/** A word that had to be told while practicing is asked for once more, before the market. One told earlier than that has all of the practice to come back in. */
 function owing(s: Standing, kind: Kind, word: CountWord): Standing {
   const buy = s.rest.findIndex((r) => r.kind === 'buy');
   if (kind === 'buy' || s.owed.includes(word) || buy < 0) return s;
@@ -169,6 +175,7 @@ function owing(s: Standing, kind: Kind, word: CountWord): Standing {
 function after(was: Standing, t: Tutoring, did: Judged, peeked: boolean): Standing {
   const s = { ...was, turns: was.turns + 1 }, { now } = s;
   if (now.kind === 'bye') return s;
+  if (s.turns >= LAST_TURN) return next(s, t);
   if (!ASKED.includes(now.kind)) return did.heard === 'right' ? next(s, t) : s;
   const done = did.heard === 'right' ? all(now) : [...new Set([...now.done, ...did.done])].filter((i) => i < now.things.length).sort();
   const so = counted(s, done, peeked), left = all(now).filter((i) => !done.includes(i));
@@ -186,13 +193,13 @@ type Lines = Pick<Chat, 'lines'>;
 export function standingOf({ lines }: Lines, t: Tutoring): Standing {
   return lines.reduce<Standing>((s, l, i) => {
     const mine = lines[i - 1];
-    return l.speaker === 'them' && l.turn.judged && mine?.speaker === 'you' ? after(s, t, l.turn.judged, mine.about === 'peek') : s;
+    return l.speaker === 'them' && l.turn.judged && mine?.speaker === 'you' ? after(s, t, l.turn.judged, mine.tap === 'peek') : s;
   }, atFirst(t));
 }
 
 // ==== what's tapped rather than said ====
 
-/** Kept with a line that a button said, in place of a thing in a picture. */
+/** Kept with a line that a button said, or that was said with the words back on the pad. */
 export const TAPS = ['hint', 'lost', 'peek'] as const;
 export type Tap = (typeof TAPS)[number];
 export const isTap = (v: unknown): v is Tap => TAPS.includes(v as Tap);
@@ -203,6 +210,7 @@ export function helpOffered(s: Standing, t: Tutoring): { label: string; tap: Tap
   if (now.kind === 'try' && !t.known.includes(wordAt(now, 0))) return { label: "I don't know this one", tap: 'lost' };
   if (now.kind === 'meet' || !ASKED.includes(now.kind) || now.help === TOLD) return null;
   if (now.help === CHOICE) return { label: 'Just tell me', tap: 'hint' };
+  if (now.kind === 'pick' && !now.help) return { label: "I don't know this one", tap: 'lost' };
   return now.kind === 'memory' && !now.help ? { label: 'Show me the words', tap: 'peek' } : { label: 'Give me a hint', tap: 'hint' };
 }
 export const tapSays = (tap: Exclude<Tap, 'peek'>, particle: Particle): string => `${tap === 'lost' ? 'ไม่รู้' : 'ช่วยหน่อย'}${particle === 'kha' ? 'ค่ะ' : 'ครับ'}`;
@@ -242,7 +250,7 @@ export function settledIn({ lines }: Lines): number[] {
   return lines.flatMap((l, i) => {
     if (l.speaker !== 'you') return [];
     const answer = lines[i + 1], heard = answer?.speaker === 'them' ? answer.turn.judged?.heard : undefined;
-    return (isTap(l.about) && l.about !== 'peek') || (heard && ['almost', 'an', 'lost', 'hint', 'unsure'].includes(heard)) ? [i] : [];
+    return (l.tap && l.tap !== 'peek') || (heard && ['almost', 'an', 'lost', 'hint', 'unsure'].includes(heard)) ? [i] : [];
   });
 }
 
@@ -250,6 +258,8 @@ export function settledIn({ lines }: Lines): number[] {
 
 export type Page =
   | { page: 'title' | 'yours' }
+  /** The three words with what they count, as she says goodbye. */
+  | { page: 'notes'; words: readonly CountWord[] }
   /** Things to count, with the words in view where they can be. */
   | { page: 'draw'; things: readonly Draw[]; done: readonly number[]; words: readonly CountWord[] }
   | { page: 'meet'; word: CountWord }
@@ -263,7 +273,7 @@ const newest = ({ lines }: Lines): Judged | undefined => { const l = lines.findL
 /** What's on the pad. `peeked`: the learner has asked to see the words. */
 export function pageNow(chat: Lines, t: Tutoring, peeked: boolean): Page {
   const s = standingOf(chat, t), { now } = s, did = newest(chat);
-  if (!ASKED.includes(now.kind)) return { page: now.kind === 'yours' ? 'yours' : 'title' };
+  if (!ASKED.includes(now.kind)) return now.kind === 'bye' ? { page: 'notes', words: t.words } : { page: now.kind === 'yours' ? 'yours' : 'title' };
   // Nothing is put right until it's clear what was said.
   if (did?.heard === 'unsure' && did.said) return { page: 'heard', said: did.said, at: did.at ?? did.said.length - 1 };
   if (now.kind === 'meet') return { page: 'meet', word: wordAt(now, 0) };
@@ -279,6 +289,7 @@ export function pageNow(chat: Lines, t: Tutoring, peeked: boolean): Page {
 export function pageSaid(p: Page): string {
   switch (p.page) {
     case 'title': return 'A notepad. Counting things.';
+    case 'notes': return `On the notepad: ${p.words.map((w) => `${w}, ${COUNTS[w].short}`).join('. ')}.`;
     case 'yours': return 'A notepad. Your turn: count something of yours.';
     case 'draw': return `On the notepad: ${p.things.map(({ id, count }) => someOf(id, count)).join(' and ')}.`;
     case 'meet': return `On the notepad: ${p.word}. It counts ${countsOf(p.word)}.`;
@@ -297,10 +308,20 @@ export function tutorMood(chat: Lines): Mood {
   return heard === 'right' || heard === 'part' ? 'laughing' : heard === 'unsure' ? 'surprised' : 'talking';
 }
 
+/** One thing that a word counts, to stand for it, and not the one being asked about, which would say which it is. */
+export const standsFor = (word: CountWord, not?: CountedId): CountedId => countedBy(word).find((id) => id !== not)!;
+
 // ==== how it went, and the next one ====
 
 /** How each word went, and undefined for one that wasn't got to. */
 export const wordsWent = (chat: Lines, t: Tutoring): { word: CountWord; how?: How }[] => { const { how } = standingOf(chat, t); return t.words.map((word) => ({ word, ...(how[word] ? { how: how[word] } : {}) })); };
+
+/** What she asks with next time, or undefined when nothing needed help. */
+export function nextTime(chat: Lines, t: Tutoring): string | undefined {
+  const words = wordsWent(chat, t).flatMap(({ word, how }) => (how === 'help' ? [word] : []));
+  const said = words.length === 1 ? countedBy(words[0]!).slice(0, 2).map((id, i) => someOf(id, i + 2)) : words.map((w, i) => someOf(standsFor(w), i + 2));
+  return said.length ? said.join(', ').replace(/^./, (c) => c.toUpperCase()) : undefined;
+}
 
 /** What's kept of each word between lessons, on this phone. */
 export type LessonMarks = Partial<Record<CountWord, { at: number; how: How }>>;
@@ -314,13 +335,29 @@ export function withLesson(marks: LessonMarks, chat: Pick<Chat, 'lines' | 'check
   return { ...marks, ...Object.fromEntries(wordsWent(chat, t).flatMap(({ word, how }) => (how ? [[word, { at: now, how }]] : []))) };
 }
 
+/** The start screen's line on the last lesson, or undefined when there's nothing in it to come back to. */
+export function lastLesson(marks: LessonMarks): string | undefined {
+  const words = COUNT_WORDS.filter((w) => marks[w]?.how === 'help');
+  return words.length ? `Last time you needed help with ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ` : ''}${words[words.length - 1]}.` : undefined;
+}
+
+/** What Why? lists: the lesson's own words among the ones a beginner needs most, each with something counted to hear. */
+export const WHY_ROWS: readonly { word: string; counts: string; example: string; english: string }[] = [
+  { word: 'คน', counts: 'people', example: 'เพื่อนสองคน', english: 'two friends' },
+  { word: 'ตัว', counts: 'animals and clothes', example: 'แมวสามตัว', english: 'three cats' },
+  { word: 'ลูก', counts: COUNTS['ลูก'].on, example: 'มะม่วงสามลูก', english: 'three mangoes' },
+  { word: 'ใบ', counts: COUNTS['ใบ'].on, example: 'กระเป๋าสองใบ', english: 'two bags' },
+  { word: 'แก้ว', counts: COUNTS['แก้ว'].on, example: 'กาแฟสองแก้ว', english: 'two coffees' },
+  { word: 'ขวด', counts: 'bottles', example: 'น้ำหนึ่งขวด', english: 'one bottle of water' },
+];
+
 /** Enough for the longest lesson to ask each word with something else every time. */
 const DRAWS = 9, LEAST = 2, MOST = 4;
-/** A new one. `known`: the things whose Thai the deck has taught, which come first. */
+/** A new one. `known`: what the words known in the deck mean (pictureWords.ts), whose things come first. */
 export function makeLesson(marks: LessonMarks, known: ReadonlySet<string>, random: () => number = Math.random): Tutoring {
   const helped = COUNT_WORDS.filter((w) => marks[w]?.how === 'help');
   const draws = (word: CountWord): Draw[] => {
-    const ids = shuffled(countedBy(word), random).sort((a, b) => Number(known.has(COUNTED[b].thing)) - Number(known.has(COUNTED[a].thing)));
+    const ids = shuffled(countedBy(word), random).sort((a, b) => Number(known.has(COUNTED[b].name)) - Number(known.has(COUNTED[a].name)));
     let last = 0;
     return Array.from({ length: DRAWS }, (_, i): Draw => {
       let count = LEAST + Math.floor(random() * (MOST - LEAST + 1));
@@ -353,9 +390,3 @@ export function readTutoring(v: unknown): Tutoring | undefined {
   if (!things.every((l) => Array.isArray(l) && l.length > 0 && l.every((d) => isCounted(d?.id) && Number.isInteger(d.count) && d.count > 0 && d.count <= 10))) return undefined;
   return { game: 'lesson', topic: 'market', words: t.words, known: t.known, helped: t.helped, things: t.things!, ...(t.met ? { met: true } : {}) };
 }
-
-/** What the feedback is sent besides, as the other games are. */
-export const lessonAnswer = (chat: Lines, t: Tutoring): { shows: string[]; off: string[] } => ({ shows: [], off: [] });
-
-/** Whether the learner's own lines had anything to fix, besides what the lesson put right. */
-export const otherLines = (feedback: Pick<SituationFeedback, 'lines'>): number => feedback.lines.length;

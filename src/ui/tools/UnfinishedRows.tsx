@@ -6,6 +6,7 @@ import { foundBy } from '../../reader/picture/differing';
 import type { ChatPicture } from '../../reader/picture/games';
 import { layOut } from '../../reader/picture/layout';
 import { eveningOf, moodIn as moodAtBar } from '../../reader/picture/meeting';
+import { pageNow, tutorMood } from '../../reader/picture/lesson';
 import { roomNow } from '../../reader/picture/moving';
 import { moodIn as moodAtStall, saleNow } from '../../reader/picture/selling';
 import { standing } from '../../reader/picture/stallParts';
@@ -17,6 +18,7 @@ import { CloseButton, Icon, Section, Tappable, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { BarView } from './BarView';
 import { FriendBadge } from './JustTalkCard';
+import { PadView } from './PadView';
 import { PictureView } from './PictureView';
 import { StallView } from './StallView';
 
@@ -80,6 +82,7 @@ function AsLeft({ chat, picture, style }: { chat: Chat; picture: ChatPicture; st
     const lines = { lines: chat.lines };
     if (picture.game === 'meet') return <BarView meeting={picture} now={eveningOf(lines, picture)} mood={moodAtBar(lines)} style={style} />;
     if (picture.game === 'shop') return <StallView stall={picture.stall} stood={standing(picture.stall, saleNow(lines, picture).counter)} mood={moodAtStall(lines)} style={style} />;
+    if (picture.game === 'lesson') return <PadView page={pageNow(lines, picture, false)} mood={tutorMood(lines)} style={style} />;
     if (picture.game === 'move') return <PictureView spots={layOut(roomNow(lines, picture), layOut(picture.things))} mine style={style} />;
     return <PictureView spots={layOut(picture.things)} mine rings={picture.game === 'differ' ? new Set(foundBy(lines, picture)) : undefined} style={style} />;
   }, [chat.lines, picture]); // eslint-disable-line react-hooks/exhaustive-deps

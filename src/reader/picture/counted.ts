@@ -1,4 +1,5 @@
 // What a lesson on counting (lesson.ts) has to count, and the word that goes with each. Pure, so it's tested.
+import { drawingShapes, SHAPES_BOX } from '../../core/noteIcon';
 import { THAI_COUNTING_WORDS } from '../../core/thaiCounting';
 import DRAWINGS from './lessonDrawings.json';
 
@@ -36,7 +37,11 @@ export const COUNTED_IDS = Object.keys(TABLE) as CountedId[];
 export const isCounted = (v: unknown): v is CountedId => typeof v === 'string' && Object.hasOwn(TABLE, v);
 
 export const drawingId = (id: CountedId): string => COUNTED[id].drawing ?? id;
-export const drawingFor = (id: CountedId): string => (DRAWINGS as Record<string, string>)[drawingId(id)] ?? '';
+/** As an SVG of its own, as big as what it's in. */
+export const drawingFor = (id: CountedId): string => {
+  const shapes = (drawingShapes((DRAWINGS as Record<string, string>)[drawingId(id)] ?? '') ?? []).map(({ d, fill, line }) => `<path d="${d}" fill="${fill ?? 'none'}"${line ? ` stroke="${line.color}" stroke-width="${line.width}" stroke-linecap="round" stroke-linejoin="round"` : ''}/>`);
+  return shapes.length ? `<svg viewBox="0 0 ${SHAPES_BOX} ${SHAPES_BOX}" xmlns="http://www.w3.org/2000/svg">${shapes.join('')}</svg>` : '';
+};
 export const countedBy = (word: CountWord): CountedId[] => COUNTED_IDS.filter((id) => COUNTED[id].word === word);
 
 /** What each counts, as the pad says it, and in a word for a tile. */

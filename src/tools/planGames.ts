@@ -8,7 +8,7 @@ import { STALL_IDS } from '../reader/picture/stalls';
 import { pairsAbout, PAIRS_TITLE } from '../reader/picture/tonePairs';
 
 /** A game, or the tone pairs, which are a round of single words rather than a conversation. */
-export type PlanGame = Game | 'pairs';
+export type PlanGame = Exclude<Game, 'lesson'> | 'pairs';
 /** In the order Situations lists them. */
 const ORDER: readonly PlanGame[] = [...FRIEND_GAMES, 'pairs', 'meet', ...STALL_IDS];
 
