@@ -28,13 +28,13 @@ glossed, since a conversation can't wait for a third.
 
 import json
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader import describing, last_night, meeting, selling, speaker, trying
+from franki_reader import describing, last_night, meeting, selling, speaker, trying, tutoring
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.corrections import (
     KIND_PROPERTIES,
@@ -599,10 +599,14 @@ def feedback_system(conversation: Conversation) -> str:
         text += rules_of(conversation.picture).feedback
         if shown_things(conversation):
             text += describing.CALLED
-    if any(ln.speaker == "you" for ln in conversation.lines[: conversation.check_from]):
+    if sum(ln.speaker == "you" for ln in conversation.lines) > len(to_check(conversation)):
+        why = (
+            "The learner's tutor put some of their lines right as they were said."
+            if conversation.picture is not None and conversation.picture.lesson
+            else "The learner went back to a point in this conversation and carried on from there."
+        )
         text += (
-            f" The learner went back to a point in this conversation and carried on from there. A line"
-            f' marked "{CHECKED}" was judged the first time: read it for what comes after, and give'
+            f' {why} A line marked "{CHECKED}" was judged the first time: read it for what comes after, and give'
             " nothing for it, no line, no word to add and nothing to remember."
         )
     if conversation.earlier:
@@ -885,8 +889,18 @@ async def next_line(
 ) -> tuple[dict[str, Any], list[str], Usage]:
     """Their next line, sent back once naming its unknown words when it has more than
     `MAX_UNKNOWN`. Returns the cleaned line, its unknown words and what both calls cost. A request
-    to repeat that `may_ask_to_repeat` doesn't allow is kept as an ordinary line."""
-    line, unknown, used = await _next_line(play, entries, conversation, checker)
+    to repeat that `may_ask_to_repeat` doesn't allow is kept as an ordinary line. In a lesson, most of the
+    tutor's lines are ones she always says the same way, and cost nothing."""
+    set_line = None
+    if (picture := conversation.picture) is not None and picture.lesson and conversation.lines:
+        picture = tutoring.with_heard(picture, conversation.lines[-1].text)
+        conversation = replace(conversation, picture=picture)
+        set_line = tutoring.set_line(picture, len(conversation.lines) // 2)
+    line, unknown, used = (
+        (set_line, [], Usage())
+        if set_line is not None
+        else await _next_line(play, entries, conversation, checker)
+    )
     if line["repeat"] and not may_ask_to_repeat(conversation):
         line = {**line, "repeat": False}
     if conversation.picture is not None:
@@ -894,7 +908,9 @@ async def next_line(
         rules = rules_of(conversation.picture)
         did = rules.clean(None if line["repeat"] else line.get(rules.did), conversation.picture)
         line = {**line, rules.did: did}
-        line["done"] = line["done"] or rules.over(did, conversation.picture)
+        # A lesson ends where the phone has it end, or when the learner says goodbye.
+        done = line["done"] and (not conversation.picture.lesson or did["heard"] == "other")
+        line["done"] = done or rules.over(did, conversation.picture)
     # Nobody has said anything right that wasn't understood.
     line["used"] = trying.read_used(
         None if line["repeat"] else line.get("used"), conversation.earlier, conversation.missing
@@ -996,7 +1012,9 @@ def _picture_problem(conversation: Conversation, line: dict[str, Any]) -> str:
     if conversation.picture is None or line["repeat"]:
         return ""
     rules = rules_of(conversation.picture)
-    return rules.problem(line.get(rules.did), conversation.picture)
+    return rules.problem(line.get(rules.did), conversation.picture) or rules.said_wrong(
+        line["line"], conversation.picture
+    )
 
 
 def _is_exact(conversation: Conversation, line: dict[str, Any]) -> bool:
@@ -1113,9 +1131,10 @@ def feedback_message(conversation: Conversation) -> str:
     if conversation.friend and conversation.last_night:
         parts.extend(last_night.feedback_parts(conversation.last_night))
     parts.append("The conversation:")
+    judged = to_check(conversation)
     for i, line in enumerate(conversation.lines):
         if line.speaker == "you":
-            who = f"Learner line {i}" if i >= conversation.check_from else CHECKED
+            who = f"Learner line {i}" if i in judged else CHECKED
             who += _shown(line, conversation, "their partner")
         else:
             who = _said_by(line, conversation)
@@ -1136,11 +1155,13 @@ def shown_things(conversation: Conversation) -> tuple[str, ...]:
 
 def to_check(conversation: Conversation) -> set[int]:
     """The learner's lines to judge, by index: all of them, or in a conversation picked up again
-    from a point, the ones from there."""
+    from a point, the ones from there. Not the ones a lesson put right as they were said."""
+    lesson = conversation.picture.lesson if conversation.picture else None
+    settled = lesson.settled if lesson else ()
     return {
         i
         for i, ln in enumerate(conversation.lines)
-        if ln.speaker == "you" and i >= conversation.check_from
+        if ln.speaker == "you" and i >= conversation.check_from and i not in settled
     }
 
 
