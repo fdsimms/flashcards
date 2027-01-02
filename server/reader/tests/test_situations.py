@@ -440,6 +440,7 @@ def client(
     )
     c = started(app)
     c.spoken = spoken  # type: ignore[attr-defined]
+    c.engine = engine  # type: ignore[attr-defined]
     return c
 
 
@@ -468,7 +469,7 @@ def test_a_first_turn_sets_the_roles_speaks_the_line_and_counts_both_costs(tmp_p
         got["audio"]
         and app.get(f"/api/situations/audio/{got['audio']}", headers=AUTH).content == b"mp3"
     )
-    assert app.spoken[0][1] == "th-TH-NiwatNeural"  # type: ignore[attr-defined]
+    assert app.spoken == [(got["line"], got["voice"])]  # type: ignore[attr-defined]
     assert seen[0].roles is None
     costs = app.get("/api/costs", headers=AUTH).json()["situations"]
     assert (

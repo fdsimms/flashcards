@@ -141,6 +141,26 @@ async def test_reads_lessons_grammar_pages_and_practice_items_through_the_audit_
     assert all(r.headers["Authorization"] == "Bearer open sesame" for r in seen)
 
 
+async def test_reads_the_conversations_the_app_copied():
+    seen: list[httpx.Request] = []
+    routes = {"/api/audit/conversations": [{"id": "17"}], "/api/audit/conversations/17": {"id": "17", "lines": []}}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path in routes:
+            return httpx.Response(200, json=routes[request.url.path])
+        return httpx.Response(404, json={"detail": "No such conversation."})
+
+    async with Client(server(handler)) as c:
+        assert await call(c, "list_practice_conversations", language="th", days=7) == {"conversations": [{"id": "17"}]}
+        assert await call(c, "get_practice_conversation", conversation_id="17") == {"id": "17", "lines": []}
+        assert "list_practice_conversations" in await call_error(c, "get_practice_conversation", conversation_id="18")
+        asked = len(seen)
+        assert "list_practice_conversations" in await call_error(c, "get_practice_conversation", conversation_id="../texts/1")
+        assert len(seen) == asked
+    assert str(seen[0].url) == "http://reader:8080/api/audit/conversations?language=th&days=7&limit=50"
+
+
 async def test_a_route_the_server_lacks_says_the_server_is_older_not_that_the_item_is_gone():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"detail": "Not Found"})

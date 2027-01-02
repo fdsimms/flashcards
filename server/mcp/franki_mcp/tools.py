@@ -518,8 +518,8 @@ reaches their devices at their next sync. Each tool's own description holds its 
   before calling update_notes or add_tts_audio. Then call resolve_flag. Leave a flag in place when the
   user declines or you're unsure.
 - Content audits check what needs judgment, a batch at a time: list_audits, next_audit_batch, then
-  record_audit for what you checked. A note's findings wait in flagged_cards, a page's or text's in
-  audit_findings.
+  record_audit for what you checked. A note's findings wait in flagged_cards, a page's, text's
+  or conversation's in audit_findings.
 - find_notes takes Anki's search syntax; get_notes reads notes in full.
 - Omnilanguage notes (the language decks) follow one house style: read note_guide for the language
   before writing one. For any other note type, check its fields with list_note_types.

@@ -669,6 +669,15 @@ CREATE TABLE IF NOT EXISTS journal_mistakes (
     -- Why it changed, for the Mistakes page's example.
     note TEXT NOT NULL DEFAULT ''
 );
+-- The app's copies of its Situations conversations, for the MCP to check (conversation_copies.py), by the
+-- phone's own id for each.
+CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    at TEXT NOT NULL,
+    title TEXT NOT NULL,
+    copy TEXT NOT NULL
+);
 -- Lines corrected in Situations, Sentences and One-minute talk (corrections.py): `source` is which, `grp` what it's
 -- counted under, `done_at` when it stopped being brought back (fixed, or made again, and then
 -- `replaced_by` is the newer one). `times_right` is on how many days it's been said right since, `due_at`

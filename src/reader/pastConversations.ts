@@ -1,6 +1,7 @@
 // Past conversations (docs/read-and-listen/architecture.md, Situations, "Past conversations"): each finished
 // Situations or Just talk conversation with its feedback, so How it went can be opened again later and any
-// line of it tried again. Text only, on this phone only (pastConversationsStorage.ts). Pure, so it's tested;
+// line of it tried again. Text only, in a file on the phone (pastConversationsStorage.ts), with a copy on the server unless
+// that's turned off (conversationCopies.ts). Pure, so it's tested;
 // nothing here grades a card.
 import type { SoFar } from './carryOn';
 import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
@@ -59,6 +60,9 @@ export function withConversation(list: readonly PastConversation[], one: PastCon
   const wanted = list.find((p) => p.at === instead)?.wanted;
   return [wanted ? { ...one, wanted } : one, ...list.filter((p) => p.id !== one.id && p.at !== instead)].filter((p) => p.chat.language !== one.chat.language || ++kept <= CONVERSATIONS_KEPT);
 }
+
+/** The list with one of them deleted. */
+export const withoutConversation = (list: readonly PastConversation[], id: string): PastConversation[] => list.filter((p) => p.id !== id);
 
 /** The list with the one from `at` holding this feedback: a line of it was said to be no mistake, or that was taken back. */
 export const withFeedback = (list: readonly PastConversation[], at: number, feedback: SituationFeedback): PastConversation[] =>

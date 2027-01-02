@@ -15,6 +15,7 @@ from test_situations import CHECKER, COST, TURN, client, playing
 from franki_reader import meeting, situations
 from franki_reader.describing import Picture
 from franki_reader.generator import Usage
+from franki_reader.languages import LANGUAGES
 from franki_reader.lexicon import Entry
 from franki_reader.meeting import (
     OPENINGS,
@@ -61,6 +62,7 @@ PLOY = Meeting(
 # With the app as it is now nobody comes over: the learner calls the friend afterwards (last_night.py).
 ALONE = replace(PLOY, friend="", friend_looks="", shared="loves")
 START = Picture(5, game="meet", meeting=PLOY)
+MALIS = LANGUAGES["th"].voices["female"]
 ALL: tuple[Any, ...] = ("name", "from", "work", "loves", "hates")
 
 
@@ -369,7 +371,8 @@ def test_the_turn_endpoint_takes_someone_met() -> None:
     got = http.post("/api/situations/turn", json=BODY, headers=AUTH)
     assert got.status_code == 200, got.text
     assert got.json()["did"]["told"] == ["name"] and got.json()["game"] == "meet"
-    assert got.json()["voice"] == "female2"  # the friend, a woman too, has the first
+    hers = got.json()["voice"]
+    assert hers.startswith("th-TH-") and hers != MALIS  # the friend is a woman too
     assert seen[0].picture is not None and seen[0].picture.meeting == PLOY
     for wrong in ({"game": "meet", "things": 5}, {**BODY["picture"], "game": "tell"}):
         bad = http.post("/api/situations/turn", json={**BODY, "picture": wrong}, headers=AUTH)
@@ -388,7 +391,7 @@ def test_the_turn_endpoint_takes_an_evening_with_nobody_coming() -> None:
     got = http.post("/api/situations/turn", json=alone, headers=AUTH)
     assert got.status_code == 200, got.text
     # The friend is still who the call afterwards is with, so the voice stays theirs.
-    assert got.json()["voice"] == "female2"
+    assert got.json()["voice"] != MALIS
     assert seen[0].picture is not None and seen[0].picture.meeting == ALONE
     nobody = {**alone, "picture": {**BODY["picture"], "meeting": {**her, "here": "yes"}}}
     assert http.post("/api/situations/turn", json=nobody, headers=AUTH).status_code == 422
@@ -413,7 +416,7 @@ def test_the_friend_speaks_when_they_walk_in() -> None:
     walks_in = body(theirs, here="now", known=["name"])
     got = http.post("/api/situations/turn", json=walks_in, headers=AUTH)
     assert got.status_code == 200, got.text
-    assert got.json()["voice"] == "female" and got.json()["did"]["who"] == "friend"
+    assert got.json()["voice"] == MALIS and got.json()["did"]["who"] == "friend"
     there = body([{"speaker": "them", "text": "นี่ใครคะ", "friend": True}, *BODY["lines"][1:]])
     http.post("/api/situations/turn", json=there, headers=AUTH)
     assert seen[-1].lines[0].friend

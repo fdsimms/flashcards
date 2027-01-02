@@ -35,11 +35,11 @@ SLOW_RATE = 0.65
 DEFAULT_VOICES = {"male": "th-TH-NiwatNeural", "female": "th-TH-PremwadeeNeural"}
 
 # Azure bills speech by the character. Standard neural voices (the defaults here) are listed at
-# about $15 per million characters in the US; a "HD" voice chosen in the app costs more, so the
-# estimate runs low for one. Open risk: the figure comes from third-party price lists, since
-# Microsoft's own page wouldn't load for it. Check it against the Azure pricing calculator and
-# change it here if it differs. Chinese, Japanese and Korean characters are billed as two each
-# (`billed_chars`).
+# about $15 per million characters in the US, and so are the MAI voices people in Situations have
+# (character_voices.py); a "HD" voice chosen in the app costs more, so the estimate runs low for one.
+# Open risk: the figure comes from third-party price lists, since Microsoft's own page wouldn't load
+# for it. Check it against the Azure pricing calculator and change it here if it differs. Chinese,
+# Japanese and Korean characters are billed as two each (`billed_chars`).
 AZURE_USD_PER_MILLION_CHARS = 15.0
 
 # Kana, kanji and hangul, which Azure bills as two characters each.
@@ -193,9 +193,20 @@ class ClipCache:
     dropped whenever one is written, since a conversation isn't kept."""
 
     KEEP = timedelta(days=2)
+    # How long a person's own voice that failed is left alone, so the lines after it don't wait on it too.
+    REST = timedelta(hours=1)
 
     def __init__(self, root: Path) -> None:
         self.root = root
+        self._failed: dict[str, datetime] = {}
+
+    def failed(self, voice: str, now: datetime) -> None:
+        self._failed[voice] = now
+
+    def works(self, voice: str, now: datetime) -> bool:
+        """Whether a voice can be asked for: it hasn't failed in the last `REST`."""
+        at = self._failed.get(voice)
+        return at is None or now - at >= self.REST
 
     @staticmethod
     def key(text: str, voice: str) -> str:

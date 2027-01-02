@@ -75,7 +75,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, partway, onFeedback, onCarryOn, onOver, onMarkLine, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, partway, onFeedback, onCarryOn, onOver, onMarkLine, onTryAgain, onSamePicture, onTell, onWanted, onAgain, onNothing, onDelete, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -104,6 +104,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   onAgain: () => void;
   /** Finish with nothing new said. */
   onNothing: (partway: boolean) => void;
+  /** Deletes the conversation: only for one from Past conversations, as it was. */
+  onDelete?: () => void;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -468,6 +470,10 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         toolbar={partway ? (
           <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button accessibilityLabel="Finish the conversation here" onPress={onOver}>Finish</Stack.Toolbar.Button>
+          </Stack.Toolbar>
+        ) : onDelete ? (
+          <Stack.Toolbar placement="right">
+            <Stack.Toolbar.Button icon="trash" accessibilityLabel="Delete this conversation" onPress={onDelete} />
           </Stack.Toolbar>
         ) : undefined}
         footer={partway ? (

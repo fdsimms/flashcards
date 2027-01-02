@@ -14,6 +14,7 @@ from franki_reader import tutoring
 from franki_reader.describing import Picture
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import Usage
+from franki_reader.languages import LANGUAGES
 from franki_reader.picture_games import can_pick, turn_schema
 from franki_reader.situations import (
     CHECKED,
@@ -359,7 +360,10 @@ def test_a_turn_says_what_was_heard(tmp_path: Any) -> None:
     assert got.status_code == 200, got.text
     said = got.json()
     assert said["line"] == "เกือบถูกแล้วค่ะ ลองอีกทีนะคะ" and said["game"] == "lesson"
-    assert said["did"]["heard"] == "almost" and said["voice"] == "female2"
+    assert said["did"]["heard"] == "almost"
+    # The friend is a woman too, and nobody else has her voice.
+    assert said["voice"].startswith("th-TH-")
+    assert said["voice"] != LANGUAGES["th"].voices["female"]
     assert all(w["gloss"] for w in said["words"] if w["text"].strip())
 
 
