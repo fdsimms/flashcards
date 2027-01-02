@@ -497,7 +497,7 @@ journal's mistakes only.
   made most often in the last 60 days, then the newest, then the longest waiting. One never said right is brought back for 180 days (`BACK_DAYS`).
 - **Their ids go with each turn** (`earlier`), and the prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
   correct them, and to leave one out when nothing leads to it. One that didn't come up last time is asked for in one of their first few lines (`trying.py`).
-- **The bar brings them back too**, on a page of their own after Listen and speak or With the text, and only when there's one not said right yet
+- **The bar brings them back too**, on a page of their own after Listen and speak or Show text from the start, and only when there's one not said right yet
   (`MistakesFirst.tsx`; the owner's choice from a mock, 1 January 2027, over on the start screen). Just talk has the same page before a call, and so does Play it again after a
   scene or a rehearsal, which skips the start screen (the owner, the same day). Otherwise a scene or a rehearsal has them on its start screen. The
   other games don't bring them back: they're about what's in the picture.
@@ -1061,7 +1061,7 @@ friend draws it from what they say, and at the end the two are side by side. It'
   6 pictures is used (`sameness`), after as much as fits of what was missed.
 - **How close it is is worked out in the app** (`compare`), not by Claude, and is about the drawing. The feedback is told what's
   different (`finishedOf`) only to say how each would be said in the language (`said`).
-- **"Listen and speak" or "With the text"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of
+- **"Listen and speak" or "Show text from the start"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of
   their lines is heard before it's read: its text shows once the learner has answered it, or taps Show the text (the owner's choice, 2 January
   2027, over nothing to tap before then: a question that wasn't caught couldn't be answered). "Heard only" in the menu isn't read for a picture, and
   isn't offered on its start screen.
