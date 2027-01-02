@@ -27,6 +27,7 @@ import { playerSkips } from './playerSkips';
 import { PlayerExtras, PlayerToggle } from './PlayerExtras';
 import { RoundButton } from './RoundButton';
 import { SpeedMenu } from './SpeedMenu';
+import { PODCAST_RATES } from '../../reader/playbackRate';
 
 /**
  * Now Playing, opened from the tabs' player: what Up Next is playing (useAudioQueue.ts), as a book on the table
@@ -176,7 +177,7 @@ export function NowPlaying() {
             />
           ) : null}
           {episode ? (
-            <SpeedMenu rate={queue.podcastRate} onRate={queue.setPodcastRate} style={{ flex: 1 }}>
+            <SpeedMenu rate={queue.podcastRate} rates={PODCAST_RATES} onRate={queue.setPodcastRate} style={{ flex: 1 }}>
               <PlayerToggle
                 icon="gauge.with.dots.needle.50percent"
                 label={rateLabel(queue.podcastRate)}

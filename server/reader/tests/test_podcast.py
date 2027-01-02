@@ -267,7 +267,7 @@ def test_the_routes_list_preview_add_and_send_the_episode_with_the_text() -> Non
         assert preview.status_code == 200, preview.json()
         assert preview.json()["lines"] == 2 and preview.json()["seconds"] == 6
         bare = c.post("/api/podcasts/preview", json=body | {"guid": "bare"}, headers=AUTH)
-        assert bare.status_code == 422 and "no transcript" in bare.json()["detail"]
+        assert bare.status_code == 422 and "has no transcript" in bare.json()["detail"]
         assert c.post("/api/podcasts", json=body).status_code == 401
         added = c.post("/api/podcasts", json=body, headers=AUTH)
         assert added.status_code == 202
@@ -729,3 +729,23 @@ def test_an_episode_azure_transcribed_is_sent_with_each_words_time() -> None:
                 assert times[0] == [0, 700] and times[-1][1] == 1600
 
     asyncio.run(scenario())
+
+
+def test_an_episode_asked_to_be_added_is_on_listen_once_its_transcribed() -> None:
+    e = engine()
+    body: dict[str, Any] = {"language": "pl", "feed": FEED, "guid": "bare", "add": True}
+    feed = rss(item("bare", "Mon, 03 Nov 2026 08:00:00 GMT", duration="31:00"))
+    with TestClient(
+        create_app(e, "open sesame", None, podcasts=source(Web(feed)), transcribe=Azure())
+    ) as c:
+        listed = c.post(
+            "/api/podcasts/episodes", json={"link": FEED, "language": "pl"}, headers=AUTH
+        ).json()
+        assert listed["episodes"][0]["translate_usd"] > 0
+        c.post("/api/podcasts/transcribe", json=body, headers=AUTH)
+        assert wait_state(c, "bare")["state"] == "ready"
+        added = podcast_store.added(e.conn, FEED, "pl")
+        assert "bare" in added
+        # The app's own add afterwards finds it rather than making a second.
+        again = c.post("/api/podcasts", json=body, headers=AUTH)
+        assert again.json()["id"] == added["bare"][0]

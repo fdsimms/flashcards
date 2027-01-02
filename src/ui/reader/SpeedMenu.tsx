@@ -2,7 +2,7 @@ import { Host, Menu, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { accessibilityLabel, contentShape, frame, menuOrder, pickerStyle, shapes, tag } from '@expo/ui/swift-ui/modifiers';
 import React, { useState } from 'react';
 import { StyleSheet, useColorScheme, View, type StyleProp, type ViewStyle } from 'react-native';
-import { MEDIA_RATES, type MediaRate } from '../../reader/playbackRate';
+import { VIDEO_RATES, type MediaRate } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
 import { haptic } from '../haptics';
 import { Text } from '../kit';
@@ -12,8 +12,10 @@ import { radius, type, useTheme } from '../theme';
  * A speed button that opens iOS's own menu of the speeds. The button is drawn by the app
  * (`children`), so it looks like its neighbors, with the menu laid over it, unseen, to take the tap.
  */
-export function SpeedMenu({ rate, onRate, style, children }: {
+export function SpeedMenu({ rate, rates, onRate, style, children }: {
   rate: MediaRate;
+  /** The speeds this player takes (PODCAST_RATES or VIDEO_RATES). */
+  rates: readonly MediaRate[];
   onRate: (rate: MediaRate) => void;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
@@ -34,7 +36,7 @@ export function SpeedMenu({ rate, onRate, style, children }: {
             selection={rate}
             onSelectionChange={(r: MediaRate) => { if (r !== rate) { haptic.select(); onRate(r); } }}
           >
-            {MEDIA_RATES.map((r) => <SwiftText key={r} modifiers={[tag(r)]}>{rateLabel(r)}</SwiftText>)}
+            {rates.map((r) => <SwiftText key={r} modifiers={[tag(r)]}>{rateLabel(r)}</SwiftText>)}
           </Picker>
         </Menu>
       </Host>
@@ -42,7 +44,7 @@ export function SpeedMenu({ rate, onRate, style, children }: {
   );
 }
 
-/** The round speed button of theater mode and of a video with no lines yet (WatchVideo), filled when the speed isn't 1×. */
+/** The round speed button of a video's theater mode and of a video with no lines yet (WatchVideo), filled when the speed isn't 1×. */
 export function SpeedCircle({ rate, onRate, size, fill, ink }: {
   rate: MediaRate;
   onRate: (rate: MediaRate) => void;
@@ -54,7 +56,7 @@ export function SpeedCircle({ rate, onRate, size, fill, ink }: {
   const c = useTheme();
   const on = rate !== 1;
   return (
-    <SpeedMenu rate={rate} onRate={onRate}>
+    <SpeedMenu rate={rate} rates={VIDEO_RATES} onRate={onRate}>
       <View style={{ minWidth: size, minHeight: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : fill }}>
         <Text style={{ ...type.footnote, fontWeight: '600', color: on ? c.onAccent : ink }}>{rateLabel(rate)}</Text>
       </View>

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { GlossLanguage, PodcastEpisodes } from '../../reader/api';
 import { episodeItem } from '../../reader/audioQueue';
 import { placeLabel, placeOf } from '../../reader/episodePlaces';
-import { episodeDetail, transcribePrice } from '../../reader/podcasts';
+import { episodeDetail, transcribePrice, transcribeTotal } from '../../reader/podcasts';
 import { itemState } from '../../reader/library';
 import { CardStack } from '../CardPile';
 import { Button, Group, Help, NavRow, Text } from '../kit';
@@ -80,7 +80,7 @@ export function EpisodeActions({ share, onTranscribe, onCheck, onOpenText, ...sh
       : episode.transcript
         ? { label: 'Add to Listen', detail: 'To read along and tap its words. You see the price first.', onPress: onCheck }
         : episode.transcribe_usd != null
-          ? { label: 'Transcribe for reading along', detail: `It has no transcript yet. Making one costs about ${transcribePrice(episode.transcribe_usd)}.`, onPress: onTranscribe }
+          ? { label: 'Transcribe for reading along', detail: `This show's feed has no transcript for this episode. Making one and adding it to Listen costs about ${transcribePrice(transcribeTotal(episode))}.`, onPress: onTranscribe }
           : null;
   return (
     <>
@@ -92,7 +92,7 @@ export function EpisodeActions({ share, onTranscribe, onCheck, onOpenText, ...sh
           ) : null}
         </Group>
       ) : null}
-      {read ? null : <Help>This episode has no transcript, so it can't be read along.</Help>}
+      {read ? null : <Help>This show's feed has no transcript for this episode, so it can't be read along.</Help>}
       {share == null ? null : <EpisodeKnown coverage={share} />}
     </>
   );

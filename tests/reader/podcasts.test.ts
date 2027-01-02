@@ -86,9 +86,9 @@ describe('transcribing an episode', () => {
     expect(canPick({ transcript: false })).toBe(false);
   });
 
-  it('asks with the length and the price', () => {
-    expect(transcribeAsk({ seconds: 1860, transcript: false, transcribe_usd: 0.52 })).toBe(
-      "31 minutes of audio, about $0.52 with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.",
+  it('asks with the length and the price of transcribing and translating', () => {
+    expect(transcribeAsk({ seconds: 1860, transcript: false, transcribe_usd: 0.52, translate_usd: 0.08 })).toBe(
+      "31 minutes of audio, about $0.60 with Azure and Claude. You pay when you tap Transcribe, and it's added to Listen when it's ready. A transcript is made once and kept.",
     );
     expect(transcribeAsk({ transcript: false, transcribe_usd: 0.2 }).startsWith('About $0.20')).toBe(true);
   });
@@ -117,7 +117,7 @@ describe('Now Playing\'s Read along', () => {
     expect(readAlongAsk({ transcript: true, text_id: 4, preparing: true }).watch).toBeNull();
     const priced = readAlongAsk({ transcript: false, transcribe_usd: 0.54 });
     expect(priced.label).toBe('Transcribe for reading along ($0.54)');
-    expect(priced.help).toBe('This episode has no transcript.');
+    expect(priced.help).toBe("This show's feed has no transcript for this episode.");
     expect(priced.disabled).toBe(false);
     expect(readAlongAsk({ transcript: false })).toMatchObject({ label: 'Read along', disabled: true });
   });

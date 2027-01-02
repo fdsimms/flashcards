@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cleared, closedByItself, fixing, handsFreeStatus, hearing, interrupted, joinLine, listen, MAX_FAILED, pause, replied, sending, sent, START, withEnding, withEnglish, WORKED_MS,
+  cleared, closedByItself, englishStatus, fixing, handsFreeStatus, hearing, interrupted, joinLine, listen, MAX_FAILED, pause, replied, sending, sent, START, withEnding, withEnglish, WORKED_MS,
 } from '../../src/reader/handsFree';
 
 describe('the hands-free loop', () => {
@@ -32,6 +32,12 @@ describe('the hands-free loop', () => {
     expect(withEnding(ending, false).ending).toBe(false);
     expect(sending(ending).ending).toBe(false);
     expect(withEnding(START, true)).toBe(START);
+  });
+
+  it('says to wait until the English microphone hears', () => {
+    expect(englishStatus('ready')).toBe('One moment');
+    expect(englishStatus('live')).toBe('Listening in English. Let go to add the word.');
+    expect(englishStatus('finishing')).toBe('One moment');
   });
 
   it('puts an English word in brackets and goes on listening for the rest', () => {

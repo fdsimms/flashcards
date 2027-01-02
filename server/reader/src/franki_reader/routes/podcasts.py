@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from franki_reader import auto_store, media_store, podcast, podcast_store, store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
+from franki_reader.own_text import translation_usd
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.views import instant
 from franki_reader.transcripts import NO_AZURE
@@ -60,6 +61,8 @@ class EpisodeOut(BaseModel):
     # About what transcribing it would cost; null when it has a transcript, its length isn't
     # known, or Azure isn't set up.
     transcribe_usd: float | None = None
+    # About what translating it costs once transcribed, so the price asked is the whole one.
+    translate_usd: float | None = None
     # The text it already is on the shelf (in the language asked for), and whether that text is
     # still being translated and glossed.
     text_id: int | None = None
@@ -88,6 +91,11 @@ class EpisodeIn(BaseModel):
     language: Code
     feed: str = Field(min_length=1, max_length=1000)
     guid: str = Field(min_length=1, max_length=1000)
+
+
+class TranscribeIn(EpisodeIn):
+    # Add it to Listen once it's transcribed. An app from before this sends none.
+    add: bool = False
 
 
 class PodcastPreviewOut(BaseModel):
@@ -173,6 +181,8 @@ def router(ctx: AppContext) -> APIRouter:
     transcripts = ctx.transcripts
     # Episodes the learner asked to have transcribed, and why one last failed, by (feed, guid).
     transcribing: set[tuple[str, str]] = set()
+    # Those to add to Listen once transcribed, with the language to add each in.
+    to_add: dict[tuple[str, str], Code] = {}
     failed: dict[tuple[str, str], str] = {}
     tasks: set[asyncio.Task[None]] = set()
     # Each episode's score by (language, feed, guid), with what it was scored against: the deck's
@@ -206,7 +216,8 @@ def router(ctx: AppContext) -> APIRouter:
                 cues = kept
             elif episode.transcript is None:
                 raise podcast.PodcastRefused(
-                    "This episode has no transcript, so there's nothing to read along with."
+                    "This show's feed has no transcript for this episode, so there's nothing to"
+                    " read along with."
                     " Transcribe it first."
                 )
             else:
@@ -330,6 +341,15 @@ def router(ctx: AppContext) -> APIRouter:
                         and e.seconds <= MAX_SECONDS
                         else None
                     ),
+                    translate_usd=(
+                        translation_usd(e.seconds, body.language)
+                        if body.language
+                        and e.transcript is None
+                        and e.guid not in made
+                        and e.seconds
+                        and e.seconds <= MAX_SECONDS
+                        else None
+                    ),
                     text_id=shelf[e.guid][0] if e.guid in shelf else None,
                     preparing=shelf[e.guid][1] if e.guid in shelf else False,
                     marked=e.guid in marked,
@@ -339,12 +359,24 @@ def router(ctx: AppContext) -> APIRouter:
             picked=picked,
         )
 
+    async def add_transcribed(key: tuple[str, str]) -> None:
+        """Adds an episode the learner had transcribed, if they asked for that. One that can't be
+        added keeps its transcript, and the app's own add says why."""
+        language = to_add.pop(key, None)
+        if language is None:
+            return
+        try:
+            await add(EpisodeIn(language=language, feed=key[0], guid=key[1]))
+        except HTTPException as e:
+            log.warning("A transcribed episode wasn't added: %s", e.detail)
+
     async def make_transcript(language: Code, feed: podcast.Feed, episode: podcast.Episode) -> None:
         assert transcripts is not None
         key = (feed.url, episode.guid)
         try:
             await transcripts.make(language, feed, episode)
             failed.pop(key, None)
+            await add_transcribed(key)
         except TranscribeFailed as e:
             failed[key] = str(e)
         except Exception as e:
@@ -353,6 +385,7 @@ def router(ctx: AppContext) -> APIRouter:
             failed[key] = f"Couldn't transcribe the episode. Try again ({type(e).__name__})."
         finally:
             transcribing.discard(key)
+            to_add.pop(key, None)
 
     @routes.post(
         "/api/podcasts/transcribe",
@@ -360,9 +393,10 @@ def router(ctx: AppContext) -> APIRouter:
         dependencies=authed,
         response_model=TranscriptStateOut,
     )
-    async def start_transcribe(body: EpisodeIn) -> TranscriptStateOut:
-        """Has Azure transcribe an episode with no transcript, in the background; ask
-        /api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` ("transcribe")."""
+    async def start_transcribe(body: TranscribeIn) -> TranscriptStateOut:
+        """Has Azure transcribe an episode with no transcript, in the background, and with `add`
+        then adds it to Listen; ask /api/podcasts/transcript until it's ready. Its cost is kept in
+        `call_costs` ("transcribe")."""
         if transcripts is None:
             raise HTTPException(503, NO_AZURE)
         language = language_of(body.language)
@@ -386,7 +420,10 @@ def router(ctx: AppContext) -> APIRouter:
                 f"Episodes up to {MAX_SECONDS // 60} minutes can be transcribed. Try a shorter one.",
             )
         key = (feed.url, episode.guid)
-        if podcast_store.transcript(engine.conn, *key) is not None:
+        if body.add:
+            to_add[key] = language
+        if key not in transcribing and podcast_store.transcript(engine.conn, *key) is not None:
+            await add_transcribed(key)
             return TranscriptStateOut(state="ready")
         if key not in transcribing:
             transcribing.add(key)
@@ -399,7 +436,11 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.get("/api/podcasts/transcript", dependencies=authed, response_model=TranscriptStateOut)
     async def transcript_state(feed: str, guid: str) -> TranscriptStateOut:
         key = (feed, guid)
-        if podcast_store.transcript(engine.conn, feed, guid) is not None:
+        # Still "transcribing" while it's being added, so "ready" means it's on Listen.
+        if (
+            key not in transcribing
+            and podcast_store.transcript(engine.conn, feed, guid) is not None
+        ):
             return TranscriptStateOut(state="ready")
         if key in transcribing or (transcripts is not None and transcripts.running(feed, guid)):
             return TranscriptStateOut(state="transcribing")

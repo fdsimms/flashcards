@@ -21,7 +21,7 @@ import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { prefs, savePrefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
 import { lineAt, loopBack, videoLength, youtubeLink } from '../../reader/video';
-import type { MediaRate } from '../../reader/playbackRate';
+import { type MediaRate, PODCAST_RATES, VIDEO_RATES } from '../../reader/playbackRate';
 import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber } from '../../reader/wordLayout';
@@ -433,6 +433,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const controls = (
     <WatchControls
       rate={episode ? queue.podcastRate : rate}
+      rates={episode ? PODCAST_RATES : VIDEO_RATES}
       onRate={episode ? queue.setPodcastRate : chooseRate}
       looping={looping !== null}
       loopDisabled={shadow.on || (looping === null && line < 0)}

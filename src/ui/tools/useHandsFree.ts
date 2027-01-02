@@ -6,7 +6,7 @@ import { sounding } from '../../core/sounding';
 import { speakingErrorText } from '../../core/speaking';
 import {
   CLOSE_MS, cleared, closedByItself, fixing, hearing, interrupted, listen, LISTEN_DELAY_MS, pause, replied, sending, sent, SOUND_START_MS, START,
-  withEnding, withEnglish, type HandsFree, type PauseReason,
+  withEnding, withEnglish, type EnglishPhase, type HandsFree, type PauseReason,
 } from '../../reader/handsFree';
 import { hearLevel, hearWords, LEVEL_EVERY_MS, newTurn, turnNow, type SendAfter } from '../../reader/turnTaking';
 import { useSpokenAnswer } from '../useSpokenAnswer';
@@ -46,7 +46,11 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
   // Say it in English is held (a ref for the recognizer's callbacks, state so the microphone reopens on letting go).
   const holdingEnglish = useRef(false);
   const [held, setHeld] = useState(false);
-  const hold = (on_: boolean) => { holdingEnglish.current = on_; setHeld(on_); };
+  // The finger came up, and the word is still being finished.
+  const [letGo, setLetGo] = useState(false);
+  // The English heard so far in this hold, shown in the line as it comes.
+  const [word, setWord] = useState('');
+  const hold = (on_: boolean) => { holdingEnglish.current = on_; setHeld(on_); setLetGo(false); setWord(''); };
   // English listening waits for the scene's microphone to have closed: the recognizer is shared, and a
   // session started before the old one's end arrives would take that end as its own.
   const englishWaiting = useRef(false);
@@ -70,7 +74,7 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
   });
   const inEnglish = useSpokenAnswer('en-US', {
     continuous: true,
-    onHeard: (text) => { english.current = text; },
+    onHeard: (text) => { english.current = text; if (holdingEnglish.current) setWord(text.trim()); },
   });
   // The timers and listeners below outlive the render that set them.
   const mic = useRef(target);
@@ -209,8 +213,11 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
   useEffect(() => () => stopAll(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const problem = target.problem === NOTHING_HEARD ? null : target.problem;
+  const englishPhase: EnglishPhase | null = !held ? null : letGo ? 'finishing' : inEnglish.open ? 'live' : 'ready';
   return {
     state,
+    englishPhase,
+    englishWord: held ? word : '',
     sendAfter,
     /** The scene's language can be heard (Answer by speaking on, its locale on the phone): hands-free can run. */
     available: target.available,
@@ -254,6 +261,7 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
     },
     englishEnd: () => {
       if (!holdingEnglish.current) return;
+      setLetGo(true);
       inEnglish.stop();
       // Let go before English listening began (a quick tap, or still waiting): nothing to put in, so the scene's microphone opens again.
       if (!inEnglish.listening) { englishWaiting.current = false; hold(false); setState((s) => (s.step === 'listening' ? withEnglish(s, '') : s)); }

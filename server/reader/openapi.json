@@ -9413,7 +9413,7 @@
     "/api/podcasts/transcribe": {
       "post": {
         "summary": "Start Transcribe",
-        "description": "Has Azure transcribe an episode with no transcript, in the background; ask\n/api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` (\"transcribe\").",
+        "description": "Has Azure transcribe an episode with no transcript, in the background, and with `add`\nthen adds it to Listen; ask /api/podcasts/transcript until it's ready. Its cost is kept in\n`call_costs` (\"transcribe\").",
         "operationId": "start_transcribe_api_podcasts_transcribe_post",
         "parameters": [
           {
@@ -9438,7 +9438,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EpisodeIn"
+                "$ref": "#/components/schemas/TranscribeIn"
               }
             }
           }
@@ -13250,6 +13250,17 @@
               }
             ],
             "title": "Transcribe Usd"
+          },
+          "translate_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translate Usd"
           },
           "text_id": {
             "anyOf": [
@@ -21080,6 +21091,51 @@
           "language"
         ],
         "title": "TopicsIn"
+      },
+      "TranscribeIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          },
+          "guid": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Guid"
+          },
+          "add": {
+            "type": "boolean",
+            "title": "Add",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "feed",
+          "guid"
+        ],
+        "title": "TranscribeIn"
       },
       "TranscriptStateOut": {
         "properties": {

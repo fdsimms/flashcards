@@ -102,13 +102,16 @@ export function newEpisodesLabel(count: number): string | null {
 /** Whether what was typed is a link (a feed or an Apple Podcasts link) rather than words to search for. */
 export const isLink = (text: string): boolean => /^https?:\/\/\S+$/i.test(text.trim());
 
-type ListedEpisode = { published?: string | null; seconds?: number | null; transcript: boolean; transcribe_usd?: number | null; text_id?: number | null; preparing?: boolean };
+type ListedEpisode = { published?: string | null; seconds?: number | null; transcript: boolean; transcribe_usd?: number | null; translate_usd?: number | null; text_id?: number | null; preparing?: boolean };
 
 /** How an episode's price to transcribe is said: "$0.52". */
 export const transcribePrice = (usd: number): string => `$${usd.toFixed(2)}`;
 
 /** Whether an episode can be picked: it has a transcript, or it can be transcribed. */
 export const canPick = (e: ListedEpisode): boolean => e.transcript || e.transcribe_usd != null;
+
+/** What transcribing an episode costs with translating it, which is what adding it after comes to. A server from before `translate_usd` gives the transcribing alone. */
+export const transcribeTotal = (e: { transcribe_usd?: number | null; translate_usd?: number | null }): number => (e.transcribe_usd ?? 0) + (e.translate_usd ?? 0);
 
 /** "31 minutes of audio, about $0.52", or the price alone where the length isn't known. */
 function audioPrice(seconds: number | null | undefined, usd: number): string {
@@ -132,9 +135,9 @@ export const transcribeAgainAsk = ({ seconds, usd }: { seconds?: number | null; 
 export const transcribeAgainFailure = (text: { transcribe_again_usd?: number | null; transcribe_error?: string }): string | null =>
   text.transcribe_again_usd == null ? null : text.transcribe_error ?? TRANSCRIBE_LOST;
 
-/** What the confirmation says before Azure is paid to transcribe an episode. */
+/** What the confirmation says before an episode is transcribed, which also adds it to Listen. */
 export function transcribeAsk(e: ListedEpisode): string {
-  return `${audioPrice(e.seconds, e.transcribe_usd ?? 0)} with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.`;
+  return `${audioPrice(e.seconds, transcribeTotal(e))} with Azure and Claude. You pay when you tap Transcribe, and it's added to Listen when it's ready. A transcript is made once and kept.`;
 }
 
 /** The episode's text when it can be read along now (made, and not being remade), else null. ReadPodcast and Now Playing both open Watch on it. */
@@ -155,10 +158,10 @@ export function readAlongAsk(e: ListedEpisode | undefined): { label: string; hel
   if (state === 'preparing') return { label: 'Being prepared', help: 'The transcript will be ready to read along in a few minutes.', disabled: true, watch: null };
   if (e.transcript) return { label: 'Add to Listen', help: "This episode has a transcript. You'll see how much of it you'd understand before adding it.", disabled: false, watch: null };
   if (e.transcribe_usd != null) {
-    const price = transcribePrice(e.transcribe_usd);
-    return { label: `Transcribe for reading along (${price})`, help: 'This episode has no transcript.', disabled: false, watch: null };
+    const price = transcribePrice(transcribeTotal(e));
+    return { label: `Transcribe for reading along (${price})`, help: "This show's feed has no transcript for this episode.", disabled: false, watch: null };
   }
-  return { label: 'Read along', help: "This episode has no transcript, so it can't be read along.", disabled: true, watch: null };
+  return { label: 'Read along', help: "This show's feed has no transcript for this episode, so it can't be read along.", disabled: true, watch: null };
 }
 
 /** Episodes scored in one request (the server's `MAX_KNOWN` is 10), a few at a time so the first tags come quickly. */
