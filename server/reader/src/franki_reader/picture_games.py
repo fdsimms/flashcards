@@ -1,11 +1,20 @@
 """The Situations with a picture: three games with the language's friend, telling them what is in one
 (describing.py), saying where things go (moving.py) and finding what is different (differing.py), the
 stalls to buy something at (selling.py), and someone to get to know at the bar (meeting.py), or to see
-again there (regulars.py), and a lesson with a tutor (tutoring.py)."""
+again there (regulars.py), a lesson with a tutor (tutoring.py), and a role-play with her (acting.py)."""
 
 from typing import Any
 
-from franki_reader import describing, differing, meeting, moving, regulars, selling, tutoring
+from franki_reader import (
+    acting,
+    describing,
+    differing,
+    meeting,
+    moving,
+    regulars,
+    selling,
+    tutoring,
+)
 from franki_reader.describing import Game, Picture, Rules
 
 RULES: dict[Game, Rules] = {
@@ -15,6 +24,7 @@ RULES: dict[Game, Rules] = {
     "shop": selling.RULES,
     "meet": meeting.RULES,  # with nobody in it, which a request can't be
     "lesson": tutoring.RULES,
+    "play": acting.THERE,
 }
 
 
@@ -23,6 +33,8 @@ def rules_of(picture: Picture) -> Rules:
         if m.back is not None:
             return regulars.FRIEND_RULES if m.friend else regulars.RULES
         return meeting.FRIEND_RULES if m.friend else meeting.RULES
+    if picture.play is not None:
+        return acting.rules_of(picture.play)
     return RULES[picture.game]
 
 
@@ -50,7 +62,7 @@ def can_pick(about: str, picture: Picture) -> bool:
     """Whether it's something the learner can have picked in this picture."""
     if picture.meeting is not None:
         return bool(meeting.name_of(about, picture))
-    if picture.lesson is not None:
+    if picture.lesson is not None or picture.play is not None:
         return False
     if picture.stall is None:
         return describing.can_pick(about)

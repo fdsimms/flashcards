@@ -3,12 +3,12 @@ import { useWindowDimensions, View } from 'react-native';
 import type { CountWord } from '../../reader/picture/counted';
 import { fitPad } from '../../reader/picture/fit';
 import { pageNow, PARTS, standingOf, tutorMood, type Tutoring } from '../../reader/picture/lesson';
-import { BANDS, EDGE, PAD_HEIGHT, PAD_TOP } from '../../reader/picture/pad';
 import type { Chat } from '../../reader/situations';
 import { Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import type { PlaySound } from '../useSoundingButton';
 import { PadView } from './PadView';
+import { PadBands } from './PictureBands';
 import type { TutorHelp } from './TutorHelp';
 
 /** Over the lines of a lesson, where it stays while they scroll: how far it has got, then the tutor with the notepad between you. */
@@ -25,11 +25,7 @@ export function TutorTalk({ chat, tutoring, tutor, keyboard, busy, onWord }: { c
       {only ? null : <LessonParts part={part} />}
       <View>
         {/* The room goes on to the edges of a page wider than the picture. */}
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          {only ? null : <View style={{ flex: EDGE.top, backgroundColor: BANDS.wall }} />}
-          <View style={{ flex: EDGE.top + EDGE.deep - (only ? PAD_TOP : EDGE.top), backgroundColor: BANDS.edge }} />
-          <View style={{ flex: PAD_HEIGHT - EDGE.top - EDGE.deep, backgroundColor: BANDS.table }} />
-        </View>
+        <PadBands only={only} />
         <PadView page={page} mood={mood} only={only} label onWord={busy ? undefined : onWord} onWhy={busy ? undefined : tutor.why} style={{ width: wide, maxWidth: '100%', alignSelf: 'center' }} />
       </View>
     </View>

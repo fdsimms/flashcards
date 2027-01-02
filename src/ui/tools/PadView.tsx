@@ -4,6 +4,7 @@ import { SvgXml } from 'react-native-svg';
 import { COUNTED, countedBy, COUNTS, drawingFor, romanOf, thaiNumber, type CountedId, type CountWord } from '../../reader/picture/counted';
 import { PAD_TITLE, pageSaid, standsFor, type Draw, type Page } from '../../reader/picture/lesson';
 import { HEADING, PAD_HEIGHT, PAD_TOP, PAD_WIDTH, padSvg, PAGE, PAPER } from '../../reader/picture/pad';
+import { SLIP } from '../../reader/picture/padLine';
 import type { Mood } from '../../reader/picture/people';
 import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, type } from '../theme';
@@ -13,44 +14,61 @@ import { Layer } from './PictureView';
 /** The smallest the English on the pad gets: a caption's size. Narrower than this, on a row of the list, only drawings are on it. */
 const LEAST = type.caption.fontSize, READABLE = 220;
 
+/** What a page is drawn by: a hundredth of the pad's width, the smallest English on it, and whether there's room to read any. */
+export interface PadRoom { u: number; small: number; readable: boolean }
+
 /**
- * A lesson's picture (src/reader/picture/pad.ts): the tutor, and the notepad between you with what `page` says on it. `only`: the pad alone,
- * where there's little height. What's on it is as big as the pad leaves room for, whatever the text size. `onWord` says one of two words to pick from,
- * and `onWhy` opens the explanation of the one just told. `label` is what VoiceOver says; without it, it's only an example and is passed over.
+ * The tutor, and the notepad between you (src/reader/picture/pad.ts) with `children` written on it under its `title`. `only`: the pad alone,
+ * where there's little height. What's on it is as big as the pad leaves room for, whatever the text size. `label` is what VoiceOver says;
+ * without it, it's only an example and is passed over. `corner`: a button beside the title.
  */
-export function PadView({ page, mood, only = false, label, onWord, onWhy, style }: { page: Page; mood: Mood; only?: boolean; label?: boolean; onWord?: (word: CountWord) => ReturnType<PlaySound>; onWhy?: (word: CountWord) => void; style?: StyleProp<ViewStyle> }) {
+export function PadFrame({ title, mood, only = false, label, corner, children, style }: { title: string; mood: Mood; only?: boolean; label?: string; corner?: (room: PadRoom) => React.ReactNode; children: (room: PadRoom) => React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const [width, setWidth] = useState(0);
   const height = PAD_HEIGHT - (only ? PAD_TOP : 0);
   const scene = useMemo(() => padSvg(mood, only), [mood, only]);
   /** From a part of the whole picture to a part of what's shown of it. */
   const down = (part: number): `${number}%` => `${((part * PAD_HEIGHT - (only ? PAD_TOP : 0)) / height) * 100}%`;
-  const u = width / 100, small = Math.max(LEAST, 3.5 * u), readable = width >= READABLE;
+  const u = width / 100, small = Math.max(LEAST, 3.5 * u), readable = width >= READABLE, room = { u, small, readable }, beside = corner?.(room);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityElementsHidden={!label} style={[{ width: '100%', aspectRatio: PAD_WIDTH / height, overflow: 'hidden' }, style]}>
-      <View accessible={!!label} accessibilityRole="image" accessibilityLabel={label ? pageSaid(page) : undefined} style={StyleSheet.absoluteFill}><Layer xml={scene} /></View>
-      {readable ? <Ink size={small} bold quiet style={{ position: 'absolute', left: `${HEADING.left * 100}%`, top: down(HEADING.top) }}>{PAD_TITLE}</Ink> : null}
+      <View accessible={!!label} accessibilityRole="image" accessibilityLabel={label} style={StyleSheet.absoluteFill}><Layer xml={scene} /></View>
+      {readable ? <Ink size={small} bold quiet style={{ position: 'absolute', left: `${HEADING.left * 100}%`, top: down(HEADING.top) }}>{title}</Ink> : null}
       <View
         pointerEvents="box-none"
         style={{ position: 'absolute', left: `${PAGE.left * 100}%`, right: `${PAGE.right * 100}%`, top: down(PAGE.top), bottom: `${((PAGE.bottom * PAD_HEIGHT) / height) * 100}%`, alignItems: 'center', justifyContent: 'center', gap: 2 * u }}
       >
-        {width ? <Written page={page} u={u} small={small} readable={readable} onWord={onWord} /> : null}
+        {width ? children(room) : null}
       </View>
-      {page.page === 'told' && onWhy ? (
+      {beside ? <View style={{ position: 'absolute', right: '5.5%', top: down(0.452) }}>{beside}</View> : null}
+    </View>
+  );
+}
+
+/** A lesson's pad, with what `page` says on it. `onWord` says one of two words to pick from, and `onWhy` opens the explanation of the one just told. */
+export function PadView({ page, label, onWord, onWhy, ...rest }: { page: Page; mood: Mood; only?: boolean; /** VoiceOver says what's on it. */ label?: boolean; onWord?: (word: CountWord) => ReturnType<PlaySound>; onWhy?: (word: CountWord) => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <PadFrame
+      title={PAD_TITLE}
+      label={label ? pageSaid(page) : undefined}
+      corner={({ u, small }) => (page.page === 'told' && onWhy ? (
         <Tappable
           onPress={() => onWhy(COUNTED[page.thing.id].word)}
           accessibilityRole="button"
           accessibilityLabel={`Why ${COUNTED[page.thing.id].word}?`}
           hitSlop={{ top: 10, bottom: 12 }}
-          style={{ position: 'absolute', right: '5.5%', top: down(0.452), paddingHorizontal: 3 * u, minWidth: MIN_TAP, height: small * 1.7, alignItems: 'center', justifyContent: 'center', borderRadius: small, backgroundColor: PAPER.gold }}
+          style={{ paddingHorizontal: 3 * u, minWidth: MIN_TAP, height: small * 1.7, alignItems: 'center', justifyContent: 'center', borderRadius: small, backgroundColor: PAPER.gold }}
         >
           <Ink size={small} bold color={PAPER.onGold}>Why?</Ink>
         </Tappable>
-      ) : null}
-    </View>
+      ) : null)}
+      {...rest}
+    >
+      {(room) => <Written page={page} {...room} onWord={onWord} />}
+    </PadFrame>
   );
 }
 
-function Ink({ size, bold, quiet, color, thai, style, children }: { size: number; bold?: boolean; quiet?: boolean; color?: string; thai?: boolean; style?: React.ComponentProps<typeof Text>['style']; children: React.ReactNode }) {
+export function Ink({ size, bold, quiet, color, thai, style, children }: { size: number; bold?: boolean; quiet?: boolean; color?: string; thai?: boolean; style?: React.ComponentProps<typeof Text>['style']; children: React.ReactNode }) {
   return (
     <Text allowFontScaling={false} accessibilityLanguage={thai ? 'th-TH' : undefined} style={[{ fontSize: size, lineHeight: size * (thai ? 1.45 : 1.25), fontWeight: bold ? '700' : thai ? '600' : '400', color: color ?? (quiet ? PAPER.quiet : PAPER.ink), textAlign: 'center' }, style]}>{children}</Text>
   );
@@ -63,7 +81,7 @@ function Drawing({ id, size }: { id: CountedId; size: number }) {
 /** A word on a slip of paper. `gold`: the one being learned. `unsure`: it may have been misheard. */
 export function Slip({ word, under, size, small, gold, unsure, tight }: { word: string; under?: string; size: number; small: number; gold?: boolean; unsure?: boolean; tight?: boolean }) {
   return (
-    <View style={{ alignItems: 'center', minWidth: size * 2.6, paddingHorizontal: size * 0.36, paddingVertical: tight ? 0 : size * 0.16, borderRadius: 10, backgroundColor: unsure ? 'transparent' : gold ? PAPER.gold : PAPER.tile, borderWidth: 2, borderColor: unsure ? PAPER.unsure : 'transparent' }}>
+    <View style={{ alignItems: 'center', minWidth: size * (tight ? SLIP.least : 2.6), paddingHorizontal: size * SLIP.sides, paddingVertical: tight ? 0 : size * 0.16, borderRadius: 10, backgroundColor: unsure ? 'transparent' : gold ? PAPER.gold : PAPER.tile, borderWidth: SLIP.edge, borderColor: unsure ? PAPER.unsure : 'transparent' }}>
       <Ink thai size={size}>{word}</Ink>
       {under ? <Ink size={small} color={gold ? PAPER.onGold : PAPER.quiet}>{under}</Ink> : null}
     </View>
@@ -81,7 +99,7 @@ function Gap({ size }: { size: number }) {
 const Across = ({ gap, children }: { gap: number; children: React.ReactNode }) => <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap }}>{children}</View>;
 
 /** Said by somebody else in a tint of its own, so it isn't taken for a word on the page. */
-function Note({ size, children }: { size: number; children: string }) {
+export function Note({ size, children }: { size: number; children: string }) {
   return <View style={{ borderRadius: size * 2, backgroundColor: PAPER.fixFill, paddingHorizontal: size, paddingVertical: size * 0.25 }}><Ink size={size} bold color={PAPER.fix}>{children}</Ink></View>;
 }
 

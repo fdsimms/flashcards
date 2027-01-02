@@ -3,12 +3,12 @@
 // list, past any played lately, so one skipped makes way for the next as one played does. Pure, so it's tested.
 import type { Language } from '../reader/api';
 import { FRIENDS } from '../reader/justTalk';
-import { FRIEND_GAMES, gameAbout, gameTitle, type Game } from '../reader/picture/games';
+import { FRIEND_GAMES, gameAbout, gameTitle, type Game, type TutorGame } from '../reader/picture/games';
 import { STALL_IDS } from '../reader/picture/stalls';
 import { pairsAbout, PAIRS_TITLE } from '../reader/picture/tonePairs';
 
 /** A game, or the tone pairs, which are a round of single words rather than a conversation. */
-export type PlanGame = Exclude<Game, 'lesson'> | 'pairs';
+export type PlanGame = Exclude<Game, TutorGame> | 'pairs';
 /** In the order Situations lists them. */
 const ORDER: readonly PlanGame[] = [...FRIEND_GAMES, 'pairs', 'meet', ...STALL_IDS];
 
