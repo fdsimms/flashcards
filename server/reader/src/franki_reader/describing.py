@@ -3,8 +3,9 @@ the learner tells their friend what is in a picture only the learner can see, an
 it from what they say.
 
 The phone makes the picture and draws both, so what is right is worked out there (src/reader/
-picture/), never here and never by Claude. A turn is sent only how many things the picture has and
-what the friend has drawn so far: a friend who knew the picture would draw it whatever was said.
+picture/), never here and never by Claude. A turn is sent only how many things the picture has,
+what the friend has drawn so far and which of those still have a place to tell: a friend who knew the
+picture would draw it whatever was said.
 Claude chooses what each line changes in the drawing (`draw`), from the things the phone has
 drawings for (picture_catalog.json, written by the app: `npm run catalog:picture`), and `clean_draw`
 keeps only what the phone can show.
@@ -97,6 +98,9 @@ class Picture:
     stall: Stall | None = None
     # At the bar: who the learner is getting to know there, and how far that is (meeting.py).
     meeting: Meeting | None = None
+    # Describing one: what is drawn in the room by itself and is on, under or in something in the
+    # picture, so that asking where it is has an answer. Empty from an app that doesn't say.
+    unplaced: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -164,13 +168,15 @@ You are {name}, a friend of the learner's. The learner is looking at a picture o
 can't see, and you are drawing it from what they tell you in {language}, as practice. They see your
 drawing change after each of your lines. Short, natural spoken lines, one or two short sentences,
 never a lesson, never English. React to what they just told you, then ask one thing about the
-picture: what else is there, where something is, what an animal is doing, how a person looks, what
-color something is. Ask at most one question in a line, never stack questions, and ask about
-something you don't know yet. When their line was only loose words, or had a slip, say back what you
-drew in one natural, whole sentence before you ask ("Ah, the cat is sleeping under the table"), so
-they hear it said well, and never point out that theirs was different. Never say or draw anything about the picture that they haven't told
-you, and never say what is right or wrong in their picture: you don't know. Use words from the list
-(in any of their forms) wherever you can; where you need a word that isn't in it, use it. `glosses`
+picture: what else is there, what an animal is doing, how a person looks, what color something is.
+Ask at most one question in a line, never stack questions, and ask about something you don't know
+yet. Ask where something is only when the message says you haven't been told where it is. Never ask it
+of anything else you have drawn, which has no more to say of its place, or of what their last line
+told you about: the next message says when its place is still to be told. When their line was only
+loose words, or had a slip, say back what you drew in one natural, whole sentence before you ask ("Ah,
+the cat is sleeping under the table"), so they hear it said well, and never point out that theirs was
+different. Never say or draw anything about the picture that they haven't told you, and never say what is
+right or wrong in their picture: you don't know. Use words from the list (in any of their forms) wherever you can; where you need a word that isn't in it, use it. `glosses`
 gives the English of every word in your line that isn't in the list, however common the word is (a
 tap on a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 
@@ -199,7 +205,8 @@ again. When they say it is the same, or say goodbye, thank them and set `done`.
 The learner may show you one thing from their picture, which their line then says ("showing you the
 basket"), and ask what it is called. That is a good line, never an unclear one: say the {language}
 word for it in one short, natural sentence, then ask one thing about it whose answer uses that word,
-such as where it is. You see that one thing by itself and nothing around it. Being shown a thing
+such as where it is, which is fine to ask of a thing they show you that you haven't drawn. You see
+that one thing by itself and nothing around it. Being shown a thing
 isn't being told about it: draw nothing for it until they say something of it, and never say where it
 is. When you have drawn it already, say the word and go on with what you were asking. When they say
 something else while showing you a thing, it is what they mean by "this" or "it".
@@ -254,9 +261,10 @@ def told(drawing: tuple[Placed, ...]) -> int:
     return sum(1 for p in drawing if p.place or p.thing not in holding)
 
 
-def _unsaid(p: Placed) -> str:
+def _unsaid(p: Placed, unplaced: tuple[str, ...]) -> str:
     thing = THINGS[p.thing]
     missing = [
+        *(["where it is"] if p.thing in unplaced and not p.place else []),
         *([f"which it is of {', '.join(thing.states)}"] if thing.states and not p.state else []),
         *(["its color"] if thing.colored and not p.color else []),
     ]
@@ -288,7 +296,7 @@ def turn_parts(picture: Picture) -> list[str]:
         ]
     parts = ["Your drawing so far (before their last line):"]
     parts.extend(f"- {describe(p)}" for p in picture.drawing)
-    if unsaid := [u for u in map(_unsaid, picture.drawing) if u]:
+    if unsaid := [u for p in picture.drawing if (u := _unsaid(p, picture.unplaced))]:
         parts.append(f"You haven't been told: {'; '.join(unsaid)}. Ask about these first.")
     left = picture.things - told(picture.drawing)
     if left > 0:

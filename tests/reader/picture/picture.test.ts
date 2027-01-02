@@ -157,11 +157,26 @@ describe('what the server is sent', () => {
       things: 4,
       again: false,
       drawing: [{ thing: 'table', place: '', of: '', state: '', color: '' }, { thing: 'cat', place: 'under', of: 'table', state: 'sleeping', color: '' }],
+      unplaced: [],
     });
     expect(pictureAnswer({ things: ROOM }, drawing)).toEqual({
       shows: ['The cat is sleeping under the table.', 'The man is sad.', 'The door is open.', 'The red shoes are on the table.'],
       off: ['The man is sad.', 'The door is open.', 'The red shoes are on the table.'],
     });
+  });
+});
+
+describe('what the friend may ask the place of', () => {
+  const dog: Placed = { thing: 'dog', state: 'sleeping' };
+  const sent = (drawing: Placed[]) => pictureSent({ things: [...ROOM, dog] }, drawing).unplaced;
+
+  it('is only what is on, under or in something and is drawn by itself', () => {
+    expect(sent([dog, { thing: 'man' }, { thing: 'table' }])).toEqual([]);
+    expect(sent([dog, { thing: 'cat' }, { thing: 'shoes' }])).toEqual(['cat', 'shoes']);
+  });
+
+  it('is nothing once it has been put somewhere, right or not, and nothing that is not in the picture', () => {
+    expect(sent([{ thing: 'table' }, CAT, { thing: 'shoes', place: 'under', of: 'table' }, { thing: 'hat' }])).toEqual([]);
   });
 });
 

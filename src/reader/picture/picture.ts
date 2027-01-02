@@ -219,11 +219,19 @@ export const pictureScene = (language: Language): string => `Tell ${friendRoles(
 /** Things as the server is sent them. */
 export const asSent = (things: readonly Placed[]) => things.map((p) => ({ thing: p.thing, place: p.place ?? ('' as const), of: p.of ?? '', state: p.state ?? '', color: p.color ?? '' }));
 
-/** What a turn is sent of it: how much there is to say, and what the friend has drawn. A friend who knew the picture would draw it whatever was said. */
+/**
+ * What's drawn in the room by itself and is on, under or in something in the picture. Only these have an answer to "Where
+ * is it?": a dog on the floor is already where it is, and a friend who asked anyway left the learner nothing to say.
+ */
+const unplaced = (picture: readonly Placed[], drawing: readonly Placed[]): ThingId[] =>
+  drawing.filter((d) => !d.place && picture.some((p) => p.thing === d.thing && p.place)).map((d) => d.thing);
+
+/** What a turn is sent of it: how much there is to say, what the friend has drawn, and what of that has a place still to say. A friend who knew the picture would draw it whatever was said. */
 export const pictureSent = (picture: ToldPicture, drawing: readonly Placed[]) => ({
   things: toSay(picture.things).length,
   again: !!picture.last,
   drawing: asSent(drawing),
+  unplaced: unplaced(picture.things, drawing),
 });
 
 /** What the feedback is sent besides: what it shows, and what the drawing has wrong. */

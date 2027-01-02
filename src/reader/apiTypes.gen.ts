@@ -5669,11 +5669,11 @@ export interface components {
         /**
          * SituationPicture
          * @description A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
-         *     being described, how many things it has to tell about and what the friend has drawn; of a room
-         *     being moved into, all of it, and what is still to be carried in; to spot the difference, the
-         *     friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
-         *     (`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
-         *     have said.
+         *     being described, how many things it has to tell about, what the friend has drawn and which of that
+         *     still has a place to tell (`unplaced`); of a room being moved into, all of it, and what is still to
+         *     be carried in; to spot the difference, the friend's own picture and what has been found; at a
+         *     stall, all of it (`stall`), as at the bar (`meeting`). The feedback adds `shows`, what the picture
+         *     shows, and `off`, what the learner could have said.
          */
         SituationPicture: {
             /**
@@ -5708,6 +5708,8 @@ export interface components {
             found?: string[];
             stall?: components["schemas"]["SituationStall"] | null;
             meeting?: components["schemas"]["SituationMeeting"] | null;
+            /** Unplaced */
+            unplaced?: string[];
         };
         /** SituationRoles */
         SituationRoles: {

@@ -991,6 +991,10 @@ friend draws it from what they say, and at the end the two are side by side. It'
   changed in the drawing (`draw`), held to what the app can draw: `picture_catalog.json`, made from the app's own list by
   `npm run catalog:picture`. The friend says so when
   something can't be drawn, a thing or what's said of one (a dog that is eating), and asks to hear a line again that makes no sense.
+- **The friend asks where something is only when there's an answer** (2 January 2027, the owner, asked where a dog was that was already
+  drawn in the right place). Nothing but on, under and in is a place, so a dog on the floor has no more to say of it. The phone sends
+  what is drawn by itself and is on, under or in something in the picture (`unplaced`), and never what or which. That does tell the
+  friend that it's somewhere else, as the count tells them there's more. What's put in the wrong place isn't sent.
 - **How close it is is worked out in the app** (`compare`), not by Claude, and is about the drawing. The feedback is told what's
   different (`finishedOf`) only to say how each would be said in the language (`said`).
 - **"Listen and speak" or "With the text"** is asked before each one (`PictureStart.tsx`). The first is hands-free, and each of

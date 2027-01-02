@@ -131,6 +131,15 @@ def test_the_friend_asks_about_what_hasnt_been_said_and_ends_when_its_all_there(
     assert "empty" in turn_parts(Picture(6))[0]
 
 
+def test_the_friend_asks_where_only_what_has_a_place_to_tell_is() -> None:
+    by_itself = (Placed("dog", state="sleeping"), Placed("cat", state="sitting"))
+    parts = "\n".join(turn_parts(Picture(6, by_itself, unplaced=("cat",))))
+    assert "the cat: where it is" in parts and "the dog:" not in parts
+    assert "where it is" not in "\n".join(turn_parts(Picture(6, by_itself)))
+    assert "where it is" not in "\n".join(turn_parts(Picture(6, DRAWN, unplaced=("cat",))))
+    assert "Ask where something is only when the message says" in intro("Thai", "Mali")
+
+
 def test_the_first_line_asks_what_the_learner_sees() -> None:
     first = conversation_message(picture_talk(Picture(6)))
     assert "asking what the learner sees" in first and "Mali" in first
@@ -281,12 +290,13 @@ def test_the_turn_endpoint_says_what_changed_and_needs_who_is_drawing() -> None:
                 {"thing": "shoes", "color": "red", "place": "under", "of": "bed", "state": ""},
                 {"thing": "lamp"},
             ],
+            "unplaced": ["shoes", "lamp"],
         },
     }
     got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
     assert got["draw"] == [{"thing": "table"}, {"thing": "cat", "place": "on", "of": "table"}]
     assert seen[0].picture == Picture(
-        6, (Placed("bed"), Placed("shoes", "under", "bed", "", "red"))
+        6, (Placed("bed"), Placed("shoes", "under", "bed", "", "red")), unplaced=("shoes",)
     )
     # What a line shows them comes with it, and one this server doesn't know is only the line.
     for about, told_of in (("basket", "basket"), ("lamp", "")):

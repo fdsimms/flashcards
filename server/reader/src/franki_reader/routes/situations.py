@@ -318,11 +318,11 @@ class SituationMeeting(BaseModel):
 
 class SituationPicture(BaseModel):
     """A game with a picture (picture_games.py). A turn says only what the friend may know: of a picture
-    being described, how many things it has to tell about and what the friend has drawn; of a room
-    being moved into, all of it, and what is still to be carried in; to spot the difference, the
-    friend's own picture and what has been found; at a stall, all of it (`stall`), as at the bar
-    (`meeting`). The feedback adds `shows`, what the picture shows, and `off`, what the learner could
-    have said."""
+    being described, how many things it has to tell about, what the friend has drawn and which of that
+    still has a place to tell (`unplaced`); of a room being moved into, all of it, and what is still to
+    be carried in; to spot the difference, the friend's own picture and what has been found; at a
+    stall, all of it (`stall`), as at the bar (`meeting`). The feedback adds `shows`, what the picture
+    shows, and `off`, what the learner could have said."""
 
     game: describing.Game = "tell"
     things: int = Field(ge=1, le=describing.MAX_DRAWN)
@@ -342,6 +342,10 @@ class SituationPicture(BaseModel):
     )
     stall: SituationStall | None = None
     meeting: SituationMeeting | None = None
+    # Describing one: what is drawn by itself and is on, under or in something in the picture.
+    unplaced: list[Annotated[str, StringConstraints(max_length=40)]] = Field(
+        default_factory=list, max_length=describing.MAX_DRAWN
+    )
 
     @model_validator(mode="after")
     def has_its_own(self) -> "SituationPicture":
@@ -365,6 +369,7 @@ class SituationPicture(BaseModel):
             tuple(t for t in self.found if t in describing.THINGS),
             self.stall.model() if self.stall else None,
             self.meeting.model() if self.meeting else None,
+            tuple(t for t in self.unplaced if t in describing.THINGS),
         )
 
 
