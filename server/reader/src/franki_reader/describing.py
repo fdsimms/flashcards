@@ -636,7 +636,8 @@ def one_bowl(steps: list[dict[str, Any]], drawing: tuple[Placed, ...]) -> list[d
 FEEDBACK = (
     " The learner was describing a picture to a friend who couldn't see it and drew it from what they"
     " said. Judge the language of each line, not the picture: a line that is good but doesn't fit the"
-    " picture keeps its verdict, and its `note` says which word would have fit. The drawing can come"
+    " picture keeps its verdict, and its `note` says which word would have fit. `corrected` never"
+    " swaps in that word: it fixes the language of what the learner said. The drawing can come"
     ' out right from words put side by side (cat, table, sleep), so such a line is not "right" where'
     " a speaker would say a sentence: `corrected` is that sentence. A short answer a speaker would give"
     " to the question (the color alone, or only where it is) is right, and so is leaving out what the"
