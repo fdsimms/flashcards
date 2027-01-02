@@ -75,7 +75,7 @@ describe('a game with a picture', () => {
     expect(chats.map((c) => [gameOf(c.picture!), c.scene])).toEqual([['noodles', 'Street food'], ['clothes', 'Clothes stall'], ['fruit', 'Fruit stall']]);
     const [shop] = chats as [ReturnType<typeof startPictureChat>];
     expect(shop.roles).toEqual({ you: 'a customer', them: 'the seller at a street food stall that sells noodles', name: 'The seller', gender: 'female' });
-    expect(GAMES).toEqual([...FRIEND_GAMES, 'meet', ...STALL_IDS, 'lesson']);
+    expect(GAMES).toEqual([...FRIEND_GAMES, 'meet', ...STALL_IDS, 'lesson', 'play']);
     expect(conversationOf(shop).picture).toMatchObject({ game: 'shop', things: 6, stall: { place: 'a street food stall that sells noodles', order: [] } });
     expect(finishedOf(shop, false).picture).toMatchObject({ game: 'shop', shows: [], off: [] });
     const did = { order: [{ thing: 'shrimp' as const }, { thing: 'sofa' }], lowered: [] };

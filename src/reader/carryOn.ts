@@ -2,7 +2,7 @@
 // "Pausing for feedback"). What was judged stays judged: the next feedback is only on the lines said since, and the two
 // are put together to be kept as one conversation. Pure, so it's tested; nothing here grades a card.
 import type { Correction, SituationFeedback } from './api';
-import { mostLines, type Chat } from './situations';
+import { mostLines, tryAgain, type Chat } from './situations';
 import { triesOf, type Missing, type TryId } from './trying';
 
 /** What a conversation that has been carried on had before: its feedback, when that came (which it's kept under in Past conversations), and what there was to try to say. */
@@ -53,6 +53,15 @@ export function wholeChat(chat: Chat): Chat {
     ...(soFar.missing ? { missing: soFar.missing } : {}),
     ...(all.length ? { looked: all } : {}),
   };
+}
+
+/**
+ * The conversation gone back to just before one of its lines, from How it went's feedback (situations.ts, `tryAgain`). One said back at the
+ * tutor's table after a role-play had no feedback, so what there was on the lines in the place is kept.
+ */
+export function againFrom(chat: Chat, index: number, feedback: SituationFeedback, at: number): Chat | null {
+  const play = chat.picture?.game === 'play' ? chat.picture : null;
+  return play?.back && index >= play.back.at ? tryAgain(carryOn(chat, feedback, at), index, null) : tryAgain(chat, index, feedback);
 }
 
 /** No lines said since, for feedback on the whole of a conversation where nothing was. */

@@ -518,7 +518,7 @@ class SituationPicture(BaseModel):
 
 
 class SituationLastNight(BaseModel):
-    """The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English."""
+    """The evening at the bar a Just talk call is about, or the lesson or role-play (last_night.py), in English."""
 
     # They had met the person before that night.
     again: bool
@@ -526,10 +526,16 @@ class SituationLastNight(BaseModel):
     missing: list[Fact] = Field(default_factory=list, max_length=len(strangers.FACTS))
     shared: Fact | None = None
     lesson: bool | None = None
+    acted: bool | None = None
 
     def model(self) -> last_night.LastNight:
         return last_night.LastNight(
-            self.again, tuple(self.facts), tuple(self.missing), self.shared or "", bool(self.lesson)
+            self.again,
+            tuple(self.facts),
+            tuple(self.missing),
+            self.shared or "",
+            bool(self.lesson),
+            bool(self.acted),
         )
 
 

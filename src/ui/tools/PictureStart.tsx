@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { failureText } from '../../core/failure';
 import type { Language } from '../../reader/api';
 import { friendRoles } from '../../reader/justTalk';
 import { LANGUAGES } from '../../reader/languages';
@@ -12,7 +13,7 @@ import type { Regular } from '../../reader/picture/regulars';
 import { isStall } from '../../reader/picture/stalls';
 import type { ThingId } from '../../reader/picture/things';
 import { haptic } from '../haptics';
-import { Icon, Tappable, Text, TextButton } from '../kit';
+import { ErrorNote, Icon, Tappable, Text, TextButton } from '../kit';
 import { footerGap, hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { BAR_HOW, BarExample } from './BarStart';
@@ -107,7 +108,7 @@ export function GameRow({ title, about, picture, onPress }: { title: string; abo
 }
 
 /** A game's start screen, as the front of a card: an example, and what will happen. */
-export function PictureStart({ game, language }: { game: Game; language: Language }) {
+export function PictureStart({ game, language }: { game: Exclude<Game, 'play'>; language: Language }) {
   const c = useTheme();
   const framed = { borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: radius.m, ...smooth } as const;
   if (game === 'lesson') return <TutorStart framed={framed} />;
@@ -138,17 +139,22 @@ function Example({ mine, theirs, rings, framed }: Pick<Shown, 'mine' | 'theirs' 
  * text there from the start. The first needs Answer by speaking for the language, and opens where that's turned on while it's off.
  * `again`: who is at the bar again, and `onSomeoneNew` meets somebody else instead.
  */
-export function PictureStartButtons({ repo, game, language, again, onSomeoneNew, onStart }: {
+export function PictureStartButtons({ repo, game, language, again, onSomeoneNew, make, disabled, onStart }: {
   repo: ToolScreenProps['repo'];
   game: Game;
   language: Language;
   again?: Regular;
   onSomeoneNew?: () => void;
+  /** Makes a role-play, which Claude writes (PlayStart.tsx): it can take a while, and fail. */
+  make?: () => Promise<ChatPicture>;
+  /** There's something to fill in first. */
+  disabled?: boolean;
   /** `spoken`: Listen and speak was tapped rather than With the text. */
   onStart: (picture: ChatPicture, spoken: boolean) => void;
 }) {
   const c = useTheme();
   const hearing = useSpokenAnswer(LANGUAGES[language].speech, { onHeard: NOTHING });
+  const [failed, setFailed] = useState<string | null>(null);
   const [making, setMaking] = useState<'spoken' | 'text' | null>(null);
   const beside = useWindowDimensions().height < SHORT_WINDOW && !!again;
   // Set while a picture is being made, so a second tap makes no second one; cleared by leaving, so it doesn't start then.
@@ -160,19 +166,28 @@ export function PictureStartButtons({ repo, game, language, again, onSomeoneNew,
     wanted.current = mine;
     haptic.tap();
     setMaking(spoken ? 'spoken' : 'text');
-    const picture = await newPicture(repo, language, game, again);
-    if (wanted.current === mine) onStart(picture, spoken);
+    setFailed(null);
+    try {
+      const picture = make ? await make() : game === 'play' ? null : await newPicture(repo, language, game, again);
+      if (picture && wanted.current === mine) onStart(picture, spoken);
+    } catch (e) {
+      if (wanted.current !== mine) return;
+      wanted.current = null;
+      setMaking(null);
+      setFailed(failureText(e, { what: "Couldn't make this place.", next: 'Try again, or pick another one.' }));
+    }
   };
   return (
     <View style={{ gap: footerGap(c) }}>
+      {failed ? <ErrorNote message={failed} /> : null}
       <View style={{ gap: space.s }}>
-        <FootButton label="Listen and speak" icon="mic.fill" variant={hearing.available ? 'primary' : 'secondary'} busy={making === 'spoken'} onPress={() => { if (hearing.available) void start(true); else router.push('/speaking'); }} />
+        <FootButton label="Listen and speak" icon="mic.fill" variant={hearing.available ? 'primary' : 'secondary'} busy={making === 'spoken'} disabled={disabled || making === 'text'} onPress={() => { if (hearing.available) void start(true); else router.push('/speaking'); }} />
         <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
-          {hearing.available ? "Each line's text shows once you've answered it, or when you tap Show the text." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
+          {making && make ? 'Writing who you meet there and what there is to do.' : hearing.available ? "Each line's text shows once you've answered it, or when you tap Show the text." : 'This needs Answer by speaking for this language. Tap to open Settings, Speaking.'}
         </Text>
       </View>
       <View style={beside ? { flexDirection: 'row', alignItems: 'center', gap: space.s } : { gap: footerGap(c) }}>
-        <FootButton label="With the text" variant={hearing.available ? 'secondary' : 'primary'} busy={making === 'text'} style={beside ? { flex: 1 } : undefined} onPress={() => void start(false)} />
+        <FootButton label="With the text" variant={hearing.available ? 'secondary' : 'primary'} busy={making === 'text'} disabled={disabled || making === 'spoken'} style={beside ? { flex: 1 } : undefined} onPress={() => void start(false)} />
         {again && onSomeoneNew ? <TextButton label="Meet someone new" onPress={onSomeoneNew} disabled={!!making} style={{ alignSelf: 'center' }} /> : null}
       </View>
     </View>

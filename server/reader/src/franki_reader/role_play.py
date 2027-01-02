@@ -27,6 +27,7 @@ from franki_reader.situations import SituationFailed, ask_claude
 
 Sky = Literal["day", "evening", "night", "wall", "green", "white"]
 Ground = Literal["sea", "lake", "sand", "grass", "street", "floor", "tiles"]
+INDOORS, WALLS = ("floor", "tiles"), ("wall", "green", "white")  # which go together
 Front = Literal["counter", "table", "desk", "rail", "car"]
 Color = Literal[
     "red",
@@ -101,8 +102,7 @@ go, in their own words.
   pharmacist"). At most {who} characters. It's always a woman, and somebody who would really be there to talk to.
 - `goals`: the three things the learner has to get done by talking, in the order they'd come up. Each starts with a verb
   and is at most {goal} characters ("Ask how often to take it"), because it goes on one line of a small notepad. They're what
-  somebody would really want there, each needs the learner to say something of their own, and somebody who knows that many
-  words can do them in two to four short sentences. At least one is finding something out. Never a goal that only needs yes or
+  somebody would really want there, and somebody who knows that many words can do each in two to four short sentences. At least one is finding something out. Never a goal that only needs yes or
   thank you, never one that says which {language} words to use, and no {language} in them.
 - `facts`: what the tutor has to know to play it, {facts} at most, each a short sentence: what there is and what it costs,
   times, what has run out, where things are, what she'd ask. Everything a goal asks about has its answer here, with real
@@ -113,16 +113,19 @@ go, in their own words.
 Then what the place looks like. She is drawn from the waist up in the middle, facing the learner, behind whatever `front` is.
 
 - `ground` and `sky`: `floor` and `tiles` are indoors, and go with the skies that are walls (`wall` is warm, `green` and
-  `white` cool). The others are outdoors, with `day`, `evening` or `night`. `lights`: a string of lights, for a party or a
+  `white` cool). The others are outdoors, with `day`, `evening` or `night`: `sand` is a beach with the sea behind it, and `sea`
+  and `lake` are for a boat, a pier or the shore. `lights`: a string of lights, for a party or a
   market in the evening.
-- `front`: `counter`, `table`, `desk` or `rail` (a wooden one, on a boat or a porch), or `car`, where she's the driver and
-  the learner sits behind her.
+- `front`: `counter`, `table`, `desk` or `rail` (a wooden one: on a boat or a porch, or a fence, for somebody who stands
+  outdoors with nothing to sell), or `car`, where she's the driver and the learner sits behind her, with the street in front.
 - `wears`: what she'd have on there, so that it says who she is at a glance. `top` with its `color`; `over` it and on her
   `head`, or none; each with a color (a coat is always white, a flower white, a straw hat straw, and a helmet and a chef's hat
-  have their own). If what she'd wear isn't there, take what's closest.
-- `behind`: one to {behind} large things standing behind her, each at a different place, that say where it is. Things at `left`
-  and `right` are close to her and partly hidden. In the distance or as tall as a house: `large`.
-- `table`: two or three small things on what's in front of her, which the talk is about. Empty in a car.
+  have their own, so any will do there, and for a `none`). A `sweater` is plain with a round neck, which does for a T-shirt.
+  If what she'd wear isn't there, take what's closest.
+- `behind`: one to {behind} things standing behind her, each at a different place, that say where it is. Things at `left` and
+  `right` are close to her and partly hidden. `size` is how big each is drawn: `large` for a building, a tree, a boat or a
+  hill, `medium` for most things, and `small` for one that's far away.
+- `table`: two or three small things on what's in front of her, which the talk is about. Fewer on a rail, and none in a car.
 
 A thing is a `drawing` by name. These stand behind her: {names_behind}.
 These are small enough for the table: {names_table}.
@@ -268,6 +271,10 @@ def clean_place(raw: dict[str, Any], kept: dict[str, str]) -> dict[str, Any] | N
         return name
 
     front = _pick(raw.get("front"), Front, "table")
+    ground = _pick(raw.get("ground"), Ground, "street")
+    sky = _pick(raw.get("sky"), Sky, "day")
+    if (ground in INDOORS) != (sky in WALLS):
+        sky = "wall" if ground in INDOORS else "day"
     behind: list[dict[str, str]] = []
     for item in raw.get("behind") or [] if isinstance(raw.get("behind"), list) else []:
         where = _pick(item.get("where"), Where, "") if isinstance(item, dict) else ""
@@ -291,8 +298,8 @@ def clean_place(raw: dict[str, Any], kept: dict[str, str]) -> dict[str, Any] | N
         "facts": facts[:MAX_FACTS],
         "stage": {
             "mood": _pick(raw.get("mood"), Mood, "talking"),
-            "sky": _pick(raw.get("sky"), Sky, "day"),
-            "ground": _pick(raw.get("ground"), Ground, "street"),
+            "sky": sky,
+            "ground": ground,
             "lights": raw.get("lights") is True,
             "front": front,
             "wears": {

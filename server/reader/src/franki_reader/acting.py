@@ -63,7 +63,7 @@ def _there_intro(language: str, name: str) -> str:
 def _people(picture: Picture, language: Code) -> str:
     play = play_of(picture)
     if play.part == "table":
-        return "The learner is your student. You are their tutor, Pim, a woman."
+        return f"The learner is your student. You are their tutor, {TUTOR}, a woman."
     fit = " Say your own lines as a woman, with ค่ะ and คะ." if language == "th" else ""
     return f"The learner is {play.you}. You play {_mid(play.who)}, a woman.{fit}"
 
@@ -243,7 +243,16 @@ GLOSSES = {
     "ใหม่": "again; new",
     "คราวหน้า": "next time",
     "วันนี้": "today",
+    "หลับตา": "to close your eyes",
+    "แล้ว": "then",
+    "นึก": "to think of",
+    "นึกภาพ": "to picture",
+    "ภาพ": "picture",
+    "ตาม": "along; to follow",
 }
+# What she says before they go there, which comes with the place (routes/role_plays.py).
+READY = ("ทีนี้ลองหลับตา แล้วนึกภาพตามนะคะ", "Now close your eyes and picture this.")
+TUTOR = "Pim"
 _HOW_MANY = {2: ("สอง", "two"), 3: ("สาม", "three")}
 
 

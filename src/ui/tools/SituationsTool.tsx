@@ -2,18 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
-import { canCarryOn, carryOn, NOTHING_SINCE, wholeChat, wholeFeedback } from '../../reader/carryOn';
+import { againFrom, canCarryOn, carryOn, NOTHING_SINCE, wholeChat, wholeFeedback } from '../../reader/carryOn';
 import type { RegisterLevel } from '../../reader/registerLevel';
-import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, startPictureChat, tryAgain, type Chat, type Partner, type Starter } from '../../reader/situations';
+import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, startPictureChat, type Chat, type Partner, type Starter } from '../../reader/situations';
 import type { Language } from '../../reader/api';
 import { pastOf } from '../../reader/sceneHistory';
 import { FRIENDS, memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import type { PastConversation } from '../../reader/pastConversations';
 import { gameOf, GAMES, type ChatPicture, type Game } from '../../reader/picture/games';
+import { withBack, withMarked } from '../../reader/picture/play';
 import { pictureAgain } from '../../reader/picture/picture';
-import { lastNight, lessonTold, type LastNight } from '../../reader/picture/tellFriend';
+import { lastNight, lessonTold, playTold, type LastNight } from '../../reader/picture/tellFriend';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
+import { savePlay } from '../../reader/playRecordStorage';
 import { withTries } from '../../reader/trying';
 import { goneBackTo, type Unfinished } from '../../reader/unfinished';
 import { prefs, savePrefs } from '../../reader/storage';
@@ -23,7 +25,7 @@ import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { keepMissed, newPicture } from './newPicture';
 import { askToDelete } from './deleteConversation';
-import { keepConversation, keepWanted } from './keepConversation';
+import { keepConversation, keepPicture, keepWanted } from './keepConversation';
 import { MistakesFirst } from './MistakesFirst';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
@@ -143,7 +145,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     if (picture.game === 'meet' && earlier.shown.length) setSoon({ language: l, spoken, picture });
     else play(l, picture, spoken);
   };
-  const playNew = async (l: Language, game: Game) => {
+  const playNew = async (l: Language, game: Exclude<Game, 'play'>) => {
     if (busy.current) return;
     busy.current = true;
     const picture = await newPicture(repo, l, game);
@@ -168,7 +170,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
     begin(on, as(on));
   };
   // Back to just before a line of How it went's. From feedback partway, it's still the same conversation.
-  const tryFrom = (index: number) => goOn(chat && feedback && tryAgain(chat, index, feedback), () => (partway ? going : undefined), () => setBefore(showing));
+  const tryFrom = (index: number) => goOn(chat && feedback && againFrom(chat, index, feedback, keptAt ?? 0), () => (partway ? going : undefined), () => setBefore(showing));
   // On from where it was, after feedback partway.
   const keepTalking = () => goOn(chat && feedback && keptAt !== undefined ? carryOn(chat, feedback, keptAt) : null, (next) => going && { started: going.started, from: next }, () => setBefore(null));
   // One left before, from Situations' list.
@@ -242,8 +244,14 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       />
     );
   }
+  // How a conversation went is kept, in place of how it was partway.
+  const keep = (said: Chat, all: SituationFeedback, at: number) => {
+    void keepConversation(said, all, handsFree, at).then(reload);
+    // When a role-play is worth doing again is counted once its feedback is here: going over it can only change how much help it took.
+    if (said.picture?.game === 'play') void savePlay(wholeChat(said), said.picture, all, at, said.soFar?.at).catch(() => undefined);
+  };
   // An evening at the bar or a lesson that has just been, to call the friend about: not one opened from Past conversations.
-  const toTell = chat === opened?.chat ? undefined : chat.picture?.game === 'meet' ? lastNight(chat, chat.picture) : chat.picture?.game === 'lesson' ? lessonTold(chat, chat.picture) : undefined;
+  const toTell = opened && keptAt === opened.at ? undefined : chat.picture?.game === 'meet' ? lastNight(chat, chat.picture) : chat.picture?.game === 'lesson' ? lessonTold(chat, chat.picture) : chat.picture?.game === 'play' ? playTold(chat, chat.picture) : undefined;
   return (
     <Talk
       key={starts}
@@ -263,8 +271,25 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         setKeptAt(at);
         setPartway(goesOn);
         setBefore(null);
-        void keepConversation(said, all, handsFree, at).then(reload);
+        keep(said, all, at);
         if (!goesOn) keepMissed(wholeChat(said), all);
+      }}
+      // Back from a role-play: the feedback is kept with the conversation, which goes on with what there is to go over.
+      onBack={(got, said) => {
+        const at = Date.now(), all = wholeFeedback(said, got);
+        setBefore(null);
+        keep(said, all, at);
+        const next: Chat = { ...carryOn(said, all, at), done: false, ...(said.picture?.game === 'play' ? { picture: withBack(said.picture, said, got) } : {}) };
+        setChatState(next);
+        return next;
+      }}
+      at={keptAt}
+      onGoal={(goal) => {
+        if (chat.picture?.game !== 'play' || !feedback || keptAt === undefined) return;
+        const picture = withMarked(chat, chat.picture, goal);
+        setChatState({ ...chat, picture });
+        void keepPicture(keptAt, picture);
+        void savePlay(wholeChat(chat), picture, feedback, keptAt, keptAt).catch(() => undefined);
       }}
       onCarryOn={() => void keepTalking()}
       onOver={() => { setPartway(false); if (feedback) keepMissed(wholeChat(chat), feedback); }}
@@ -274,7 +299,10 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
       onSamePicture={describeAgain}
       onTell={toTell ? () => toCall(chat.language, handsFree, toTell) : undefined}
       onAgain={() => {
-        if (chat.picture) { void playNew(chat.language, gameOf(chat.picture)); return; }
+        const game = chat.picture && gameOf(chat.picture);
+        // Where to go next is asked for on the start screen.
+        if (game === 'play') { setChatState(null); setFeedback(null); setGoing(undefined); setReopened('play'); return; }
+        if (game) { void playNew(chat.language, game); return; }
         if (chat.friend) { toCall(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
         const past = feedback && chat.partner !== 'tutor' ? pastOf(wholeChat(chat), feedback, Date.now()) : null;
@@ -300,7 +328,7 @@ function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScre
         setBefore(null);
         begin(before.chat, before.going);
       }}
-      onDelete={opened && chat === opened.chat && feedback ? () => void askToDelete({ ...opened, feedback }, onClose) : undefined}
+      onDelete={opened && keptAt === opened.at && feedback ? () => void askToDelete({ ...opened, feedback }, onClose) : undefined}
       onDone={onClose}
     />
   );

@@ -15846,6 +15846,11 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Place"
+          },
+          "speak": {
+            "type": "boolean",
+            "title": "Speak",
+            "default": false
           }
         },
         "type": "object",
@@ -15906,6 +15911,11 @@
             },
             "type": "array",
             "title": "To Draw"
+          },
+          "ready": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Ready"
           }
         },
         "type": "object",
@@ -15918,7 +15928,8 @@
           "stage",
           "drawings",
           "made",
-          "to_draw"
+          "to_draw",
+          "ready"
         ],
         "title": "PlaceOut"
       },
@@ -18151,6 +18162,17 @@
               }
             ],
             "title": "Lesson"
+          },
+          "acted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acted"
           }
         },
         "type": "object",
@@ -18159,7 +18181,7 @@
           "facts"
         ],
         "title": "SituationLastNight",
-        "description": "The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English."
+        "description": "The evening at the bar a Just talk call is about, or the lesson or role-play (last_night.py), in English."
       },
       "SituationLesson": {
         "properties": {

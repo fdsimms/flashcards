@@ -105,6 +105,12 @@ def test_a_drawing_with_its_own_background_is_drawn_anew_and_a_car_has_nothing_o
     assert got["stage"]["table"] == []
 
 
+def test_a_sky_goes_with_what_is_under_it() -> None:
+    for ground, sky, got_sky in (("floor", "day", "wall"), ("sand", "green", "day")):
+        got = clean_place({**FERRY, "ground": ground, "sky": sky}, {})
+        assert got is not None and got["stage"]["sky"] == got_sky
+
+
 def test_only_so_many_are_drawn_for_one_place() -> None:
     new = [{"drawing": f"new-{n}", "what": "a thing"} for n in range(3)]
     behind = [
@@ -184,6 +190,8 @@ def test_a_place_its_drawings_and_one_that_looks_wrong(tmp_path: Path) -> None:
     first = app.post("/api/situations/place", json=asked, headers=AUTH).json()
     assert places[0][0] == "a ferry pier" and places[0][1] > 0 and places[0][2] == []
     assert [t["name"] for t in first["to_draw"]] == ["ferry"]
+    ready = first["ready"]
+    assert ready["line"] == "".join(w["text"] for w in ready["words"]) and ready["audio"] is None
 
     things = {"language": "th", "things": [*first["to_draw"], {"name": "raft", "what": "a raft"}]}
     url = "/api/situations/place/drawings"

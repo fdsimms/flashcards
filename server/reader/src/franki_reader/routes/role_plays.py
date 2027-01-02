@@ -6,8 +6,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 
-from franki_reader import role_play, store
+from franki_reader import acting, character_voices, role_play, store
+from franki_reader.clips import speak_clip
 from franki_reader.languages import Code
+from franki_reader.reader import render_sentence
 from franki_reader.routes.context import NO_CLAUDE, AppContext
 from franki_reader.situations import SituationFailed
 
@@ -18,6 +20,8 @@ class PlaceIn(BaseModel):
     language: Code
     # Where the learner wants to go: a scene's name, or their own words.
     place: str = Field(min_length=1, max_length=200)
+    # Whether to record what she says before they go.
+    speak: bool = False
 
 
 class Worn(BaseModel):
@@ -70,6 +74,8 @@ class PlaceOut(BaseModel):
     made: list[str]
     # The ones there are none of, for `/api/situations/place/drawings`.
     to_draw: list[ThingToDraw]
+    # What the tutor says before they go there, as a turn's line is (`/api/situations/turn`).
+    ready: dict[str, Any]
 
 
 class DrawIn(BaseModel):
@@ -88,6 +94,36 @@ def router(ctx: AppContext) -> APIRouter:
     engine = ctx.engine
     write_place = ctx.write_place
     draw_things = ctx.draw_things
+
+    async def ready(language: Code, speak: bool) -> tuple[dict[str, Any], int]:
+        """Her line before they go, and the characters Azure billed for it: none once it's been recorded."""
+        line, english = acting.READY
+        voice = character_voices.voice_for(
+            language, acting.TUTOR, "female", engine.voices_for(language)
+        )
+        audio, chars = (
+            await speak_clip(engine, ctx.clips, language, "female", line, voice=voice)
+            if speak
+            else (None, 0)
+        )
+        snapshot, lexicon = engine.snapshot(language)
+        words = render_sentence(
+            line,
+            lexicon,
+            {**engine.meanings(language), **acting.GLOSSES},
+            {e.text: e.translit for e in snapshot if e.translit},
+            engine.ai_ipa(language),
+        )
+        return {
+            "line": line,
+            "english": english,
+            "words": words,
+            "unknown": [],
+            "done": False,
+            "repeat": False,
+            "audio": audio,
+            "voice": voice,
+        }, chars
 
     @routes.post("/api/situations/place", dependencies=authed, response_model=PlaceOut)
     async def situation_place(body: PlaceIn) -> dict[str, Any]:
@@ -108,10 +144,11 @@ def router(ctx: AppContext) -> APIRouter:
         except SituationFailed as e:
             ctx.keep_failed_cost("situations", body.language, e.usage)
             raise HTTPException(503, str(e)) from e
+        line, chars = await ready(body.language, body.speak)
         store.save_call_cost(
-            engine.conn, "situations", body.language, engine.clock(), used.cost_usd()
+            engine.conn, "situations", body.language, engine.clock(), used.cost_usd(), chars
         )
-        return place
+        return {**place, "ready": line}
 
     @routes.post("/api/situations/place/drawings", dependencies=authed, response_model=DrawOut)
     async def situation_drawings(body: DrawIn) -> DrawOut:

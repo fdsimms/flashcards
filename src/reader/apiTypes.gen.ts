@@ -5027,6 +5027,11 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Place */
             place: string;
+            /**
+             * Speak
+             * @default false
+             */
+            speak: boolean;
         };
         /** PlaceOut */
         PlaceOut: {
@@ -5049,6 +5054,10 @@ export interface components {
             made: string[];
             /** To Draw */
             to_draw: components["schemas"]["ThingToDraw"][];
+            /** Ready */
+            ready: {
+                [key: string]: unknown;
+            };
         };
         /** PodcastAddedOut */
         PodcastAddedOut: {
@@ -5720,7 +5729,7 @@ export interface components {
         };
         /**
          * SituationLastNight
-         * @description The evening at the bar a Just talk call is about, or the lesson (last_night.py), in English.
+         * @description The evening at the bar a Just talk call is about, or the lesson or role-play (last_night.py), in English.
          */
         SituationLastNight: {
             /** Again */
@@ -5733,6 +5742,8 @@ export interface components {
             shared?: string | null;
             /** Lesson */
             lesson?: boolean | null;
+            /** Acted */
+            acted?: boolean | null;
         };
         /**
          * SituationLesson

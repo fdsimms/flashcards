@@ -12,6 +12,7 @@ import { isTap, readJudged } from './picture/lesson';
 import { readMet } from './picture/meeting';
 import { readLastNight } from './picture/tellFriend';
 import { readChanges } from './picture/picture';
+import { readPlayed } from './picture/play';
 import { readDid } from './picture/selling';
 import { rightShort } from './sceneHistory';
 import { isAge, titleOf, type Chat, type ChatLine } from './situations';
@@ -68,6 +69,10 @@ export const withoutConversation = (list: readonly PastConversation[], id: strin
 export const withFeedback = (list: readonly PastConversation[], at: number, feedback: SituationFeedback): PastConversation[] =>
   list.map((p) => (p.at === at ? { ...p, feedback } : p));
 
+/** The list with the one from `at` holding this picture: what got done in a role-play was put right. */
+export const withPicture = (list: readonly PastConversation[], at: number, picture: ChatPicture): PastConversation[] =>
+  list.map((p) => (p.at === at ? { ...p, chat: { ...p.chat, picture } } : p));
+
 /** A language's conversations, newest first. */
 export const conversationsIn = (list: readonly PastConversation[], language: Language): PastConversation[] => list.filter((p) => p.chat.language === language);
 
@@ -83,13 +88,15 @@ function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles 
   return r && isText(r.you) && isText(r.them) && isText(r.name) && (r.gender === 'male' || r.gender === 'female') ? { you: r.you, them: r.them, name: r.name, gender: r.gender, ...(isAge(r.age) ? { age: r.age } : {}) } : null;
 }
 
+const wordsOf = (v: unknown): Word[] => (Array.isArray(v) ? v : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
+
 function lineOf(l: unknown, picture: ChatPicture | undefined): ChatLine | null {
   const v = l as { speaker?: unknown; text?: unknown; about?: unknown; tap?: unknown; turn?: Partial<SituationTurn>; caught?: unknown } | null;
   if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text, ...(isPoint(picture, v.about) ? { about: v.about } : {}), ...(isTap(v.tap) ? { tap: v.tap } : {}) };
   const t = v?.turn;
   if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
-  const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
-  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), ...(t.judged ? { judged: readJudged(t.judged) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: typeof t.audio === 'string' ? t.audio : null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
+  const words = wordsOf(t.words);
+  return { speaker: 'them', turn: { ...t, ...(t.draw ? { draw: readChanges(t.draw) } : {}), ...(t.did ? { did: readDid(t.did) } : {}), ...(t.met ? { met: readMet(t.met) } : {}), ...(t.judged ? { judged: readJudged(t.judged) } : {}), ...(t.played ? { played: readPlayed(t.played) } : {}), ...(t.pad ? { pad: wordsOf(t.pad) } : {}), line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: typeof t.audio === 'string' ? t.audio : null }, ...(Array.isArray(v.caught) ? { caught: v.caught.filter((n) => typeof n === 'number') } : {}) };
 }
 
 /** A Just talk call's friend, with the evening at the bar it was about where that's readable. */

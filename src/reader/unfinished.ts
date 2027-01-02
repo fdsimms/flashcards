@@ -5,6 +5,7 @@ import { FRIENDS } from './justTalk';
 import { writtenWhen } from './journal';
 import { readChat } from './pastConversations';
 import { nameWaitedFor } from './picture/games';
+import { TUTOR } from './picture/lesson';
 import { eveningOf } from './picture/meeting';
 import { canFinish, titleOf, type Chat } from './situations';
 
@@ -50,14 +51,17 @@ function withWhom({ chat }: Unfinished): string {
   if (chat.friend) return FRIENDS[chat.language].name;
   if (picture?.game === 'shop') return 'the seller';
   if (picture?.game === 'meet') return eveningOf(chat, picture).known.has('name') ? picture.name : picture.back ? "someone you've met" : 'the stranger';
+  if (picture?.game === 'play') return nameWaitedFor(chat).replace(/^The /, 'the ');
   return nameWaitedFor(chat);
 }
 
 /** Its row in Situations: going on with it, or only its feedback where the other person had ended it, then what it was and when. */
 export function unfinishedRow(u: Unfinished, now: Date, dayStartsAtHour: number): { title: string; what: string; when: string } {
   const { chat } = u;
+  const play = chat.picture?.game === 'play' ? chat.picture : null;
   return {
-    title: chat.done ? `See how it went with ${withWhom(u)}` : `Keep talking with ${withWhom(u)}`,
+    // Once they're back from a role-play, or its other person has ended it, the tutor is who's next.
+    title: play && (play.back || chat.done) ? chat.done && play.back ? `See how it went with ${TUTOR.name}` : `Go over it with ${TUTOR.name}` : chat.done ? `See how it went with ${withWhom(u)}` : `Keep talking with ${withWhom(u)}`,
     what: chat.friend ? 'Just talk' : chat.picture ? chat.scene : titleOf(chat),
     when: writtenWhen(new Date(u.at).toISOString(), now, dayStartsAtHour),
   };

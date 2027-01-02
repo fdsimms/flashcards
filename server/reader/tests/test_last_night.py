@@ -6,7 +6,7 @@ from typing import Any
 from test_app import AUTH
 from test_situations import FRIEND, TURN, client, playing
 
-from franki_reader.last_night import LastNight
+from franki_reader.last_night import LastNight, note
 from franki_reader.situations import (
     Conversation,
     Line,
@@ -86,3 +86,10 @@ def test_a_lesson_is_told_about_too_and_used() -> None:
     assert "how their lesson was" in conversation_message(call)
     lines = (Line("them", "สวัสดีค่ะ"), Line("you", "เรียนลักษณนามครับ"))
     assert "What the learner's lesson was about" in feedback_message(replace(call, lines=lines))
+
+
+def test_a_role_play_is_told_as_somewhere_they_went() -> None:
+    acted = LastNight(False, ("They bought two tickets.",), lesson=True, acted=True)
+    said = note(acted)
+    assert "acted out a situation" in said and "- They bought two tickets." in said
+    assert "how many" not in said
