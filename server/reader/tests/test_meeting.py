@@ -339,6 +339,16 @@ def test_the_turn_endpoint_takes_someone_met() -> None:
         assert bad.status_code == 422
 
 
+def test_a_name_in_their_line_is_marked_as_one() -> None:
+    line = "พลอยค่ะ นี่มะลิค่ะ"
+    play, _ = playing({**HERS, "line": line, "names": ["มะลิ"], "did": did(told=["name"])})
+    got = client(play).post("/api/situations/turn", json=BODY, headers=AUTH).json()
+    # Hers is one even where Claude left it out of the list.
+    assert [w["text"] for w in got["words"] if w["status"] == "name"] == ["พลอย", "มะลิ"]
+    assert not {"พลอย", "มะลิ"} & set(got["unknown"])
+    assert "".join(w["text"] for w in got["words"]) == line
+
+
 def test_the_friend_speaks_when_they_walk_in() -> None:
     hers = {**HERS, "line": "สวัสดีค่ะ", "did": did(introduced=[], who="friend")}
     play, seen = playing(hers, hers)

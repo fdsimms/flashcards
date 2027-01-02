@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
@@ -20,6 +20,7 @@ from franki_reader import (
     strangers,
 )
 from franki_reader import clips as clips_module
+from franki_reader.generator import Usage
 from franki_reader.languages import Code, VoiceSlot
 from franki_reader.reader import render_sentence
 from franki_reader.register import Register
@@ -596,11 +597,21 @@ def router(ctx: AppContext) -> APIRouter:
         earlier = corrections.by_ids(engine.conn, body.language, body.earlier)
         return replace(conversation, earlier=earlier)
 
+    async def sort_mistakes(language: Code) -> None:
+        def cost(used: Usage) -> None:
+            store.save_call_cost(
+                engine.conn, "situations", language, engine.clock(), used.cost_usd()
+            )
+
+        await ctx.sorter.sort(engine.conn, language, cost)
+
     @routes.get("/api/corrections", dependencies=authed, response_model=CorrectionsOut)
-    async def corrections_to_say(language: Code) -> CorrectionsOut:
+    async def corrections_to_say(language: Code, background: BackgroundTasks) -> CorrectionsOut:
         """What the next conversation brings back, in the order to take it: lines corrected in Situations,
         Sentences, One-minute talk and Replying cards and not said right since, then those said right
-        that are to be said again (corrections.to_bring_back). Reads only."""
+        that are to be said again (corrections.to_bring_back). One that Claude hasn't yet been asked
+        about (worth.py) waits for the next time, and is asked about after this answer."""
+        background.add_task(sort_mistakes, language)
         return CorrectionsOut(
             corrections=[
                 CorrectionOut(
@@ -615,7 +626,9 @@ def router(ctx: AppContext) -> APIRouter:
                     right=c.right,
                     case=c.case,
                 )
-                for c in corrections.to_bring_back(engine.conn, language, engine.clock())
+                for c in corrections.to_bring_back(
+                    engine.conn, language, engine.clock(), sorted_only=ctx.sorter.on
+                )
             ]
         )
 
@@ -718,7 +731,12 @@ def router(ctx: AppContext) -> APIRouter:
             "line": line["line"],
             "english": line["english"],
             "words": render_sentence(
-                line["line"], lexicon, meanings, translits, engine.ai_ipa(language)
+                line["line"],
+                lexicon,
+                meanings,
+                translits,
+                engine.ai_ipa(language),
+                people=line["names"],
             ),
             "unknown": unknown,
             "done": line["done"],
@@ -737,7 +755,7 @@ def router(ctx: AppContext) -> APIRouter:
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)
-    async def situation_feedback(body: SituationIn) -> dict[str, Any]:
+    async def situation_feedback(body: SituationIn, background: BackgroundTasks) -> dict[str, Any]:
         """The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`
         is how many, and a line's `correction` is its id, to mark it as no mistake with. Never grades
         a card."""
@@ -770,6 +788,7 @@ def router(ctx: AppContext) -> APIRouter:
                 engine.conn, conversation.earlier, judged, kept, now, day_start
             )
             out["earlier"] = [went_out(w).model_dump() for w in went]
+        background.add_task(sort_mistakes, body.language)
         return {**out, "kept": sum(not k.dismissed for k in kept.values())}
 
     @routes.post("/api/situations/slow", dependencies=authed)

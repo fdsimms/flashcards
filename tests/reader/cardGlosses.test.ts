@@ -110,6 +110,12 @@ describe("a sentence's pieces", () => {
     expect(pieces[0].marked).toBe(true);
   });
 
+  it('keep a guess apart from what was wrong', () => {
+    const pieces = sentencePieces(words, [{ text: 'เธอ', marked: true, guess: true }, { text: 'สูง', marked: true }, { text: 'หนึ่ง ร้อย', marked: false }]);
+    expect(pieces[0].parts).toEqual([{ text: 'เธอ', marked: true, guess: true }]);
+    expect(pieces[1].parts).toEqual([{ text: 'สูง', marked: true }]);
+  });
+
   it('highlight nothing when the highlight spells another text', () => {
     expect(sentencePieces(words, [{ text: 'other', marked: true }]).some((p) => p.marked)).toBe(false);
   });

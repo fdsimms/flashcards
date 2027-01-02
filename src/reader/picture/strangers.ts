@@ -72,6 +72,8 @@ export type Manner = keyof typeof MANNERS;
 
 /** Names as the app writes them and as they're spelled in the language. None is a friend's (justTalk.ts), or an everyday word as well, which would be taken for the name (`saysName`, meeting.ts). */
 type Name = string | readonly [name: string, spelled: string];
+interface Spelled { name: string; spelled: string }
+const spelledOut = (n: Name): Spelled => (typeof n === 'string' ? { name: n, spelled: n } : { name: n[0], spelled: n[1] });
 const NAMES: Record<Language, Partial<Record<Gender, readonly Name[]>>> = {
   th: { female: [['Ploy', 'พลอย'], ['Fern', 'เฟิร์น'], ['Mint', 'มิ้นต์'], ['Jane', 'เจน'], ['Ning', 'หนิง']], male: [['Nat', 'นัท'], ['Pong', 'ป้อง'], ['Max', 'แม็กซ์'], ['Beam', 'บีม'], ['Tum', 'ตั้ม']] },
   es: { female: ['Lucía', 'Carmen', 'Elena', 'Paula', 'Sofía'], male: ['Javier', 'Andrés', 'Luis', 'Tomás', 'Mateo'] },
@@ -86,21 +88,22 @@ const NAMES: Record<Language, Partial<Record<Gender, readonly Name[]>>> = {
 };
 /** Genders a stranger can have: the friend's voice is taken, and where the language has no second one of that gender (the server's languages.py), they're the other. */
 export const gendersIn = (language: Language): Gender[] => (['female', 'male'] as const).filter((g) => NAMES[language][g]);
-export const namesIn = (language: Language, gender: Gender): { name: string; spelled: string }[] => (NAMES[language][gender] ?? []).map((n) => (typeof n === 'string' ? { name: n, spelled: n } : { name: n[0], spelled: n[1] }));
+export const namesIn = (language: Language, gender: Gender): Spelled[] => (NAMES[language][gender] ?? []).map(spelledOut);
 
-/** Short enough for a thought bubble, where a space is a new line. */
-export const HOMES: Record<Language, readonly string[]> = {
-  th: ['Chiang Mai', 'Phuket', 'Khon Kaen', 'Hat Yai', 'Ayutthaya', 'Krabi'],
+/** As the app writes them, and as they're spelled in the language where that's different. */
+const HOMES: Record<Language, readonly Name[]> = {
+  th: [['Chiang Mai', 'เชียงใหม่'], ['Phuket', 'ภูเก็ต'], ['Khon Kaen', 'ขอนแก่น'], ['Hat Yai', 'หาดใหญ่'], ['Ayutthaya', 'อยุธยา'], ['Krabi', 'กระบี่']],
   es: ['Oaxaca', 'Puebla', 'Mérida', 'Veracruz', 'León', 'Tijuana'],
   fr: ['Lyon', 'Marseille', 'Bordeaux', 'Nantes', 'Lille', 'Toulouse'],
-  de: ['Hamburg', 'Cologne', 'Munich', 'Leipzig', 'Dresden', 'Bremen'],
-  el: ['Patras', 'Volos', 'Chania', 'Corfu', 'Rhodes', 'Kavala'],
+  de: ['Hamburg', ['Cologne', 'Köln'], ['Munich', 'München'], 'Leipzig', 'Dresden', 'Bremen'],
+  el: [['Patras', 'Πάτρα'], ['Volos', 'Βόλος'], ['Chania', 'Χανιά'], ['Corfu', 'Κέρκυρα'], ['Rhodes', 'Ρόδος'], ['Kavala', 'Καβάλα']],
   en: ['Chicago', 'Boston', 'Denver', 'Austin', 'Seattle', 'Portland'],
-  ja: ['Osaka', 'Kyoto', 'Sapporo', 'Fukuoka', 'Nagoya', 'Kobe'],
+  ja: [['Osaka', '大阪'], ['Kyoto', '京都'], ['Sapporo', '札幌'], ['Fukuoka', '福岡'], ['Nagoya', '名古屋'], ['Kobe', '神戸']],
   nb: ['Bergen', 'Trondheim', 'Tromsø', 'Stavanger', 'Bodø', 'Molde'],
   pl: ['Kraków', 'Gdańsk', 'Wrocław', 'Poznań', 'Lublin', 'Łódź'],
-  ru: ['Kazan', 'Sochi', 'Samara', 'Tomsk', 'Perm', 'Omsk'],
+  ru: [['Kazan', 'Казань'], ['Sochi', 'Сочи'], ['Samara', 'Самара'], ['Tomsk', 'Томск'], ['Perm', 'Пермь'], ['Omsk', 'Омск']],
 };
+export const homesIn = (language: Language): Spelled[] => HOMES[language].map(spelledOut);
 
 // ==== what they do, love and can't stand ====
 
@@ -328,7 +331,7 @@ export function makeStranger(language: Language, words: DeckWords = NO_WORDS, me
   const menu = makeMenu(words, { loves, hates }, MONEY[language], random), wrong = wrongDish(menu, hates, random);
   return {
     game: 'meet', language, name, spelled: namesIn(language, person.gender).find((n) => n.name === name)!.spelled, gender: person.gender, face,
-    manner: one(Object.keys(MANNERS) as Manner[]), home: fresh(HOMES[language], (m) => m.home), work, loves, hates, shared: one(EITHER), drink: one(DRINK_IDS), snacks: [], menu, ...(wrong ? { wrong } : {}),
+    manner: one(Object.keys(MANNERS) as Manner[]), home: fresh(homesIn(language).map((h) => h.name), (m) => m.home), work, loves, hates, shared: one(EITHER), drink: one(DRINK_IDS), snacks: [], menu, ...(wrong ? { wrong } : {}),
   };
 }
 
@@ -380,6 +383,8 @@ export const barOf = (m: Meeting, table: Bar['table']): Bar => ({ face: m.face, 
 
 /** One of the facts as it's said of them: "a nurse", "spicy food". */
 export const factOf = (m: Meeting, fact: Fact): string => (fact === 'name' ? m.name : fact === 'from' ? m.home : fact === 'work' ? JOBS[m.work].english : LIKES[m[fact]].english);
+/** Where they're from as it's spelled in the language, or as it's kept for a place this version doesn't know. */
+export const homeSpelled = (m: Meeting): string => homesIn(m.language).find((h) => h.name === m.home)?.spelled ?? m.home;
 /** Its drawing, for the ones that have one: a name and a place are words. */
 export const factDrawing = (m: Meeting, fact: Fact): string | undefined => (fact === 'work' ? drawingOf(JOBS[m.work].drawing[m.gender]!) : fact === 'loves' || fact === 'hates' ? drawingOf(LIKES[m[fact]].drawing) : undefined);
 

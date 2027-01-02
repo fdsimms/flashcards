@@ -1390,7 +1390,8 @@ export interface paths {
          * Corrections To Say
          * @description What the next conversation brings back, in the order to take it: lines corrected in Situations,
          *     Sentences, One-minute talk and Replying cards and not said right since, then those said right
-         *     that are to be said again (corrections.to_bring_back). Reads only.
+         *     that are to be said again (corrections.to_bring_back). One that Claude hasn't yet been asked
+         *     about (worth.py) waits for the next time, and is asked about after this answer.
          */
         get: operations["corrections_to_say_api_corrections_get"];
         put?: never;

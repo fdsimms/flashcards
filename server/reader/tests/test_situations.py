@@ -15,6 +15,8 @@ from franki_reader.app import create_app
 from franki_reader.engine import Engine
 from franki_reader.generator import Usage
 from franki_reader.lexicon import Entry, lexicon_from
+from franki_reader.picture_games import RULES
+from franki_reader.regulars import RULES as REGULARS
 from franki_reader.situations import (
     MAX_REPEATS,
     MAX_UNKNOWN,
@@ -35,6 +37,7 @@ from franki_reader.situations import (
     feedback_system,
     may_ask_to_repeat,
     next_line,
+    play_intro,
     setup_system,
     unknown_words,
     word_list,
@@ -61,6 +64,7 @@ TURN = {
     "done": False,
 }
 SCENE = "Ordering street food"
+WORD_LIST = "The word list (word | meaning"
 
 
 def talk(*lines: tuple[str, str]) -> Conversation:
@@ -101,6 +105,29 @@ def test_a_line_with_markup_or_no_roles_on_a_first_turn_is_none() -> None:
 def test_unknown_words_are_found_once_each() -> None:
     assert unknown_words("ฉันอยากกินทอนทอนครับ", CHECKER) == ["ทอน"]
     assert unknown_words("ฉันอยากกินครับ", CHECKER) == []
+
+
+def test_a_name_is_never_an_unknown_word() -> None:
+    line = "คุณทอนอยากกินครับ"
+    assert "ทอน" in unknown_words(line, CHECKER)
+    assert "ทอน" not in unknown_words(line, CHECKER, ["ทอน"])
+    named = clean_line({**TURN, "line": line, "names": ["ทอน", " ", "Ton", 3]})
+    assert named is not None and named["names"] == ["ทอน"]  # only what's in the line
+    got, unknown, _, _ = run_next({**TURN, "line": line, "names": ["ทอน"]})
+    assert got["names"] == ["ทอน"] and "ทอน" not in unknown
+    # A line with no list of them, as it was before there was one.
+    older = clean_line(TURN)
+    assert older is not None and older["names"] == []
+
+
+def test_every_kind_of_conversation_asks_for_the_names() -> None:
+    plain = talk(("them", "รับอะไรดีครับ"))
+    for kind in (plain, replace(plain, friend=True)):
+        intro = play_intro(kind)
+        assert intro.index("`names` lists the name of every person") < intro.index(WORD_LIST)
+    # It goes in before the word list, so a game with a picture needs that heading too.
+    for rules in (*RULES.values(), REGULARS):
+        assert rules.intro("Thai", "Mali").count(WORD_LIST) == 1
 
 
 def test_messages_carry_the_parts_and_the_conversation() -> None:
@@ -285,6 +312,8 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "heard": "ขอ มะม่วง ครับ",
             "meant": "I would like mango.",
             "corrected_english": "Could I have mango?",
+            "misheard": [],
+            "only_misheard": False,
             "mistake": None,
         },
         # A reading that is only the line again is dropped, a missing `meant` is empty, and a right
@@ -297,6 +326,8 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "heard": "",
             "meant": "",
             "corrected_english": "",
+            "misheard": [],
+            "only_misheard": False,
             "mistake": None,
         },
     ]
@@ -542,6 +573,8 @@ def test_feedback_is_cleaned_and_its_cost_kept() -> None:
                 "heard": "",
                 "meant": "",
                 "corrected_english": "",
+                "misheard": [],
+                "only_misheard": False,
                 "mistake": None,
             }
         ],

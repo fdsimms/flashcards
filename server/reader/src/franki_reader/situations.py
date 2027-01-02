@@ -27,7 +27,7 @@ glossed, since a conversation can't wait for a third.
 """
 
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 
@@ -45,13 +45,13 @@ from franki_reader.corrections import (
     kind_ask,
     mistake_of,
 )
-from franki_reader.coverage import Checker, is_word
+from franki_reader.coverage import Checker, is_word, segment_names
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, VoiceSlot
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.mishearing import BY_SOUND
+from franki_reader.mishearing import BY_SOUND, only_misheard, only_stumbled
 from franki_reader.picture_games import rules_of, shown_as, turn_schema
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
@@ -164,11 +164,12 @@ START_SCHEMA: dict[str, Any] = {
                 "additionalProperties": False,
             },
         },
+        "names": {"type": "array", "items": {"type": "string"}},
         "done": {"type": "boolean"},
         # Their line asks the learner to say the last one again (it wasn't understood).
         "repeat": {"type": "boolean"},
     },
-    "required": ["you", "them", "name", "gender", "line", "english", "glosses", "done"],
+    "required": ["you", "them", "name", "gender", "line", "english", "glosses", "names", "done"],
     "additionalProperties": False,
 }
 # What a learner who speaks first is told: who is who, and why they are there.
@@ -184,9 +185,10 @@ SETUP_SCHEMA: dict[str, Any] = {
 TURN_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        k: START_SCHEMA["properties"][k] for k in ("line", "english", "glosses", "done", "repeat")
+        k: START_SCHEMA["properties"][k]
+        for k in ("line", "english", "glosses", "names", "done", "repeat")
     },
-    "required": ["line", "english", "glosses", "done", "repeat"],
+    "required": ["line", "english", "glosses", "names", "done", "repeat"],
     "additionalProperties": False,
 }
 
@@ -214,7 +216,11 @@ FEEDBACK_SYSTEM = (
     "language's script) and `meant` (what the line says in English, as you understood it, even when "
     f"it is wrong; under {MAX_CHARS} characters) and `corrected_english` (what `corrected` says in "
     "English, all of it, so the learner can tell whether it is what they were trying to say; an "
-    f"empty string when the line is right; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
+    f"empty string when the line is right; under {MAX_CHARS} characters) and `misheard` (each word of the "
+    "line that you took the phone to have written down wrong, as `wrote`, exactly as it is in their line, "
+    "and `said`, the word you took it for, exactly as it is in `corrected`, or an empty string when you "
+    "couldn't tell and left it out; never a mistake of the learner's own, and an empty list when there "
+    "is none). Then give `words`: up to {MAX_WORDS} words "
     "worth adding to their deck, most useful first: each word the learner asked for, in [brackets] "
     "or by asking how to say it (as the language says it), then words their partner used that they "
     "likely didn't know. Each is "
@@ -229,7 +235,8 @@ FEEDBACK_SYSTEM = (
     " เอ่อ, えっと), sometimes run into the word beside them, a word they started over, and now and then the"
     " same sentence written out twice, nearly the same both times, which they said once. Those are not"
     " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
-    " leave them out of `corrected` when something else in the line needed fixing. It was also written"
+    " leave them out of `corrected` when something else in the line needed fixing. A line where มี was said"
+    " twice and nothing else is off is right, and its `corrected` is their line as it is. It was also written"
     f" out by a phone, which mishears. {BY_SOUND} Say in the `note` that it is a guess, and when the two"
     " words differ only in a tone or a vowel, what each one has (อยาก has a low tone, ยาก a falling one), so"
     " that they can listen to how they said it."
@@ -252,11 +259,24 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                     "heard": {"type": "string"},
                     "meant": {"type": "string"},
                     "corrected_english": {"type": "string"},
+                    "misheard": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "wrote": {"type": "string"},
+                                "said": {"type": "string"},
+                            },
+                            "required": ["wrote", "said"],
+                            "additionalProperties": False,
+                        },
+                    },
                     **KIND_PROPERTIES,
                 },
                 "required": [
                     *("index", "verdict", "corrected", "note", "heard", "meant"),
                     "corrected_english",
+                    "misheard",
                     *KIND_PROPERTIES,
                 ],
                 "additionalProperties": False,
@@ -463,6 +483,14 @@ def _chances(earlier: tuple[Correction, ...]) -> str:
     )
 
 
+# For every kind of conversation: a name is never a word the learner doesn't know.
+_NAMES = (
+    "`names` lists the name of every person, pet and place in your line, the learner's own included, "
+    "each exactly as it's written there and without the word before it (Khun, Mr.); an empty list when "
+    "there is none. A name gets no gloss."
+)
+
+
 def play_intro(conversation: Conversation) -> str:
     """The cached start of a turn's system prompt: the role, the scene and, when the owner is
     practicing a structure or rehearsing words, a sentence asking the other person to work them in."""
@@ -473,7 +501,7 @@ def play_intro(conversation: Conversation) -> str:
         intro = _CHAT.format(language=language, name=conversation.roles.name)
     else:
         intro = _PLAY.format(language=language, scene=conversation.scene)
-    notes: list[str] = []
+    notes = [_NAMES]
     if conversation.friend and conversation.memory:
         listed = "\n".join(f"- {m}" for m in conversation.memory)
         notes.append(
@@ -539,8 +567,6 @@ def play_intro(conversation: Conversation) -> str:
     ):
         # Fixed for a conversation, so it stays in the cached start.
         notes.append(said)
-    if not notes:
-        return intro
     head, _, words = intro.rpartition("The word list")
     return f"{head}{chr(10).join(notes)}\n\nThe word list{words}"
 
@@ -804,17 +830,31 @@ def conversation_message(conversation: Conversation) -> str:
     return "\n".join(parts)
 
 
-def unknown_words(line: str, checker: Checker) -> list[str]:
-    """The words in one of their lines that count as unknown, each once, in order."""
+def unknown_words(line: str, checker: Checker, names: Iterable[str] = ()) -> list[str]:
+    """The words in one of their lines that count as unknown, each once, in order. A name never does."""
     out: list[str] = []
-    for token in checker.segment(line):
-        if is_word(token) and checker.status(token) != "known" and token not in out:
+    for token, is_name in segment_names(line, checker, names):
+        if is_name or not is_word(token):
+            continue
+        if checker.status(token) != "known" and token not in out:
             out.append(token)
     return out
 
 
+def _with_names(conversation: Conversation, line: dict[str, Any]) -> dict[str, Any]:
+    """A line with the names in it: the ones Claude listed, and who the learner is talking with, which it
+    can leave out."""
+    roles, picture = line.get("roles"), conversation.picture
+    sure = [
+        roles["name"] if roles else conversation.roles.name if conversation.roles else "",
+        picture.meeting.spelled if picture and picture.meeting else "",
+    ]
+    names = [n for n in dict.fromkeys([*line["names"], *sure]) if n and n in line["line"]]
+    return {**line, "names": names}
+
+
 def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
-    """Their line, its English, its glosses and whether it ends the scene, trimmed; None without a
+    """Their line, its English, its glosses, its names and whether it ends the scene, trimmed; None without a
     line or with markup left in it. On a first turn, the roles too (None if they're missing)."""
     line, english = answer.get("line"), answer.get("english")
     if not isinstance(line, str) or not isinstance(english, str):
@@ -829,10 +869,12 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
         word, meaning = g.get("word"), g.get("english")
         if isinstance(word, str) and isinstance(meaning, str) and word.strip() and meaning.strip():
             glosses[word.strip()] = meaning.strip()[:MAX_CHARS]
+    names = [n.strip() for n in answer.get("names") or [] if isinstance(n, str)]
     out: dict[str, Any] = {
         "line": line[:MAX_LINE],
         "english": english.strip()[:MAX_LINE],
         "glosses": glosses,
+        "names": [n for n in names if n and n in line],
         "done": answer.get("done") is True and answer.get("repeat") is not True,
         "repeat": answer.get("repeat") is True and "you" not in answer,
     }
@@ -882,7 +924,8 @@ async def _next_line(
         raise SituationFailed("Claude's line couldn't be used. Try again.", used)
     line, used = await _fit_gender(play, entries, conversation, line, used)
     line, used = await _fit_picture(play, entries, conversation, line, used)
-    unknown = unknown_words(line["line"], checker)
+    line = _with_names(conversation, line)
+    unknown = unknown_words(line["line"], checker, line["names"])
     if len(unknown) <= MAX_UNKNOWN or _is_exact(conversation, line):
         return line, unknown, used
     feedback = (
@@ -900,7 +943,8 @@ async def _next_line(
         return line, unknown, total
     if _picture_problem(conversation, second) and not _picture_problem(conversation, line):
         return line, unknown, total
-    return second, unknown_words(second["line"], checker), total
+    second = _with_names(conversation, second)
+    return second, unknown_words(second["line"], checker, second["names"]), total
 
 
 def voice_in(conversation: Conversation, did: Any) -> VoiceSlot | None:
@@ -1108,6 +1152,23 @@ def to_check(conversation: Conversation) -> set[int]:
     }
 
 
+def clean_misheard(raw: object, own: str, fixed: str) -> list[dict[str, str]]:
+    """The words the phone probably wrote down wrong in a line, so the app doesn't color them as mistakes:
+    those that are in the line, each with the word it was taken for where that's in the correction."""
+    out: list[dict[str, str]] = []
+    for item in raw if isinstance(raw, list) else []:
+        wrote, said = (
+            (item.get("wrote"), item.get("said")) if isinstance(item, dict) else (None, None)
+        )
+        if not isinstance(wrote, str) or not isinstance(said, str):
+            continue
+        wrote, said = " ".join(wrote.split()), " ".join(said.split())
+        if not wrote or wrote == said or wrote not in " ".join(own.split()) or said not in fixed:
+            continue
+        out.append({"wrote": wrote, "said": said})
+    return out
+
+
 def clean_feedback(
     answer: dict[str, Any], conversation: Conversation, checker: Checker
 ) -> dict[str, Any]:
@@ -1131,10 +1192,18 @@ def clean_feedback(
         heard, meant = item.get("heard"), item.get("meant")
         english = item.get("corrected_english")
         heard = " ".join(heard.split()) if isinstance(heard, str) else ""
-        fixed = own if verdict == "right" else " ".join(corrected.split())
+        fixed = " ".join(corrected.split())
+        if verdict == "almost" and only_stumbled(conversation.language, heard or own, fixed):
+            # Said twice while thinking of the next word: asked for as right, and sometimes isn't given as it.
+            verdict, note = "right", ""
+        if verdict == "right":
+            fixed = own
         if not fixed or "—" in fixed:
             continue
         seen.add(index)
+        misheard = [] if verdict == "right" else clean_misheard(item.get("misheard"), own, fixed)
+        # Nothing was wrong but what the phone wrote, so it counts as right and there's nothing to practice.
+        phones = only_misheard(conversation.language, own, fixed, misheard)
         lines.append(
             {
                 "index": index,
@@ -1148,8 +1217,10 @@ def clean_feedback(
                 "corrected_english": english.strip()[:MAX_CHARS]
                 if isinstance(english, str) and verdict != "right"
                 else "",
+                "misheard": misheard,
+                "only_misheard": phones,
                 "mistake": None
-                if verdict == "right"
+                if verdict == "right" or phones
                 else mistake_of(item, heard or own, conversation.language),
             }
         )

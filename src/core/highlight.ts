@@ -4,6 +4,8 @@ import { htmlToText } from './html';
 export interface Segment {
   text: string;
   marked: boolean;
+  /** Marked as a word the phone probably misheard, which has a color of its own (misheard.ts). */
+  guess?: boolean;
 }
 
 // Scripts written without spaces between words: there, a word can only be found as a substring.

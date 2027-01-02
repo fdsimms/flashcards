@@ -5,12 +5,12 @@ import { inPicture, nameOver } from '../../reader/picture/games';
 import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
-import { TapSentence } from '../TapSentence';
 import { space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { myBubble, theirBubble } from './bubble';
 import { ThingPicture } from './PictureView';
 import { SaidLine, SituationLineResult, type LineLook } from './SituationLineResult';
+import { TheirWords } from './TheirWords';
 
 /**
  * How it went's Whole conversation: every line in order, theirs with its play button, words to tap and English
@@ -55,9 +55,7 @@ function TheirSaid({ index, turn, name, waits, language, look, lang, onPlay }: P
       <Text style={{ ...type.headline, color: c.onSpeakerB }}>{name}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
         <View style={{ flex: 1 }}>
-          <TapSentence said={{ index, correction: false }} words={turn.words} language={language} english={turn.english} style={{ ...look, color: c.text }} segments={[{ text: turn.words.length ? turn.words.map((w) => w.text).join('') : turn.line, marked: false }]}>
-            <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{turn.line}</Text>
-          </TapSentence>
+          <TheirWords index={index} turn={turn} language={language} look={look} lang={lang} />
         </View>
         <View pointerEvents={waits ? 'none' : 'auto'} accessibilityElementsHidden={waits} style={{ opacity: waits ? 0.45 : 1 }}>
           <PlayDot label={`Play ${name}'s line`} playing={playing} loading={loading} onPress={() => tap(onPlay)} />

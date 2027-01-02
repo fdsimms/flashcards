@@ -563,6 +563,7 @@ from franki_reader import (
     vocab_check,
     wanikani_senses,
     word_lookup,
+    worth,
     written_points,
     xray_spellings,
 )
@@ -663,6 +664,7 @@ def create_app(
     give_feedback: situations.GiveFeedback | None = None,
     set_up: situations.SetUp | None = None,
     check_talk: talk.CheckTalk | None = None,
+    judge_worth: worth.JudgeWorth | None = None,
     write_topic: grammar_topics.WriteTopic | None = None,
     read_topic_image: topic_image.ReadTopic | None = None,
     read_photo: photo_text.ReadPhoto | None = None,
@@ -804,6 +806,7 @@ def create_app(
         give_feedback=give_feedback,
         set_up=set_up,
         check_talk=check_talk,
+        sorter=worth.Sorter(judge_worth),
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         read_photo=read_photo,
@@ -871,6 +874,7 @@ def production_app() -> FastAPI:
     give_feedback: situations.GiveFeedback | None = None
     set_up: situations.SetUp | None = None
     check_talk: talk.CheckTalk | None = None
+    judge_worth: worth.JudgeWorth | None = None
     write_drills: drills.WriteDrills | None = None
     write_topic: grammar_topics.WriteTopic | None = None
     write_grammar_lesson: grammar_lessons.WriteLesson | None = None
@@ -933,6 +937,7 @@ def production_app() -> FastAPI:
         give_feedback = situations.claude_feedback(client)
         set_up = situations.claude_setup(client)
         check_talk = talk.claude_talk(client)
+        judge_worth = worth.claude_worth(client)
         write_drills = drills.claude_drills(client)
         write_topic = grammar_topics.claude_topics(client)
         write_grammar_lesson = grammar_lessons.claude_lessons(client)
@@ -1047,6 +1052,7 @@ def production_app() -> FastAPI:
         give_feedback=give_feedback,
         set_up=set_up,
         check_talk=check_talk,
+        judge_worth=judge_worth,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         # A photo's text read by Claude, only when the learner asks for it on a photo in a language

@@ -1,6 +1,14 @@
 import pytest
 
-from franki_reader.coverage import FLOOR, Lexicon, check, parse_line, segment_line, text_names
+from franki_reader.coverage import (
+    FLOOR,
+    Lexicon,
+    check,
+    parse_line,
+    segment_line,
+    segment_names,
+    text_names,
+)
 from franki_reader.spaced import SpacedLexicon
 
 # The four phrases are real entries in the Thai deck, and the brief's feasibility test called out the
@@ -243,3 +251,24 @@ def test_a_letter_cut_off_a_name_is_put_back() -> None:
     # A letter written on its own stays on its own, and ณ is a word.
     assert lexicon.segment("ตัว ม") == ["ตัว", " ", "ม"]
     assert lexicon.segment("อยู่ณ") == ["อยู่", "ณ"]
+
+
+def test_names_are_cut_out_of_plain_text() -> None:
+    lexicon = Lexicon(["ชอบ", "คุณ", "ไฟฟ้า", "ฟ้า", "ทำงาน", "ค่ะ"])
+    line = "คุณเฟิร์นทำงานค่ะ"
+    pieces = segment_names(line, lexicon, ["เฟิร์น"])
+    assert ("เฟิร์น", True) in pieces and "".join(p for p, _ in pieces) == line
+    assert [p for p, is_name in pieces if is_name] == ["เฟิร์น"]
+    # A name that's also part of another word is a name only where it's a word by itself.
+    both = segment_names("คุณฟ้าชอบไฟฟ้า", lexicon, ["ฟ้า"])
+    assert ("ฟ้า", True) in both and ("ไฟฟ้า", False) in both
+    # One the segmenter splits, or joins to the word beside it, is still one piece.
+    assert ("ฟาบิโอ", True) in segment_names("คุณฟาบิโอชอบ", lexicon, ["ฟาบิโอ"])
+    assert segment_names(line, lexicon, ["", "มะลิ"]) == [(p, False) for p in lexicon.segment(line)]
+
+
+def test_a_name_of_two_words_is_one_piece_in_a_spaced_language() -> None:
+    line = "Vengo de San José, ¿y tú?"
+    lexicon = SpacedLexicon("es", ["venir"])
+    pieces = segment_names(line, lexicon, ["San José"])
+    assert ("San José", True) in pieces and "".join(p for p, _ in pieces) == line

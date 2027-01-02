@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { withWordRequest } from '../../src/core/askCard';
 import type { PhraseExplanation, SituationTurn } from '../../src/reader/api';
 import { conversationPhrase, saidPhrase, textPhrase, type SaidKept } from '../../src/reader/phraseSource';
 import { startChat, withMine, withTheirs } from '../../src/reader/situations';
@@ -37,6 +38,26 @@ describe('a phrase in a finished conversation', () => {
     const got = saidPhrase(typed, { lines: [] }, { index: 1, correction: false }, 'ท\u0E35\u0E48');
     expect(got.lines[1].text).toContain(got.phrase);
     expect(saidPhrase(typed, { lines: [] }, { index: 1, correction: false }, 'ท\u0E48\u0E35').phrase).toBe(got.phrase);
+  });
+
+  it('gives the word worth adding from what was asked, and keeps the question for it out of the chat', async () => {
+    const answers = ['ย่าง is grilled.', 'ย่าง | grilled', 'none'];
+    const api = { explainSaid: vi.fn(async () => explained), askSaid: vi.fn(async () => answers.shift()!) };
+    const source = conversationPhrase(api, said, new Map());
+    const turns = [{ role: 'user' as const, content: 'How do I say grilled?' }];
+    await source.ask(turns, false);
+    const asked = await source.asked();
+    expect(await source.word?.(asked)).toEqual({ word: 'ย่าง', meaning: 'grilled' });
+    expect(api.askSaid).toHaveBeenLastCalledWith(said, withWordRequest(asked), false);
+    expect(await source.asked()).toEqual([...turns, { role: 'assistant', content: 'ย่าง is grilled.' }]);
+    expect(await source.word?.(asked)).toBeNull();
+  });
+
+  it('goes with its correction where only the phone got the line wrong', () => {
+    const [first, second] = feedback.lines;
+    const sent = (more: object) => saidPhrase(chat, { lines: [{ ...first, ...more }, second] }, { index: 1, correction: true }, 'มะม่วง').lines[1].corrected;
+    expect(sent({ only_misheard: true })).toBe('ขอมะม่วงครับ');
+    expect(sent({ dismissed: true })).toBe('');
   });
 
   it('is explained once and keeps its questions while the screen is open', async () => {

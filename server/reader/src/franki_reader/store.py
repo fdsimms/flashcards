@@ -674,6 +674,7 @@ CREATE TABLE IF NOT EXISTS journal_mistakes (
 -- `replaced_by` is the newer one). `times_right` is on how many days it's been said right since, `due_at`
 -- until when it rests, and `put_first` how many conversations in a row it has been owed the first place
 -- in. `dismissed_at` is when the learner said it was no mistake, with what that changed in `undo` (JSON).
+-- `worth` is whether it's worth practicing (worth.py), NULL until Claude has been asked.
 CREATE TABLE IF NOT EXISTS corrections (
     id INTEGER PRIMARY KEY,
     language TEXT NOT NULL,
@@ -690,7 +691,8 @@ CREATE TABLE IF NOT EXISTS corrections (
     put_first INTEGER NOT NULL DEFAULT 0,
     replaced_by INTEGER,
     dismissed_at TEXT,
-    undo TEXT
+    undo TEXT,
+    worth INTEGER
 );
 
 -- Grammar points Claude wrote once a language's catalog was nearly all practiced or known
@@ -1070,6 +1072,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
             "undo TEXT",
         ):
             conn.execute(f"ALTER TABLE corrections ADD COLUMN {sql}")
+    if "worth" not in {r[1] for r in conn.execute("PRAGMA table_info(corrections)")}:
+        # Before 2 January 2027 every one came back. Those are asked about the first time they're wanted.
+        conn.execute("ALTER TABLE corrections ADD COLUMN worth INTEGER")
     if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_follows)")}:
         # Shows followed before they had a language were all Thai, as everything from before Spanish was.
         conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")

@@ -7,21 +7,23 @@ import type { Language, SituationRoles } from './api';
 
 export interface Friend {
   name: string;
+  /** As it's spelled in the language, where that's different. */
+  spelled?: string;
   /** For the voice, and for Thai's polite words. */
   gender: 'male' | 'female';
 }
 
 export const FRIENDS: Record<Language, Friend> = {
-  th: { name: 'Mali', gender: 'female' },
+  th: { name: 'Mali', spelled: 'มะลิ', gender: 'female' },
   es: { name: 'Diego', gender: 'male' },
   fr: { name: 'Camille', gender: 'female' },
   de: { name: 'Jonas', gender: 'male' },
-  el: { name: 'Eleni', gender: 'female' },
+  el: { name: 'Eleni', spelled: 'Ελένη', gender: 'female' },
   en: { name: 'Sam', gender: 'male' },
-  ja: { name: 'Yuki', gender: 'female' },
+  ja: { name: 'Yuki', spelled: 'ゆき', gender: 'female' },
   nb: { name: 'Lars', gender: 'male' },
   pl: { name: 'Kasia', gender: 'female' },
-  ru: { name: 'Dima', gender: 'male' },
+  ru: { name: 'Dima', spelled: 'Дима', gender: 'male' },
 };
 
 /** The parts a Just talk call sends from its first turn, so the server never picks a name of its own. */

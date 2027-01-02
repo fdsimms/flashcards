@@ -194,6 +194,7 @@ def correction_misses(
             conn.execute(
                 """SELECT grp, kind, COUNT(*) FROM corrections
                    WHERE source = ? AND language = ? AND at >= ? AND at < ? AND dismissed_at IS NULL
+                     AND worth IS NOT 0
                    GROUP BY grp, kind""",
                 (source, *window),
             )

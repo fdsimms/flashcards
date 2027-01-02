@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
-import type { SituationFeedback, SituationTurn } from '../../reader/api';
+import { useWindowDimensions, View } from 'react-native';
+import { needsFullWidth } from '../../core/bubbleWidth';
+import type { Language, SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
-import { needsMeaning } from '../../reader/languages';
 import { seenSaid, type Seen } from '../../reader/picture/games';
 import { linesRight } from '../../reader/notMistake';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Segments, Tappable, Text, TextButton } from '../kit';
-import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
@@ -17,17 +16,19 @@ import { ADD_NOTE, AddWord, type AddingWords } from './AddWord';
 import { ThingPicture } from './PictureView';
 import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
 import { SituationWhole } from './SituationWhole';
+import { TheirWords } from './TheirWords';
 import { UnreadLine } from './UnreadLine';
 import { myBubble, theirBubble } from './bubble';
 
 /**
- * One of their lines in a Situation (SituationsTool.tsx): its words, a word outside the deck picked
- * out and glossed on a tap, a play button, and its English behind a tap. In "Heard only", the words
- * wait too: they show once the line is `answered`, or on Show the text where the learner may `peek`.
+ * One of their lines in a Situation (SituationsTool.tsx): its words to tap (TheirWords.tsx), a play
+ * button, and its English behind a tap. In "Heard only", the words wait too: they show once the line
+ * is `answered`, or on Show the text where the learner may `peek`.
  */
-export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, hidden, onPlay, loading, lookup }: {
+export function TheirLine({ turn, name, language, look, lang, heardOnly, answered, peek, hidden, onPlay, loading }: {
   turn: SituationTurn;
   name: string;
+  language: Language;
   look: TextLook;
   lang: string;
   heardOnly: boolean;
@@ -39,8 +40,6 @@ export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, h
   onPlay?: PlaySound;
   /** It plays by itself and its audio hasn't arrived (`useSoundWait`). */
   loading?: boolean;
-  /** Asks the server for the meaning of a word Claude gave no gloss for (the line's English says which sense). */
-  lookup?: (word: string, english: string) => Promise<string | null>;
 }) {
   const c = useTheme();
   const button = useSoundingButton();
@@ -49,43 +48,16 @@ export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, h
   // Kept once it has shown: a line that's sent back to say again takes nothing away.
   if (answered && !read) setRead(true);
   const shown = read && !hidden;
-  const [tapped, setTapped] = useState<number | null>(null);
-  // Meanings looked up by word index: null while asked for, '' when none came back.
-  const [looked, setLooked] = useState<Record<number, string | null>>({});
-  const word = tapped === null ? null : turn.words[tapped];
-  const pick = (i: number) => {
-    haptic.select();
-    const next = tapped === i ? null : i;
-    setTapped(next);
-    const w = next === null ? null : turn.words[next];
-    if (next === null || !w || !lookup || !needsMeaning(w) || looked[next]) return;
-    setLooked((l) => ({ ...l, [next]: null }));
-    lookup(w.text, turn.english).then(
-      (meaning) => setLooked((l) => ({ ...l, [next]: meaning ?? '' })),
-      () => setLooked((l) => ({ ...l, [next]: '' })),
-    );
-  };
-  const known = word === null || tapped === null ? '' : word.gloss ?? word.parts ?? looked[tapped] ?? null;
-  const lookingUp = known === null && !!lookup && word !== null && needsMeaning(word);
-  const meaning = known ?? '';
+  const { width, fontScale } = useWindowDimensions();
+  const wide = shown && needsFullWidth(turn.line, look.fontSize * fontScale, width);
   return (
-    <View style={theirBubble(c)}>
+    <View style={wide ? { ...theirBubble(c), width: '88%' } : theirBubble(c)}>
       <Text style={{ ...type.headline, color: c.onSpeakerB }}>{name}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
         {shown ? (
-          <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flexShrink: 1 }}>
-            {turn.words.length ? turn.words.map((w, i) => (w.status === null ? w.text : (
-              <Text
-                key={i}
-                onPress={() => pick(i)}
-                accessibilityRole="button"
-                accessibilityHint="Shows what it means"
-                style={w.status === 'known' ? (tapped === i ? { backgroundColor: c.accentFill } : undefined) : { backgroundColor: c.highlight }}
-              >
-                {w.text}
-              </Text>
-            ))) : turn.line}
-          </Text>
+          <View style={wide ? { flex: 1 } : { flexShrink: 1 }}>
+            <TheirWords turn={turn} language={language} look={look} lang={lang} />
+          </View>
         ) : peek && !hidden ? (
           <TextButton label="Show the text" onPress={() => setRead(true)} style={{ flexShrink: 1 }} />
         ) : <UnreadLine height={look.lineHeight} />}
@@ -93,13 +65,6 @@ export function TheirLine({ turn, name, look, lang, heardOnly, answered, peek, h
           <PlayDot label={`Play ${name}'s line`} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} />
         ) : null}
       </View>
-      {word ? (
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>
-          <Text accessibilityLanguage={lang}>{word.text}</Text>
-          {`${word.translit ? ` (${word.translit})` : ''}${lookingUp ? '' : `: ${meaning || 'no meaning yet'}`}`}
-        </Text>
-      ) : null}
-      {word && lookingUp ? <WorkingLine text="Looking up the meaning" /> : null}
       {!shown && (hidden || !peek) ? null : english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
         <TextButton label="Show English" onPress={() => setEnglish(true)} style={{ alignSelf: 'flex-start' }} />
       )}

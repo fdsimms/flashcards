@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../../src/reader/api';
-import { askLabel, barNote, barSaid, bubblesOf, bubbleWords, eveningOf, factSaid, freshIn, heardLabel, heardTitle, inGlass, introduceLabel, MEETING_LINES, meetingAnswer, meetingSent, moodsIn, nameAbove, readMet, shownFacts, trayTitle, walkedIn, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
-import { FACTS, factDrawing, type Meeting } from '../../../src/reader/picture/strangers';
+import { askLabel, barNote, barSaid, bubblesOf, bubbleWords, eveningOf, factSaid, freshIn, heardLabel, heardTitle, inGlass, introduceLabel, lineTelling, MEETING_LINES, meetingAnswer, meetingSent, moodsIn, nameAbove, readMet, shownFacts, trayTitle, walkedIn, waysLabel, wentAtBar, whoAnswers, whoSaid, type Met } from '../../../src/reader/picture/meeting';
+import { FACTS, factDrawing, type Fact, type Meeting } from '../../../src/reader/picture/strangers';
 import type { Chat } from '../../../src/reader/situations';
 
 const PLOY: Meeting = { game: 'meet', language: 'th', name: 'Ploy', spelled: 'พลอย', gender: 'female', face: 'denim', manner: 'shy', home: 'Chiang Mai', work: 'nurse', loves: 'singing', hates: 'spicy', shared: 'hates', drink: 'beer', snacks: ['peanuts'] };
@@ -18,8 +18,21 @@ describe('what’s known at the bar', () => {
     const now = eveningOf(chat(met({}), mine(), met({ told: ['from', 'loves'] })), PLOY);
     expect(shownFacts(now)).toEqual(['from', 'loves']);
     expect(bubblesOf(now, PLOY)).toEqual({ from: {}, loves: { picture: factDrawing(PLOY, 'loves') } });
-    expect(bubbleWords(PLOY, 'from')).toEqual(['Chiang', 'Mai']);
-    expect(bubbleWords(PLOY, 'loves')).toEqual([]);
+    expect(bubbleWords(PLOY, 'from')).toEqual({ word: 'เชียงใหม่', english: 'Chiang Mai' });
+    expect(bubbleWords({ ...PLOY, language: 'pl', home: 'Kraków' }, 'from')).toEqual({ word: 'Kraków' });
+    expect(bubbleWords(PLOY, 'loves')).toBeUndefined();
+  });
+
+  it('keeps the line that told it, for what’s there to see', () => {
+    const from = met({ told: ['from'] }, 'มาจากเชียงใหม่ค่ะ'), again = met({ told: ['from'] }, 'เชียงใหม่ค่ะ');
+    const said = (fact: Fact, ...lines: Line[]) => lineTelling(chat(...lines), PLOY, fact)?.line;
+    expect(said('from', met({}), mine(), from, mine(), met({}))).toBe('มาจากเชียงใหม่ค่ะ');
+    expect(said('from', met({}), mine(), from, mine(), again)).toBe('เชียงใหม่ค่ะ');
+    expect(said('work', met({}), mine(), from)).toBeUndefined();
+    // Over the friend it's theirs to remember, until they've said it right.
+    const met_ = [from, mine(), met({ who: 'friend' }, 'สวัสดีจ้ะ')];
+    expect(said('from', ...met_)).toBeUndefined();
+    expect(said('from', ...met_, mine(), met({ who: 'friend', introduced: [{ fact: 'from', what: 'Chiang Mai', right: true }] }))).toBe('มาจากเชียงใหม่ค่ะ');
   });
 
   it('has her name once it’s in a line, though nothing said so, and not in another word', () => {

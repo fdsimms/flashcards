@@ -34,6 +34,7 @@ from franki_reader import (
     vocab_check,
     wanikani_senses,
     word_lookup,
+    worth,
 )
 from franki_reader.ask_phrase import AskPhrase
 from franki_reader.auto_prepare import AutoPreparer
@@ -75,6 +76,8 @@ class AppContext:
     give_feedback: situations.GiveFeedback | None
     set_up: situations.SetUp | None
     check_talk: talk.CheckTalk | None
+    # Which corrected lines are worth practicing (worth.py).
+    sorter: worth.Sorter
     write_topic: grammar_topics.WriteTopic | None
     write_grammar_lesson: grammar_lessons.WriteLesson | None
     read_topic_image: topic_image.ReadTopic | None

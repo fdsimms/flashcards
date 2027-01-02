@@ -164,6 +164,7 @@ def tallies(conn: sqlite3.Connection, language: Code, since: datetime | None) ->
            UNION ALL
            SELECT grp, kind, '', '', written, corrected, note, source, at, id AS n
              FROM corrections WHERE language = ? AND at >= ? AND dismissed_at IS NULL
+              AND worth IS NOT 0
            ORDER BY at DESC, n DESC""",
         (*window, *window),
     ).fetchall()

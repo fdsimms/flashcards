@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationFeedback } from '../../src/reader/api';
-import { lineRight, linesRight, withDismissed, withWent } from '../../src/reader/notMistake';
+import { lineCorrected, lineRight, linesRight, withDismissed, withWent } from '../../src/reader/notMistake';
 
 const line = (index: number, verdict: string, correction?: number) => ({ index, verdict, corrected: 'c', note: 'n', ...(correction ? { correction } : {}) }) as SituationFeedback['lines'][number];
 const feedback: SituationFeedback = {
@@ -17,6 +17,12 @@ describe('a correction said to be no mistake', () => {
     expect(got.lines[1]).toEqual({ ...feedback.lines[1], dismissed: true });
     const back = withDismissed(got, 11, false);
     expect([linesRight(back), back.kept]).toEqual([1, 2]);
+  });
+
+  it('counts a line right when only the phone got it wrong, and still shows its correction', () => {
+    const phone = { ...line(7, 'almost'), only_misheard: true };
+    expect([lineRight(phone), lineCorrected(phone)]).toEqual([true, true]);
+    expect([lineRight(line(7, 'almost')), lineCorrected(line(7, 'right'))]).toEqual([false, false]);
   });
 
   it('changes nothing said twice, or of a line that has none', () => {

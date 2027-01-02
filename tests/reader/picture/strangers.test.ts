@@ -6,7 +6,7 @@ import type { Language } from '../../../src/reader/api';
 import { FRIENDS } from '../../../src/reader/justTalk';
 import { FACES } from '../../../src/reader/picture/faces';
 import { FOOD_IDS, FOODS } from '../../../src/reader/picture/foods';
-import { barOf, DRAWING_IDS, FACTS, factDrawing, factOf, firstGlasses, FRIEND_LOOKS, gendersIn, goTogether, HOMES, JOB_IDS, jobNames, JOBS, LIKE_IDS, likeNames, LIKES, makeStranger, MANNERS, namesIn, PEOPLE, personSent, readStranger, tableOf, type Meeting } from '../../../src/reader/picture/strangers';
+import { barOf, DRAWING_IDS, FACTS, factDrawing, factOf, firstGlasses, FRIEND_LOOKS, gendersIn, goTogether, homesIn, homeSpelled, JOB_IDS, jobNames, JOBS, LIKE_IDS, likeNames, LIKES, makeStranger, MANNERS, namesIn, PEOPLE, personSent, readStranger, tableOf, type Meeting } from '../../../src/reader/picture/strangers';
 
 const FILE = join(__dirname, '../../../src/reader/picture/barDrawings.json');
 const BOXES = join(__dirname, '../../../src/reader/picture/foodBoxes.json');
@@ -47,8 +47,17 @@ describe('someone to meet', () => {
         expect(names).not.toContain(friend.name);
         expect(new Set(names).size).toBe(5);
       }
-      expect(HOMES[language].every((h) => h.split(' ').every((w) => w.length <= 10)), language).toBe(true);
+      const homes = homesIn(language);
+      expect(new Set(homes.map((h) => h.name)).size, language).toBe(6);
+      // The app's way of writing each is English's letters, and a language with letters of its own has each in those as well.
+      if (['th', 'el', 'ja', 'ru'].includes(language)) expect([...homes, { name: friend.name, spelled: friend.spelled ?? '' }].filter((h) => !h.spelled || /[a-z]/i.test(h.spelled)), language).toEqual([]);
     }
+  });
+
+  it('is from somewhere that’s spelled as it’s said there', () => {
+    const [m] = many('th');
+    expect(homeSpelled({ ...m!, home: 'Hat Yai' })).toBe('หาดใหญ่');
+    expect(homeSpelled({ ...m!, home: 'Somewhere' })).toBe('Somewhere');
   });
 
   it('looks like their drawing says, and so does the friend', () => {

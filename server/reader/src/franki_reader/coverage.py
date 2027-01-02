@@ -364,6 +364,27 @@ def segment_line(line: str, lexicon: Checker, names: frozenset[str]) -> list[tup
         at = plain.find(name, max(0, before - 1))
         if at >= 0 and all(at >= e for _, e in spans):
             spans.append((at, at + len(name)))
+    return _cut_at(plain, spans, lexicon)
+
+
+def segment_names(text: str, lexicon: Checker, names: Iterable[str]) -> list[tuple[str, bool]]:
+    """Plain text's pieces as `lexicon.segment` splits it, each with whether it's one of `names`, which are
+    written here as they are in it. One the pieces already line up with is taken only there, so ฟ้า is a
+    name in คุณฟ้า and not in ไฟฟ้า; one they don't is cut out wherever it's written."""
+    edges = {0}
+    for piece in lexicon.segment(text):
+        edges.add(max(edges) + len(piece))
+    spans: list[tuple[int, int]] = []
+    for name in sorted({n for n in names if n}, key=len, reverse=True):
+        found = [(m.start(), m.end()) for m in re.finditer(re.escape(name), text)]
+        for start, end in [f for f in found if edges.issuperset(f)] or found:
+            if all(end <= s or start >= e for s, e in spans):
+                spans.append((start, end))
+    return _cut_at(text, sorted(spans), lexicon)
+
+
+def _cut_at(plain: str, spans: list[tuple[int, int]], lexicon: Checker) -> list[tuple[str, bool]]:
+    """`plain` in pieces, each with whether it's a name, which `spans` says the places of, in order."""
     pieces: list[str] = []
     pos = 0
     for start, end in [*spans, (len(plain), len(plain))]:
