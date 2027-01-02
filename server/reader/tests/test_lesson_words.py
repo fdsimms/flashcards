@@ -22,7 +22,7 @@ from franki_reader.lesson_words import (
     clean,
 )
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 NEW = Candidate("ใหม่", "mài", "new")
 
 
@@ -136,7 +136,7 @@ def test_asks_sonnet_with_the_schema_and_what_was_typed() -> None:
     found, used = finish(claude_find_words(fake)("th", "mai", "male"))  # type: ignore[arg-type]
     assert found == [NEW]
     assert used.cost_usd() > 0
-    assert fake.calls[0]["model"] == "claude-sonnet-5-5"
+    assert fake.calls[0]["model"] == "claude-sonnet-5-6"
     assert fake.calls[0]["fallbacks"] == "default"
     assert fake.calls[0]["output_config"]["format"]["type"] == "json_schema"
     assert "mai" in fake.calls[0]["messages"][0]["content"]

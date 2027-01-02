@@ -45,7 +45,7 @@ from franki_reader.situations import (
 )
 from franki_reader.tts import ClipCache, Spoken
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 CHECKER = lexicon_from(ENTRIES, "th")
 ROLES = Roles("a customer", "the vendor", "Noi", "male")
 START = {

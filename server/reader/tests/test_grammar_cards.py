@@ -156,7 +156,7 @@ def test_a_point_with_a_card_says_so_and_cant_be_set() -> None:
 
 def test_the_reader_is_told_how_far_each_points_card_has_come() -> None:
     async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
-        return [{"phrase": "ฉัน", "note": "I."}], Usage(0, 0, 0, 0, "claude-sonnet-5-5")
+        return [{"phrase": "ฉัน", "note": "I."}], Usage(0, 0, 0, 0, "claude-sonnet-5-6")
 
     c = conn()
     store.save_snapshot(c, ENTRIES, NOW)

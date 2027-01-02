@@ -30,7 +30,7 @@ from franki_reader.situations import (
 from franki_reader.study_day import study_day_start
 
 NOW = datetime(2026, 12, 14, 9)
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")
 ROLES = {"you": "a customer", "them": "the vendor", "name": "Ola", "gender": "female"}
 
 

@@ -16,7 +16,7 @@ from franki_reader.engine import Engine
 from franki_reader.generator import Usage
 from franki_reader.lesson_words import Candidate, LessonWordsFailed
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 RUN = Candidate("วิ่ง", "wîng", "to run")
 BODY = {"language": "th", "topic": "the 5k race I ran today"}
 

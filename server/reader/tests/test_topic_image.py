@@ -20,7 +20,7 @@ from franki_reader.topic_image import (
     clean_title,
 )
 
-COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
+COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-6")  # $2
 
 
 class Reader:
