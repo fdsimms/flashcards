@@ -3,7 +3,7 @@
 # the shared speech/ package; ../README.md has the setup.
 # Images are pinned by digest, so a rebuild gets exactly the image tested; Dependabot proposes updates
 # (../../.github/dependabot.yml), and merging one is how a security fix reaches the server.
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 
 COPY --from=ghcr.io/astral-sh/uv:0.8@sha256:1d31be550ff927957472b2a491dc3de1ea9b5c2d319a9cea5b6a48021e2990a6 /uv /usr/local/bin/uv
 # Litestream (backups), a static binary from its official image.
