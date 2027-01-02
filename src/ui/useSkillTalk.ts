@@ -1,13 +1,15 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { OfflineError } from '../core/connection';
 import { failureText, Refusal } from '../core/failure';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../core/sounding';
 import { hasSoundTurn, takeSoundTurn } from '../core/soundTurn';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import { COURSES } from '../tools/courses';
-import { MAX_REPLY, secondsToSay, talkKey, talkUnit, type TalkLine, type TalkQuestion, type TalkReply } from '../tools/unitTalk';
+import { MAX_REPLY, mistakesAfter, sameReply, secondsToSay, talkKey, talkUnit, type TalkLine, type TalkQuestion, type TalkReply } from '../tools/unitTalk';
 import { otherTalk } from '../tools/unitTalkStorage';
 import { useApp } from './AppContext';
 import { useOffline } from './connection';
@@ -15,6 +17,7 @@ import { drillClip, voiceClip } from './drillClips';
 import { haptic } from './haptics';
 import { startIdleSession } from './listeningAudio';
 import { mistakesFound } from './mistakesFound';
+import { sayNotAMistake } from './NotAMistake';
 import type { SkillDrillState } from './SkillDrill';
 import { loadParticle } from './speakerPref';
 import type { useDrillSound } from './useDrillSound';
@@ -47,7 +50,7 @@ interface Playing { key: string | undefined; turn: number; sound: Sound; /** The
 
 const NOTHING: readonly TalkLine[] = [];
 
-export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
+export function useSkillTalk({ skill, showing, repo, sound, quiet, hideAnswer }: {
   skill: SkillDrillState;
   showing: string | undefined;
   repo: Repo;
@@ -55,6 +58,8 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
   sound: ReturnType<typeof useDrillSound>;
   /** Quiet mode: nothing is played, and a reply is typed. */
   quiet: boolean;
+  /** Takes Review back to the question, for an answer that's being changed. */
+  hideAnswer: () => void;
 }) {
   const { api } = useApp().reader;
   const offline = useOffline();
@@ -171,8 +176,13 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
     return () => { stop(); dropHeld(); };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   // A reply is answered back, and the example plays when there's nothing to answer: after Review has shown the answer, which ends what was sounding.
+  // Once for each answer: one put back by Cancel has been heard.
+  const answeredBack = useRef<object | undefined>(undefined);
   useEffect(() => {
     if (!key || !skill.shown || !skill.reply) return;
+    const given = skill.reply.check ?? skill.reply;
+    if (answeredBack.current === given) return;
+    answeredBack.current = given;
     const which = skill.reply.check ? 'reply' : 'example';
     const lines = linesOf(which);
     if (lines[0]?.text) auto(() => void say(which, lines));
@@ -193,7 +203,11 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
   const [checking, setChecking] = useState<string>();
   const [typing, setTyping] = useState<string>();
   const [hearing, setHearing] = useState<string>();
+  // Why a changed reply wasn't checked. It stays in its box, and the answer it was to replace stays Cancel's.
+  const [problem, setProblem] = useState<{ key: string; text: string }>();
   const answered = (reply: TalkReply) => now.current.skill.replied(reply);
+  /** Puts the answer being changed back as it was. */
+  const keepReply = () => { Keyboard.dismiss(); stop(); setProblem(undefined); skill.keepReply(); };
 
   /** Listening: a choice picked (-1 for I don't know). The conversation stops, and its lines are shown. */
   const pick = (index: number) => {
@@ -213,13 +227,13 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
     /** Answers the card without an answer, for Auto Advance. False when the card isn't one of these. */
     giveUp: (): boolean => {
       if (!asked || skill.shown) return false;
-      if (conversation) pick(-1); else showExample();
+      if (skill.changing) keepReply(); else if (conversation) pick(-1); else showExample();
       return true;
     },
     /** Something on the card is playing, or about to. */
     sounding: !!mineNow,
     /** A reply is being said, typed or corrected: Auto Advance waits for it. */
-    replying: !!key && (typing === key || checking === key || hearing === key),
+    replying: !!key && (typing === key || checking === key || hearing === key || !!skill.changing),
     /** The microphone opened for a reply, or closed. */
     onHearing: (on: boolean) => setHearing(on ? key : undefined),
     /** Whether the card can be heard: not in Quiet mode. */
@@ -250,26 +264,43 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
     waitsForTap: !quiet && !sound.playsAlone && !heardLines && !mineNow,
     pick,
     offline: offline || !api,
-    typing: !!key && typing === key,
+    /** The typing box is up. A changed answer's is there from the start, but not while it's being said again or checked. */
+    typing: !!key && (typing === key || (!!skill.changing && hearing !== key && checking !== key)),
     openTyping: () => { stop(); setTyping(key); },
     closeTyping: () => setTyping(undefined),
+    /** Change what I said: the answer given, while its words are being changed, and why the new ones weren't checked. */
+    changing: skill.changing,
+    problem: problem && problem.key === key ? problem.text : undefined,
+    changeReply: () => { stop(); dropHeld(); setProblem(undefined); skill.changeReply(); hideAnswer(); },
+    keepReply,
     /** The reply is on its way to be corrected. */
     checking: !!key && checking === key,
     /** Before the microphone opens. */
     quietDown: () => { stop(); dropHeld(); },
     showExample,
-    /** The reply given, said or typed: corrected by the server, or set beside the example when it can't be. */
+    /**
+     * The reply given, said or typed: corrected by the server, or set beside the example when it can't be. One given in place of
+     * another replaces it once it's corrected, and until then that one is still there to go back to. `aloud`: the words are the phone's.
+     */
     send: async (text: string, aloud: boolean) => {
       const said = text.trim();
+      const before = skill.changing;
       const unit = opener && COURSES[drill!.language]?.find((u) => u.id === asked!.unit);
       if (!said || !opener || !unit || !key || skill.shown || checking === key) return;
       stop();
       dropHeld();
       setTyping(undefined);
-      const unchecked = (problem: string) => answered({ said, spoken: aloud, problem });
-      if (!api) { unchecked(`Your server is off, so your reply wasn't checked. ${COMPARE}`); return; }
-      if (offline) { unchecked(OFFLINE); return; }
-      if (said.length > MAX_REPLY) { unchecked(`Your reply wasn't checked, since it's longer than ${MAX_REPLY} characters. ${COMPARE}`); return; }
+      setProblem(undefined);
+      if (before && !aloud && sameReply(before, said)) { keepReply(); return; }
+      const given = { spoken: aloud || !!before, wrote: aloud ? said : undefined };
+      /** Why it wasn't checked, then what to do: compare it with the example, or for a changed one `again`. */
+      const unchecked = (why: string, again: string) => {
+        if (before) setProblem({ key, text: `${why} ${again}` });
+        else answered({ said, ...given, problem: `${why} ${COMPARE}` });
+      };
+      if (!api) { unchecked("Your server is off, so your reply wasn't checked.", TURN_ON_SERVER); return; }
+      if (offline) { unchecked(OFFLINE, ONCE_ONLINE); return; }
+      if (said.length > MAX_REPLY) { unchecked(`Your reply wasn't checked, since it's longer than ${MAX_REPLY} characters.`, 'Make it shorter and try again.'); return; }
       setChecking(key);
       const still = () => now.current.key === key && !now.current.skill.shown;
       try {
@@ -278,14 +309,20 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
           said, spoken: aloud, particle: drill!.language === 'th' ? await loadParticle() : undefined,
         });
         // Kept by the server whether or not the card is still showing.
-        if (check.mistake) mistakesFound(api, drill!.language, [check.mistake]);
+        const { counts, takeOut } = mistakesAfter(before, check);
+        if (counts) mistakesFound(api, drill!.language, [check.mistake]);
+        if (takeOut) void sayNotAMistake(api, drill!.language, takeOut, true, 'The correction to your earlier answer is still in Mistakes. Tap Not a mistake on it there.');
         if (!still()) return;
         if (check.missed) haptic.wrong(); else haptic.right();
-        answered({ said: check.said || said, spoken: aloud, check });
+        answered({ said: check.said || said, ...given, check });
       } catch (e) {
         if (!still()) return;
-        if (e instanceof OfflineError) unchecked(now.current.offline ? OFFLINE : `Your server can't be reached, so your reply wasn't checked. ${COMPARE}`);
-        else unchecked([failureText(e, { what: "Couldn't check your reply.", next: COMPARE }), ...(e instanceof Refusal ? [COMPARE] : [])].join(' '));
+        if (e instanceof OfflineError) {
+          if (now.current.offline) unchecked(OFFLINE, ONCE_ONLINE); else unchecked("Your server can't be reached, so your reply wasn't checked.", 'Try again in a moment.');
+        } else {
+          const text = failureText(e, { what: "Couldn't check your reply.", next: before ? 'Try again.' : COMPARE });
+          if (before) setProblem({ key, text }); else answered({ said, ...given, problem: e instanceof Refusal ? `${text} ${COMPARE}` : text });
+        }
       } finally {
         setChecking((k) => (k === key ? undefined : k));
       }
@@ -294,6 +331,7 @@ export function useSkillTalk({ skill, showing, repo, sound, quiet }: {
 }
 
 const COMPARE = 'Compare it with this one.';
-const OFFLINE = `You're offline, so your reply wasn't checked. ${COMPARE}`;
+const OFFLINE = "You're offline, so your reply wasn't checked.";
+const ONCE_ONLINE = "Try again once you're connected.";
 
 export type SkillTalk = ReturnType<typeof useSkillTalk>;

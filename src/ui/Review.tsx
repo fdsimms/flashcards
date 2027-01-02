@@ -915,7 +915,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A drill card's sounds, held and silenced as the card's own are.
   const drillSound = useDrillSound({ showing, hold: holdSound, enabled: presetAutoplay, say: sayPhrase });
   const hearing = useSkillHearing({ skill, showing, repo, sound: drillSound });
-  const talk = useSkillTalk({ skill, showing, repo, sound: drillSound, quiet: quiet.active });
+  const talk = useSkillTalk({ skill, showing, repo, sound: drillSound, quiet: quiet.active, hideAnswer: () => setRevealedAt(undefined) });
   const picture = useSkillPicture(skill, showing);
   // The keyboard's room is kept for a reply's box as for the others.
   const talkAsking = !!talk.asked && !skill.shown;

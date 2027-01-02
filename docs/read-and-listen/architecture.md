@@ -458,6 +458,11 @@ what they count toward is in docs/grammar.md, "A course for each language". This
 - **A misheard word is put right by its sound, never by the answer expected** (`mishearing.py`; 1 January 2027, the owner said ใส่, "put it in", the phone wrote ทราย, "sand",
   and Claude took it as ไม่ใส่, "don't", shown as what they said). The prompt says so, Situations' too. Code checks the worst case: a "no" the phone wrote no word for
   (`adds_a_no`) is asked about once more, and a second one is left as an answer nobody could make out.
+- **A word taken as another one is never shown as what they said** (`replyLines`; the owner's choice from a mock, 1 January 2027, over the two lines with no button, and over
+  leaving the card as it was). The card shows "Your phone wrote" over "Taken as", and one line, "You said", when they're the same words. **Change what I said** is under either, since a wrong
+  word that makes sense reads the same as a right one: the correction goes, and the answer is said again or its words are put right and checked. The new answer replaces that one once it's been
+  corrected, the rating it fits is outlined, and the earlier correction comes out of the mistakes (`mistakesAfter`), as Not a mistake does. Cancel puts the first answer back. Words put right by
+  typing are sent as typed, so nobody guesses at them again.
 - **Nothing here is a rating.** Good or Again is outlined and the learner taps (`talkRating`): Again for a wrong answer or I don't know, and for a reply only when what the unit teaches
   was wrong or the line wasn't answered. Another mistake is shown and Good stays outlined. An example asked for outlines nothing.
 - Quiet mode holds Listening cards back, and a Replying card is read and typed.

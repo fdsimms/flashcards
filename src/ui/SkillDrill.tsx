@@ -206,6 +206,8 @@ interface DrillState {
   picked?: number;
   /** A Replying card: what was answered and how it was corrected. */
   reply?: TalkReply;
+  /** That answer while its words are being changed, for Cancel to put back. The card isn't shown meanwhile. */
+  changing?: TalkReply;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
   typed?: { given: string; verdict: Verdict; counted?: boolean; /** Spelled right on the second try: still a miss. */ fixed?: boolean; record?: PracticeRecord };
   /** Ear training: the steps tapped so far, in order; none after I don't know. */
@@ -534,10 +536,20 @@ export function useSkillDrill(showing: string | undefined, asking: Drill | EarDr
     /** Replying: the line was answered, or its example asked for (nothing in `reply`). Shown, with whatever came back. */
     replied: (reply: TalkReply) => {
       if (!live || live.shown || live.question.kind !== 'replying') return;
-      setState({ ...live, shown: true, reply, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, !!reply.spoken] });
+      // One given in place of another keeps the first one's time.
+      const timed = live.changing ? null : { times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, !!reply.spoken] };
+      setState({ ...live, shown: true, reply, changing: undefined, ...timed });
     },
-    /** Replying: its correction was no mistake, or that's taken back. */
-    notMistake: (dismissed: boolean) => { setState((s) => (s && s === live && s.reply ? { ...s, reply: { ...s.reply, dismissed } } : s)); },
+    /** Replying: the answer being changed, while it is. */
+    changing: live?.changing,
+    /** Replying: the answer goes back to being asked for, to be said again or put right (`replied`), or kept after all (`keepReply`). */
+    changeReply: () => { if (live?.shown && live.reply) setState({ ...live, shown: false, reply: undefined, changing: live.reply }); },
+    keepReply: () => { if (live?.changing) setState({ ...live, shown: true, reply: live.changing, changing: undefined }); },
+    /** Replying: the correction kept as `id` was no mistake, or that's taken back. It may come after the answer has been changed, and is then another one's. */
+    notMistake: (id: number, dismissed: boolean) => {
+      const marked = (r: TalkReply | undefined) => (r?.check?.correction === id ? { ...r, dismissed } : r);
+      setState((s) => (s && s.key === showing ? { ...s, reply: marked(s.reply), changing: marked(s.changing) } : s));
+    },
     /** Ear training: the steps tapped so far. */
     given: live?.given ?? [],
     /** Ear training: a step tapped. The last one the question asks for shows the answer; Next marks it. */

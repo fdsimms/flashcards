@@ -1,3 +1,4 @@
+import { compareTyped } from '../core/typedCompare';
 import type { Language, ReplyCheck, TalkConversation, TalkOpener, UnitSent } from '../reader/api';
 import { COURSES, TALK_KINDS, talkStepId, wordsStarted, type CourseProgress, type CourseUnit, type TalkKind } from './courses';
 
@@ -98,7 +99,58 @@ export function barWidths(lines: readonly { text: string }[]): number[] {
 export const secondsToSay = (text: string): number => 0.9 + text.length * 0.075;
 
 /** How a Replying card was answered. With no `said`, only the example was looked at; with no `check`, nobody corrected it (`problem` says why). */
-export interface TalkReply { said?: string; spoken?: boolean; check?: ReplyCheck; problem?: string; /** The learner said its correction was no mistake (src/reader/notMistake.ts). */ dismissed?: boolean }
+export interface TalkReply {
+  /** The reply as it was corrected: for one said aloud, Claude's reading of what the phone wrote. */
+  said?: string;
+  /** Said aloud, its words put right by typing since or not. */
+  spoken?: boolean;
+  /** What the phone wrote of it, word for word. None for a reply that was typed, or put right by typing. */
+  wrote?: string;
+  check?: ReplyCheck;
+  problem?: string;
+  /** The learner said its correction was no mistake (src/reader/notMistake.ts). */
+  dismissed?: boolean;
+}
+
+/** One line of what was answered, under its label. `quiet`: what the phone wrote, where it was taken as something else. */
+export interface ReplyLine { label: string; text: string; quiet?: boolean }
+
+const PHONE_WROTE = 'Your phone wrote';
+
+/**
+ * What a Replying card shows as the learner's answer. The phone mishears, so a word Claude took as another one is never
+ * passed off as what they said: both are shown, with a way to change it beside them (the owner's choice from a mock,
+ * 1 January 2027, over the two lines without one, and over leaving the card as it was).
+ */
+export function replyLines({ said, spoken, wrote, check }: TalkReply): ReplyLine[] {
+  if (said === undefined) return [];
+  if (!spoken) return [{ label: 'You wrote', text: said }];
+  if (wrote !== undefined && check) {
+    if (!compareTyped(said, wrote).sameWords) return [{ label: PHONE_WROTE, text: wrote, quiet: true }, { label: 'Taken as', text: said }];
+    // Nobody could make it out, so it's the phone's words and may not be theirs.
+    if (!check.corrected) return [{ label: PHONE_WROTE, text: wrote }];
+  }
+  return [{ label: 'You said', text: said }];
+}
+
+/** The one line the card keeps while that answer is being changed: what the phone wrote, or the words as last put right. */
+export const changedLine = ({ said = '', wrote }: TalkReply): ReplyLine => (wrote === undefined ? { label: 'You said', text: said } : { label: PHONE_WROTE, text: wrote, quiet: true });
+
+/** Whether `text` is the answer already on the card, as it was corrected: there's nothing to check again. */
+export const sameReply = (before: TalkReply, text: string): boolean => !!before.check?.corrected && before.said === text;
+
+/**
+ * What a corrected answer changes among the kept mistakes when it's given in place of `before`: the earlier answer's correction
+ * comes out, since it was made from words the learner says were wrong, and its own counts, unless the server answered with that same one.
+ */
+export function mistakesAfter(before: TalkReply | undefined, check: ReplyCheck): { counts: boolean; takeOut?: { id: number; case?: string | null; governor?: string | null } } {
+  const old = before?.check;
+  const same = typeof old?.correction === 'number' && old.correction === check.correction;
+  return {
+    counts: !!check.mistake && !same,
+    takeOut: typeof old?.correction === 'number' && !same && !before?.dismissed ? { id: old.correction, case: old.mistake?.case, governor: old.mistake?.governor } : undefined,
+  };
+}
 
 /** The longest reply the server takes (`MAX_SAID`, server/reader's unit_cards.py). */
 export const MAX_REPLY = 300;
