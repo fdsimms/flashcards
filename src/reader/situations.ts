@@ -193,7 +193,11 @@ export const answered = (chat: Pick<Chat, 'lines' | 'done'>, index: number): boo
 /** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */
 export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
   const again = chat.again && turn.changed ? { again: { ...chat.again, changed: turn.changed } } : {};
-  return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
+  const { your_line, ...theirs } = turn;
+  const last = chat.lines[chat.lines.length - 1];
+  // Only its capitals can change: anything else isn't the line that was said.
+  const lines = your_line && last?.speaker === 'you' && your_line.toLowerCase() === last.text.toLowerCase() ? [...chat.lines.slice(0, -1), { ...last, text: your_line }] : chat.lines;
+  return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...lines, { speaker: 'them', turn: theirs }], done: turn.done };
 }
 
 /** The chat with the owner's line added, its spacing tidied. `about`: the thing in the picture it was said with. `tap`: the button in a lesson that said it. `typed`: sent from the typing box, so its spelling is their own. */

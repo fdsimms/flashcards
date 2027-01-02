@@ -37,11 +37,13 @@ from franki_reader.situations import (
     conversation_message,
     feedback_message,
     feedback_system,
+    lowered,
     may_ask_to_repeat,
     next_line,
     play_intro,
     setup_system,
     unknown_words,
+    with_own_line,
     word_list,
 )
 from franki_reader.tts import ClipCache, Spoken
@@ -186,6 +188,41 @@ def test_the_first_line_is_kept_when_the_second_try_fails() -> None:
     many = {**TURN, "line": "ทอนทุเรียนมังคุดเงาะครับ"}
     line, unknown, _, _ = run_next(many, SituationFailed("no", COST))
     assert line["line"] == many["line"] and "ทอน" in unknown
+
+
+# ==== The capitals in what the phone heard ====
+
+
+def test_only_capitals_past_the_first_letter_are_taken_from_the_line_given_back() -> None:
+    said = "Está en medio Del cuarto"
+    assert lowered(said, "Está en medio del cuarto") == "Está en medio del cuarto"
+    assert lowered(said, said) is None
+    assert lowered(said, "está en medio del cuarto") is None  # the first letter
+    assert lowered(said, "Está en medio Del Cuarto") is None  # a capital added
+    assert lowered(said, "Está en medio del cuarto.") is None
+    assert lowered(said, "Esta en medio del cuarto") is None
+    assert lowered(said, None) is None
+
+
+def test_the_learners_line_is_asked_for_only_when_theirs_is_answered() -> None:
+    schema: dict[str, Any] = {"properties": {}, "required": []}
+    assert "your_line" in with_own_line(schema, talk(("you", "ครับ")))["required"]
+    assert with_own_line(schema, talk()) is schema
+    assert with_own_line(schema, talk(("them", "ครับ"))) is schema
+
+
+def test_the_learners_line_comes_back_only_when_a_capital_was_lowered() -> None:
+    async def play(
+        entries: list[Entry], conversation: Conversation, feedback: str
+    ) -> tuple[dict[str, Any], Usage]:
+        return {**TURN, "your_line": "Hay un bol"}, COST
+
+    def answered(said: str) -> dict[str, Any]:
+        return asyncio.run(next_line(play, ENTRIES, talk(("you", said)), CHECKER))[0]
+
+    assert answered("Hay Un bol")["your_line"] == "Hay un bol"
+    assert "your_line" not in answered("Hay un bol")
+    assert "your_line" not in answered("Hay dos boles")
 
 
 # ==== Asking to say it again ====

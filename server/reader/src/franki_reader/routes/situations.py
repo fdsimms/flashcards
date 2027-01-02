@@ -1070,6 +1070,8 @@ def router(ctx: AppContext) -> APIRouter:
         }
         if "roles" in line:
             out["roles"] = line["roles"]
+        if "your_line" in line:
+            out["your_line"] = line["your_line"]
         if situations.chooses_change(conversation) and "changed" in line:
             out["changed"] = line["changed"]
         if conversation.picture is not None:

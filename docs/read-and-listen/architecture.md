@@ -845,6 +845,10 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   an unallowed request comes back as an ordinary line, and the turn's message tells them not to ask. The app
   marks such a line (`repeat` on a `them` line, `conversationOf`) so the server can count; it ends a scene
   never. The feedback sees it as `[asked to repeat]` after that line and never calls the line before it right.
+- **Stray capitals in your line are lowered** (`your_line`, `situations.py`). The phone capitalizes the first word after
+  each pause ("en medio Del cuarto"), and can't be told apart from a name by code, so the reply to a line gives it back
+  with those lowered. Only a capital past the first letter can change, checked by the server and again by the app; none
+  is ever added. A lesson's or drill's set line asks Claude nothing, so the line before it stays as heard.
 - **The owner's lines** may hold an English word in [brackets] for a word they don't know; Claude
   answers as a helpful native speaker would. No correction during the conversation.
 - **Finish** (`POST /api/situations/feedback`): each of the owner's lines with a verdict, the line
