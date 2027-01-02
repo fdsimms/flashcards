@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { besideAtEnd, fitInTalk, menuFits, linesOverKeyboard, SHAPE } from '../../../src/reader/picture/fit';
+import { besideAtEnd, fitInTalk, menuFits, linesOverKeyboard, SHAPE, linesShow } from '../../../src/reader/picture/fit';
 
 const at = (width: number, height: number, more: Partial<{ textScale: number; keyboard: number }> = {}) => fitInTalk({ width, height, textScale: 1, keyboard: 0, ...more });
+
+describe('the lines under a picture', () => {
+  it('are hidden in a strip too short to read, and shown with room for a line', () => {
+    expect(linesShow(8)).toBe(false);
+    expect(linesShow(60)).toBe(true);
+  });
+});
 
 describe('the pictures over a conversation', () => {
   it('are one over the other on a phone', () => {

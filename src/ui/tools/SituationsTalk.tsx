@@ -13,6 +13,7 @@ import { answered, canFinish, canSend, conversationOf, finishedOf, gettingLong, 
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { gameOf, inPicture, nameOver, nameWaitedFor } from '../../reader/picture/games';
+import { linesShow } from '../../reader/picture/fit';
 import { eveningOf, walkedIn, whoSaid } from '../../reader/picture/meeting';
 import { saleNow } from '../../reader/picture/selling';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
@@ -208,6 +209,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     scrollProps.ref.current?.scrollToEnd({ animated: false });
   };
 
+  // Under a picture, what's over the microphone can leave the lines no room (linesShow).
+  const [squeezed, setSqueezed] = useState(false);
   const toEnd = () => { setTimeout(() => { if (sizes.current.content > sizes.current.view) scrollProps.ref.current?.scrollToEnd({ animated: true }); }, 50); };
 
   // For keepTrying: a request goes on being made while this is still the one wanted, and the screen says so.
@@ -520,11 +523,14 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <PaperPage>
             {chat.picture ? <PictureTop chat={chat} picture={chat.picture} keyboard={keyboard} pointing={pointing} busy={waiting || chat.done || arrived || !!check} note={spotting.note} /> : null}
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
+              style={squeezed ? { opacity: 0 } : undefined}
+              accessibilityElementsHidden={squeezed}
               onLayout={(e) => {
                 const { height } = e.nativeEvent.layout;
                 // Under a picture there's room for about one line, which what's being said would push out of sight.
                 if (chat.picture && height < sizes.current.view) toEnd();
                 sizes.current.view = height;
+                setSqueezed(!!chat.picture && !linesShow(height));
                 land();
               }}
               onContentSizeChange={(_w, h) => { sizes.current.content = h; land(); }}
