@@ -1035,6 +1035,8 @@ friend draws it from what they say, and at the end the two are side by side. It'
   changed in the drawing (`draw`), held to what the app can draw: `picture_catalog.json`, made from the app's own list by
   `npm run catalog:picture`. The friend says so when
   something can't be drawn, a thing or what's said of one (a dog that is eating), and asks to hear a line again that makes no sense.
+- **Noodles are never in a second bowl** (`one_bowl`, `describing.py`). Their drawing has its own, so noodles the friend puts in
+  a bowl or on a plate stand where it was, and it's rubbed out unless it holds something else.
 - **A thing waits beside the friend's drawing until they're told where it goes** (2 January 2027, the owner, asked where a dog was
   that was already drawn in the right place; picked from a mock, over at the edge of the friend's paper and in their question).
   Saying "there's a dog" puts a dog under "Where does it go?" (`Placed.waiting`, `PictureWaiting.tsx`), and any place they give

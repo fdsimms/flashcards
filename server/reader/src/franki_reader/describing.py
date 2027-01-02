@@ -263,7 +263,9 @@ tap on a word with no gloss shows no meaning), as a few words for the sense it h
 
 `draw` is what this line changes in your drawing: each thing they have just told you about, and
 nothing else. Draw exactly what their words mean, even if you suspect they picked the wrong word: when
-they say dog, it is a dog. Leave `draw` empty when their line changed nothing. For each change:
+they say dog, it is a dog. Leave `draw` empty when their line changed nothing. Never say you
+have added, moved or rubbed out something unless `draw` does it. Noodles are drawn in a bowl of
+their own, so draw no bowl or plate for them. For each change:
 - `thing`: what it is, from the list below. When they name something that isn't there, use the one
 that means the same if there is one. Otherwise say naturally that you can't draw that, and ask about
 something else.
@@ -598,6 +600,37 @@ def clean_draw(raw: Any, drawing: tuple[Placed, ...], draws: int) -> list[dict[s
     return out
 
 
+# The drawing of noodles has its own bowl, so in a bowl or on a plate they would look like two bowls.
+DISHES = ("bowl", "plate")
+
+
+def one_bowl(steps: list[dict[str, Any]], drawing: tuple[Placed, ...]) -> list[dict[str, Any]]:
+    """The changes with noodles that ended up in a dish standing where the dish was, without it.
+    A dish that holds something else too stays."""
+    after = drawing
+    for step in steps:
+        after = changed(after, step)
+    noodles = _drawn("noodles", after)
+    if noodles is None or noodles.of not in DISHES:
+        return steps
+    dish = _drawn(noodles.of, after)
+    if dish is None or any(p.of == dish.thing and p.thing != "noodles" for p in after):
+        return steps
+    if _drawn(dish.thing, drawing):
+        out = [*steps, {"thing": dish.thing, "gone": True}]
+    else:
+        # Drawn by this same line: it is never drawn, and the noodles aren't put in it.
+        out = [
+            {k: v for k, v in s.items() if s["thing"] != "noodles" or k not in ("place", "of")}
+            for s in steps
+            if s["thing"] != dish.thing
+        ]
+    if dish.waiting:
+        return out
+    place = {"place": dish.place, "of": dish.of} if dish.place else {"place": FLOOR}
+    return [*out, {"thing": "noodles", **place}]
+
+
 # ==== the feedback ====
 
 FEEDBACK = (
@@ -696,7 +729,9 @@ RULES = Rules(
     first=lambda picture: "a word of greeting and one question asking what the learner sees",
     shown=" (showing {to} the {thing})",
     problem=lambda raw, picture: "",
-    clean=lambda raw, picture: clean_draw(raw, picture.drawing, picture.draws),
+    clean=lambda raw, picture: one_bowl(
+        clean_draw(raw, picture.drawing, picture.draws), picture.drawing
+    ),
     over=lambda draw, picture: False,
     situation="the learner described a picture and their partner drew it",
     feedback=FEEDBACK,
