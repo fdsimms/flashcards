@@ -63,7 +63,13 @@ from franki_reader.languages import LANGUAGES, Code, VoiceSlot
 from franki_reader.last_night import LastNight
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.mishearing import BY_SOUND, only_misheard, only_stumbled
+from franki_reader.mishearing import (
+    BY_SOUND,
+    PHONE_SPELLS,
+    only_misheard,
+    only_spelled,
+    only_stumbled,
+)
 from franki_reader.picture_games import rules_of, shown_as, turn_schema
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
@@ -98,6 +104,7 @@ AGES = {"older": "older than", "same": "about the same age as", "younger": "youn
 
 # Written after a partner line in the feedback's conversation when it asked the learner to repeat.
 REPEAT_MARK = "[asked to repeat]"
+TYPED = "[typed]"
 
 _PLAY = """\
 You are playing one side of a spoken conversation with a learner of {language}, as practice. The
@@ -304,6 +311,8 @@ FEEDBACK_SYSTEM = (
     " that they can listen to how they said it."
     " When you can't tell which word it was, leave that part out of `corrected`: never add something"
     " they didn't say."
+    f" A line marked {TYPED} was typed instead, so its spelling is theirs and none of that about the"
+    f" phone applies to it. Every other line was spoken. {PHONE_SPELLS}"
 )
 
 FEEDBACK_SCHEMA: dict[str, Any] = {
@@ -450,6 +459,8 @@ class Line:
     waiter: bool = False
     # Whose glass it was that the learner pointed at, where `about` is the drink in it (ordering.GUESTS).
     glass: str = ""
+    # One of theirs that they typed, so its spelling is their own. From an app before this, none are.
+    typed: bool = False
 
 
 @dataclass(frozen=True)
@@ -1292,6 +1303,7 @@ def feedback_message(conversation: Conversation) -> str:
         if line.speaker == "you":
             who = f"Learner line {i}" if i in judged else CHECKED
             who += _shown(line, conversation, "their partner")
+            who += f" {TYPED}" if line.typed else ""
         else:
             who = _said_by(line, conversation)
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
@@ -1364,6 +1376,13 @@ def clean_feedback(
         fixed = " ".join(corrected.split())
         if verdict == "almost" and only_stumbled(conversation.language, heard or own, fixed):
             # Said twice while thinking of the next word: asked for as right, and sometimes isn't given as it.
+            verdict, note = "right", ""
+        spoken = not conversation.lines[index].typed
+        if (
+            verdict != "right"
+            and spoken
+            and only_spelled(conversation.language, heard or own, fixed)
+        ):
             verdict, note = "right", ""
         if verdict == "right":
             fixed = own

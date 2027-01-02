@@ -42,7 +42,7 @@ from franki_reader.generator import Usage
 from franki_reader.languages import LANGUAGES, Code, Gender
 from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
-from franki_reader.mishearing import BY_SOUND, adds_a_no, only_stumbled
+from franki_reader.mishearing import BY_SOUND, PHONE_SPELLS, adds_a_no, only_spelled, only_stumbled
 from franki_reader.production import MAX_CHARS
 from franki_reader.situations import SituationFailed, ask_claude, word_list
 from franki_reader.typography import written
@@ -682,6 +682,7 @@ _SPOKEN = (
     " mistake and not theirs: never write a `note` about one, and `missed` is never true because of one."
     " The sounds people make while thinking (um, อ่า, เอ่อ) and a word started over aren't mistakes:"
     " leave them out of `heard` and `corrected`."
+    f" {PHONE_SPELLS}"
 )
 _DOUBTED = (
     "\n\nA first try took this as {heard}, which has a no in it that the phone wrote no word for. They"
@@ -738,7 +739,9 @@ def read_reply(answer: dict[str, Any], reply: Reply) -> dict[str, Any]:
     said = got["heard"] or reply.said
     corrected = written(got["corrected"], reply.language) if got["corrected"] else ""
     right = bool(corrected) and (
-        same(said, corrected) or only_stumbled(reply.language, said, corrected)
+        same(said, corrected)
+        or only_stumbled(reply.language, said, corrected)
+        or (reply.spoken and only_spelled(reply.language, said, corrected))
     )
     missed = answer.get("missed") is True or not corrected
     # The person's own line, dropped rather than said in the other gender's words.

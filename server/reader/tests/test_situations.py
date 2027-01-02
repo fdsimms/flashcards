@@ -5,6 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from scripted import ENTRIES, IN_RANGE, ScriptedModel
 from test_app import AUTH, NOW, started
@@ -307,6 +308,15 @@ def test_the_turn_endpoint_takes_which_lines_asked_to_repeat_and_says_when_one_d
 
 
 # ==== Feedback ====
+
+
+@pytest.mark.parametrize(("typed", "verdict"), [(False, "right"), (True, "almost")])
+def test_a_missing_accent_is_only_a_mistake_in_a_typed_line(typed: bool, verdict: str) -> None:
+    conversation = Conversation("es", SCENE, ROLES, (Line("you", "si hay uno", typed=typed),))
+    line = {"index": 0, "verdict": "almost", "corrected": "Sí, hay uno.", "note": "Accent."}
+    [got] = clean_feedback({"lines": [line]}, conversation, CHECKER)["lines"]
+    assert got["verdict"] == verdict
+    assert ("[typed]" in feedback_message(conversation)) is typed
 
 
 def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:

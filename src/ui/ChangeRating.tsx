@@ -6,6 +6,7 @@ import type { RatingValue } from '../core/scheduler';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { Pop, Reveal } from './motion';
+import { useTableColor } from './ReviewTable';
 import { radius, smooth, type, useTheme } from './theme';
 
 /**
@@ -89,6 +90,7 @@ function flatten(fill: string, ground: string): string {
 /** One of the line's icon buttons. While held it takes a disc of `fill` and draws its arrow in `ink`. */
 function LineButton({ onPress, label, badge, ink, fill, glyph }: { onPress: () => void; label: string; badge?: { kind: 'check' | 'x'; color: string }; ink: string; fill: string; glyph?: SFSymbol }) {
   const c = useTheme();
+  const ground = useTableColor();
   const [held, setHeld] = useState(false);
   return (
     <Tappable
@@ -100,7 +102,7 @@ function LineButton({ onPress, label, badge, ink, fill, glyph }: { onPress: () =
       scaleTo={0.9}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, backgroundColor: held ? fill : 'transparent', ...smooth }}
     >
-      {glyph ? <View style={{ marginTop: -4 }}><Icon name={glyph} size={22} color={held ? ink : c.textSecondary} /></View> :<UndoIcon color={held ? ink : c.textSecondary} cutout={held ? flatten(fill, c.bg) : c.bg} badge={badge} />}
+      {glyph ? <View style={{ marginTop: -4 }}><Icon name={glyph} size={22} color={held ? ink : c.textSecondary} /></View> :<UndoIcon color={held ? ink : c.textSecondary} cutout={held ? flatten(fill, ground) : ground} badge={badge} />}
     </Tappable>
   );
 }
@@ -117,6 +119,7 @@ export function FlipBackButton({ onPress }: { onPress: () => void }) {
  */
 export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: { last: LastAnswer | null; notice: AnswerNotice | null; onUndo: () => void; onChange: (to: RatingValue) => void; onFlipBack?: () => void }) {
   const c = useTheme();
+  const ground = useTableColor();
   const sentence = !!last?.sentence;
   const name = last ? (sentence ? MARKS : NAMES)[last.rating] : '';
   const good = sentence ? 'Got it' : 'Good';
@@ -132,7 +135,7 @@ export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: {
       {said ? (
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>
           <Reveal key={notice} rise={0} duration={150} style={{ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingLeft: 8, paddingRight: 12, borderRadius: radius.pill, backgroundColor: said.fill, ...smooth }}>
-            <Pop from={0.6} bounciness={10}><UndoIcon color={said.color} cutout={flatten(said.fill, c.bg)} badge={said.badge} /></Pop>
+            <Pop from={0.6} bounciness={10}><UndoIcon color={said.color} cutout={flatten(said.fill, ground)} badge={said.badge} /></Pop>
             <Text numberOfLines={1} style={{ flexShrink: 1, ...type.footnote, fontWeight: '600', color: said.color }}>{said.text}</Text>
           </Reveal>
         </View>

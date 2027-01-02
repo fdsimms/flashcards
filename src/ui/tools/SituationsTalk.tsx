@@ -140,10 +140,12 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // What was said is kept until How it went, to play back beside a corrected line (useSituationTakes).
   const takes = useSituationTakes();
   const heardNow = useRef('');
+  // Whether what's in the box was typed, or fixed by hand, so its spelling is the owner's own and not the phone's.
+  const typed = useRef(false);
   const spoken = useSpokenAnswer(info.speech, {
     continuous: true,
-    onBeforeListen: () => { hush(); setDraft(''); heardNow.current = ''; },
-    onHeard: (heard) => { setDraft(heard); heardNow.current = heard; },
+    onBeforeListen: () => { hush(); setDraft(''); heardNow.current = ''; typed.current = false; },
+    onHeard: (heard) => { setDraft(heard); heardNow.current = heard; typed.current = false; },
     keepTake: true,
     onTake: (uri) => takes.heard(uri, heardNow.current),
   });
@@ -166,7 +168,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     speech: info.speech,
     sendAfter: prefs().handsFreeSend,
     onSend: (line) => sendText(line),
-    onFix: (line) => setDraft(line),
+    onFix: (line) => { setDraft(line); typed.current = false; },
     onTake: takes.heard,
   });
   // In a lesson: the button for help, and the page that says why.
@@ -269,6 +271,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (back) {
         onChat(back.chat);
         setDraft(back.text);
+        typed.current = !!back.typed;
         pointing.setThing(back.about);
         takes.back(back.chat.lines.length);
         setProblem({ message: failureText(e, { what: "Couldn't get the next line.", next: 'Your line is back in the box: send it again.' }) });
@@ -372,12 +375,12 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     sendWhenHeard.current = false;
     sendText(draftRef.current);
   }, [spoken.listening]); // eslint-disable-line react-hooks/exhaustive-deps
-  const send = () => { sendText(draft); };
+  const send = () => { sendText(draft, tutor.looked, typed.current); };
   // Whether it was sent: hands-free puts a line that wasn't in the box to fix.
-  const sendText = (text: string, tap: Tap | undefined = tutor.looked): boolean => {
+  const sendText = (text: string, tap: Tap | undefined = tutor.looked, byHand = false): boolean => {
     if (!canSend(chat, text) || waiting) return false;
     haptic.tap();
-    const next = withMine(chat, text, pointing.thing, tap);
+    const next = withMine(chat, text, pointing.thing, tap, byHand);
     pointing.clear();
     takes.sent(chat.lines.length, text);
     setDraft('');
@@ -482,7 +485,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <>
             <LineBox
               value={draft}
-              onChange={setDraft}
+              onChange={(text) => { typed.current = true; setDraft(text); }}
               canSend={canSend(chat, draft) && !waiting}
               onSend={send}
               placeholder={reply}

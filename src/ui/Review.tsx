@@ -73,7 +73,7 @@ import { CardFontScope, useFontSettings } from './AppFont';
 import { useTextFont, useTextSize } from './textMenu';
 import { textScale } from '../reader/fonts';
 import { CardWebView } from './CardWebView';
-import { ReviewTable } from './ReviewTable';
+import { ReviewTable, TableKindContext } from './ReviewTable';
 import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side } from './CardSide';
@@ -2271,11 +2271,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <QuietPlayProvider active={quiet.active} onChoose={chooseQuiet}>
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: (revealed && !keyboardHold.held) || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     {keyboardHold.box}
-    <ReviewTable kind={tableKind({
+    <TableKindContext.Provider value={tableKind({
       preview: previewsOnly(current.filteredDeck ? paramsForDeck(current.filteredDeck, allParams)?.filtered : undefined),
       skill: isSkillNote(note),
       fresh: current.sched.state === 0,
-    })} />
+    })}>
+    <ReviewTable />
     <Screen
       title={title}
       largeTitle={false}
@@ -2478,6 +2479,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         </View>
       ) : null}
     </Screen>
+    </TableKindContext.Provider>
     {missCover.shown ? <MissMnemonicCover shown={missCover.shown} onContinue={() => { shownAt.current = Date.now(); answerClock.current = startClock(shownAt.current); missCover.hide(); }} /> : null}
     </View>
     </QuietPlayProvider>

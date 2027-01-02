@@ -58,6 +58,10 @@ describe('a conversation', () => {
     const chat = withMine(withTheirs(startChat('th', 'x'), turn('a', { roles })), 'ขอ');
     expect(withoutMine(chat)).toEqual({ chat: withTheirs(startChat('th', 'x'), turn('a', { roles })), text: 'ขอ' });
     expect(withoutMine(withTheirs(startChat('th', 'x'), turn('a')))).toBeNull();
+    // A line that was typed says so to the server, and still does once it's put back in the box.
+    const typed = withMine(startChat('es', 'x'), 'si', undefined, undefined, true);
+    expect(conversationOf(typed).lines).toEqual([{ speaker: 'you', text: 'si', typed: true }]);
+    expect(withoutMine(typed)?.typed).toBe(true);
   });
 
   it('sends only after their line, within the limits, until the scene is over', () => {

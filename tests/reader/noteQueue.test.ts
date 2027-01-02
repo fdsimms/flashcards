@@ -167,7 +167,7 @@ describe('the store', () => {
     store.set({ queue: null, error: null });
     expect(store.get().dropped).toEqual([{ entry: 'kot', deck: 'Polski' }]);
     store.clear();
-    expect(store.get()).toEqual({ queue: null, error: null, dropped: [], pictures: new Map() });
+    expect(store.get()).toEqual({ queue: null, error: null, dropped: [], pictures: new Map() , removing: [] });
     off();
     store.set({ queue: null, error: 'x' });
     expect(calls).toBe(4);

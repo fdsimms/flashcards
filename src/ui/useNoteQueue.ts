@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { ApiError, type Api, type GlossLanguage, type NoteQueue, type QueuedNote, type QueueEntry } from '../reader/api';
 import { OfflineError } from '../core/connection';
-import { isOffline } from '../core/held';
+import { failureText } from '../core/failure';
+import { canStillSend, isOffline } from '../core/held';
 import { notesStillThere } from '../core/noteEditing';
 import { reviewWrites } from '../core/writeQueue';
 import type { Repo } from '../db/repo';
-import { holdWords } from '../reader/heldNotes';
+import { afterRemovalsSent, holdRemoval, holdWords, queuedAgain, sendRemovals, withoutRemoved, type HeldRemoval } from '../reader/heldNotes';
 import { loadParticle } from './speakerPref';
 import { noteQueueStore, type DroppedWord } from '../reader/noteQueueStore';
 import { alreadyInDeck, isWorking, reviewTarget } from '../reader/noteQueue';
@@ -14,7 +15,7 @@ import { sharedPictures } from '../reader/sharedPictures';
 import { useApp } from './AppContext';
 import { connection } from './connection';
 import { deckShortName } from './deckShortName';
-import { heldWords } from './held';
+import { heldRemovals, heldWords } from './held';
 
 const POLL_MS = 4000;
 
@@ -36,12 +37,43 @@ function supersede() {
   poll.token++;
 }
 
+// The store hides what's still to be removed, from the moment it's held.
+heldRemovals.subscribe(() => noteQueueStore.set({ removing: heldRemovals.get() }));
+
+/** Sends the held removals against the server's `answer`. One it refuses comes back to the list, with an alert saying why. */
+export async function flushRemovals(api: Api, answer: NoteQueue): Promise<void> {
+  const tried = heldRemovals.get();
+  if (!tried.length) return;
+  const { left, refused } = await sendRemovals(api, answer, tried);
+  await heldRemovals.update((list) => afterRemovalsSent(list, tried, left));
+  if (refused.length) {
+    Alert.alert(
+      `Couldn't remove ${refused.map((r) => r.item.entry).join(', ')} from the queue`,
+      failureText(refused[0].error, { next: 'Remove it from the list again.' }),
+    );
+  }
+}
+
+/**
+ * Takes a word off the server's queue. When the server can't be asked now (`canStillSend`) it's held
+ * instead, and asked again at the next look or reconnect. Resolves either way; a refusal is thrown.
+ */
+async function takeOff(api: Api, word: HeldRemoval): Promise<void> {
+  try {
+    await api.removeQueuedNote(word.id);
+  } catch (e) {
+    if (!canStillSend(e)) throw e;
+    await heldRemovals.update((list) => holdRemoval(list, word));
+  }
+}
+
 /**
  * Sends words to the queue and shows the server's answer: for `add`, and for words held offline
  * (HeldWork.tsx), so both make a look on its way out of date.
  */
 export async function queueWords(api: Api, language: GlossLanguage, deck: string, entries: QueueEntry[]): Promise<void> {
   const queue = await api.queueNotes(language, deck, entries, language === 'th' ? await loadParticle() : undefined);
+  await heldRemovals.update((list) => queuedAgain(list, language, entries));
   supersede();
   noteQueueStore.set({ queue, error: null });
   schedule();
@@ -56,8 +88,8 @@ function schedule() {
  * Takes the ready words the deck already has off the queue (`alreadyInDeck`, the check the save would
  * refuse them by) and returns the queue without them, recording each for the queue screen to say so.
  * Words typed the way they sound, and words tapped in Practice or a cram that the deck has as a new,
- * unstudied card, both reach the queue this way. A word that can't be read against the deck or taken
- * off stays, and Approve all refuses it with the reason, as before. One that stays and has a drawing takes the picture a card
+ * unstudied card, both reach the queue this way. A word that can't be read against the deck, or that the server
+ * refuses to take off, stays, and Approve all refuses it with the reason, as before. One that stays and has a drawing takes the picture a card
  * for the same thing already has (`sharedPictures`).
  */
 async function checkAgainstDeck(api: Api, repo: Repo, queue: NoteQueue): Promise<NoteQueue> {
@@ -80,7 +112,7 @@ async function checkAgainstDeck(api: Api, repo: Repo, queue: NoteQueue): Promise
   const dropped: DroppedWord[] = [];
   for (const { note, deck } of found) {
     try {
-      await api.removeQueuedNote(note.id);
+      await takeOff(api, note);
       gone.add(note.id);
       dropped.push({ entry: reviewTarget(note).fields.Entry || note.entry, deck: deckShortName(deck) });
     } catch {
@@ -97,9 +129,12 @@ async function look() {
   if (!api) return;
   try {
     const answer = await api.noteQueue();
+    await heldRemovals.load();
     // Another sign-in, or everyone left, while the answer was on its way.
     if (token !== poll.token) return;
-    const queue = repo ? await checkAgainstDeck(api, repo, answer) : answer;
+    const shown = withoutRemoved(answer, heldRemovals.get());
+    await flushRemovals(api, answer);
+    const queue = repo ? await checkAgainstDeck(api, repo, shown) : shown;
     if (token !== poll.token) return;
     noteQueueStore.set({ queue, error: null });
   } catch (e) {
@@ -174,7 +209,9 @@ export function useNoteQueue(api: Api | null) {
   }, [api]);
   const remove = useCallback(async (id: number) => {
     if (!api) return;
-    await api.removeQueuedNote(id);
+    const word = noteQueueStore.get().queue?.items.find((n) => n.id === id);
+    if (word) await takeOff(api, word);
+    else await api.removeQueuedNote(id);
     supersede();
     // Taken off here at once; the server's own list follows with the next look.
     const current = noteQueueStore.get().queue;
