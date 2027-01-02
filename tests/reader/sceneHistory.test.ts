@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../src/reader/api';
 import { BEFORE_MAX, didItText, isScene, lastDoneText, parseSceneHistory, pastOf, pastScene, rightShort, rightText, sceneSections, SCENES_KEPT, withRight, withScene, type PastScene } from '../../src/reader/sceneHistory';
-import { conversationOf, startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
+import { ageText, conversationOf, startAgain, startChat, startFriendChat, startPictureChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
 const turn = (line: string, over: Partial<SituationTurn> = {}): SituationTurn => ({ line, english: 'x', words: [], unknown: [], done: false, audio: null, ...over });
@@ -108,5 +108,18 @@ describe('reading it back', () => {
     expect(parseSceneHistory(JSON.parse(JSON.stringify([good, null, 3, { ...good, roles: null }, { ...good, scene: '' }])))).toEqual([good]);
     expect(parseSceneHistory(null)).toEqual([]);
     expect(parseSceneHistory([{ ...good, last: 'x', before: [1] }])).toEqual([{ ...good, last: [], before: [] }]);
+  });
+});
+
+describe('how old the other person is', () => {
+  it('is said beside the learner', () => {
+    expect(ageText({ ...roles, age: 'older' })).toBe('older than you');
+    expect(ageText({ ...roles, age: '' })).toBe('');
+    expect(ageText(roles)).toBe('');
+  });
+
+  it('is kept with a scene done, for the same person next time', () => {
+    const kept = { language: 'es', scene: 'Bakery', at: 1, roles: { ...roles, age: 'younger' } };
+    expect(parseSceneHistory([kept])[0].roles.age).toBe('younger');
   });
 });

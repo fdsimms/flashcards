@@ -9,7 +9,7 @@ import { linesRight } from '../../reader/notMistake';
 import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Icon, Segments, Tappable, Text, TextButton } from '../kit';
-import { hairline, MIN_TAP, radius, space, type, useTheme } from '../theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
@@ -138,11 +138,18 @@ export function SituationResult({ chat, feedback: whole, partway, lesson, added,
   );
   // A picture's own result has this score beside the drawing's (PictureResult.tsx).
   const score = whole.lines.length && !chat.picture ? <RoundScore title={partway ? 'So far' : undefined} right={linesRight(whole)} asked={whole.lines.length} what="lines right" /> : null;
+  const address = feedback.address ? (
+    <View style={{ gap: space.xs, borderWidth: hairline, borderColor: c.border, borderRadius: radius.m, ...smooth, padding: space.m }}>
+      <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary }}>How you addressed them</Text>
+      <Text style={{ ...type.body, color: c.text }}>{feedback.address}</Text>
+    </View>
+  ) : null;
   if (view === 'whole') {
     return (
       <View style={{ gap: space.l, width: '100%' }}>
         {score}
         {switcher}
+        {address}
         <SituationWhole chat={chat} feedback={whole} onPlay={onPlay} onTryAgain={onTryAgain} {...line} />
       </View>
     );
@@ -151,6 +158,7 @@ export function SituationResult({ chat, feedback: whole, partway, lesson, added,
     <View style={{ gap: space.l, width: '100%' }}>
       {score}
       {switcher}
+      {address}
       <View style={{ gap: space.m }}>
         {chat.checkFrom === undefined ? null : <Text style={{ ...type.overline, color: c.textSecondary }}>{chat.soFar ? 'Your lines since the last feedback' : 'Your lines, this try'}</Text>}
         {feedback.lines.map((l, i) => (

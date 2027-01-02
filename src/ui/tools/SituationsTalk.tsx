@@ -9,7 +9,7 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
-import { answered, canFinish, canSend, conversationOf, finishedOf, gettingLong, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
+import { ageText, answered, canFinish, canSend, conversationOf, finishedOf, gettingLong, linesToCheck, needsSetup, readTurn, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { canCarryOn, sinceThen, wholeChat } from '../../reader/carryOn';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
@@ -567,8 +567,11 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               onContentSizeChange={(_w, h) => { sizes.current.content = h; land(); }}
             >
               {chat.picture ? null : <Text selectable style={{ ...type.sheetTitle, color: paper.text, textAlign: 'center' }}>{titleOf(chat)}</Text>}
+              {chat.roles && chat.picture?.game === 'meet' && ageText(chat.roles) ? (
+                <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`${name} is ${ageText(chat.roles)}.`}</Text>
+              ) : null}
               {chat.roles && !chat.friend && !chat.picture ? (
-                <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
+                <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}${ageText(chat.roles) ? `, ${ageText(chat.roles)}` : ''}.`}</Text>
               ) : null}
               {chat.again ? <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>One thing is different this time.</Text> : null}
               {opening && !waiting ? <SituationOpening chat={chat} onHaveThemStart={haveThemStart} /> : null}

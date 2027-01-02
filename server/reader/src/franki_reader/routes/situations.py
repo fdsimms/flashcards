@@ -39,6 +39,8 @@ class SituationRoles(BaseModel):
     them: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=80)
     gender: Literal["male", "female"]
+    # The other person's age beside the learner's; empty when the scene doesn't say.
+    age: Literal["", "older", "same", "younger"] = ""
 
 
 class SituationLine(BaseModel):
