@@ -12,6 +12,7 @@ from test_situations import CHECKER, COST, SCENE, TURN, client, playing
 
 from franki_reader.describing import (
     HOLDERS,
+    RULES,
     STATES,
     THINGS,
     Picture,
@@ -109,6 +110,32 @@ def test_nothing_can_end_up_in_itself() -> None:
                 if can_be(held, place, of):
                     assert not any(can_be(of, p, held) for p in THINGS[held].holds)
                     assert not any(can_be(of, p, x) for x in HOLDERS for p in THINGS[x].holds)
+
+
+def noodles_line(drawing: tuple[Placed, ...], *changes: dict[str, Any]) -> tuple[Placed, ...]:
+    """The drawing after a line, as Claude's changes are kept and the phone makes them."""
+    for step in RULES.clean(list(changes), Picture(6, drawing, draws=NOW)):
+        drawing = changed(drawing, step)
+    return drawing
+
+
+def test_noodles_never_stand_in_a_second_bowl() -> None:
+    table = Placed("table")
+    on_table = Placed("noodles", place="on", of="table")
+    bowl = change("bowl", place="on", of="table")
+    in_bowl = change("noodles", place="in", of="bowl")
+    # Said in one line, in either order.
+    assert noodles_line((table,), bowl, in_bowl) == (table, on_table)
+    assert noodles_line((table,), in_bowl, bowl) == (table, on_table)
+    # A bowl drawn before is rubbed out, and so is one from before this rule, on the next line.
+    drawn = (table, Placed("bowl", place="on", of="table"))
+    assert noodles_line(drawn, in_bowl) == (table, on_table)
+    assert noodles_line((*drawn, Placed("noodles", place="in", of="bowl"))) == (table, on_table)
+    # With no place said they wait for one.
+    assert noodles_line((), change("bowl"), in_bowl) == (Placed("noodles", waiting=True),)
+    # A bowl with something else in it stays.
+    egg = change("egg", place="in", of="bowl")
+    assert "bowl" in [p.thing for p in noodles_line(drawn, egg, in_bowl)]
 
 
 # ==== What Claude is told ====
