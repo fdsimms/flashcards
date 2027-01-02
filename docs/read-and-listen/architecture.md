@@ -1541,7 +1541,7 @@ aloud is never heard by the phone.
   a phrase again, Start over, Loop (19 November 2026, the owner's request: played to its end, the
   lesson starts again from 0:00; `useLessonLoop.ts`, kept on the shared player so it holds in the
   mini-player, off each time a lesson opens unless it's the one playing), the lock screen's controls, and the phrases and conversation behind a row, hidden
-  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, with Loop filled while on. **The activity is for Read & Listen texts only** (21 December 2026, the owner): a lesson and a podcast episode have iOS's Now Playing card, which already has their controls, so ours was a second card. They lose Start over and Loop on the lock screen. Its bar is the line's, with the time played and left beside it.
+  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tabs' mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, with Loop filled while on. **The activity is for Read & Listen texts only** (21 December 2026, the owner): a lesson and a podcast episode have iOS's Now Playing card, which already has their controls, so ours was a second card. They lose Start over and Loop on the lock screen. Its bar is the line's, with the time played and left beside it.
 - **The dialogue is held to words the learner knows** (16 November 2026, the owner: the closing
   dialogue was made of words never taught). It is played first and acted out last, so
   `lesson.unfamiliar_words` checks each line against the deck's checker (`engine.snapshot`: studied
@@ -3008,11 +3008,18 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
   A tab bar of our own, to fit a sixth tab, was weighed on 8 December 2026 and turned down: it would
-  give up the native bar's Up Next pill (`NativeTabs.BottomAccessory`), its shrinking on scroll and
+  give up the native bar's shrinking on scroll and
   the iPad sidebar, and six tabs are too narrow on an iPhone.
 - The followed shows and their counts come from `useFollowedShows`, which A podcast's Following
   uses too, so the two never disagree. Settings keeps one page per feature: Read & Listen (the
   server, which both tabs need) and Audio lessons.
+
+- **The mini player is the app's own card, not the tab bar's bottom accessory** (2 January 2027, the
+  owner's choice from a mock, over keeping the system's pill with a back 15 button added). iOS fixes the
+  accessory at one line's height, which cut titles short and had no room for back or the previous item.
+  `TabPlayer` draws it over the bottom of each tab's stack (`TabStack`): the whole title, the seek line
+  with its times, and previous item, back, Play, forward and next item. Each tab's list ends in
+  `PlayerRoom`, and the tab bar doesn't shrink on scroll while the card is up.
 
 ## Videos
 
@@ -3154,7 +3161,7 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
   A video with a place shows a bar along the foot of its picture wherever that picture is listed (`VideoThumb`,
   `videoShare`; 22 December 2026, the owner choosing from a mock).
-  The bottom accessory shows `VideoMiniPlayer` for the latest one instead of Up Next's pill
+  The tabs' player shows `VideoMiniPlayer` for the latest one instead of Up Next's
   (`useVideoPill`): the thumbnail, title and channel, with no Play. A tap on it, or its button, opens
   Watch on that video from that second, playing. The X hides it until another video is watched (the
   place stays, so the video still starts where it stopped). It shows until Up Next plays something again.
@@ -3294,7 +3301,7 @@ preparing within a monthly limit come after it.
   when it has none, its price under it, which asks first with the price and length, since Azure is paid for it. Play
   starts the episode and opens its player, from the row's Play button as well, so there is always
   something on screen saying it plays. Decided 10 December 2026, from a mock.
-- **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
+- **Controls**: the tabs' player and Now Playing as for a lesson, with the show's artwork and
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
   the sleep timer, and a speed button opening the same menu of speeds as Watch's (`SpeedMenu`; `prefs.podcastRate`,
   one speed for every episode, apart from a text's Slow). The lock screen shows the show and artwork.
@@ -3305,7 +3312,7 @@ preparing within a monthly limit come after it.
   one (`src/reader/episodeTexts.ts`, learned from the shelf, a show's list and each text read), so the
   tap needs no request. Now Playing gives way to Watch if the server says there's a text it didn't know
   of. With the server out of reach and the text not kept, Now Playing is the player.
-- **Watch plays an episode on the tab bar's player** (`EpisodePane`), not one of its own, so leaving and
+- **Watch plays an episode on the tabs' player** (`EpisodePane`), not one of its own, so leaving and
   coming back hand nothing over. Under the lines are Now Playing's controls too: previous and next item,
   the sleep timer, repeat and Up Next, and the speed button opens the menu of speeds. Hide text
   puts the artwork where the lines were and stays as it was left (`prefs.episodeTextHidden`). When the
@@ -3334,7 +3341,7 @@ preparing within a monthly limit come after it.
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
 - **Continue listening** heads Listen's Podcasts page: the five episodes started and not
-  finished, the one played last on a card and the others under Also started, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
+  finished, the one played last on a card and the others under Also started, each with its show's artwork (the tabs' player has it too). A tap plays it on and opens its player.
 - **Watch and Up Next are one player for an episode.** Opening Watch while something else plays puts
   the episode in its place, paused (what was playing goes to the top of Up Next, keeping its place);
   leaving Watch changes nothing about what's playing. A video still stops Up Next (`claim`).
@@ -4347,7 +4354,7 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   read", and doesn't check off Today's plan's Read item. A video or a podcast episode played to its
   end isn't logged as a reading at all: it checks off the plan's Watch item and marks a video
   watched, and only Finished logs it as read.
-- **Controls**: the tab bar's player shows whenever something is playing or paused in the queue,
+- **Controls**: the tabs' player shows whenever something is playing or paused in the queue,
   with Play and the next item; a tap opens Now Playing (the line playing, in the language and in English; previous and next item, previous and next
   line or 15 seconds, Normal or Slow for a text, a sleep timer of 15 to 60 minutes or the end of the
   item (which stops it there with Repeat one or Loop on too), Repeat off, all or one, and Up Next, where rows are dragged, swiped away or cleared with

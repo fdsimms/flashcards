@@ -19,6 +19,7 @@ import { readable } from './theme';
 import { TOOL_SCREENS } from './tools';
 import { useAppLanguage } from './useAppLanguage';
 import { usePullToSearch } from './spotlight/usePullToSearch';
+import { PlayerRoom } from './reader/tabPlayerStore';
 
 /** The Practice tab: Cram on a card on the table, then small drills outside the decks (src/tools/tools.ts) on the sheet, one row each. */
 export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
@@ -85,6 +86,7 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
           })}
           </View>
         </TableSheet>
+        <PlayerRoom />
       </ScrollView>
     </Screen>
   );

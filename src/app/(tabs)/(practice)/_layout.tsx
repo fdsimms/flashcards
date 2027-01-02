@@ -1,8 +1,3 @@
-import { Stack } from 'expo-router';
-import React from 'react';
-import { useStackScreenOptions } from '../../../ui/stackOptions';
+import { TabStack } from '../../../ui/TabStack';
 
-/** The Practice tab's own stack, so its list gets the native header. */
-export default function PracticeStack() {
-  return <Stack screenOptions={useStackScreenOptions()} />;
-}
+export default TabStack;

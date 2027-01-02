@@ -91,7 +91,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
 
   // READER_AUDIO_MODE while the reader is open. Review's card audio doesn't need background
   // playback, so it's turned off again on the way out, unless Play all is running: that carries on
-  // on the tab bar's mini-player, which keeps the mode (see `leaving` in Reader.tsx). Declared after Record
+  // on the tabs' mini-player, which keeps the mode (see `leaving` in Reader.tsx). Declared after Record
   // yourself, so this cleanup runs after the one that puts the reader's mode back when it closes mid-take.
   useEffect(() => {
     void listen(() => READER_AUDIO_MODE);

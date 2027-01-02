@@ -32,7 +32,7 @@ import { episodeDownloads } from './reader/episodeDownloadStore';
 /**
  * Up Next (src/reader/audioQueue.ts has the rules): Read & Listen texts, audio lessons and podcast
  * episodes played one after another on the shared player, kept on the phone with where each stopped, so the queue and its
- * places survive the app being closed. The tab bar's mini-player, Now Playing and Up Next read it
+ * places survive the app being closed. The tabs' mini-player, Now Playing and Up Next read it
  * from here. The player (useReaderPlayer.tsx) tells it, through `attachQueue`, when a screen hands
  * something over, when an item plays to its end (it goes on to the next, or repeats, or keeps playing
  * the shelf), and where playing stopped short. A text played to its end is logged as listened to

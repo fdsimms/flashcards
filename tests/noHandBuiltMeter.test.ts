@@ -18,7 +18,6 @@ const EXEMPT: Record<string, string> = {
   'src/ui/Ghost.tsx': "a loading line of words, not a reading",
   'src/ui/SkillListening.tsx': 'a line whose words are hidden, as long as the line, which fills while it is said',
   'src/ui/Skeleton.tsx': "a placeholder's width while loading, not a reading",
-  'src/ui/reader/LessonScrubber.tsx': "the mini-player's scrubber, with its own thumb",
   'src/ui/reader/ReadCastKind.tsx': 'a range between two marks on a slider',
   'src/ui/reader/ScrubTrack.tsx': "a scrubber's line on the card table, with its thumb",
   'src/ui/reader/ReaderByEar.tsx': 'a line whose words are hidden, as long as the line, not a reading',

@@ -27,7 +27,7 @@ const POLL_MS = 100;
 
 /**
  * Watch's podcast episode (docs/read-and-listen/architecture.md, "Playing an episode"): the player
- * on the table under the transcript's page. It is the same audio as the tab bar's player and Up Next (useAudioQueue.ts),
+ * on the table under the transcript's page. It is the same audio as the tabs' player and Up Next (useAudioQueue.ts),
  * so opening, leaving and coming back never restart or hand over anything: a seek line, Watch's controls, then
  * previous, back 15, play, forward 30 and next. The show, the sleep timer, repeat and Up Next are in the header's
  * menu (episodeMenu.tsx). Once the transcript is dragged it's `small`, to leave the lines more room: a handle that
