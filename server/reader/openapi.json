@@ -12302,7 +12302,7 @@
                   "maxLength": 40
                 },
                 "type": "object",
-                "maxProperties": 8
+                "maxProperties": 13
               },
               {
                 "type": "null"
@@ -18642,6 +18642,16 @@
             "type": "array",
             "maxItems": 40,
             "title": "Undressed"
+          },
+          "unplaced": {
+            "type": "boolean",
+            "title": "Unplaced",
+            "default": false
+          },
+          "weather": {
+            "type": "boolean",
+            "title": "Weather",
+            "default": false
           },
           "lesson": {
             "anyOf": [

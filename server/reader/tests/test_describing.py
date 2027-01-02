@@ -48,7 +48,7 @@ from franki_reader.situations import (
 MALI = Roles("a friend", "a friend", "Mali", "female")
 CAT = Placed("cat", "under", "table", "sleeping")
 DRAWN = (Placed("table"), CAT)
-NOW = 2  # an app with every drawing this server knows (`Picture.draws`)
+NOW = 3  # an app with every drawing this server knows (`Picture.draws`)
 
 
 def picture_talk(picture: Picture, *lines: tuple[str, str]) -> Conversation:
@@ -419,7 +419,7 @@ def test_the_turn_endpoint_takes_what_somebody_has_on() -> None:
             "told": 1,
             "uncolored": ["wall"],
             "undressed": ["woman"],
-            "draws": 2,
+            "draws": NOW,
         },
     }
     got = client(play).post("/api/situations/turn", json=body, headers=AUTH).json()
@@ -436,3 +436,45 @@ def test_other_conversations_have_no_drawing() -> None:
     body = {**BODY, "lines": [{"speaker": "you", "text": "ครับ"}], "partner": "friend"}
     got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
     assert seen[0].picture is None and "draw" not in got
+
+
+def test_a_picture_outside_is_of_one_place_and_has_no_color() -> None:
+    assert clean_draw([change("park", color="red", place="on", of="table")], (), NOW) == [
+        {"thing": "park"}
+    ]
+    park = changed((), {"thing": "park"})
+    assert clean_draw([change("park")], park, NOW) == []
+    # It's in one place, and not in a room anymore.
+    assert [p.thing for p in changed((*park, CAT), {"thing": "beach"})] == ["cat", "beach"]
+    assert [p.thing for p in changed((Placed("wall", color="red"),), {"thing": "farm"})] == ["farm"]
+    assert clean_draw([change("sky", color="pink"), change("rain")], park, NOW) == [
+        {"thing": "sky", "color": "pink"},
+        {"thing": "rain"},
+    ]
+
+
+def test_the_friend_asks_where_it_is_and_about_the_weather_until_told() -> None:
+    def asked(*drawn: Placed, unplaced: bool = False, weather: bool = False) -> str:
+        told = Picture(7, drawn, told=len(drawn), draws=NOW, unplaced=unplaced, weather=weather)
+        return "\n".join(turn_parts(told))
+
+    first = asked(unplaced=True, weather=True)
+    assert "a street, a park, a beach or a farm" in first and "either: ask that next" in first
+    # Somewhere else has been said, or nothing of it yet.
+    assert "haven't been told where" in asked(Placed("cow"), unplaced=True)
+    after = asked(Placed("farm"), weather=True)
+    assert "what the weather is like" in after and "told where" not in after
+    assert "weather" not in asked(Placed("farm"), Placed("rain"))
+
+
+def test_a_bag_is_carried_and_an_older_app_isnt_sent_a_new_garment() -> None:
+    raw = [change("man", garment="shirt"), change("man", garment="jacket", color="red")]
+    assert clean_draw(raw, (), 2) == [{"thing": "man", "garment": "shirt"}]
+    assert len(clean_draw(raw, (), NOW)) == 2
+    told_so = "\n".join(turn_parts(Picture(6, DRAWN, draws=2)))
+    assert "jacket on anyone" in told_so and "shirt on anyone" not in told_so
+    both = (("jacket", "red"), ("bag", "blue"))
+    assert describe(Placed("grandmother", wear=both)) == (
+        "grandmother, wearing a red jacket and carrying a blue bag"
+    )
+    assert describe(Placed("man", wear=(("bag", ""),))) == "man, carrying a bag"

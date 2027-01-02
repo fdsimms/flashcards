@@ -30,7 +30,7 @@ export const PLACE_WORDS = RELATIONS;
 const FURNITURE: readonly (readonly ThingId[])[] = [['bed', 'table'], ['bed', 'chair'], ['table', 'chair'], ['sofa', 'table'], ['sofa', 'chair']];
 const ON_THE_WALL: readonly ThingId[] = ['window', 'tv', 'door', 'clock', 'mirror', 'painting'];
 const TO_HOLD: readonly ThingId[] = ['basket', 'box'];
-const CARRY: readonly ThingId[] = ['shoes', 'hat', 'pillow', 'flowers', 'book', 'gift', 'bag', 'shirt', 'lamp', 'backpack', 'ball', 'doll', 'newspaper', 'computer'];
+const CARRY: readonly ThingId[] = ['shoes', 'hat', 'pillow', 'flowers', 'book', 'gift', 'bag', 'shirt', 'lamp', 'backpack', 'ball', 'doll', 'newspaper', 'computer', 'alarmclock', 'telephone', 'suitcase', 'violin', 'towel', 'pot', 'bottle', 'broom', 'trashcan', 'wallet'];
 /** How many of the things have a color that isn't their usual one, in the room and out of it. */
 const COLORED = .5;
 /** The most of them that are words the learner knows: every one has to be named, so one they don't know is one to ask about. */
@@ -134,7 +134,7 @@ export function couldSay(chat: Lines, day: MovingDay): { word: Relation; said: s
 /** What the feedback is sent besides: where everything ended up, and what could have been said with the place words not used. */
 export function movingAnswer(chat: Lines, day: MovingDay) {
   const room = roomNow(chat, day);
-  return { shows: day.carried.flatMap((c) => room.find((p) => p.thing === c.thing) ?? []).map((p) => factOf(p, true)), off: couldSay(chat, day).map((c) => c.said) };
+  return { shows: day.carried.flatMap((c) => room.find((p) => p.thing === c.thing) ?? []).map((p) => factOf(p, 'floor')), off: couldSay(chat, day).map((c) => c.said) };
 }
 
 /** A saved one, or undefined when it isn't one. */

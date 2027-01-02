@@ -5909,6 +5909,16 @@ export interface components {
             draws?: number | null;
             /** Undressed */
             undressed?: string[];
+            /**
+             * Unplaced
+             * @default false
+             */
+            unplaced: boolean;
+            /**
+             * Weather
+             * @default false
+             */
+            weather: boolean;
             lesson?: components["schemas"]["SituationLesson"] | null;
         };
         /** SituationRoles */

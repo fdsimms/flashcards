@@ -8,15 +8,19 @@ import { drawingShapes } from '../../core/noteIcon';
 import { CLOTH } from './cloth';
 import { dressed, standing } from './people';
 import ROOM_DRAWINGS from './roomDrawings.json';
-import type { Color, PartId, Look, Wear } from './things';
+import type { Color, PartId, Look, Wear, Wearer } from './things';
 
 /** `night`: it's dark out, which a window shows. */
 type Drawing = (look: Look & { wear?: Wear; night?: boolean }) => string;
 
 /** The things drawn as they are on their cards (`npm run catalog:room`): `drawings/` itself isn't in the app. Each stands on (0,0) like the rest. */
-const CARD_IDS = ['sofa', 'closet', 'washer', 'lamp', 'clock', 'mirror', 'painting', 'girl', 'boy', 'baby', 'rabbit', 'chicken', 'pig', 'monkey', 'elephant', 'turtle', 'mouse', 'apple', 'watermelon', 'pineapple', 'cake', 'coffee', 'milk', 'backpack', 'ball', 'doll', 'newspaper', 'computer'] as const satisfies readonly PartId[];
+const CARD_IDS = ['sofa', 'closet', 'washer', 'lamp', 'clock', 'mirror', 'painting', 'girl', 'boy', 'baby', 'rabbit', 'chicken', 'pig', 'monkey', 'elephant', 'turtle', 'mouse', 'apple', 'watermelon', 'pineapple', 'cake', 'coffee', 'milk', 'backpack', 'ball', 'doll', 'newspaper', 'computer',
+  'armchair', 'shelf', 'stove', 'trashcan', 'ladder', 'broom', 'pot', 'bottle', 'towel', 'alarmclock', 'oranges', 'tomato', 'corn', 'grapes', 'bread', 'icecream', 'durian', 'beer', 'suitcase', 'telephone', 'violin', 'wallet',
+  'tiger', 'snake', 'bear', 'car', 'bus', 'taxi', 'motorbike', 'bicycle', 'tuktuk', 'house', 'store', 'school', 'hotel', 'tree', 'cow', 'horse', 'goat', 'duck', 'dolphin', 'sun'] as const satisfies readonly PartId[];
 /** The shapes of a box that are behind what's in it: its inside and the two far flaps. */
 const BOX_BACK: readonly number[] = [0, 5, 6];
+/** The hotel's card has a suitcase beside it, which in a picture would be one to say. */
+const HOTEL_LUGGAGE: readonly number[] = [18, 19, 20];
 function shapesOf(id: keyof typeof ROOM_DRAWINGS, which: (i: number) => boolean = () => true): string {
   return (drawingShapes(ROOM_DRAWINGS[id]) ?? []).filter((_, i) => which(i))
     .map((s) => `<path d="${s.d}" fill="${s.fill ?? 'none'}"${s.line ? ` stroke="${s.line.color}" stroke-width="${s.line.width}" stroke-linejoin="round" stroke-linecap="round"` : ''}/>`).join('');
@@ -27,7 +31,7 @@ function fromCards(): Record<(typeof CARD_IDS)[number], Drawing> {
   return out as Record<(typeof CARD_IDS)[number], Drawing>;
 }
 /** In what's been said of their clothes, where that's part of the picture. */
-const somebody = (who: 'man' | 'woman', { state, wear }: Look & { wear?: Wear }) => (wear ? dressed(who, state, wear) : standing(who, state));
+const somebody = (who: Wearer, { state, wear }: Look & { wear?: Wear }) => (wear ? dressed(who, state, wear) : standing(who, state));
 
 const DRAWN: Record<PartId, Drawing> = {
   noodles: () => noodleBowl(),
@@ -69,9 +73,17 @@ const DRAWN: Record<PartId, Drawing> = {
   dog: (s) => (s.state === 'sleeping' ? dogSleep() : s.state === 'running' ? dogRun() : dogSit()),
   man: (s) => somebody('man', s),
   woman: (s) => somebody('woman', s),
+  grandmother: (s) => somebody('grandmother', s),
+  grandfather: (s) => somebody('grandfather', s),
+  bench: () => L('M-34,-2 V-22 M34,-2 V-22', INK, 7) + P('M-44,-30 H44 V-21 H-44Z', '#b87a42') + P('M-42,-42 H42 V-35 H-42Z M-42,-56 H42 V-48 H-42Z', '#b87a42') + L('M-32,-34 V-58 M32,-34 V-58', INK, 4),
+  moon: () => G('translate(4,-2)', P('M8,-50 C-30,-48 -36,-4 2,0 C14,1 22,-4 26,-10 C2,-8 -8,-32 8,-50Z', '#fbe28f')),
+  cloud: () => cloud('#ffffff', '#dfe8f0'),
+  // The rest of it comes down over the whole picture (room.ts).
+  rain: () => L('M-26,-20 l-4,13 M-8,-18 l-4,13 M10,-20 l-4,13 M28,-18 l-4,13 M0,-9 l-3,9 M-18,-9 l-3,9 M18,-9 l-3,9', '#4f8fc4', 2.8) + G('translate(0,-22)', cloud('#8d96a1', '#747d88')),
   boxBack: () => shapesOf('box', (i) => BOX_BACK.includes(i)),
   boxFront: () => shapesOf('box', (i) => !BOX_BACK.includes(i)),
   ...fromCards(),
+  hotel: () => shapesOf('hotel', (i) => !HOTEL_LUGGAGE.includes(i)),
 };
 
 /**
@@ -136,6 +148,51 @@ const PAINTED: Partial<Record<PartId, readonly [main: readonly string[], shade?:
   doll: [['#8a6fd0', '#e07a2a'], ['#b8561a']],
   newspaper: [['#faf6ec'], ['#d5cdba']],
   computer: [['#cfd8e0', '#b9c5cf'], ['#a9b4bf', '#7f8b98']],
+  armchair: [['#e4814a'], ['#c4652f'], ['#f2a271', '#f9c9a8']],
+  shelf: [['#c98a4b'], ['#a86d38']],
+  stove: [['#e8f1f6'], ['#cfd8e0', '#c7d6e0']],
+  trashcan: [['#8fa1b3'], ['#6a7d90'], ['#a9b9c8']],
+  ladder: [['#c98a4b'], [], ['#e0a968']],
+  broom: [['#fbd35c'], ['#c98f1f']],
+  pot: [['#5f86c9'], ['#466aa9'], ['#7ea2dc', '#a9c4ee', '#c3d6f4']],
+  bottle: [['#a9e0d8'], ['#6fbcb2'], ['#f0fffc']],
+  towel: [['#5cc0b0'], ['#2f8f84', '#3f9a8c']],
+  alarmclock: [['#e4574a'], ['#bf4036']],
+  oranges: [['#f59a2a'], ['#d97a14'], ['#f9b24a', '#ffd9a0']],
+  tomato: [['#e8402f'], ['#b92c22'], ['#f9a99c']],
+  corn: [['#fbc52f', '#ffd84a'], ['#e0a01c']],
+  grapes: [['#8a4fa8'], ['#6a3488'], ['#d3a8e6']],
+  bread: [['#c9823f'], ['#8f5522'], ['#e0a566']],
+  icecream: [['#f7a8c0'], ['#e07a9c'], ['#fff3d6', '#fdd8e2']],
+  durian: [['#9bb04a'], ['#8a6a3a'], ['#b7c95e']],
+  beer: [['#f7b32b'], ['#d98c14'], ['#ffd977']],
+  suitcase: [['#5cc0b0'], ['#3f9a8c'], ['#c5eee6']],
+  telephone: [['#e4574a'], ['#d2453a', '#bf4036', '#b5362c'], ['#f39a8e']],
+  violin: [['#c9632c'], ['#a04a1c', '#8a4a24']],
+  wallet: [['#9a5b34'], ['#7a4424'], ['#b87447', '#cf9a6e']],
+  tiger: [['#f2953c']],
+  snake: [['#6cb552'], ['#3f8a42']],
+  bear: [['#9a623a'], ['#7a4a2a']],
+  car: [['#e4574a'], ['#bf4036']],
+  bus: [['#e4574a'], ['#bf4036']],
+  taxi: [['#fbc52f'], ['#3f9a5a']],
+  motorbike: [['#e4574a'], ['#bf4036']],
+  bicycle: [['#e4574a']],
+  tuktuk: [['#3f74c4'], ['#2b5596']],
+  house: [['#fdf0cf'], ['#e6d3a4']],
+  store: [['#f3d9a8'], ['#dcbb80']],
+  school: [['#e08a5a'], ['#a8482f'], ['#f2ab78']],
+  hotel: [['#f4cf96'], ['#d9ab6a']],
+  tree: [['#5cb052'], ['#3f8a42'], ['#9bd68a']],
+  bench: [['#b87a42']],
+  cow: [['#fdfaf2'], ['#ddd5c4']],
+  horse: [['#b8733a'], ['#8e5426', '#965a2a']],
+  goat: [['#f4eee2'], ['#cfc5b2'], ['#e6dccb']],
+  duck: [['#b98a5e', '#2f8a5c'], ['#8a5f38', '#1f6a45'], ['#e3cba4']],
+  dolphin: [['#5f9fd0'], ['#4f86b8']],
+  cloud: [['#ffffff'], ['#dfe8f0']],
+  sun: [['#ffd84a', '#ffc93c'], ['#f59a2a'], ['#f9bb30', '#fff3b8']],
+  moon: [['#fbe28f']],
 };
 
 /** A drawing in the color said of it. Every one of its own colors is looked up once, so a new color can't be taken for an old one. */
@@ -146,6 +203,8 @@ function painted(id: PartId, body: string, color: Color): string {
 
 export const PARTS = Object.fromEntries(Object.entries(DRAWN).map(([id, draw]): [string, Drawing] => [id, (s) => (s.color ? painted(id as PartId, draw(s), s.color) : draw(s))])) as Record<PartId, Drawing>;
 
+/** Flat underneath, its bottom on 0. */
+function cloud(main: string, shade: string): string { return P('M-34,0 C-50,0 -50,-22 -34,-22 C-32,-40 -6,-44 0,-29 C10,-40 32,-32 29,-19 C46,-20 46,0 31,0Z', main) + F('M-32,-2 H31 C40,-3 41,-10 37,-14 C30,-6 -14,-5 -42,-8 C-40,-4 -37,-2 -32,-2Z', shade); }
 function flower(x: number, y: number, c: string): string { return G(`translate(${x},${y})`, [0, 72, 144, 216, 288].map((a) => G(`rotate(${a})`, E(0, -7, 5.4, 6.4, c, 1.8))).join('') + E(0, 0, 4.6, 4.6, '#f7b52c', 1.8)); }
 function shoe(a: string, sole: string): string { return P('M-22,-22 C-14,-19 -8,-20 -4,-24 C2,-16 12,-13 22,-11 C27,-9 27,-6 26,-4 H-23 C-25,-10 -24,-17 -22,-22Z', a) + P('M-24,-5 H27 Q28,0 23,0 H-20 Q-25,0 -24,-5Z', sole, 2) + L('M-1,-20 L-5,-15 M5,-16.5 L1,-11.5 M11,-14 L7,-9', '#fff', 2.4); }
 function banana(c: string): string { return P('M-38,-36 C-40,-8 -4,10 34,-8 C40,-11 40,-18 34,-18 C10,-10 -14,-18 -26,-40 L-27,-48 L-35,-47Z', c) + F('M-35,-22 C-26,-2 8,8 35,-9 C24,-9 -8,-3 -30,-26Z', '#dfa51f') + P('M-27,-48 L-35,-47 L-36,-41 L-26,-42Z', '#8a5a2b', 1.8) + P('M34,-8 C40,-11 40,-18 34,-18 C32,-15 32,-11 34,-8Z', '#6b4523', 1.6) + L('M-29,-30 C-18,-16 0,-10 18,-11', '#fff0ac', 2.2); }

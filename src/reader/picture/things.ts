@@ -9,16 +9,18 @@ export const COLORS: readonly Color[] = ['red', 'orange', 'yellow', 'green', 'bl
 export type Relation = 'on' | 'under' | 'in';
 export const RELATIONS: readonly Relation[] = ['on', 'under', 'in'];
 
-/** What a person can have on, each in any color. A shirt, a hat and shoes are also things of their own. */
-export const GARMENTS = ['shirt', 'dress', 'pants', 'shorts', 'skirt', 'hat', 'glasses', 'shoes'] as const;
+/** What a person can have on, each in any color, and a bag in their hand. A shirt, a hat, shoes and a bag are also things of their own. */
+export const GARMENTS = ['shirt', 'dress', 'pants', 'shorts', 'skirt', 'jacket', 'tie', 'scarf', 'hat', 'glasses', 'socks', 'shoes', 'bag'] as const;
 export type Garment = (typeof GARMENTS)[number];
 /** What somebody has on and its color, or '' for one whose color nobody has said. */
 export type Wear = Partial<Record<Garment, Color | ''>>;
 /** What can't be worn with each: putting one on takes the others off. */
 export const INSTEAD_OF: Record<Garment, readonly Garment[]> = {
   shirt: ['dress'], dress: ['shirt', 'pants', 'shorts', 'skirt'], pants: ['dress', 'shorts', 'skirt'], shorts: ['dress', 'pants', 'skirt'], skirt: ['dress', 'pants', 'shorts'],
-  hat: [], glasses: [], shoes: [],
+  hat: [], glasses: [], shoes: [], jacket: [], tie: [], scarf: [], socks: [], bag: [],
 };
+/** The ones added since the first (`DRAWS`). */
+export const GARMENT_SINCE: Partial<Record<Garment, number>> = { jacket: 3, tie: 3, scarf: 3, socks: 3, bag: 3 };
 /** Somebody with one more thing on, or one they have on in another color. */
 export const putOn = (wear: Wear, garment: Garment, color?: Color): Wear =>
   ({ ...Object.fromEntries(Object.entries(wear).filter(([g]) => !INSTEAD_OF[garment].includes(g as Garment))), [garment]: color ?? wear[garment] ?? '' });
@@ -27,9 +29,10 @@ export const wornIn = (wear: Wear | undefined): Garment[] => GARMENTS.filter((g)
 
 /**
  * Which drawings this app has, sent with a picture being described so the friend never draws what an older app can't: 2 added
- * clothes, the colors of the wall and the floor, and the things marked `since: 2`. Count up with each set of new things.
+ * clothes, the colors of the wall and the floor, and the things marked `since: 2`; 3 added everything outside, more to wear, and
+ * the things marked `since: 3`. Count up with each set of new things.
  */
-export const DRAWS = 2;
+export const DRAWS = 3;
 
 /** How a thing looks: only what it can be (`Thing.states`, `Thing.usual`). */
 export interface Look {
@@ -41,6 +44,8 @@ export interface Look {
 interface Hold {
   y: number;
   half: number;
+  /** In front of it, where being behind would hide it: under a tree is by its trunk. */
+  front?: true;
 }
 
 export interface Thing {
@@ -58,6 +63,8 @@ export interface Thing {
   scale: number;
   /** Where it goes when nothing says: on the wall, against it, or on the floor in front. `x` is its place when that's free. */
   stands: { on: 'wall' | 'back' | 'floor'; x: number; y: number };
+  /** Said without "a": bread, corn. */
+  some?: true;
   /** What it can be, the one it's drawn as until something is said first; a person's face says nothing until then. */
   states?: readonly string[];
   /**
@@ -71,6 +78,8 @@ export interface Thing {
   fixed?: true;
   /** Has clothes on (`GARMENTS`). */
   wears?: true;
+  /** Only ever outside (`SCENES`), so its scale is its size there. Anything else is drawn smaller outside (layout.ts). */
+  outdoors?: true;
   /** The first `DRAWS` that had it, after 1. */
   since?: number;
 }
@@ -80,7 +89,11 @@ const PERSON = { size: [66, 146], scale: .98, fixed: true, wears: true, states: 
 const floor = (x: number) => ({ on: 'floor', x, y: 208 }) as const;
 const back = (x: number, y = 190) => ({ on: 'back', x, y }) as const;
 const wall = (x: number, y: number) => ({ on: 'wall', x, y }) as const;
-const NEW = { since: 2 } as const;
+/** On the road, and along the far side of it. */
+const street = (x: number) => ({ on: 'floor', x, y: 206 }) as const, far = (x: number) => back(x, 152);
+const NEW = { since: 2 } as const, NEWER = { since: 3 } as const, OUT = { since: 3, outdoors: true } as const;
+const sky = (x: number, y: number) => ({ on: 'wall', x, y }) as const;
+const PLACE = { size: [340, 76], scale: 1, stands: { on: 'floor', x: 170, y: 214 }, fixed: true, ...OUT } as const;
 
 const LIST = {
   table: { english: 'table', size: [134, 82], scale: 1, stands: back(268), fixed: true, holds: { on: { y: -73, half: 62 }, under: { y: -3, half: 46 } } },
@@ -139,44 +152,111 @@ const LIST = {
   pineapple: { english: 'pineapple', size: [75, 114], scale: .44, stands: floor(178), ...NEW },
   cake: { english: 'cake', size: [110, 107], scale: .44, stands: floor(178), ...NEW },
   coffee: { english: 'coffee', size: [105, 93], scale: .38, stands: floor(178), ...NEW },
-  milk: { english: 'milk', size: [102, 110], scale: .42, stands: floor(178), ...NEW },
+  milk: { english: 'milk', some: true, size: [102, 110], scale: .42, stands: floor(178), ...NEW },
   backpack: { english: 'backpack', size: [94, 112], scale: .5, stands: floor(178), ...NEW },
   ball: { english: 'ball', size: [107, 106], scale: .4, stands: floor(178), ...NEW },
   doll: { english: 'doll', size: [101, 101], scale: .48, stands: floor(178), ...NEW },
   newspaper: { english: 'newspaper', size: [104, 106], scale: .42, stands: floor(178), ...NEW },
   computer: { english: 'computer', size: [110, 109], scale: .56, stands: floor(178), ...NEW },
+  armchair: { english: 'armchair', size: [100, 105], scale: 1.05, stands: back(90, 192), fixed: true, holds: { on: { y: -44, half: 16 } }, ...NEWER },
+  shelf: { english: 'shelf', also: ['bookshelf'], size: [114, 93], scale: .72, stands: wall(200, 92), ...NEWER },
+  stove: { english: 'stove', also: ['cooker'], size: [98, 98], scale: .98, stands: back(100), fixed: true, holds: { on: { y: -90, half: 22 } }, ...NEWER },
+  trashcan: { english: 'trash can', also: ['garbage can', 'trash bin', 'bin', 'wastebasket'], size: [88, 114], scale: .56, stands: floor(178), ...NEWER },
+  ladder: { english: 'ladder', size: [56, 106], scale: 1.1, stands: back(60), fixed: true, ...NEWER },
+  broom: { english: 'broom', size: [97, 110], scale: .74, stands: floor(178), ...NEWER },
+  pot: { english: 'pot', also: ['cooking pot', 'saucepan'], size: [118, 86], scale: .44, stands: floor(178), ...NEWER },
+  bottle: { english: 'bottle', size: [50, 113], scale: .44, stands: floor(178), ...NEWER },
+  towel: { english: 'towel', size: [120, 108], scale: .5, stands: wall(200, 110), ...NEWER },
+  alarmclock: { english: 'alarm clock', size: [120, 105], scale: .4, stands: floor(178), ...NEWER },
+  oranges: { english: 'oranges', many: true, also: ['orange'], size: [113, 106], scale: .36, stands: floor(178), ...NEWER },
+  tomato: { english: 'tomato', size: [107, 104], scale: .3, stands: floor(178), ...NEWER },
+  corn: { english: 'corn', some: true, size: [95, 111], scale: .38, stands: floor(178), ...NEWER },
+  grapes: { english: 'grapes', many: true, also: ['grape'], size: [92, 113], scale: .38, stands: floor(178), ...NEWER },
+  bread: { english: 'bread', some: true, size: [115, 55], scale: .46, stands: floor(178), ...NEWER },
+  icecream: { english: 'ice cream', size: [73, 114], scale: .4, stands: floor(178), ...NEWER },
+  durian: { english: 'durian', size: [108, 114], scale: .42, stands: floor(178), ...NEWER },
+  beer: { english: 'beer', size: [105, 111], scale: .4, stands: floor(178), ...NEWER },
+  suitcase: { english: 'suitcase', size: [95, 111], scale: .62, stands: floor(178), ...NEWER },
+  telephone: { english: 'telephone', also: ['phone'], size: [106, 108], scale: .42, stands: floor(178), ...NEWER },
+  violin: { english: 'violin', size: [91, 117], scale: .54, stands: floor(178), ...NEWER },
+  wallet: { english: 'wallet', size: [110, 98], scale: .36, stands: floor(178), ...NEWER },
+  tiger: { english: 'tiger', size: [95, 91], scale: .76, stands: floor(196), ...NEWER },
+  snake: { english: 'snake', size: [106, 114], scale: .5, stands: floor(196), ...NEWER },
+  bear: { english: 'bear', size: [90, 97], scale: .8, stands: floor(196), ...NEWER },
+  grandmother: { english: 'grandmother', also: ['grandma', 'old woman'], ...PERSON, stands: back(114, 200), ...NEWER },
+  grandfather: { english: 'grandfather', also: ['grandpa', 'old man'], ...PERSON, stands: back(114, 200), ...NEWER },
+  // Outside.
+  car: { english: 'car', size: [111, 85], scale: .84, stands: street(230), fixed: true, ...OUT },
+  bus: { english: 'bus', size: [114, 98], scale: 1.02, stands: street(230), fixed: true, ...OUT },
+  taxi: { english: 'taxi', also: ['cab'], size: [114, 98], scale: .84, stands: street(230), fixed: true, ...OUT },
+  motorbike: { english: 'motorbike', also: ['motorcycle', 'scooter'], size: [113, 105], scale: .7, stands: street(230), fixed: true, ...OUT },
+  bicycle: { english: 'bicycle', also: ['bike'], size: [109, 82], scale: .7, stands: street(230), fixed: true, ...OUT },
+  tuktuk: { english: 'tuk-tuk', size: [113, 112], scale: .84, stands: street(230), fixed: true, ...OUT },
+  house: { english: 'house', size: [112, 106], scale: 1.1, stands: far(70), fixed: true, ...OUT },
+  store: { english: 'store', also: ['shop'], size: [114, 98], scale: 1.08, stands: far(190), fixed: true, ...OUT },
+  school: { english: 'school', size: [122, 113], scale: 1.04, stands: far(80), fixed: true, ...OUT },
+  hotel: { english: 'hotel', size: [92, 114], scale: 1.1, stands: far(80), fixed: true, ...OUT },
+  tree: { english: 'tree', size: [106, 110], scale: 1.1, stands: back(70, 172), fixed: true, holds: { under: { y: 20, half: 34, front: true } }, ...OUT },
+  bench: { english: 'bench', also: ['park bench'], size: [92, 62], scale: .96, stands: back(250, 182), fixed: true, holds: { on: { y: -28, half: 32 } }, ...OUT },
+  cow: { english: 'cow', size: [115, 105], scale: .84, stands: floor(196), fixed: true, ...OUT },
+  horse: { english: 'horse', size: [105, 110], scale: .92, stands: floor(196), fixed: true, ...OUT },
+  goat: { english: 'goat', size: [108, 112], scale: .58, stands: floor(196), ...OUT },
+  duck: { english: 'duck', size: [119, 107], scale: .42, stands: floor(196), ...OUT },
+  dolphin: { english: 'dolphin', size: [115, 114], scale: .54, stands: back(250, 146), fixed: true, ...OUT },
+  sun: { english: 'sun', also: ['sunny'], size: [112, 112], scale: .46, stands: sky(290, 66), fixed: true, ...OUT },
+  moon: { english: 'moon', size: [62, 54], scale: .74, stands: sky(290, 60), fixed: true, ...OUT },
+  cloud: { english: 'cloud', also: ['cloudy'], size: [92, 42], scale: .74, stands: sky(150, 44), fixed: true, ...OUT },
+  // A dark cloud, which is what's picked, and it comes down over all of the picture (room.ts).
+  rain: { english: 'rain', also: ['to rain', 'raining', 'rainy'], size: [92, 64], scale: .86, stands: sky(90, 64), fixed: true, ...OUT },
   // The room itself, each as big as what's drawn of it (layout.ts). Only a color can be said of them.
   wall: { english: 'wall', size: [340, 154], scale: 1, stands: wall(170, 154), fixed: true, ...NEW },
   floor: { english: 'floor', size: [340, 60], scale: 1, stands: { on: 'floor', x: 170, y: 214 }, fixed: true, ...NEW },
+  // And outside: the sky, whose color can be said, and under it what place it is.
+  sky: { english: 'sky', size: [340, 138], scale: 1, stands: wall(170, 138), fixed: true, ...OUT },
+  street: { english: 'street', also: ['road'], ...PLACE },
+  park: { english: 'park', ...PLACE },
+  beach: { english: 'beach', size: [340, 106], scale: 1, stands: { on: 'floor', x: 170, y: 214 }, fixed: true, ...OUT },
+  farm: { english: 'farm', ...PLACE },
 } as const satisfies Record<string, Thing>;
 
 export type ThingId = keyof typeof LIST;
 /** What has a drawing: every thing, and the halves drawn behind and in front of what's in it. */
-export type PartId = Exclude<ThingId, 'basket' | 'box' | 'wall' | 'floor'> | 'bowlFront' | 'basketBack' | 'basketFront' | 'boxBack' | 'boxFront';
-/** Whether it's the room itself, which everything else is in front of. */
-export const isGround = (id: ThingId): id is 'wall' | 'floor' => id === 'wall' || id === 'floor';
+export type PartId = Exclude<ThingId, 'basket' | 'box' | Ground> | 'bowlFront' | 'basketBack' | 'basketFront' | 'boxBack' | 'boxFront';
+/** The places outside a picture can be of. It's in one of them or in a room. */
+export const SCENES = ['street', 'park', 'beach', 'farm'] as const;
+export type Scene = (typeof SCENES)[number];
+export const isScene = (id: ThingId): id is Scene => SCENES.some((s) => s === id);
+/** Whether it's the room itself, or outside the sky and the place, which everything else is in front of. */
+export type Ground = 'wall' | 'floor' | 'sky' | Scene;
+export const isGround = (id: ThingId): id is Ground => id === 'wall' || id === 'floor' || id === 'sky' || isScene(id);
+/** What's in a picture with each of these no more: it's in one place, and that's a room or outside. */
+export const placeInstead = (id: ThingId): readonly ThingId[] =>
+  (isScene(id) ? ['wall', 'floor', ...SCENES.filter((s) => s !== id)] : id === 'sky' ? ['wall', 'floor'] : id === 'wall' || id === 'floor' ? ['sky', ...SCENES] : []);
 /** What a word can be for: a thing, or something only ever worn. */
 export type WordId = ThingId | Garment;
 /** And what a word somebody knows can be, when a picture is made. */
 export type KnownWord = WordId | Color;
 /** Who has clothes on. */
-export type Wearer = 'man' | 'woman';
+export const WEARERS = ['man', 'woman', 'grandmother', 'grandfather'] as const;
+export type Wearer = (typeof WEARERS)[number];
+export const isWearer = (id: string): id is Wearer => WEARERS.some((w) => w === id);
 /** One thing somebody in a picture has on, picked by itself: "man.shirt". */
 export type WornId = `${Wearer}.${Garment}`;
 export const wornBy = (who: ThingId, garment: Garment): WornId => `${who as Wearer}.${garment}`;
 /** Whose it is and what, or null for anything else. */
 export function asWorn(v: unknown): { who: Wearer; garment: Garment } | null {
   const [who, garment, more] = typeof v === 'string' ? v.split('.') : [];
-  return (who === 'man' || who === 'woman') && GARMENTS.some((g) => g === garment) && more === undefined ? { who, garment: garment as Garment } : null;
+  return who !== undefined && isWearer(who) && GARMENTS.some((g) => g === garment) && more === undefined ? { who, garment: garment as Garment } : null;
 }
 export const isWorn = (v: unknown): v is WornId => !!asWorn(v);
 /** Somebody, who is asked about with the English word: nobody says "What's this called?" of a person. */
-const PEOPLE: readonly ThingId[] = ['man', 'woman', 'girl', 'boy', 'baby'];
+const PEOPLE: readonly ThingId[] = [...WEARERS, 'girl', 'boy', 'baby'];
 export const isSomebody = (id: ThingId): boolean => PEOPLE.includes(id);
 /** The words for what a person has on that aren't also a thing's. */
 const WORN: Record<Exclude<Garment, ThingId>, Pick<Thing, 'english' | 'many' | 'also'>> = {
   dress: { english: 'dress' }, skirt: { english: 'skirt' }, pants: { english: 'pants', many: true, also: ['trousers', 'pair of pants', 'pair of trousers'] },
   shorts: { english: 'shorts', many: true }, glasses: { english: 'glasses', many: true, also: ['eyeglasses', 'spectacles'] },
+  jacket: { english: 'jacket', also: ['coat'] }, tie: { english: 'tie', also: ['necktie'] }, scarf: { english: 'scarf' }, socks: { english: 'socks', many: true, also: ['sock', 'pair of socks'] },
 };
 
 /** See `Thing.usual`. */
@@ -191,6 +271,12 @@ const USUAL: Partial<Record<ThingId, readonly Color[]>> = {
   turtle: ['green', 'brown'], mouse: ['gray', 'white', 'pink'], apple: ['red'], watermelon: ['green', 'red'], pineapple: ['yellow', 'orange', 'green'], cake: ['pink', 'white', 'yellow'],
   coffee: ['white', 'brown'], milk: ['white', 'blue'], backpack: ['blue', 'yellow'], ball: ['red', 'yellow', 'blue', 'white', 'green'], doll: ['purple', 'orange'], newspaper: ['white', 'gray'],
   computer: ['gray', 'white', 'blue'], wall: ['white'], floor: ['white'],
+  armchair: ['orange', 'brown'], shelf: ['brown', 'orange'], stove: ['white', 'gray'], trashcan: ['gray', 'blue'], ladder: ['brown', 'orange', 'yellow'], broom: ['yellow', 'red', 'brown'], pot: ['blue'],
+  bottle: ['green', 'blue'], towel: ['green', 'blue'], alarmclock: ['red'], oranges: ['orange'], tomato: ['red'], corn: ['yellow', 'green'], grapes: ['purple'], bread: ['brown', 'orange'],
+  icecream: ['pink', 'white'], durian: ['green', 'yellow'], beer: ['yellow', 'orange'], suitcase: ['green', 'blue'], telephone: ['red'], violin: ['brown', 'orange'], wallet: ['brown'],
+  tiger: ['orange'], snake: ['green'], bear: ['brown'], car: ['red'], bus: ['red'], taxi: ['yellow', 'green'], motorbike: ['red'], bicycle: ['red'], tuktuk: ['blue', 'yellow'], house: ['yellow', 'white', 'red'],
+  store: ['yellow', 'orange', 'brown', 'white'], school: ['orange', 'red', 'brown'], hotel: ['yellow', 'orange', 'brown'], tree: ['green'], bench: ['brown', 'orange'], cow: ['white', 'black'], horse: ['brown'], goat: ['white'],
+  duck: ['brown', 'green'], dolphin: ['blue', 'gray'], cloud: ['white'], sun: ['yellow', 'orange'], moon: ['yellow', 'white'], sky: ['blue'],
 };
 
 export const THINGS: Record<ThingId, Thing> = Object.fromEntries(Object.entries(LIST).map(([id, t]) => [id, { ...t, ...(USUAL[id as ThingId] ? { usual: USUAL[id as ThingId] } : {}) }])) as Record<ThingId, Thing>;
@@ -207,7 +293,7 @@ export const WORD_IDS: readonly WordId[] = [...new Set<WordId>([...THING_IDS, ..
 export const asName = (meaning: string): string => meaning.replace(/^(?:an?|the)\s+/, '');
 
 /** Colors that make a thing look like another one: a purple mango is a plum. The friend still draws one when that's what they're told. */
-const MISTAKEN: Partial<Record<ThingId, readonly Color[]>> = { lime: ['orange', 'yellow', 'purple', 'red'], mango: ['purple', 'red', 'green'] };
+const MISTAKEN: Partial<Record<ThingId, readonly Color[]>> = { lime: ['orange', 'yellow', 'purple', 'red'], mango: ['purple', 'red', 'green'], oranges: ['green', 'yellow', 'red'], tomato: ['orange', 'yellow'], grapes: ['blue'], sun: ['black', 'white', 'gray'], moon: ['black'] };
 /** The colors a picture gives a thing: never one it has anyway. */
 export const unusual = (id: ThingId): Color[] => { const { usual } = THINGS[id]; return usual ? COLORS.filter((c) => !usual.includes(c) && !MISTAKEN[id]?.includes(c)) : []; };
 
