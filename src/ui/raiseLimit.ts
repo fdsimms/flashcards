@@ -10,7 +10,7 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { queued, tuneOnce } from './dailyGoals';
-import { tuneBudgetOnce } from './timeBudget';
+import { tuneBudgetOnce } from './useTimeBudget';
 
 /**
  * Raises the limit that holds a deck's daily goal back, or the daily time budget it is in, to what that has time for
